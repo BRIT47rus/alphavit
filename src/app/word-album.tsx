@@ -265,8 +265,6 @@ export default function WordAlbumScreen() {
                   style={{
                     width: r.s(r.isSmall ? 96 : 140),
                     height: r.s(r.isSmall ? 96 : 140),
-                    // Подложка цветом в стиле: строка в placeholder ломается в Glide
-                    backgroundColor: APP_THEME.surfaceMuted,
                   }}
                   contentFit="contain"
                   priority="low"

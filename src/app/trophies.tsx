@@ -368,8 +368,6 @@ export default function TrophiesScreen({
                     width: giftIconSize,
                     height: giftIconSize,
                     borderRadius: SIZES.radiusSm,
-                    // Подложка цветом в стиле: строка в placeholder ломается в Glide
-                    backgroundColor: APP_THEME.surfaceMuted,
                   }}
                   contentFit="contain"
                   transition={200}
@@ -411,8 +409,6 @@ export default function TrophiesScreen({
                       height: r.s(16),
                       borderRadius: SIZES.radiusSm,
                       marginRight: 5,
-                      // Подложка цветом в стиле: строка в placeholder ломается в Glide
-                      backgroundColor: APP_THEME.surfaceMuted,
                     }}
                     contentFit="contain"
                     transition={200}
@@ -511,8 +507,6 @@ export default function TrophiesScreen({
                         height: r.s(18),
                         borderRadius: 4,
                         marginRight: 6,
-                        // Подложка цветом в стиле: строка в placeholder ломается в Glide
-                        backgroundColor: APP_THEME.surfaceMuted,
                       }}
                       contentFit="contain"
                       transition={200}
@@ -698,8 +692,6 @@ export default function TrophiesScreen({
                       opacity: 0.85,
                       marginBottom: r.s(8),
                       borderRadius: SIZES.radiusMd,
-                      // Подложка цветом в стиле: строка в placeholder ломается в Glide
-                      backgroundColor: APP_THEME.surfaceMuted,
                     }}
                     contentFit="contain"
                     priority="low"
@@ -737,8 +729,6 @@ export default function TrophiesScreen({
                   height: r.s(80),
                   opacity: 0.8,
                   borderRadius: SIZES.radiusMd,
-                  // Подложка цветом в стиле: строка в placeholder ломается в Glide
-                  backgroundColor: APP_THEME.surfaceMuted,
                 }}
                 contentFit="contain"
                 priority="low"

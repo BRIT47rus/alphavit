@@ -588,8 +588,6 @@ export default function ParentsScreen() {
                   width: r.s(18),
                   height: r.s(18),
                   borderRadius: 4,
-                  // Подложка цветом в стиле: строка в placeholder ломается в Glide
-                  backgroundColor: APP_THEME.surfaceMuted,
                 }}
                 contentFit="contain"
                 transition={200}

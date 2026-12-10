@@ -313,8 +313,6 @@ export default function ParentZoneScreen() {
                   style={{
                     width: r.s(76),
                     height: r.s(76),
-                    // Подложка цветом в стиле: строка в placeholder ломается в Glide
-                    backgroundColor: APP_THEME.surfaceMuted,
                   }}
                   contentFit="contain"
                   transition={200}
@@ -542,8 +540,6 @@ export default function ParentZoneScreen() {
                       height: r.s(16),
                       borderRadius: 4,
                       marginRight: 5,
-                      // Подложка цветом в стиле: строка в placeholder ломается в Glide
-                      backgroundColor: APP_THEME.surfaceMuted,
                     }}
                     contentFit="contain"
                     transition={200}

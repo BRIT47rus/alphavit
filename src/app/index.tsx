@@ -882,8 +882,10 @@ export default function HomeScreen() {
   // Мерим несколько кадров подряд - размеры кнопок сходятся точными.
   // Категории меряем здесь же (их раскладка тоже зависит от измеренной
   // площади; при старте приложения первый кадр - нулевые размеры).
+  // 2026-12-10: web-гейт снят - на Android (RuStore) без дожимающих кадров
+  // сетка категорий после «Назад» рендерилась по протухшим размерам и
+  // карточки «съезжали» (репорт владельца). rAF есть и на нативе.
   React.useEffect(() => {
-    if (!r.isWeb) return;
     measureGamesArea();
     measureCategoriesArea();
     let raf = 0;
@@ -895,7 +897,7 @@ export default function HomeScreen() {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [r.isWeb, view, activeCategory, measureGamesArea, measureCategoriesArea]);
+  }, [view, activeCategory, measureGamesArea, measureCategoriesArea]);
 
   // Дыхание 🎬 в шапке (унифицированная пульсация): после 8 с без касания,
   // цикл 3 с, 1↔1.12 - и ТОЛЬКО пока реклама доступна: пульсация дразнит
@@ -1343,8 +1345,6 @@ export default function HomeScreen() {
               width: '100%',
               height: '100%',
               borderRadius: parentControlSize / 2,
-              // Подложка цветом в СТИЛЕ (placeholder-строка ломается в Glide)
-              backgroundColor: APP_THEME.surfaceMuted,
             }}
             contentFit="cover"
             transition={200}
@@ -1449,8 +1449,6 @@ export default function HomeScreen() {
                   style={{
                     width: headerEmojiSize * 1.6,
                     height: headerEmojiSize * 1.6,
-                    // Подложка цветом в СТИЛЕ (placeholder-строка ломается в Glide)
-                    backgroundColor: APP_THEME.surfaceMuted,
                   }}
                   contentFit="contain"
                   transition={200}
@@ -1586,7 +1584,6 @@ export default function HomeScreen() {
                           width: '100%',
                           height: '100%',
                           borderRadius: videoControlSize / 2,
-                        backgroundColor: APP_THEME.surfaceMuted,
                         }}
                         contentFit="cover"
                         transition={200}
@@ -2136,7 +2133,6 @@ export default function HomeScreen() {
                             height: 24,
                             borderRadius: SIZES.radiusSm,
                             marginRight: 8,
-                          backgroundColor: APP_THEME.surfaceMuted,
                           }}
                           contentFit="cover"
                           transition={200}

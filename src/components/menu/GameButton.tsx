@@ -277,8 +277,6 @@ export function GameButton({
                         style={{
                           width: videoIconSize,
                           height: videoIconSize,
-                          // Подложка цветом в СТИЛЕ (placeholder-строка ломается в Glide)
-                          backgroundColor: APP_THEME.surfaceMuted,
                         }}
                         contentFit="contain"
                         transition={200}
@@ -368,8 +366,6 @@ export function GameButton({
                         style={{
                           width: videoIconSize,
                           height: videoIconSize,
-                          // Подложка цветом в СТИЛЕ (placeholder-строка ломается в Glide)
-                          backgroundColor: APP_THEME.surfaceMuted,
                         }}
                         contentFit="contain"
                         transition={200}
