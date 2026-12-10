@@ -3472,3 +3472,36 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   margin: 0 0 var(--space-md);
   color: var(--text-secondary);
 }
+
+/* ── Ссылки на листы и игру под стихом буквы (2026-12-10) ── */
+.letter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: var(--space-md) 0 0;
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--bg-section-alt);
+}
+
+.letter-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--accent-blue-dark);
+  border-radius: var(--radius-round);
+  background: var(--bg-card);
+  color: var(--accent-blue-dark);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.letter-actions a:hover {
+  background: var(--btn-blue-bg);
+  color: var(--on-btn);
+}
+
+.letter-actions a:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}

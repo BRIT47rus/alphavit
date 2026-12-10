@@ -4,6 +4,7 @@
    народных сказок, разбитый на слоги (scripts/syllables.mjs), гласные выделены цветом. */
 import { SKAZKI_SECTIONS } from '../src/data/skazki.mjs';
 import { SKAZKI_EN } from '../src/data/skazki.en.mjs';
+import { PROPISI, LABIRINTY } from '../src/data/pechat.mjs';
 import { paragraphSyllHtml } from './syllables.mjs';
 import fs from 'node:fs';
 
@@ -127,6 +128,38 @@ const wrapFirstLetter = (line, cls) => {
   if (!m) return line;
   const i = m.index;
   return `${line.slice(0, i)}<span class="tale-drop ${cls}">${line[i]}</span>${line.slice(i + 1)}`;
+};
+
+/* Связка «сказка - буква» (2026-12-10): первая буква названия ведёт на листы
+   и стих этой буквы. Сказка не про букву, поэтому формулировка честная -
+   «начинается с буквы». EN-сказки блок не получают: там латинский алфавит. */
+const POEM_ANCHOR = {
+  'А': 'a', 'Б': 'b', 'В': 'v', 'Г': 'g', 'Д': 'd', 'Е': 'e', 'Ё': 'yo', 'Ж': 'zh',
+  'З': 'z', 'И': 'i', 'Й': 'j', 'К': 'k', 'Л': 'l', 'М': 'm', 'Н': 'n', 'О': 'o',
+  'П': 'p', 'Р': 'r', 'С': 's', 'Т': 't', 'У': 'u', 'Ф': 'f', 'Х': 'h', 'Ц': 'c',
+  'Ч': 'ch', 'Ш': 'sh', 'Щ': 'shch', 'Ъ': 'tverdyj-znak', 'Ы': 'y', 'Ь': 'myagkyj-znak',
+  'Э': 'e2', 'Ю': 'yu', 'Я': 'ya',
+};
+const propisiByLetter = new Map(PROPISI.map((p) => [p.letter, p]));
+const labirintSlugs = new Set(LABIRINTY.map((l) => l.slug));
+const taleLetterBlock = (tale) => {
+  const letter = tale.title.trim().charAt(0).toUpperCase();
+  const p = propisiByLetter.get(letter);
+  const anchor = POEM_ANCHOR[letter];
+  if (!p) return '';
+  const items = [];
+  items.push(`<li><a href="/pechat/propisi/bukva-${p.slug}/"><b>Пропись «${p.letter}»</b><span>обвести букву и потренировать строчки</span></a></li>`);
+  if (p.image) items.push(`<li><a href="/raskraski/bukva-${p.slug}/"><b>Раскраска «${p.letter}»</b><span>${esc(p.word)} - онлайн или на А4</span></a></li>`);
+  if (labirintSlugs.has(p.slug)) items.push(`<li><a href="/pechat/labirinty/bukva-${p.slug}/"><b>Лабиринт «${p.letter}»</b><span>провести котёнка и собрать слово</span></a></li>`);
+  if (anchor) items.push(`<li><a href="/poleznoe/stihi-dlya-bukv/#letter-${anchor}"><b>Стих и загадка на «${p.letter}»</b><span>короткий стих, который запоминается сам</span></a></li>`);
+  return `
+      <section class="section-card accent-edge--green" aria-labelledby="letter-task">
+        <h2 id="letter-task">Буква этой сказки</h2>
+        <p>«${esc(tale.title)}» начинается с буквы ${p.letter}. Если хочется закрепить её руками, возьмите лист на эту же букву.</p>
+        <ul class="related-list">
+          ${items.join('\n          ')}
+        </ul>
+      </section>`;
 };
 
 /* Текст сказки: абзацы и стихи (verse - строки через перенос).
@@ -467,7 +500,7 @@ ${list}`;
       <nav class="tale-nav" aria-label="${L.otherTales}">
         ${navLinks}
       </nav>
-
+${isEn ? '' : taleLetterBlock(t)}
       <section class="section-card" aria-labelledby="play">
         <h2 id="play">${L.playH}</h2>
         <p>${esc(L.playBody)}</p>
