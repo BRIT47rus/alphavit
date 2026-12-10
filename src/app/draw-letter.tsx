@@ -115,9 +115,14 @@ export default function DrawLetterScreen() {
   const journeyLetter = journeyLetterFromRoute(trainerParams);
   const journeyTask = journeyTaskIdFromRoute(trainerParams) ?? 'make';
   const lang = useLang();
+  // Ссылка с сайта (/pechat/, раскраски): ?letter=А без тренажёра открывает
+  // первый раунд именно с этой буквой; дальше - обычные случайные раунды.
+  const linkLetter = !trainerLetter && trainerParams.letter
+    ? trainerLetterFromRoute({ trainer: '1', letter: trainerParams.letter })
+    : null;
   // EN-режим: цепочка с переводом + тап-повтор ожившей карточки (как в en-game).
   const en = lang === 'en';
-  const [freeRound, setRound] = useState<Round>(() => makeRound(lang));
+  const [freeRound, setRound] = useState<Round>(() => makeRound(lang, undefined, linkLetter ?? undefined));
   // Буква фокуса: тренажёр / задание дня / путь Буквоши - раунд строится по ней
   const focusLetter = trainerLetter ?? dailyLetter ?? journeyLetter;
   // Раунд тренажёра - по букве из параметров (пересчитывается, если она сменилась)
