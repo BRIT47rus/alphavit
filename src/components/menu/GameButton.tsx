@@ -188,6 +188,9 @@ export function GameButton({
               width,
               height,
               borderRadius,
+              // Android: скругление клипает РОДИТЕЛЬ - иначе картинка с
+              // собственным borderRadius рисуется криво по углам/сдвигом.
+              overflow: 'hidden',
             },
             // Цветная тень «в цвет карточки» (2026-12-07): мягче и теплее
             // чёрной shadowMd - карточки меню становятся «сладкими».
@@ -226,11 +229,12 @@ export function GameButton({
                   left: 0,
                   width,
                   height,
-                  borderRadius,
+                  // Подложка цветом - в СТИЛЕ (не в placeholder: строка-цвет
+                  // в expo-image на Android уходит в Glide как URL и ломается).
+                  // Скругление не задаём - родитель клипает (overflow hidden).
+                  backgroundColor: APP_THEME.surfaceMuted,
                 }}
                 contentFit="cover"
-                placeholder={APP_THEME.surfaceMuted}
-                placeholderContentFit="cover"
                 transition={reduceMotion ? 0 : 200}
                 priority="high"
               />
@@ -270,9 +274,13 @@ export function GameButton({
                     {UI_ICONS_AVAILABLE.ad ? (
                       <Image
                         source={pickPrimary(UI_ICONS.ad)}
-                        style={{ width: videoIconSize, height: videoIconSize }}
+                        style={{
+                          width: videoIconSize,
+                          height: videoIconSize,
+                          // Подложка цветом в СТИЛЕ (placeholder-строка ломается в Glide)
+                          backgroundColor: APP_THEME.surfaceMuted,
+                        }}
                         contentFit="contain"
-                        placeholder={APP_THEME.surfaceMuted}
                         transition={200}
                         priority="high"
                         accessibilityIgnoresInvertColors
@@ -357,9 +365,13 @@ export function GameButton({
                     {UI_ICONS_AVAILABLE.ad ? (
                       <Image
                         source={pickPrimary(UI_ICONS.ad)}
-                        style={{ width: videoIconSize, height: videoIconSize }}
+                        style={{
+                          width: videoIconSize,
+                          height: videoIconSize,
+                          // Подложка цветом в СТИЛЕ (placeholder-строка ломается в Glide)
+                          backgroundColor: APP_THEME.surfaceMuted,
+                        }}
                         contentFit="contain"
-                        placeholder={APP_THEME.surfaceMuted}
                         transition={200}
                         priority="high"
                         accessibilityIgnoresInvertColors
@@ -436,7 +448,9 @@ const styles = StyleSheet.create({
   button: {
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 4,
+    // Без padding: Yoga на Android сдвигает absolute-детей (обложку, скрим,
+    // подпись) на padding родителя - вокруг обложки был зазор. Флоу-контент
+    // (эмодзи-фолбэк) центрируется и без него; подписи несут свой padding.
     // Тень задаётся инлайном через shadowTint(game.color) - цветная, в цвет карточки
     position: 'relative',
   },

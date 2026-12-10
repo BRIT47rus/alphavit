@@ -1343,9 +1343,10 @@ export default function HomeScreen() {
               width: '100%',
               height: '100%',
               borderRadius: parentControlSize / 2,
+              // Подложка цветом в СТИЛЕ (placeholder-строка ломается в Glide)
+              backgroundColor: APP_THEME.surfaceMuted,
             }}
             contentFit="cover"
-            placeholder={APP_THEME.surfaceMuted}
             transition={200}
             priority="high"
             accessibilityIgnoresInvertColors
@@ -1448,9 +1449,10 @@ export default function HomeScreen() {
                   style={{
                     width: headerEmojiSize * 1.6,
                     height: headerEmojiSize * 1.6,
+                    // Подложка цветом в СТИЛЕ (placeholder-строка ломается в Glide)
+                    backgroundColor: APP_THEME.surfaceMuted,
                   }}
                   contentFit="contain"
-                  placeholder={APP_THEME.surfaceMuted}
                   transition={200}
                   priority="high"
                   accessibilityIgnoresInvertColors
@@ -1584,9 +1586,9 @@ export default function HomeScreen() {
                           width: '100%',
                           height: '100%',
                           borderRadius: videoControlSize / 2,
+                        backgroundColor: APP_THEME.surfaceMuted,
                         }}
                         contentFit="cover"
-                        placeholder={APP_THEME.surfaceMuted}
                         transition={200}
                         priority="high"
                         accessibilityIgnoresInvertColors
@@ -2134,9 +2136,9 @@ export default function HomeScreen() {
                             height: 24,
                             borderRadius: SIZES.radiusSm,
                             marginRight: 8,
+                          backgroundColor: APP_THEME.surfaceMuted,
                           }}
                           contentFit="cover"
-                          placeholder={APP_THEME.surfaceMuted}
                           transition={200}
                           priority="high"
                         />

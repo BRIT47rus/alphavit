@@ -163,6 +163,8 @@ export function CategoryButton({
           style={[
             styles.categoryButton,
             { borderColor: category.borderColor },
+            // Android: скругление клипает родитель (картинка без своего borderRadius)
+            { overflow: 'hidden' },
             // Цветная тень в цвет рамки категории (2026-12-07) - вместо
             // чёрной shadowMd: карточки меню «сластятся» без тяжести.
             shadowTint(category.borderColor, { alpha: 0.3 }),
@@ -196,11 +198,11 @@ export function CategoryButton({
                   left: 0,
                   width: '100%',
                   height: '100%',
-                  borderRadius: SIZES.radiusXl,
+                  // Подложка цветом - в СТИЛЕ (placeholder-строка на Android
+                  // ломается в Glide); скругление клипает родитель.
+                  backgroundColor: APP_THEME.surfaceMuted,
                 }}
                 contentFit="cover"
-                placeholder={APP_THEME.surfaceMuted}
-                placeholderContentFit="cover"
                 transition={reduceMotion ? 0 : 200}
                 priority="high"
               />
@@ -245,7 +247,18 @@ export function CategoryButton({
               </View>
             </>
           ) : (
-            <>
+            // Паддинг - только у фолбэка БЕЗ логотипа: сама карточка без
+            // padding, чтобы absolute-обложка заливала её целиком (Yoga на
+            // Android сдвигает absolute-детей на padding родителя).
+            <View
+              style={{
+                flex: 1,
+                alignSelf: 'stretch',
+                justifyContent: 'center',
+                alignItems: 'center',
+                padding: SIZES.paddingMd,
+              }}
+            >
               {/* Иконка: эмодзи-фолбэк (логотипа нет) */}
               <Text style={{ fontSize: emojiSize }}>{category.emoji}</Text>
               {/* Подпись + счётчик - внизу слева, как у карточек с логотипом */}
@@ -277,7 +290,7 @@ export function CategoryButton({
                   </Text>
                 )}
               </View>
-            </>
+            </View>
           )}
           {isLocked && (
             <View
@@ -318,7 +331,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,
-    padding: SIZES.paddingMd,
+    // Без padding: Yoga на Android сдвигает absolute-детей (обложку, скрим,
+    // подпись) на padding родителя - обложка «не доходила» до рамки. Фолбэк
+    // без логотипа несёт собственный padding (обёртка в JSX).
     // Тень задаётся инлайном через shadowTint(borderColor) - цветная
     position: 'relative',
   },

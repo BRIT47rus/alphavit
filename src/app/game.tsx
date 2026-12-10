@@ -1245,6 +1245,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: APP_THEME.surface,
+    // Круглая, как остальные кнопки шапки (на Android без borderRadius
+    // рисовалась белым квадратом - находка аудита RuStore 2026-12-10)
+    borderRadius: 999,
     ...SIZES.shadowSm,
   },
 
