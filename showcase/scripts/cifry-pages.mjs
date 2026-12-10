@@ -536,9 +536,10 @@ const hubPage = (site) => {
 
       <section class="section-card section-card--dark" aria-labelledby="play">
         <h2 id="play">Игра «Цифры» в разработке</h2>
-        <p>Мы готовим обучающую игру «Цифры» в стиле «Буквоши» - с озвучкой и крупными кнопками. А пока считайте на бумаге и играйте в «Буквошу».</p>
+        <p>Мы готовим обучающую игру «Цифры» в стиле «Буквоши» - с озвучкой и крупными кнопками. А пока считайте на бумаге и тренируйтесь в <a href="/poleznoe/trenazher-scheta/">онлайн-тренажёре счёта</a>.</p>
         <div class="btn-row">
-          <a class="btn btn-cta" href="/cifry/">Страница игры «Цифры»</a>
+          <a class="btn btn-cta" href="/poleznoe/trenazher-scheta/">Тренажёр счёта</a>
+          <a class="btn btn--outline" href="/cifry/">Страница игры «Цифры»</a>
           <a class="btn btn--outline" href="/bukvosha/">Играть в «Буквошу»</a>
         </div>
       </section>`;
@@ -1063,6 +1064,14 @@ const countTrainerArticle = (site) => {
           <li><a href="/poleznoe/schitat-do-10/">Как научить ребёнка считать до 10</a></li>
           <li><a href="/poleznoe/uchim-cifry/">Учим цифры от 1 до 10</a></li>
           <li><a href="/poleznoe/primery-do-10-i-20/">Примеры до 10 и 20: как учить и распечатать</a></li>
+        </ul>
+      </section>
+      <section class="section-card accent-edge--green" aria-labelledby="more-trainers">
+        <h2 id="more-trainers">Другие тренажёры на сайте</h2>
+        <ul>
+          <li><a href="/trenazher-chteniya/">Чтение по слогам: слова трёх уровней с озвучкой</a></li>
+          <li><a href="/poleznoe/trenazher-bukv/">Буквы: тренажёр в игре «Буквоша» - алфавит по одной букве</a></li>
+          <li><a href="/treker-bukv/">Трекер букв: отметить выученное и увидеть следующую букву</a></li>
         </ul>
       </section>`;
   return articleShell({
