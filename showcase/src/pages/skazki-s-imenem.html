@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сказка с именем ребёнка и буквой | Буквоша</title>
+  <meta name="description" content="Короткая сказка про вашего ребёнка и выбранную букву: введите имя, выберите букву и сюжет - и сказка готова к чтению вслух или печати. Собирается в браузере.">
+  <link rel="canonical" href="https://bukvosha.example/skazki/s-imenem/">
+  <!--HREFLANG-->
+  <meta name="theme-color" content="#a8d8ff">
+
+  <meta property="og:title" content="Сказка с именем ребёнка и буквой">
+  <meta property="og:description" content="Короткая сказка про вашего ребёнка и выбранную букву: читать вслух или распечатать.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bukvosha.example/skazki/s-imenem/">
+  <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Логотип игры Буквоша на фоне фирменного градиента">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Буквоша">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Сказка с именем ребёнка и буквой">
+  <meta name="twitter:description" content="Короткая сказка про вашего ребёнка и выбранную букву: читать вслух или распечатать.">
+  <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
+
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pechat.css">
+  <link rel="stylesheet" href="/css/azbuka.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Сказка с именем ребёнка и буквой",
+    "url": "https://bukvosha.example/skazki/s-imenem/",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Любой браузер",
+    "description": "Короткие авторские сказки, в которых действует ребёнок по имени и выбранная буква. Текст собирается в браузере, его можно читать вслух или распечатать.",
+    "inLanguage": "ru",
+    "isAccessibleForFree": true,
+    "isFamilyFriendly": true,
+    "audience": { "@type": "PeopleAudience", "suggestedMinAge": 2, "suggestedMaxAge": 7 }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://bukvosha.example/" },
+      { "@type": "ListItem", "position": 2, "name": "Сказки", "item": "https://bukvosha.example/skazki/" },
+      { "@type": "ListItem", "position": 3, "name": "Сказка с именем", "item": "https://bukvosha.example/skazki/s-imenem/" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <!--HEADER-->
+
+  <main id="main">
+    <div class="page page--narrow">
+      <nav class="crumbs" aria-label="Навигация по разделу">
+        <a href="/">Главная</a><span aria-hidden="true">›</span><a href="/skazki/">Сказки</a><span aria-hidden="true">›</span><span>Сказка с именем</span>
+      </nav>
+      <div class="page-panel hero-panel">
+        <h1>Сказка с именем ребёнка и буквой</h1>
+        <p class="lead">Ваш ребёнок становится героем короткой сказки, а выбранная буква - её волшебным помощником. Читайте вслух перед сном или распечатайте и подарите.</p>
+        <p class="subscribe__note">Имя не отправляется на сервер: текст собирается в браузере.</p>
+      </div>
+
+      <section class="section-card accent-edge--purple" aria-labelledby="make">
+        <h2 id="make">Составить сказку</h2>
+        <form class="sheet-form" data-tale-form novalidate>
+          <label for="tale-name">Имя ребёнка</label>
+          <input id="tale-name" name="name" type="text" maxlength="20" autocomplete="off" placeholder="Например, Саша" required data-tale-name>
+          <p class="sheet-form__error" data-tale-error role="alert"></p>
+
+          <label for="tale-gender">Герой (для правильных глаголов)</label>
+          <select id="tale-gender" name="gender" data-tale-gender>
+            <option value="m">мальчик</option>
+            <option value="f">девочка</option>
+          </select>
+
+          <label for="tale-letter">Буква-помощник</label>
+          <select id="tale-letter" name="letter" data-tale-letter></select>
+
+          <label for="tale-plot">Сюжет</label>
+          <select id="tale-plot" name="plot" data-tale-plot></select>
+
+          <div class="btn-row">
+            <button class="btn" type="submit" data-tale-build>Сделать сказку</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="azbuka-out" data-tale-out hidden>
+        <div class="pechat-actions js-only">
+          <button class="btn" type="button" data-print>Распечатать / сохранить PDF</button>
+        </div>
+        <article class="azbuka-tale" data-tale-text></article>
+      </div>
+
+      <!--AD_SLOT-->
+
+      <section class="section-card" aria-labelledby="tips">
+        <h2 id="tips">Как читать сказку</h2>
+        <ol>
+          <li><strong>Сначала пусть ребёнок угадает букву.</strong> Остановитесь перед словом с ней и спросите, какой она звук.</li>
+          <li><strong>Пусть ребёнок повторит слово.</strong> Выделите голосом первую букву: «Б-бабочка».</li>
+          <li><strong>Закрепите на бумаге.</strong> Найдите в сети лист на эту букву и обведите её вместе.</li>
+        </ol>
+      </section>
+
+      <section class="section-card" aria-labelledby="next">
+        <h2 id="next">Что рядом</h2>
+        <ul class="related-list">
+          <li><a href="/pechat/moya-azbuka/"><b>Моя азбука с фото</b><span>азбука, где на каждой букве фото ребёнка</span></a></li>
+          <li><a href="/skazki/po-slogam/"><b>Сказки по слогам</b><span>первые тексты для самостоятельного чтения</span></a></li>
+          <li><a href="/skazki/narodnye/"><b>Русские народные сказки</b><span>Колобок, Репка, Теремок и другие</span></a></li>
+          <li><a href="/pechat/diplomy/"><b>Именные дипломы</b><span>диплом за первую сказку</span></a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <!--FOOTER-->
+
+  <script src="/js/azbuka-words.js" defer></script>
+  <script src="/js/skazka-s-imenem.js" defer></script>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>
+

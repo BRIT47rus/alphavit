@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Именные дипломы для ребёнка: слово, слог, сказка | Буквоша</title>
+  <meta name="description" content="Именной диплом за первое слово, слог, сказку или неделю занятий. Введите имя, выберите достижение и распечатайте A4 или скачайте PNG.">
+  <link rel="canonical" href="https://bukvosha.example/pechat/diplomy/">
+  <!--HREFLANG-->
+  <meta name="theme-color" content="#a8d8ff">
+
+  <meta property="og:title" content="Именные дипломы для ребёнка: первый слог, первая сказка, неделя занятий">
+  <meta property="og:description" content="Диплом с именем ребёнка за первое слово, первую сказку или неделю занятий. Печать A4 или PNG.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bukvosha.example/pechat/diplomy/">
+  <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Логотип игры Буквоша на фоне фирменного градиента">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Буквоша">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Именные дипломы для ребёнка">
+  <meta name="twitter:description" content="Диплом с именем ребёнка за первое слово, первую сказку или неделю занятий.">
+  <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
+
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pechat.css">
+  <link rel="stylesheet" href="/css/azbuka.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Именные дипломы для ребёнка",
+    "url": "https://bukvosha.example/pechat/diplomy/",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Любой браузер",
+    "description": "Именной диплом за первое слово, первый слог, первую сказку или неделю занятий. Рисуется в браузере, печать A4 или PNG.",
+    "inLanguage": "ru",
+    "isAccessibleForFree": true,
+    "isFamilyFriendly": true,
+    "audience": { "@type": "PeopleAudience", "suggestedMinAge": 2, "suggestedMaxAge": 7 }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://bukvosha.example/" },
+      { "@type": "ListItem", "position": 2, "name": "Печатные материалы", "item": "https://bukvosha.example/pechat/" },
+      { "@type": "ListItem", "position": 3, "name": "Именные дипломы", "item": "https://bukvosha.example/pechat/diplomy/" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <!--HEADER-->
+
+  <main id="main">
+    <div class="page page--narrow">
+      <nav class="crumbs" aria-label="Навигация по разделу">
+        <a href="/">Главная</a><span aria-hidden="true">›</span><a href="/pechat/">Печать</a><span aria-hidden="true">›</span><span>Именные дипломы</span>
+      </nav>
+      <div class="page-panel hero-panel">
+        <h1>Именные дипломы</h1>
+        <p class="lead">Первое слово, первый слог, первая сказка, неделя занятий без пропусков. Каждому достижению - диплом с именем ребёнка: повесить на стену или подарить бабушке.</p>
+        <p class="subscribe__note">Имя и дата остаются в браузере: диплом рисуется на вашем устройстве.</p>
+      </div>
+
+      <section class="section-card accent-edge--gold" aria-labelledby="make">
+        <h2 id="make">Создать диплом</h2>
+        <form class="sheet-form" data-diploma-form novalidate>
+          <label for="dip-name">Имя ребёнка</label>
+          <input id="dip-name" name="name" type="text" maxlength="20" autocomplete="off" placeholder="Например, Маша" required data-dip-name>
+          <p class="sheet-form__error" data-dip-error role="alert"></p>
+
+          <label for="dip-kind">Достижение</label>
+          <select id="dip-kind" name="kind" data-dip-kind>
+            <option value="slovo">Первое слово прочитано самостоятельно</option>
+            <option value="slog">Первый слог прочитан самостоятельно</option>
+            <option value="skazka">Первая сказка прочитана самостоятельно</option>
+            <option value="week">7 дней занятий подряд</option>
+            <option value="letters">Выученные буквы (число)</option>
+          </select>
+
+          <div data-dip-count hidden>
+            <label for="dip-count">Сколько букв знает ребёнок (1-33)</label>
+            <input id="dip-count" name="count" type="number" min="1" max="33" value="10" inputmode="numeric" data-dip-count-input>
+          </div>
+
+          <label for="dip-date">Дата</label>
+          <input id="dip-date" name="date" type="date" data-dip-date>
+
+          <div class="btn-row">
+            <button class="btn" type="submit" data-dip-build>Создать диплом</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="azbuka-out" data-dip-out hidden>
+        <img class="azbuka-diploma" data-dip-img alt="Именной диплом">
+        <div class="pechat-actions js-only">
+          <button class="btn" type="button" data-print>Распечатать A4</button>
+          <a class="btn btn--outline" href="#" download="diplom.png" data-dip-download>Скачать PNG</a>
+        </div>
+      </div>
+
+      <!--AD_SLOT-->
+
+      <section class="section-card" aria-labelledby="next">
+        <h2 id="next">Что рядом</h2>
+        <ul class="related-list">
+          <li><a href="/otchet/"><b>Отчёт для родителей</b><span>сколько букв выучено за неделю и диплом «Знаю N букв»</span></a></li>
+          <li><a href="/zadanie-na-segodnya/"><b>Задание на сегодня</b><span>серия дней, которая приводит к дипломам</span></a></li>
+          <li><a href="/pechat/moya-azbuka/"><b>Моя азбука с фото</b><span>азбука с фотографиями семьи</span></a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <!--FOOTER-->
+
+  <script src="/js/azbuka-words.js" defer></script>
+  <script src="/js/diplomy.js" defer></script>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>
+

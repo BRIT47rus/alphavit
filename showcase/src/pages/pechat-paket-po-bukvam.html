@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Пакет листов по путаемым буквам: Б и Д, Ш и Ж, Р и Л | Буквоша</title>
+  <meta name="description" content="Выберите буквы, которые ребёнок путает (Б и Д, Ш и Ж, Р и Л), и распечатайте лист на каждую: обвести, написать и найти букву в ряду похожих. Собирается в браузере.">
+  <link rel="canonical" href="https://bukvosha.example/pechat/paket-po-bukvam/">
+  <!--HREFLANG-->
+  <meta name="theme-color" content="#a8d8ff">
+
+  <meta property="og:title" content="Пакет листов по путаемым буквам: Б и Д, Ш и Ж, Р и Л">
+  <meta property="og:description" content="Листы на буквы, которые ребёнок путает: обвести, написать и найти букву в ряду похожих.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bukvosha.example/pechat/paket-po-bukvam/">
+  <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Логотип игры Буквоша на фоне фирменного градиента">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Буквоша">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Пакет листов по путаемым буквам">
+  <meta name="twitter:description" content="Листы на буквы, которые ребёнок путает: обвести, написать и найти букву в ряду похожих.">
+  <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
+
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pechat.css">
+  <link rel="stylesheet" href="/css/azbuka.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Пакет листов по путаемым буквам",
+    "url": "https://bukvosha.example/pechat/paket-po-bukvam/",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Любой браузер",
+    "description": "Листы А4 на выбранные буквы: контур для обводки, строчки для письма и задание «найди букву» в ряду похожих. Собирается в браузере.",
+    "inLanguage": "ru",
+    "isAccessibleForFree": true,
+    "isFamilyFriendly": true,
+    "audience": { "@type": "PeopleAudience", "suggestedMinAge": 3, "suggestedMaxAge": 7 }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://bukvosha.example/" },
+      { "@type": "ListItem", "position": 2, "name": "Печатные материалы", "item": "https://bukvosha.example/pechat/" },
+      { "@type": "ListItem", "position": 3, "name": "Пакет по путаемым буквам", "item": "https://bukvosha.example/pechat/paket-po-bukvam/" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <!--HEADER-->
+
+  <main id="main">
+    <div class="page page--narrow">
+      <nav class="crumbs" aria-label="Навигация по разделу">
+        <a href="/">Главная</a><span aria-hidden="true">›</span><a href="/pechat/">Печать</a><span aria-hidden="true">›</span><span>Пакет по путаемым буквам</span>
+      </nav>
+      <div class="page-panel hero-panel">
+        <h1>Пакет листов по путаемым буквам</h1>
+        <p class="lead">Ребёнок путает Б и Д, Ш и Ж, Р и Л? Выберите буквы - и получите лист на каждую: контур для обводки, строчки для письма и ряд букв, в котором нужно найти и обвести нужную.</p>
+      </div>
+
+      <section class="section-card accent-edge--blue" aria-labelledby="pick">
+        <h2 id="pick">Какие буквы брать</h2>
+        <p>Частые пары: быстро выберите одну из них или отметьте буквы сами (можно несколько).</p>
+        <ul class="azbuka-check" aria-label="Готовые пары путаемых букв" data-pairs></ul>
+
+        <h3>Все буквы</h3>
+        <ul class="azbuka-check" aria-label="Выбор букв" data-letters></ul>
+        <p class="form-status" data-pack-status role="status" aria-live="polite"></p>
+
+        <div class="btn-row">
+          <button class="btn" type="button" data-pack-build>Собрать пакет</button>
+        </div>
+      </section>
+
+      <div class="azbuka-out" data-pack-out></div>
+      <div class="pechat-actions js-only" hidden data-pack-actions>
+        <button class="btn" type="button" data-print>Распечатать / сохранить PDF</button>
+      </div>
+
+      <!--AD_SLOT-->
+
+      <section class="section-card" aria-labelledby="why">
+        <h2 id="why">Как работать с пакетом</h2>
+        <ol>
+          <li><strong>Обведите контур.</strong> Сначала пальцем, потом карандашом: рука запоминает форму быстрее, чем глаз.</li>
+          <li><strong>Найдите букву в ряду.</strong> Обведите все нужные буквы. Пара похожих букв путается именно тогда, когда рядом.</li>
+          <li><strong>Напишите сами.</strong> Три строчки с подсказкой и одна без подсказки: проверка, что буква закрепилась.</li>
+        </ol>
+        <p class="callout"><strong>Важно:</strong> путаница Б и Д - нормальный этап, а не признак проблем. Если через пару месяцев занятий путаница остаётся, посоветуйтесь с логопедом.</p>
+      </section>
+
+      <section class="section-card" aria-labelledby="next">
+        <h2 id="next">Что рядом</h2>
+        <ul class="related-list">
+          <li><a href="/poleznoe/rebenok-putaet-bukvy/"><b>Ребёнок путает буквы</b><span>почему Б и Д, П и Т, Ш и Щ путаются и что делать</span></a></li>
+          <li><a href="/rebenok-putaet-bukvy-b-d-z-e-i-y/"><b>Путаница Б, Д, З, Е, И, Й</b><span>игры и тренажёр для пар букв</span></a></li>
+          <li><a href="/pechat/moya-azbuka/"><b>Моя азбука с фото</b><span>лист на каждую букву с картинкой</span></a></li>
+          <li><a href="/treker-bukv/"><b>Трекер букв</b><span>отмечайте выученные буквы</span></a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <!--FOOTER-->
+
+  <script src="/js/azbuka-words.js" defer></script>
+  <script src="/js/paket-po-bukvam.js" defer></script>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>

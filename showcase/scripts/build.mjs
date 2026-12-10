@@ -92,6 +92,13 @@ const ASSET_SOURCES = {
   '/js/treker.js': 'scripts/treker.js',
   '/js/daily.js': 'scripts/daily.js',
   '/js/otchet.js': 'scripts/otchet.js',
+  '/css/azbuka.css': 'styles/azbuka.css',
+  '/js/azbuka-words.js': 'scripts/azbuka-words.js',
+  '/js/moya-azbuka.js': 'scripts/moya-azbuka.js',
+  '/js/paket-po-bukvam.js': 'scripts/paket-po-bukvam.js',
+  '/js/diplomy.js': 'scripts/diplomy.js',
+  '/js/skazka-s-imenem.js': 'scripts/skazka-s-imenem.js',
+  '/js/plan-na-nedelyu.js': 'scripts/plan-na-nedelyu.js',
   '/js/maze-word.js': 'scripts/maze-word.js',
   '/js/kross-svoi.js': 'scripts/kross-svoi.js',
 };
@@ -262,6 +269,14 @@ const PAGES = [
      одно задание дня и серия дней, отчёт собирает буквы недели из трекера и даёт печать. */
   { file: 'zadanie-na-segodnya.html', dist: 'zadanie-na-segodnya/index.html', url: '/zadanie-na-segodnya/' },
   { file: 'otchet.html', dist: 'otchet/index.html', url: '/otchet/' },
+  /* Инструменты печати и персонализации (2026-12-10): азбука с фото, пакет по путаемым
+     буквам, именные дипломы, сказка с именем ребёнка и план на неделю. Скрипты -
+     src/scripts/azbuka-words.js (общие данные) + по одному на инструмент. */
+  { file: 'pechat-moya-azbuka.html', dist: 'pechat/moya-azbuka/index.html', url: '/pechat/moya-azbuka/' },
+  { file: 'pechat-paket-po-bukvam.html', dist: 'pechat/paket-po-bukvam/index.html', url: '/pechat/paket-po-bukvam/' },
+  { file: 'pechat-diplomy.html', dist: 'pechat/diplomy/index.html', url: '/pechat/diplomy/' },
+  { file: 'skazki-s-imenem.html', dist: 'skazki/s-imenem/index.html', url: '/skazki/s-imenem/' },
+  { file: 'plan-na-nedelyu.html', dist: 'plan-na-nedelyu/index.html', url: '/plan-na-nedelyu/' },
   { file: 'kubiki-zayceva.html', dist: 'kubiki-zayceva/index.html', url: '/kubiki-zayceva/' },
   { file: 'uchimsya-chitat-po-slogam.html', dist: 'uchimsya-chitat-po-slogam/index.html', url: '/uchimsya-chitat-po-slogam/' },
   { file: 'kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc.html', dist: 'kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/index.html', url: '/kak-nauchit-rebenka-chitat-po-angliyski-phonics-cvc/' },
