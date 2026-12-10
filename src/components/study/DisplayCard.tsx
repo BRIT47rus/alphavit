@@ -175,9 +175,14 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
             Animated.timing(carouselOpacity, { toValue: 1, duration: 280, useNativeDriver: true }),
           ]).start();
           pulse.setValue(1);
+          // JS-драйвер (как flashAnim): pulse живёт в КОРНЕВОМ стиле карточки
+          // вместе с backgroundColor:flashBg (left/width/bg нельзя нативно) -
+          // useNativeDriver:true пометил бы весь стиль нативным и flash()
+          // упал бы «JS driven animation on animated node moved to native»
+          // (Android, 2026-12-10 - тот же класс бага, что у FilterBar).
           Animated.sequence([
-            Animated.timing(pulse, { toValue: 1.03, duration: 120, useNativeDriver: true }),
-            Animated.spring(pulse, { toValue: 1, friction: 4, tension: 100, useNativeDriver: true }),
+            Animated.timing(pulse, { toValue: 1.03, duration: 120, useNativeDriver: false }),
+            Animated.spring(pulse, { toValue: 1, friction: 4, tension: 100, useNativeDriver: false }),
           ]).start();
           onDone();
         });
