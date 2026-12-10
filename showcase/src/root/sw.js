@@ -10,10 +10,10 @@ const PAGES = 'bukvosha-pages-v1-' + BUILD;
 const PRECACHE = ['/', '/bukvosha/', '/cifry/', '/laberint/', '/about/', '/subscription/', '/privacy/', '/offline.html',
   '/poisk/', '/podbor/',
   '/trenazher-chteniya/', '/treker-bukv/', '/zadanie-na-segodnya/', '/otchet/',
-  '/roditelyam/', '/chto-delat-esli/',
+  '/roditelyam/', '/chto-delat-esli/', '/pechat/kvest-naydi-klad/',
   '/manifest.webmanifest', '/css/theme.css', '/css/main.css', '/js/main.js', '/img/logo-360.webp',
   '/js/search.js', '/js/search-index.js', '/js/podbor.js',
-  '/js/trenazher.js', '/js/treker.js', '/js/daily.js', '/js/otchet.js', '/js/parent-navigator.js',
+  '/js/trenazher.js', '/js/treker.js', '/js/daily.js', '/js/otchet.js', '/js/parent-navigator.js', '/js/kvest-naydi-klad.js',
   '/img/favicon.png', '/img/icons/icon-192.png', '/img/icons/icon-512.png'];
 const OFFLINE = '/offline.html';
 const isHtml = (p) => p === '/' || p.endsWith('/') || p.endsWith('.html');
