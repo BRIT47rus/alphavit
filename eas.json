@@ -25,6 +25,15 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "rustore": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_RUSTORE_BUILD": "1"
+      }
     }
   },
   "submit": {
