@@ -69,7 +69,7 @@ import ReAnimated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { PanResponder, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { PanResponder, Platform, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 // Праздничный «диско»-фон (2026-12-02, как в game): 5 кругов, оборот 360°
 // за 1200 мс. Цвета - токены (accentBlue/Purple/Gold/Green, 5-й повтор).
@@ -318,7 +318,17 @@ export default function BubblesScreen() {
     Math.min(Math.round(bubbleSize * (toddler ? TODDLER_SIZE_SCALE : 1)), 110),
   );
   const bubbleFontSize = Math.floor(bubbleSizeClamped * 0.55);
-  const baseCount = toddler ? TODDLER_COUNT : r.isSmall ? 7 : r.isTablet ? 14 : 10;
+  // Android (2026-12-10, решение владельца): в обычном режиме один шарик
+  // меньше - физика на нативе гоняет полный объём поля 60 Гц, и на слабых
+  // устройствах он важнее плотности. Режим «Малыши» и веб не трогаем.
+  const androidCountTrim = Platform.OS === 'android' && !toddler ? 1 : 0;
+  const baseCount = toddler
+    ? TODDLER_COUNT
+    : r.isSmall
+      ? 7
+      : r.isTablet
+        ? 14 - androidCountTrim
+        : 10 - androidCountTrim;
   const speedBase = (r.isSmall ? 0.9 : r.isTablet ? 2.0 : 1.4) * 0.9;
 
   const spawnConfigRef = useRef({
@@ -464,10 +474,18 @@ export default function BubblesScreen() {
         positions.push({ x: b.x + b.size / 2, y: b.y + b.size / 2 });
         newBubbles.push(b);
       }
+      // Android (2026-12-10, решение владельца): максимум ОДНО событие-шарик
+      // за раунд (погода/молния/магнит). Несколько событий сразу нагружали
+      // слабые устройства (погода поднимает целый WeatherLayer, молния -
+      // болты и кольца, магнит - притяжение всех целей) и роняли кадры.
+      // Веб - прежняя логика (события могли совпадать).
+      const oneEventPerRound = Platform.OS === 'android';
       // Волшебный квадрат с погодой 🌈 - почти каждый раунд, иногда два
       let magicCount = 0;
       if (Math.random() < MAGIC_CHANCE) magicCount = 1;
-      if (magicCount === 1 && Math.random() < DOUBLE_MAGIC_CHANCE) magicCount = 2;
+      if (magicCount === 1 && !oneEventPerRound && Math.random() < DOUBLE_MAGIC_CHANCE) {
+        magicCount = 2;
+      }
       for (let m = 0; m < magicCount; m++) {
         const candidates = newBubbles.filter((b) => b.type === 'normal' && !b.isTarget);
         if (candidates.length > 0) {
@@ -479,7 +497,8 @@ export default function BubblesScreen() {
         }
       }
       // Молния ⚡ - примерно в 30% раундов (не в режиме малышей)
-      if (cfg.allowLightning && Math.random() < 0.3) {
+      let roundEventUsed = oneEventPerRound && magicCount > 0;
+      if (cfg.allowLightning && !roundEventUsed && Math.random() < 0.3) {
         const candidates = newBubbles.filter((b) => b.type === 'normal' && !b.isTarget);
         if (candidates.length > 0) {
           const m = candidates[Math.floor(Math.random() * candidates.length)];
@@ -490,10 +509,11 @@ export default function BubblesScreen() {
           m.vy = -(0.4 + Math.random() * 0.2);
           m.vx = (Math.random() - 0.5) * 0.3;
           m.upwardSpeed = 0.4 + Math.random() * 0.2;
+          if (oneEventPerRound) roundEventUsed = true;
         }
       }
       // Магнит 🧲 - в 30% раундов, притягивает правильные буквы (не в режиме малышей)
-      if (cfg.allowLightning && Math.random() < 0.3) {
+      if (cfg.allowLightning && !roundEventUsed && Math.random() < 0.3) {
         const candidates = newBubbles.filter((b) => b.type === 'normal' && !b.isTarget);
         if (candidates.length > 0) {
           const m = candidates[Math.floor(Math.random() * candidates.length)];

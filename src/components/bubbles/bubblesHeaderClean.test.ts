@@ -90,8 +90,14 @@ describe('bubbles: кнопка «Малыши» в шапке (страж C, п
     expect(src).toMatch(/saveJson\(TODDLER_KEY, next\)/);
     expect(src).toMatch(/const TODDLER_COUNT = 4/);
     expect(src).toMatch(/const TODDLER_SIZE_SCALE = 1\.15/);
-    // исходные ветки оригинала возвращены
-    expect(src).toMatch(/const baseCount = toddler \? TODDLER_COUNT : r\.isSmall \? 7 : r\.isTablet \? 14 : 10/);
+    // исходные ветки оригинала возвращены; Android-объём (2026-12-10):
+    // один шарик меньше в обычном режиме (решение владельца, натив-only)
+    expect(src).toMatch(
+      /const androidCountTrim = Platform\.OS === 'android' && !toddler \? 1 : 0/,
+    );
+    expect(src).toMatch(
+      /const baseCount = toddler\s*\?\s*TODDLER_COUNT\s*: r\.isSmall\s*\?\s*7\s*: r\.isTablet\s*\?\s*14 - androidCountTrim\s*: 10 - androidCountTrim/,
+    );
     expect(src).toMatch(/allowEnemy: !toddler/);
     expect(src).toMatch(/allowLightning: !toddler/);
     expect(src).toMatch(/const count = cfg\.toddler \? cfg\.baseCount : cfg\.baseCount \+ \(levelRef\.current - 1\) \* 2/);
