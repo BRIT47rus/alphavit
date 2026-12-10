@@ -600,11 +600,15 @@ export default function HomeScreen() {
       ? Math.round(100 * webScale)
       : 0;
   // RuStore (native): нижний sticky-баннер Yandex Mobile Ads - на месте
-  // веб-полосы РСЯ. Телефон - только портрет (как phoneRsy: в ландшафте
-  // полоса ест высоту), планшет - всегда. Высота резервируется до
-  // загрузки, готовый баннер встаёт в неё - содержимое не прыгает.
-  const rustoreBanner =
-    Platform.OS !== 'web' && !subscriptionActive && !(r.isMobilePhone && r.height < r.width);
+  // веб-полосы РСЯ. Высота резервируется до загрузки, готовый баннер
+  // встаёт в неё - содержимое не прыгает.
+  // 2026-12-10 (QA-2, «реклама не работает»): нативная сборка лочится в
+  // ЛАНДШАФТ (useOrientationLock) - прежний гейт «телефон только портрет»
+  // держал баннер выключенным ВСЕГДА (height < width - постоянное
+  // состояние телефона). Решение теперь за IS_RUSTORE_BUILD: web без
+  // изменений (там свои полосы РСЯ), AppGallery без RuStore-блока,
+  // RuStore - баннер всегда.
+  const rustoreBanner = IS_RUSTORE_BUILD && !subscriptionActive;
   const rustoreBannerH = BANNER_SAFE_GAP + 60;
 
   // ─── Размеры уровня «категории» ───────────────────────

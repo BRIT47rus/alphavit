@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Домашний квест «Найди клад» для детей | Буквоша</title>
+  <meta name="description" content="Соберите домашний квест на 4 или 5 остановок: подсказки по первой букве, слогам или загадкам. Распечатайте карточки А4 и играйте без экрана.">
+  <link rel="canonical" href="https://bukvosha.example/pechat/kvest-naydi-klad/">
+  <!--HREFLANG-->
+  <meta name="theme-color" content="#a8d8ff">
+  <meta property="og:title" content="Домашний квест «Найди клад»">
+  <meta property="og:description" content="Чтение превращается в приключение по дому: выберите места, уровень подсказок и распечатайте квест на А4.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bukvosha.example/pechat/kvest-naydi-klad/">
+  <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Логотип игры Буквоша на фоне фирменного градиента">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Буквоша">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Домашний квест «Найди клад»">
+  <meta name="twitter:description" content="Квест по дому на 4–5 подсказок: буквы, слоги или загадки. Распечатайте один лист А4.">
+  <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pechat.css">
+  <link rel="stylesheet" href="/css/azbuka.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Домашний квест «Найди клад»",
+    "url": "https://bukvosha.example/pechat/kvest-naydi-klad/",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Любой браузер",
+    "description": "Браузерный генератор домашнего квеста с подсказками по буквам, слогам или загадкам и печатью карточек на А4.",
+    "inLanguage": "ru",
+    "isAccessibleForFree": true,
+    "isFamilyFriendly": true,
+    "audience": { "@type": "PeopleAudience", "suggestedMinAge": 3, "suggestedMaxAge": 7 }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://bukvosha.example/" },
+      { "@type": "ListItem", "position": 2, "name": "Распечатай и играй", "item": "https://bukvosha.example/pechat/" },
+      { "@type": "ListItem", "position": 3, "name": "Квест «Найди клад»", "item": "https://bukvosha.example/pechat/kvest-naydi-klad/" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <!--HEADER-->
+  <main id="main">
+    <div class="page page--narrow">
+      <nav class="crumbs" aria-label="Навигация по разделу">
+        <a href="/">Главная</a><span aria-hidden="true">›</span><a href="/pechat/">Распечатай и играй</a><span aria-hidden="true">›</span><span>Квест «Найди клад»</span>
+      </nav>
+      <div class="page-panel hero-panel">
+        <h1>Домашний квест «Найди клад»</h1>
+        <p class="lead">Выберите 4–5 мест и уровень подсказок. Получите лист А4: маршрут для ребёнка и план раскладки для взрослого.</p>
+        <p class="subscribe__note">Без регистрации: места не отправляются. Если ребёнок пока не читает, взрослый может произнести подсказку вслух.</p>
+      </div>
+
+      <section class="section-card accent-edge--blue" aria-labelledby="quest-form-title">
+        <h2 id="quest-form-title">Соберите свой маршрут</h2>
+        <form class="sheet-form quest-form" data-quest-form>
+          <fieldset class="quiz__q">
+            <legend>1. Сколько мест искать?</legend>
+            <div class="quest-choice-row">
+              <label class="quiz__opt"><input type="radio" name="stops" value="4" checked> <span>4 места</span></label>
+              <label class="quiz__opt"><input type="radio" name="stops" value="5"> <span>5 мест</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="quiz__q">
+            <legend>2. Выберите сюжет</legend>
+            <label for="quest-theme">Квест будет как:</label>
+            <select id="quest-theme" name="theme" data-quest-theme>
+              <option value="pirate">Карта пиратского клада</option>
+              <option value="detective">Секретное дело детектива</option>
+            </select>
+          </fieldset>
+
+          <fieldset class="quiz__q">
+            <legend>3. Как подсказывать?</legend>
+            <label class="quiz__opt quest-level-option"><input type="radio" name="level" value="letter" checked> <span><b>Первая буква</b><small>Найди место на эту букву</small></span></label>
+            <label class="quiz__opt quest-level-option"><input type="radio" name="level" value="syllables"> <span><b>Слоги</b><small>Прочитай слово по частям</small></span></label>
+            <label class="quiz__opt quest-level-option"><input type="radio" name="level" value="riddle"> <span><b>Загадка</b><small>Догадайся по описанию</small></span></label>
+          </fieldset>
+
+          <fieldset class="quiz__q quest-form__places">
+            <legend>4. Выберите места — нужно: <span data-quest-required>4</span></legend>
+            <p class="quest-form__hint">Сейчас выбрано: <b data-quest-count aria-live="polite">4</b>. Маршрут перемешается при сборке.</p>
+            <div class="quest-place-grid">
+              <label class="quiz__opt"><input type="checkbox" name="place" value="pillow" checked> <span>🛏️ У подушки</span></label>
+              <label class="quiz__opt"><input type="checkbox" name="place" value="shoes" checked> <span>👟 Рядом с обувью у двери</span></label>
+              <label class="quiz__opt"><input type="checkbox" name="place" value="table" checked> <span>🖍️ На столе</span></label>
+              <label class="quiz__opt"><input type="checkbox" name="place" value="toy" checked> <span>🧸 У любимой игрушки</span></label>
+            </div>
+            <details class="quest-extra-places" data-quest-extra>
+              <summary>Ещё места — проверьте безопасность</summary>
+              <div class="quest-place-grid">
+                <label class="quiz__opt"><input type="checkbox" name="place" value="bookshelf"> <span>📚 У нижней книжной полки</span></label>
+                <label class="quiz__opt"><input type="checkbox" name="place" value="armchair"> <span>🪑 На сиденье кресла</span></label>
+                <label class="quiz__opt"><input type="checkbox" name="place" value="rug"> <span>🟠 У края ковра</span></label>
+                <label class="quiz__opt"><input type="checkbox" name="place" value="blanket"> <span>🧣 Рядом с пледом</span></label>
+                <label class="quiz__opt"><input type="checkbox" name="place" value="fridge"> <span>🧊 Снаружи на холодильнике</span></label>
+                <label class="quiz__opt"><input type="checkbox" name="place" value="washer"> <span>🧺 Рядом с закрытой стиральной машиной</span></label>
+                <label class="quiz__opt"><input type="checkbox" name="place" value="custom" data-quest-custom-toggle> <span>✏️ Своё место и подсказка</span></label>
+              </div>
+              <div class="quest-custom-fields" data-quest-custom hidden>
+                <label for="quest-custom-name">Как назвать место?</label>
+                <input id="quest-custom-name" type="text" maxlength="32" autocomplete="off" placeholder="Например, коробка с кубиками" data-quest-custom-name>
+                <label for="quest-custom-hint">Подсказка ребёнку</label>
+                <textarea id="quest-custom-hint" rows="2" maxlength="120" placeholder="Например: здесь живут кубики" data-quest-custom-hint></textarea>
+                <p class="quest-custom-fields__note">Ваша загадка заменит выбранный уровень только для этой карточки. Не указывайте адрес или личные данные: текст остаётся в браузере.</p>
+              </div>
+            </details>
+          </fieldset>
+
+          <details class="quest-extra-places quest-treasure-note">
+            <summary>Добавить секрет о кладе (необязательно)</summary>
+            <div class="quest-custom-fields">
+              <label for="quest-treasure-note">Что приготовить в конце?</label>
+              <input id="quest-treasure-note" type="text" maxlength="60" autocomplete="off" placeholder="Записка, наклейка или семейный танец" data-quest-treasure-note>
+              <p class="quest-custom-fields__note">Эта заметка попадёт только в отрезную инструкцию взрослому и останется в браузере.</p>
+            </div>
+          </details>
+
+          <p class="form-status" data-quest-status role="status" aria-live="polite"></p>
+          <div class="btn-row btn-row--spaced">
+            <button class="btn btn-cta" type="submit">Собрать квест</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="section-card quest-route-preview" data-quest-preview hidden aria-labelledby="quest-preview-title" aria-live="polite">
+        <h2 id="quest-preview-title" data-quest-preview-title tabindex="-1">Маршрут готов</h2>
+        <p data-quest-preview-copy>Проверьте последовательность остановок. Стрелками можно поменять порядок.</p>
+        <ol class="quest-route-preview__list" data-quest-preview-list></ol>
+        <div class="btn-row btn-row--spaced">
+          <button class="btn btn--outline" type="button" data-quest-shuffle>Перемешать маршрут</button>
+        </div>
+      </section>
+
+      <div class="azbuka-out quest-output" data-quest-output hidden>
+        <div class="pechat-actions js-only">
+          <button class="btn" type="button" data-print>Распечатать / сохранить PDF</button>
+        </div>
+        <div class="sheet-wrap">
+          <article class="sheet quest-sheet" aria-label="Лист домашнего квеста">
+            <header class="quest-sheet__header">
+              <p class="quest-sheet__brand" data-quest-sheet-brand>Буквоша · пиратский квест</p>
+              <h2 data-quest-sheet-title>Найди клад!</h2>
+              <p data-quest-sheet-intro>Читай подсказки и ищи дальше.</p>
+            </header>
+            <section class="quest-setup" aria-label="Инструкция для взрослого">
+              <p class="quest-setup__title" data-quest-setup-title>Взрослому: отрежьте эту полоску и оставьте себе</p>
+              <p data-quest-setup-intro></p>
+              <ol class="quest-setup__list" data-quest-setup-list></ol>
+              <p class="quest-setup__safety">Кладите карточки только в доступных местах. Не прячьте их внутри мебели или вещей.</p>
+            </section>
+            <div class="quest-card-grid" data-quest-cards></div>
+            <p class="quest-sheet__footer" data-quest-sheet-footer>Не спеши — ищи внимательно. Взрослый может прочитать подсказку вслух.</p>
+          </article>
+        </div>
+      </div>
+
+      <noscript>
+        <p class="callout">Чтобы собрать персональный маршрут, включите JavaScript. Выбор мест остаётся в браузере и не отправляется.</p>
+      </noscript>
+
+      <section class="section-card accent-edge--gold" aria-labelledby="safe-play">
+        <h2 id="safe-play">Сначала безопасность</h2>
+        <p>Карточки заранее раскладывает взрослый. Ребёнок ищет только в доступных местах; открывать что-либо или куда-либо залезать не нужно.</p>
+        <p class="callout"><strong>Не используйте</strong> плиту, лестницы, окна, розетки, лекарства и высокие полки. Холодильник — только снаружи; стиральную машину — только рядом с закрытым люком. Не открывайте, не нажимайте и не двигайте. Если кухня или ванная небезопасны — выберите другое место. Клад приготовьте заранее.</p>
+      </section>
+
+      <section class="section-card" aria-labelledby="next">
+        <h2 id="next">Продолжить игру словами</h2>
+        <ul class="related-list">
+          <li><a href="/igry/najdi-bukvu/"><b>Найди букву</b><span>услышь букву и найди её среди других</span></a></li>
+          <li><a href="/pechat/teksty/"><b>Тексты для чтения по слогам</b><span>распечатайте историю для следующего спокойного занятия</span></a></li>
+          <li><a href="/roditelyam/"><b>Инструменты для родителей</b><span>подбор занятий, план, трекер и отчёт</span></a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  <!--FOOTER-->
+  <script src="/js/kvest-naydi-klad.js" defer></script>
+  <script src="/js/pechat.js" defer></script>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>

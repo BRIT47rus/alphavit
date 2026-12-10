@@ -203,3 +203,327 @@
     display: none !important;
   }
 }
+
+/* ─── Домашний квест «Найди клад» ─── */
+.quest-form__hint {
+  margin: 0 0 0.65rem;
+  color: var(--text-secondary);
+}
+
+.quest-form select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 2px solid var(--text-muted);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  background: var(--bg-card);
+  font: inherit;
+}
+
+.quest-form .quiz__opt input[type='radio'],
+.quest-form .quiz__opt input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  flex: 0 0 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--btn-blue-bg);
+}
+
+.quest-choice-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.quest-choice-row .quiz__opt {
+  min-height: 48px;
+  background: var(--bg-section-alt);
+}
+
+.quest-level-option {
+  min-height: 56px;
+}
+
+.quest-level-option > span {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.quest-level-option b { line-height: 1.15; }
+
+.quest-level-option small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 0.78em;
+  line-height: 1.25;
+}
+
+.quest-place-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.quest-place-grid .quiz__opt {
+  min-height: 48px;
+  background: var(--bg-section-alt);
+}
+
+.quest-extra-places {
+  margin-top: var(--space-sm);
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.quest-extra-places summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 12px;
+  background: var(--bg-section-alt);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.quest-extra-places > .quest-place-grid {
+  padding: var(--space-sm);
+  border-top: 1px solid var(--text-muted);
+}
+
+.quest-custom-fields:not([hidden]) {
+  display: grid;
+  gap: var(--space-xs);
+  padding: 0 var(--space-sm) var(--space-sm);
+}
+
+.quest-custom-fields[hidden] { display: none; }
+.quest-custom-fields label { font-weight: 800; }
+.quest-custom-fields__note { margin: 0; color: var(--text-secondary); font-size: 0.88em; }
+.quest-extra-places > .quest-custom-fields { border-top: 1px solid var(--text-muted); }
+
+.quest-route-preview__list {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quest-route-preview__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-height: 56px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+}
+
+.quest-route-preview__place {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.quest-route-preview__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-round);
+  background: var(--bg-card);
+  font-weight: 900;
+}
+
+.quest-route-preview__place b { overflow-wrap: anywhere; }
+.quest-route-preview__place small { color: var(--text-secondary); }
+
+.quest-route-preview__controls {
+  display: flex;
+  flex: none;
+  gap: var(--space-xs);
+}
+
+.quest-route-preview__move {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px;
+  font-size: 1.15rem;
+}
+
+.quest-route-preview__move:disabled { opacity: 0.42; }
+
+@media (max-width: 479px) {
+  .quest-place-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.quest-sheet {
+  gap: 0.45em;
+  font-size: clamp(12px, 2.2cqi, 18px);
+}
+
+@supports not (font-size: 1cqi) {
+  .quest-sheet { font-size: 15px; }
+}
+
+.quest-sheet__header {
+  text-align: center;
+  padding-bottom: 0.3em;
+  border-bottom: 0.06em solid var(--paper-muted);
+}
+
+.quest-sheet__brand,
+.quest-sheet__header h2,
+.quest-sheet__header > p:last-child {
+  margin: 0;
+}
+
+.quest-sheet__brand {
+  color: var(--paper-muted);
+  font-size: 0.8em;
+  font-weight: 800;
+}
+
+.quest-sheet__header h2 {
+  font-size: 1.75em;
+  line-height: 1.05;
+}
+
+.quest-sheet__header > p:last-child {
+  color: var(--paper-muted);
+  font-size: 0.78em;
+}
+
+.quest-setup {
+  border-bottom: 0.08em dashed var(--paper-muted);
+  padding: 0 0 0.35em;
+  line-height: 1.2;
+}
+
+.quest-setup p { margin: 0.15em 0; }
+.quest-setup__title { font-weight: 900; }
+
+.quest-setup__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.1em 0.75em;
+  margin: 0.2em 0;
+  padding-left: 1.5em;
+}
+
+.quest-setup__safety {
+  color: var(--paper-muted);
+  font-size: 0.75em;
+}
+
+.quest-card-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0.4em;
+}
+
+.quest-card-grid .quest-card:last-child:nth-child(5) {
+  grid-column: 1 / -1;
+}
+
+.quest-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.12em;
+  padding: 0.35em 0.5em;
+  border: 0.07em dashed var(--paper-text);
+  border-radius: var(--radius-md);
+  text-align: center;
+  line-height: 1.15;
+  break-inside: avoid;
+}
+
+.quest-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  line-height: 1;
+}
+
+.quest-card__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35em;
+  min-height: 1.35em;
+  border: 0.07em solid currentColor;
+  border-radius: var(--radius-round);
+  font-weight: 900;
+}
+
+.quest-card__emoji { font-size: 1.7em; }
+.quest-card__prompt { margin: 0; font-size: 0.78em; font-weight: 700; }
+.quest-card__letter { margin: 0; font-size: 2.8em; font-weight: 900; line-height: 0.95; }
+.quest-card__word { margin: 0; font-size: 1.35em; font-weight: 900; text-transform: uppercase; }
+.quest-card__word--syllables { letter-spacing: 0.04em; }
+.quest-card__answer { margin: 0; font-size: 0.76em; }
+.quest-card__riddle { margin: 0.15em 0; font-size: 1.03em; font-weight: 700; }
+.quest-card__footer { margin: auto 0 0; padding-top: 0.2em; color: var(--paper-muted); font-size: 0.68em; }
+.quest-sheet__footer { margin: 0; color: var(--paper-muted); font-size: 0.68em; text-align: center; }
+
+@container sheet (max-width: 480px) {
+  .quest-sheet {
+    aspect-ratio: auto;
+    overflow: visible;
+  }
+
+  .quest-card-grid {
+    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+
+  .quest-card-grid .quest-card:last-child:nth-child(5) { grid-column: auto; }
+  .quest-card { min-height: 7em; }
+}
+
+@media print {
+  .azbuka-out .quest-sheet {
+    gap: 2mm;
+    aspect-ratio: 210 / 297;
+    padding: 8mm;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+    font-size: 4mm;
+  }
+
+  .quest-card-grid {
+    flex: 1 1 auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+  }
+
+  .quest-card-grid .quest-card:last-child:nth-child(5) { grid-column: 1 / -1; }
+  .quest-sheet__header { padding-bottom: 1mm; }
+  .quest-sheet__header h2 { font-size: 1.5em; }
+  .quest-setup { padding-bottom: 1mm; }
+  .quest-card-grid { gap: 2mm; }
+  .quest-card { border-radius: 1.5mm; padding: 2mm 3mm; }
+  .quest-card__emoji { filter: grayscale(1); }
+}

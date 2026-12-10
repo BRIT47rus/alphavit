@@ -100,6 +100,7 @@ const ASSET_SOURCES = {
   '/js/skazka-s-imenem.js': 'scripts/skazka-s-imenem.js',
   '/js/plan-na-nedelyu.js': 'scripts/plan-na-nedelyu.js',
   '/js/parent-navigator.js': 'scripts/parent-navigator.js',
+  '/js/kvest-naydi-klad.js': 'scripts/kvest-naydi-klad.js',
   '/js/maze-word.js': 'scripts/maze-word.js',
   '/js/kross-svoi.js': 'scripts/kross-svoi.js',
 };
@@ -278,6 +279,8 @@ const PAGES = [
   { file: 'pechat-diplomy.html', dist: 'pechat/diplomy/index.html', url: '/pechat/diplomy/' },
   { file: 'skazki-s-imenem.html', dist: 'skazki/s-imenem/index.html', url: '/skazki/s-imenem/' },
   { file: 'plan-na-nedelyu.html', dist: 'plan-na-nedelyu/index.html', url: '/plan-na-nedelyu/' },
+  /* Домашний квест с печатными карточками (2026-12-10), без аккаунта и бэкенда. */
+  { file: 'pechat-kvest-naydi-klad.html', dist: 'pechat/kvest-naydi-klad/index.html', url: '/pechat/kvest-naydi-klad/' },
   /* Родительский маршрут и навигатор по домашним трудностям (2026-12-10). */
   { file: 'roditelyam.html', dist: 'roditelyam/index.html', url: '/roditelyam/' },
   { file: 'chto-delat-esli.html', dist: 'chto-delat-esli/index.html', url: '/chto-delat-esli/' },
@@ -653,6 +656,9 @@ const AD_MID_MIN_TEXT = 6000;
 const AD_MID_STEP = 3900;
 const AD_MID_MAX = 4;
 const AD_TOTAL_MAX = 6;
+/* Генератор квеста: форму важно показать сразу, без рекламной вставки между
+   hero и первым действием. Нижний баннер остаётся. */
+const AD_NO_TOP_PAGES = new Set(['/pechat/kvest-naydi-klad/']);
 /* Карточки-раскраски/прописи заканчиваются рядом кнопок «Все …» / «Следующая
    буква». Второй (нижний) баннер там встаёт сразу под ними - убираем: на этих
    страницах остаётся верхний баннер и боковой блок. */
@@ -887,7 +893,7 @@ for (const page of PAGES) {
   /* Вставки { pos, label } применяются с конца строки, чтобы позиции не поехали */
   const inserts = [];
   if (adsAllowed && wantAdSide(page.url)) {
-    if (!topToken && firstSectionIdx !== -1) {
+    if (!topToken && firstSectionIdx !== -1 && !AD_NO_TOP_PAGES.has(page.url)) {
       /* Если первый <section> после hero лежит сразу внутри <div class="mascot-wrap">,
          баннер ставим ПЕРЕД wrap'ом, а не внутрь него: внутри он растягивает wrap
          вверх, и кот-стикер (bottom:100% от wrap) «отцепляется» от карточки -
@@ -898,7 +904,7 @@ for (const page of PAGES) {
       const between = wrapOpen === -1 ? null : html.slice(wrapOpen + WRAP_OPEN.length, firstSectionIdx);
       const topPos = between !== null && /^\s*$/.test(between) ? wrapOpen : firstSectionIdx;
       inserts.push({ pos: topPos, label: 'top' });
-    } else if (!topToken) {
+    } else if (!topToken && firstSectionIdx === -1) {
       adBannerWarnings.push(`${page.url}: нет <section после hero - баннер «под заголовком» не вставлен`);
     }
     if (!bottomToken && mainIdx !== -1 && !skipBottomAd(page.url)) {
