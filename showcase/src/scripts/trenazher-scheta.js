@@ -21,6 +21,10 @@
   var modeLabel = root.querySelector('[data-mode-label]');
   var checkButton = root.querySelector('[data-check]');
   var nextButton = root.querySelector('[data-next]');
+  var recommendationButton = root.querySelector('[data-recommendation-toggle]');
+  var recommendationPanel = root.querySelector('[data-recommendation-panel]');
+  var recommendationText = root.querySelector('[data-recommendation-text]');
+  var recommendationExamples = root.querySelector('[data-recommendation-examples]');
   var input = null;
   var level = 10;
   var operation = 'mix';
@@ -29,6 +33,7 @@
   var multiplicationFacts = [];
   var current = 0;
   var correct = 0;
+  var mistakes = [];
   var streak = 0;
   var bestStreak = 0;
   var answered = false;
@@ -130,9 +135,56 @@
     root.querySelector('[data-digit="1"]').focus({ preventScroll: true });
   }
 
+  function formatTask(task) {
+    var values = [task.a, task.b, task.c];
+    values[task.missing] = '□';
+    var operator = task.op === 'add' ? '+' : task.op === 'mul' ? '×' : '−';
+    return values[0] + ' ' + operator + ' ' + values[1] + ' = ' + values[2];
+  }
+
+  function getRecommendation() {
+    var message;
+
+    if (operation === 'mul') {
+      var focusDigit = tableDigit;
+      if (focusDigit === null) {
+        var factorCounts = {};
+        mistakes.forEach(function (task) {
+          factorCounts[task.a] = (factorCounts[task.a] || 0) + 1;
+          factorCounts[task.b] = (factorCounts[task.b] || 0) + 1;
+        });
+        focusDigit = Number(Object.keys(factorCounts).sort(function (a, b) {
+          return factorCounts[b] - factorCounts[a] || Number(a) - Number(b);
+        })[0]);
+      }
+      message = 'Потренируй таблицу на ' + focusDigit + '. Попробуй вспомнить её по порядку.';
+    } else {
+      var additionMistakes = mistakes.filter(function (task) { return task.op === 'add'; }).length;
+      var subtractionMistakes = mistakes.length - additionMistakes;
+      var focusOperation = operation;
+      if (operation === 'mix') {
+        focusOperation = additionMistakes === subtractionMistakes
+          ? 'mix'
+          : additionMistakes > subtractionMistakes ? 'add' : 'sub';
+      }
+      if (focusOperation === 'mix') {
+        message = 'Повтори сложение и вычитание до ' + level + '. Решай не спеша.';
+      } else {
+        var operationName = focusOperation === 'add' ? 'сложение' : 'вычитание';
+        message = 'Потренируй ' + operationName + ' до ' + level + '. Решай не спеша.';
+      }
+    }
+
+    return {
+      message: message,
+      examples: mistakes.slice(0, 3).map(formatTask).join(' · '),
+    };
+  }
+
   function beginRound() {
     current = 0;
     correct = 0;
+    mistakes = [];
     streak = 0;
     bestStreak = 0;
     multiplicationFacts = [];
@@ -170,6 +222,12 @@
       : 'Раунд завершён!';
     root.querySelector('[data-result-copy]').textContent = 'Правильных ответов: ' + correct + ' из ' + ROUND_LENGTH + '. Лучшая серия: ' + bestStreak + '. ' +
       (correct >= 8 ? 'Отличная работа! 🌟' : 'Здорово потренировались — можно сыграть ещё раз.');
+    recommendationButton.hidden = mistakes.length === 0;
+    recommendationButton.textContent = 'Что повторить?';
+    recommendationButton.setAttribute('aria-expanded', 'false');
+    recommendationPanel.hidden = true;
+    recommendationText.textContent = '';
+    recommendationExamples.textContent = '';
     result.querySelector('[data-result-title]').focus({ preventScroll: true });
   }
 
@@ -224,6 +282,20 @@
   root.querySelector('[data-again]').addEventListener('click', beginRound);
   root.querySelector('[data-settings]').addEventListener('click', showSetup);
   root.querySelector('[data-result-settings]').addEventListener('click', showSetup);
+  recommendationButton.addEventListener('click', function () {
+    if (recommendationPanel.hidden) {
+      var recommendation = getRecommendation();
+      recommendationText.textContent = recommendation.message;
+      recommendationExamples.textContent = recommendation.examples;
+      recommendationPanel.hidden = false;
+      recommendationButton.textContent = 'Скрыть совет';
+      recommendationButton.setAttribute('aria-expanded', 'true');
+    } else {
+      recommendationPanel.hidden = true;
+      recommendationButton.textContent = 'Что повторить?';
+      recommendationButton.setAttribute('aria-expanded', 'false');
+    }
+  });
 
   root.querySelectorAll('[data-digit]').forEach(function (button) {
     button.addEventListener('click', function () {
@@ -289,6 +361,13 @@
           ? 'Ух ты, ' + streak + ' подряд! 🔥'
           : 'Правильно! Молодец! 🎉';
     } else {
+      mistakes.push({
+        a: task.a,
+        b: task.b,
+        c: task.c,
+        missing: task.missing,
+        op: task.op,
+      });
       streak = 0;
       streakLabel.textContent = 'Серия: 0';
       feedback.textContent = 'Почти! Здесь подходит число ' + expected + '. Попробуй следующий пример.';

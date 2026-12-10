@@ -1917,10 +1917,34 @@ html:not(.js) .riddle-reveal { display: none; }
 .count-trainer__feedback.is-empty { color: var(--accent-red-dark); }
 .count-trainer__actions { justify-content: center; }
 .count-trainer__actions .btn,
+.count-trainer__recommendation-toggle,
 .count-trainer__result-actions .btn { min-height: 54px; }
 .count-trainer__result { text-align: center; }
 .count-trainer__result-emoji { margin: 4px 0; font-size: 3rem; }
 .count-trainer__result h3 { margin: 4px 0; }
+.count-trainer__recommendation-toggle {
+  display: flex;
+  width: min(100%, 360px);
+  margin: 16px auto 0;
+  justify-content: center;
+}
+.count-trainer__recommendation:not([hidden]) {
+  width: min(100%, 560px);
+  margin: 12px auto 0;
+  padding: 14px 16px;
+  border: 2px solid var(--accent-blue);
+  border-radius: var(--radius-lg);
+  background: var(--bg-section-alt);
+  text-align: left;
+  animation: countResultIn 220ms ease-out both;
+}
+.count-trainer__recommendation h4 { margin: 0 0 6px; }
+.count-trainer__recommendation p { margin: 0 0 8px; }
+.count-trainer__recommendation-examples {
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
 .count-trainer__result-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

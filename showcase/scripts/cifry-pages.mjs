@@ -1033,6 +1033,12 @@ const countTrainerArticle = (site) => {
           <p class="count-trainer__result-emoji" aria-hidden="true">🌟</p>
           <h3 data-result-title tabindex="-1">Раунд завершён!</h3>
           <p data-result-copy></p>
+          <button class="btn btn--outline count-trainer__recommendation-toggle" type="button" data-recommendation-toggle aria-controls="count-trainer-recommendation" aria-expanded="false" hidden>Что повторить?</button>
+          <section class="count-trainer__recommendation" id="count-trainer-recommendation" data-recommendation-panel role="status" aria-live="polite" aria-label="Совет для следующей тренировки" hidden>
+            <h4>Давай повторим!</h4>
+            <p data-recommendation-text></p>
+            <p class="count-trainer__recommendation-examples"><strong>Попробуй такие примеры:</strong> <span data-recommendation-examples></span></p>
+          </section>
           <div class="count-trainer__result-actions">
             <button class="btn btn-cta" type="button" data-again>Сыграть ещё раз</button>
             <button class="btn btn--outline" type="button" data-result-settings>Изменить тренировку</button>
