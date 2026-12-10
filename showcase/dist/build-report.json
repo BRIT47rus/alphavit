@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-10T18:33:55.538Z",
+  "built": "2026-12-10T18:44:45.249Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -6493,6 +6493,380 @@
       "h1Count": 1,
       "noPlaceholder": true
     },
+    "/bukva/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/a/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/b/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/v/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/g/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/d/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/e/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/yo/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/zh/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/z/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/i/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/j/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/k/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/l/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/m/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/n/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/o/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/p/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/r/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/s/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/t/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/u/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/f/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/kh/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/ts/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/ch/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/sh/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/shch/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/eh/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/yu/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/ya/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/tvyordyj-znak/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/y/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/bukva/myagkij-znak/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
     "/pechat/teksty/": {
       "title": true,
       "description": true,
@@ -7807,7 +8181,7 @@
   "subscriptionJsGzipKB": 2.86,
   "swGzipKB": 1.68,
   "pwa": {
-    "build": "375920d6"
+    "build": "97b0dc27"
   },
   "errors": [],
   "warnings": []
