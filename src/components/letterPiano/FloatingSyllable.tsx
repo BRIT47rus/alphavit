@@ -48,6 +48,10 @@ export default function FloatingSyllable({
   const translateX = useRef(new Animated.Value(0)).current;
   const initialized = useRef(false);
   const released = useRef(false);
+  // Хендл wiggle-цикла (аудит QA-2, 2026-12-10): Animated.loop без stop
+  // не завершается сам - осиротевшая анимация тикала вечно после выхода
+  // из «Пианино» с висящим глифом. Останавливаем на релизе и на анмаунте.
+  const wiggleRef = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
     if (!initialized.current) {
@@ -69,18 +73,23 @@ export default function FloatingSyllable({
         useNativeDriver: true,
       }).start();
 
-      Animated.loop(
+      const loop = Animated.loop(
         Animated.sequence([
           Animated.timing(rotate, { toValue: -5, duration: WIGGLE_MS / 2, useNativeDriver: true }),
           Animated.timing(rotate, { toValue: 5, duration: WIGGLE_MS, useNativeDriver: true }),
           Animated.timing(rotate, { toValue: 0, duration: WIGGLE_MS / 2, useNativeDriver: true }),
         ]),
-      ).start();
+      );
+      wiggleRef.current = loop;
+      loop.start();
       return;
     }
 
     if (!visible && !released.current) {
       released.current = true;
+      // Гасим wiggle-цикл явно (раньше он переживал релиз и улетал с глифом)
+      wiggleRef.current?.stop();
+      wiggleRef.current = null;
       // Останавливаем «удержание»
       scale.stopAnimation();
       rotate.stopAnimation();
@@ -107,6 +116,15 @@ export default function FloatingSyllable({
       ]).start(onDone);
     }
   }, [visible, reduceMotion, size, anchor, origin, scale, opacity, rotate, translateY, translateX, onDone]);
+
+  // Страх размонтирования: экран закрыли, пока глиф «танцует» - цикл гасим.
+  useEffect(
+    () => () => {
+      wiggleRef.current?.stop();
+      wiggleRef.current = null;
+    },
+    [],
+  );
 
   const rotation = useMemo(
     () =>

@@ -1360,8 +1360,12 @@ export default function HomeScreen() {
 
   return (
     <ScreenBackground preset="menu" paused={!screenFocused} decorActive={screenFocused}>
-      {/* Зимний снег (волна 5, 2026-12-08): декабрь-январь, слоем под всем меню */}
-      {isSnowSeason(new Date().getMonth()) && <MenuSnow reduceMotion={reduceMotion} />}
+      {/* Зимний снег (волна 5, 2026-12-08): декабрь-январь, слоем под всем меню.
+          2026-12-10 (аудит QA-2): гейт фокусом - 16 бесконечных Animated.loop
+          не должны тикать в замороженном меню под стеком игры; на анмаунте
+          каждый Flakeling сам зовёт loop.stop(). Прочие декоры загейчены
+          так же (paused/decorActive у ScreenBackground). */}
+      {screenFocused && isSnowSeason(new Date().getMonth()) && <MenuSnow reduceMotion={reduceMotion} />}
       {/* Подсказка «👇 нажми сюда» - над первой категорией (показывается один раз,
           только на уровне категорий) */}
       {menuHint && view === 'categories' && (
