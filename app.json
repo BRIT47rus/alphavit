@@ -67,7 +67,37 @@
         }
       ],
       "expo-asset",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Nunito",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/nunito-regular.ttf",
+                    "weight": 400
+                  },
+                  {
+                    "path": "./assets/fonts/nunito-600.ttf",
+                    "weight": 600
+                  },
+                  {
+                    "path": "./assets/fonts/nunito-700.ttf",
+                    "weight": 700
+                  },
+                  {
+                    "path": "./assets/fonts/nunito-900.ttf",
+                    "weight": 900
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
