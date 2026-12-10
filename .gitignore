@@ -53,6 +53,8 @@ dist-*/
 
 # секреты подписи и ключи (не в git): папка secrets/ и любые keystore
 secrets/
+# EAS: локальный файл подписи Android (keystore + пароли) - никогда не в git
+credentials.json
 *.keystore
 builds/
 *.apk

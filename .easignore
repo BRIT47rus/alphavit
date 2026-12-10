@@ -1,0 +1,49 @@
+# EAS Build: если этот файл существует, CLI использует ТОЛЬКО его (вместо .gitignore).
+# Поэтому здесь зеркало .gitignore целиком + тяжёлое, не нужное Android-сборке
+# (~820 МБ: отдельные игры en-game/laberint-game, витрина showcase, отчёты docs,
+# билд-zip). Проверка архива без билда:
+#   npx.cmd eas build:inspect --platform android --profile rustore --stage archive --output <папка>
+
+# ── зеркало .gitignore ──
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+public/canvaskit.wasm
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem
+.env*.local
+*.tsbuildinfo
+example
+/ios
+/android
+dist-*/
+secrets/
+credentials.json
+*.keystore
+builds/
+*.apk
+*.aab
+
+# shallow .git в архиве не нужен
+.git
+
+# ── тяжёлое, не нужное облачной сборке ──
+/en-game
+/laberint-game
+/showcase
+/docs
+*.zip
+/.playwright-mcp
