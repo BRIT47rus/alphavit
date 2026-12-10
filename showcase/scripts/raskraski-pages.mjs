@@ -111,7 +111,7 @@ const indexPage = (site) => {
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Раскраски для детей</h1>
-        <p class="lead">Буквы от А до Я с картинками-подсказками. Раскрасьте картинку прямо в браузере или скачайте лист А4 и распечатайте.</p>
+        <p class="lead">Буквы от А до Я с картинками-подсказками: раскрашивайте прямо в браузере или печатайте лист А4. Выбор цвета - за ребёнком.</p>
       </div>
 
       <section class="section-card accent-edge--gold" aria-labelledby="letters">
@@ -130,7 +130,7 @@ ${cards}
       <div class="mascot-wrap">
       <section class="section-card has-mascot" aria-labelledby="how">
         <h2 id="how">Как пользоваться</h2>
-        <p>Выберите букву, закрасьте картинку пальцем или мышкой и нажмите «Распечатать А4» - лист уйдёт на принтер без кнопок сайта. Готовую картинку можно скачать файлом.</p>
+        <p>Выберите букву, закрасьте картинку пальцем или мышкой, нажмите «Распечатать А4» - и лист уйдёт на принтер. Готовый рисунок можно сохранить файлом.</p>
         <p>Стихи и загадки для каждой буквы - в разделе <a href="/poleznoe/stihi-dlya-bukv/">Стихи и загадки для букв</a>.</p>
       </section>
         <span class="mascot-sticker mascot-top"><img src="/img/mascot/cat-peek-top-paint-22.webp" width="150" height="180" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
