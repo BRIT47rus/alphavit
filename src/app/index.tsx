@@ -1449,8 +1449,8 @@ export default function HomeScreen() {
                   style={{
                     width: headerEmojiSize * 1.6,
                     height: headerEmojiSize * 1.6,
-                    // Подложка цветом в СТИЛЕ (placeholder-строка ломается в Glide)
-                    backgroundColor: APP_THEME.surfaceMuted,
+                    // Логотип - прозрачный PNG: подложка не нужна (иначе бежевый квадрат за котом)
+                    backgroundColor: 'transparent',
                   }}
                   contentFit="contain"
                   transition={200}
