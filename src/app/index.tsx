@@ -1213,7 +1213,12 @@ export default function HomeScreen() {
 
     const passing = candidates.filter((c) => c.ok);
     if (passing.length === 0) return null; // fallback: прежняя гибкая раскладка
-    const best = passing.reduce((a, b) => (b.score > a.score ? b : a));
+    // Две строки - как раньше (просьба владельца 2026-12-10): карточки крупнее.
+    // Скоринг с целевой пропорцией для 3 категорий выбирал ОДИН ряд узких
+    // карточек. Форсируем раскладку ровно в 2 ряда, если она проходит
+    // детские минимумы; иначе - прежний лучший кандидат.
+    const twoRows = passing.find((c) => Math.ceil(count / c.cols) === 2);
+    const best = twoRows ?? passing.reduce((a, b) => (b.score > a.score ? b : a));
     return {
       cols: best.cols,
       buttonW: Math.round(best.bw),
