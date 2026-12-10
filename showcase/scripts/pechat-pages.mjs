@@ -518,6 +518,7 @@ const propisiLetterPage = (site, p, idx, poems) => {
      буквы, слоговая таблица (для гласных), именная пропись, стихи; знакам - статья
      о твёрдых/мягких согласных, Ы - карточки слов, где она встречается. */
   const rel = [];
+  rel.push([`/bukva/${p.slug}/`, `Всё о букве ${p.letter}`, 'стих, загадка, слова, листы и игра на одной странице']);
   if (p.image) rel.push([`/raskraski/bukva-${p.slug}/`, `Раскраска: буква ${p.letter} - ${esc(p.word)}`, `раскрасьте ${esc(p.word.toLowerCase())} онлайн или распечатайте А4`]);
   const lab = LABIRINTY.find((l) => l.slug === p.slug);
   if (lab) rel.push([labUrl(lab), `Лабиринт: собери слово ${esc(lab.word)}`, 'проведите котёнка к звёздочке и прочитайте буквы по порядку']);
@@ -554,7 +555,7 @@ const propisiLetterPage = (site, p, idx, poems) => {
 ${raskraskiLink}
       </section>
 
-${relatedList(rel.slice(0, 6))}
+${relatedList(rel.slice(0, 7))}
 ${poem ? `
       <section class="section-card accent-edge--gold" aria-labelledby="poem">
         <h2 id="poem">Стих на букву ${p.letter}</h2>
@@ -945,6 +946,7 @@ const labLetterPage = (site, l, idx, poems) => {
   if (!note) throw new Error(`letterNotes: нет текста для буквы ${l.letter}`);
   const cardsHit = WORDS_SYL2.concat(WORDS_SYL3).find((w) => w.word === l.word);
   const rel = [
+    [`/bukva/${l.slug}/`, `Всё о букве ${l.letter}`, 'стих, загадка, слова, листы и игра на одной странице'],
     [`${PROPISI_BASE}bukva-${l.slug}/`, `Прописи: буква ${l.letter}`, 'обведите ту же букву на строчках'],
     [`/raskraski/bukva-${l.slug}/`, `Раскраска: ${esc(l.word)}`, 'раскрасьте слово лабиринта онлайн или в А4'],
     ...(cardsHit ? [[`${SLOGI_BASE}kartochki-${cardsHit.syl.length}-sloga/`, `Карточки «${esc(l.word)}» по слогам`, 'разрежьте и соберите слово на столе']] : []),
@@ -981,7 +983,7 @@ const labLetterPage = (site, l, idx, poems) => {
         <p><strong>Как проверить.</strong> ${note.check}</p>
       </section>
 
-${relatedList(rel.slice(0, 6))}
+${relatedList(rel.slice(0, 7))}
 ${riddleBlock}
 
       <nav class="tale-nav" aria-label="Соседние лабиринты">

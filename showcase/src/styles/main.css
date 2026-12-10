@@ -3505,3 +3505,60 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   outline: 3px solid var(--accent-blue);
   outline-offset: 2px;
 }
+
+/* ── По-буквенные лендинги /bukva/ (2026-12-10) ── */
+.letter-hero__big {
+  display: block;
+  margin: 0 0 4px;
+  font-size: clamp(4rem, 18vw, 7.5rem);
+  font-weight: 900;
+  line-height: 0.85;
+  color: var(--accent-blue-dark);
+}
+
+.alphabet-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px;
+}
+
+.alphabet-grid a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 88px;
+  padding: 8px 6px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: var(--text-primary);
+}
+
+.alphabet-grid a:hover {
+  background: var(--bg-section-alt);
+}
+
+.alphabet-grid a:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.alphabet-grid__letter {
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--accent-blue-dark);
+}
+
+.alphabet-grid__word {
+  font-size: 0.78rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text-secondary);
+}

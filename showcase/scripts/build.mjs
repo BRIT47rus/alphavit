@@ -31,6 +31,7 @@ import { hodilkiPages } from './hodilki-pages.mjs';
 import { pazlyPages } from './pazly-pages.mjs';
 import { knizhkiPages } from './knizhki-pages.mjs';
 import { cifryPages } from './cifry-pages.mjs';
+import { bukvaPages } from './bukva-pages.mjs';
 import { tekstyPages } from './teksty-pages.mjs';
 import { golovolomkiPages } from './golovolomki-pages.mjs';
 import { genPages } from './gen-pages.mjs';
@@ -361,6 +362,12 @@ PAGES.push(...pazlyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist
    Три SEO-статьи «Полезного» из того же модуля: uchim-cifry, sostav-chisla,
    primery-do-10-i-20. Данные и генератор примеров - src/data/cifry.mjs. */
 PAGES.push(...cifryPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+
+/* По-буквенные лендинги (2026-12-10): /bukva/ + 33 страницы /bukva/<slug>/.
+   Одна буква - стих, загадка, слова, пропись, раскраска, лабиринт, игра и
+   сказка (если название начинается с этой буквы). Данные - PROPISI,
+   LABIRINTY, LETTER_NOTES, стихи из poleznoe/stihi-dlya-bukv.html. */
+PAGES.push(...bukvaPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* «Тексты по слогам» (2026-12-08): /pechat/teksty/ - хаб + 3 листа (первые тексты,
    мини-истории, «Репка» по слогам) + статья /poleznoe/teksty-dlya-chteniya-po-slogam/.
@@ -790,6 +797,7 @@ const SEARCH_SECTIONS = {
   igry: 'Игры',
   'trenazher-chteniya': 'Тренажёр чтения',
   'treker-bukv': 'Трекер букв',
+  'bukva': 'Буквы',
   'zadanie-na-segodnya': 'Задание на сегодня',
   'otchet': 'Родителям',
   'roditelyam': 'Родителям',
