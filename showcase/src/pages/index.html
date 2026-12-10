@@ -70,33 +70,7 @@
     ]
   }
   </script>
-  <!-- JSON-LD: FAQPage - тексты совпадают с видимым блоком «Частые вопросы» -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      { "@type": "Question", "name": "Что бесплатно, а что по подписке?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Базовые игры «Буквоши» бесплатны: открываются в браузере без регистрации. Реклама - короткий вознаграждаемый ролик по желанию за бонус. Подписка «Буквоша+» убирает рекламу и открывает все игры и уровни." } },
-      { "@type": "Question", "name": "Нужна ли регистрация?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Нет. Чтобы играть, не нужны ни почта, ни аккаунт, ни пароль. Ребёнок открывает страницу игры и сразу начинает играть. Прогресс сохраняется в памяти устройства автоматически." } },
-      { "@type": "Question", "name": "Работает ли на телефоне?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Да. Игры работают в браузере телефона и планшета (Android, iOS), а также на компьютере - мышью или с клавиатурой." } },
-      { "@type": "Question", "name": "С какого возраста играть?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Игры рассчитаны на детей от 2 до 7 лет. Самым маленьким (2–3 года) подойдут «Алфавит» и «Шарики». С 4–5 лет интересны «Собери слово», «Кубики Зайцева» и «Мозаика». «Собери предложение» и «Змейка» - для детей 5–7 лет." } },
-      { "@type": "Question", "name": "Сохраняется ли прогресс?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Да. Выученные буквы, звёздочки и рекорды сохраняются автоматически в памяти устройства." } },
-      { "@type": "Question", "name": "Какая реклама показывается в игре?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Только вознаграждаемая: короткий рекламный ролик смотрится добровольно - в обмен на бонус в игре. Баннеров посреди задания нет, принудительных показов нет." } },
-      { "@type": "Question", "name": "Нужен ли интернет?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Да, игры работают онлайн: первый запуск подгружает картинки и озвучку. Сами игры без интернета не запускаются." } },
-      { "@type": "Question", "name": "Игра даёт ребёнку отдохнуть или только учит?",
-        "acceptedAnswer": { "@type": "Answer", "text": "И то и другое. Задания про буквы и слова чередуются с игровыми занятиями - «Шариками», «Мозаикой», «Мемори». Ребёнок сам выбирает, когда учиться, а когда поиграть." } },
-      { "@type": "Question", "name": "С какого возраста можно начинать английский в «Буквоше EN» и не запутается ли ребёнок?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Начинать можно с 3–4 лет, когда ребёнок уже уверенно говорит на родном языке. В «Буквоше EN» все инструкции озвучены по-русски, а английские буквы даются через звуки (Phonics) и яркие картинки-ассоциации. Ребёнок воспринимает это как весёлую игру, а не скучный урок." } }
-    ]
-  }
-  </script>
+  
 </head>
 <body>
   <!--HEADER-->
@@ -272,10 +246,13 @@
         <p class="cta-secondary"><a class="btn btn--outline" href="/igry/">Все 15 мини-игр «Буквоши» с описанием</a></p>
       </section>
 
-      <!-- ─── Новое на сайте (2026-12-08): свежие материалы за один взгляд ─── -->
-      <section class="section-card accent-edge--gold" aria-labelledby="fresh">
+      <!-- ─── Новое на сайте (2026-12-08): свежие материалы за один взгляд.
+           Показ по 5 пунктов + кнопка «Ещё» (2026-12-10) - как в бортовом журнале:
+           общий механизм data-more в инлайн-скрипте внизу страницы. Без JS все
+           пункты видимы. ─── -->
+      <section class="section-card accent-edge--gold" aria-labelledby="fresh" data-more>
         <h2 id="fresh">Новое на сайте</h2>
-        <ul class="article-list">
+        <ul class="article-list" data-more-list>
           <li><a href="/zadanie-na-segodnya/">Задание на сегодня</a><span>одна буква, игра или сказка на 5-10 минут - и серия дней</span></li>
           <li><a href="/otchet/">Отчёт для родителей</a><span>что выучено за неделю и листы с этими буквами для печати</span></li>
           <li><a href="/pechat/novogodnie/">Новогодние листы и раскраски</a><span>прописи зимних слов, лабиринты, письмо Деду Морозу и 8 раскрасок к празднику</span></li>
@@ -287,6 +264,9 @@
           <li><a href="/poleznoe/rebenok-znaet-bukvy-no-ne-chitaet/">Ребёнок знает буквы, но не читает</a><span>план на 3-4 недели: от букв к первому слову</span></li>
           <li><a href="/poleznoe/fonematicheskiy-sluh-igry/">Фонематический слух: 15 игр</a><span>домашние игры на различение звуков - база чтения</span></li>
         </ul>
+        <p class="devlog-more-row">
+          <button class="devlog-more" type="button" data-more-btn hidden>Ещё</button>
+        </p>
       </section>
 
       <!-- ─── Преимущества (аккордеон) ─── -->
@@ -425,120 +405,8 @@
       <!--AD_SLOT-->
       <p class="ad-disclaimer">Сайт может содержать рекламу. Подписка «Буквоша+» убирает рекламу и открывает все игры.</p>
 
-      <!-- ─── О разработчике (аккордеон) ─── -->
-      <div class="mascot-wrap">
-      <section class="section-card has-mascot accent-edge--gold" aria-labelledby="about-dev">
-        <details class="disclosure">
-          <summary>
-            <span class="disclosure__line"></span>
-            <span class="disclosure__title" id="about-dev">О разработчике</span>
-            <span class="disclosure__chevron" aria-hidden="true">▾</span>
-            <span class="disclosure__line"></span>
-          </summary>
-          <div class="disclosure__body">
-            <p>
-              «Буквошу» делает небольшая независимая команда родителей и разработчиков.
-              Мы верим, что обучение чтению должно быть доступным каждому ребёнку:
-              базовые игры бесплатны, без регистрации. Наши игры рождаются из
-              наблюдений за собственными детьми: сначала - простые и добрые, потом -
-              полезные, и только потом - красивые.
-            </p>
-            <p>
-              Игра рассчитана на русскоязычных детей по всему миру: озвучка заданий,
-              буквы и стихи - на русском языке. «Буквоша» работает в браузере
-              на Яндекс Играх, а в планах - версия для Android (RuStore).
-            </p>
-            <p><a href="/about/">Подробнее о проекте и миссии →</a></p>
-          </div>
-        </details>
-      </section>
-        <span class="mascot-sticker mascot-top"><img src="/img/mascot/cat-peek-top-star-d1.webp" width="111" height="180" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
-      </div>
-
-      <!-- ─── FAQ (аккордеон, якорь #faq) ─── -->
-      <section class="section-card" id="faq" aria-labelledby="faq-title">
-        <details class="disclosure">
-          <summary>
-            <span class="disclosure__line"></span>
-            <span class="disclosure__title" id="faq-title">Частые вопросы</span>
-            <span class="disclosure__chevron" aria-hidden="true">▾</span>
-            <span class="disclosure__line"></span>
-          </summary>
-          <div class="disclosure__body faq">
-            <details>
-              <summary>Что бесплатно, а что по подписке?</summary>
-              <p>Базовые игры «Буквоши» бесплатны: открываются в браузере без регистрации.
-              Реклама - короткий вознаграждаемый ролик по желанию за бонус. Подписка
-              «Буквоша+» убирает рекламу и открывает все игры и уровни - подробности
-              на <a href="/subscription/">странице подписки</a>.</p>
-            </details>
-            <details>
-              <summary>Нужна ли регистрация?</summary>
-              <p>Нет. Чтобы играть, не нужны ни почта, ни аккаунт, ни пароль.
-              Ребёнок открывает страницу игры и сразу начинает играть. Прогресс
-              сохраняется в памяти устройства автоматически.</p>
-            </details>
-            <details>
-              <summary>Работает ли на телефоне?</summary>
-              <p>Да. Игры работают в браузере телефона и планшета (Android, iOS),
-              а также на компьютере - мышью или с клавиатурой. Управление построено
-              под маленьких детей: крупные кнопки и тапы по большим объектам.</p>
-            </details>
-            <details>
-              <summary>С какого возраста играть?</summary>
-              <p>Игры рассчитаны на детей от 2 до 7 лет. Самым маленьким (2–3 года)
-              подойдут «Алфавит» и «Шарики» - знакомство с буквами и простые тапы.
-              С 4–5 лет интересны «Собери слово», «Кубики Зайцева» и «Мозаика».
-              А «Собери предложение» и «Змейка» - для тех, кто уже складывает
-              из букв слова (5–7 лет). С каких букв начинать и в каком темпе
-              двигаться - в статье <a href="/poleznoe/s-kakih-bukv-nachinat/">«С каких букв начинать учить ребёнка»</a>.</p>
-            </details>
-            <details>
-              <summary>Сохраняется ли прогресс?</summary>
-              <p>Да. Выученные буквы, звёздочки и рекорды сохраняются автоматически
-              в памяти устройства. В версии для Яндекс Игр прогресс дополнительно
-              синхронизируется с вашим аккаунтом платформы - можно продолжить
-              на другом устройстве.</p>
-            </details>
-            <details>
-              <summary>Какая реклама показывается в игре?</summary>
-              <p>Только вознаграждаемая: короткий рекламный ролик смотрится
-              добровольно - в обмен на бонус в игре (звёздочки, подарок).
-              Во время ролика звук игры выключается, а после - включается сам.
-              Баннеров посреди задания нет, принудительных показов нет.</p>
-            </details>
-            <details>
-              <summary>Нужен ли интернет?</summary>
-              <p>Да, игры работают онлайн: первый запуск подгружает картинки
-              и озвучку, дальше страницы открываются быстро. Страницы сайта
-              открываются и без сети, если вы уже заходили на сайт онлайн.
-              Сами игры без интернета не запускаются. Сайт можно добавить на
-              экран телефона - ничего скачивать не нужно.</p>
-            </details>
-            <details>
-              <summary>Игра даёт ребёнку отдохнуть или только учит?</summary>
-              <p>И то и другое. Задания про буквы и слова чередуются с игровыми
-              занятиями - «Шариками», «Мозаикой», «Мемори». Ребёнок сам выбирает,
-              когда учиться, а когда поиграть; взрослый может подсказать
-              расписание, но игра не заставляет.</p>
-            </details>
-            <details>
-              <summary>С какого возраста можно начинать английский в «Буквоше EN» и не запутается ли ребёнок?</summary>
-              <p>Начинать можно с 3–4 лет, когда ребёнок уже уверенно говорит на родном
-              языке. В «Буквоше EN» все инструкции озвучены по-русски, а английские
-              буквы даются через звуки (Phonics) и яркие картинки-ассоциации. Ребёнок
-              воспринимает это как весёлую игру, а не скучный урок.</p>
-            </details>
-            <p>Родителям - раздел <a href="/poleznoe/">«Полезное»</a>: как
-            <a href="/poleznoe/kak-nauchit-rebenka-chitat/">научить ребёнка читать</a>,
-            почему <a href="/poleznoe/zvuki-ili-nazvaniya-bukv/">звуки важнее названий букв</a>
-            и что ребёнок должен уметь перед школой -
-            <a href="/poleznoe/chek-list-k-shkole/">чек-лист по возрастам</a>.</p>
-          </div>
-        </details>
-      </section>
       <!-- ─── Бортовой журнал разработчика (аккордеон, только на главной) ─── -->
-      <section class="section-card accent-edge--blue" id="devlog" aria-labelledby="devlog-title">
+      <section class="section-card accent-edge--blue" id="devlog" aria-labelledby="devlog-title" data-more>
         <details class="disclosure">
           <summary>
             <span class="disclosure__line"></span>
@@ -546,7 +414,18 @@
             <span class="disclosure__chevron" aria-hidden="true">▾</span>
             <span class="disclosure__line"></span>
           </summary>
-          <div class="disclosure__body faq">
+          <div class="disclosure__body faq" data-more-list>
+            <details>
+              <summary><time datetime="2026-12-10">10.12.2026</time> - Главная страница стала легче</summary>
+              <p>Убрали с главной два больших блока, которые дублируют меню в шапке:
+              «О разработчике» и «Частые вопросы». О проекте по-прежнему можно
+              прочитать на странице <a href="/about/">«О проекте»</a>, туда же
+              переехали «Частые вопросы» со всеми ответами - ссылка «Частые
+              вопросы» в меню теперь ведёт на этот раздел. «Новое на сайте»
+              показывает пять свежих материалов, остальные открываются кнопкой
+              «Ещё» - как в бортовом журнале. Страница стала заметно короче:
+              быстрее открывается и меньше тратит трафика.</p>
+            </details>
             <details>
               <summary><time datetime="2026-12-10">10.12.2026</time> - Сайт стал быстрее, а кнопки в подвале - крупнее</summary>
               <p>Прошли по всем страницам сайта и проверили разметку для поисковиков,
@@ -709,34 +588,39 @@
               и присылает отзывы - по ним и развиваемся.</p>
             </details>
             <p class="devlog-more-row">
-              <button class="devlog-more" type="button" data-devlog-more hidden>Ещё</button>
+              <button class="devlog-more" type="button" data-more-btn hidden>Ещё</button>
             </p>
           </div>
         </details>
       </section>
 
-      <!-- Показываем по 5 записей журнала; кнопка «Ещё» открывает следующую пятёрку.
-         Без JS все записи видимы (details не прячутся). Инлайн - скрипт нужен только здесь. -->
+      <!-- Показываем по 5 записей журнала и 5 пунктов «Нового на сайте»;
+         кнопка «Ещё» открывает следующую пятёрку (механизм data-more общий).
+         Без JS все записи видимы (details/li не прячутся). Инлайн - скрипт
+         нужен только здесь. -->
       <script>
         (function () {
           'use strict';
-          var box = document.querySelector('#devlog .faq');
-          var btn = box ? box.querySelector('[data-devlog-more]') : null;
-          if (!box || !btn) return;
-          var items = Array.prototype.slice.call(box.querySelectorAll('details'));
           var STEP = 5;
-          var anyHidden = function () {
-            for (var i = 0; i < items.length; i++) if (items[i].hidden) return true;
-            return false;
-          };
-          for (var i = STEP; i < items.length; i++) items[i].hidden = true;
-          btn.hidden = !anyHidden();
-          btn.addEventListener('click', function () {
-            var shown = 0;
-            for (var i = 0; i < items.length && shown < STEP; i++) {
-              if (items[i].hidden) { items[i].hidden = false; shown++; }
-            }
+          var blocks = document.querySelectorAll('[data-more]');
+          Array.prototype.forEach.call(blocks, function (wrap) {
+            var list = wrap.querySelector('[data-more-list]');
+            var btn = wrap.querySelector('[data-more-btn]');
+            if (!list || !btn) return;
+            var items = Array.prototype.slice.call(list.children);
+            var anyHidden = function () {
+              for (var i = 0; i < items.length; i++) if (items[i].hidden) return true;
+              return false;
+            };
+            for (var i = STEP; i < items.length; i++) items[i].hidden = true;
             btn.hidden = !anyHidden();
+            btn.addEventListener('click', function () {
+              var shown = 0;
+              for (var i = 0; i < items.length && shown < STEP; i++) {
+                if (items[i].hidden) { items[i].hidden = false; shown++; }
+              }
+              btn.hidden = !anyHidden();
+            });
           });
         })();
       </script>

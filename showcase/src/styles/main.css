@@ -367,6 +367,9 @@ h2 {
   color: var(--text-primary);
   margin: 1.6em 0 0.5em;
   line-height: 1.3;
+  /* Длинные слова («Конфиденциальность») на 320 не влезали в контейнер -
+     давали 9 px горизонтального скролла (замер 2026-12-10, /about/). */
+  overflow-wrap: anywhere;
 }
 h3 {
   font-size: 1.1rem;
@@ -2167,7 +2170,9 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 }
 .download-card:hover .download-card__text small { color: var(--on-btn); opacity: 0.85; }
 
-/* ─── Бортовой журнал: кнопка «Ещё» (подгрузка по 5 записей) ─── */
+/* ─── Кнопка «Ещё»: подгрузка по 5 записей. Общая для бортового журнала и
+   «Нового на сайте» на главной (2026-12-10): блок с data-more-list + кнопка
+   data-more-btn, показываете следующую пятёрку. ─── */
 .devlog-more-row {
   text-align: center;
   margin: 14px 0 0;
@@ -2233,6 +2238,10 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   .mascot-sticker { --mascot-w: 36px; --mascot-hide: calc(var(--mascot-w) * -0.65); }
   .mascot-top { right: 10px; }
   .mascot-bottom { right: 10px; }
+  /* Уголок на телефоне свесит на 60 % ширины (21.6 px) - при padding 16 px это
+     горизонтальный скролл 6 px (замер 2026-12-10: /about/, 390). Свес 40 %
+     (14.4 px) входит в поле паддинга, вид «заглядывает из-за угла» остаётся. */
+  .mascot-corner { right: calc(var(--mascot-w) * -0.4); }
 }
 
 @media (prefers-reduced-motion: reduce) {
