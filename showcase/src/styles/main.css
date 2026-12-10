@@ -3410,3 +3410,65 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
     text-decoration: none;
   }
 }
+
+/* ── Группы статей в категориях «Полезного» (2026-12-10) ── */
+.topic-note {
+  margin: var(--space-md) 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-secondary);
+}
+
+.topic-note a {
+  font-weight: 700;
+}
+
+.topic-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: var(--space-lg) 0;
+}
+
+.topic-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-round);
+  background: var(--bg-section-alt);
+  color: var(--text-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.topic-nav a:hover {
+  background: var(--bg-card);
+  text-decoration: underline;
+}
+
+.topic-nav a:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.topic-group {
+  margin: var(--space-lg) 0;
+  scroll-margin-top: var(--space-md);
+}
+
+.topic-group__title {
+  margin: 0 0 var(--space-xs);
+  padding-left: 12px;
+  border-left: 5px solid var(--accent-blue);
+  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  line-height: 1.2;
+}
+
+.topic-group__intro {
+  max-width: 68ch;
+  margin: 0 0 var(--space-md);
+  color: var(--text-secondary);
+}

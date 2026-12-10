@@ -568,8 +568,8 @@ const hubPage = (site) => {
 };
 
 /* ── Статьи «Полезного» ── */
-const articleShell = ({ site, url, crumb, title, description, keywords, headline, date, jsonldExtra = [], inner, scripts = '' }) => {
-  const items = [HOME, { name: 'Полезное', url: '/poleznoe/' }, { name: crumb, url }];
+const articleShell = ({ site, url, crumb, title, description, keywords, headline, date, jsonldExtra = [], inner, scripts = '', section = { name: 'Полезное', url: '/poleznoe/' } }) => {
+  const items = [HOME, section, { name: crumb, url }];
   return {
     url,
     dist: url.replace(/^\//, '').replace(/\/$/, '') + '/index.html',
@@ -969,10 +969,10 @@ const countTrainerArticle = (site) => {
   const url = '/poleznoe/trenazher-scheta/';
   const title = 'Тренажёр счёта и таблица умножения онлайн | Буквоша';
   const description = 'Бесплатный тренажёр для детей: сложение и вычитание до 100, таблица умножения целиком или по одной цифре. Пропущенное число можно искать в любой части примера.';
-  const inner = `      ${crumbsHtml([HOME, { name: 'Полезное', url: '/poleznoe/' }, { name: 'Тренажёр счёта онлайн', url }])}
+  const inner = `      ${crumbsHtml([HOME, { name: 'Родителям', url: '/roditelyam/' }, { name: 'Тренажёр счёта онлайн', url }])}
       <div class="page-panel hero-panel">
         <h1>Тренажёр счёта онлайн</h1>
-        <p><time datetime="2026-12-10">10 декабря 2026</time> · <a href="/poleznoe/">Все статьи раздела «Полезное»</a></p>
+        <p>Инструмент для родителей · <a href="/roditelyam/">Все инструменты</a></p>
         <p class="lead">Решай примеры и вписывай пропущенное число. Тренируй сложение и вычитание до 100 или умножение: всю таблицу сразу либо одну выбранную цифру. Пропуск может быть в любой части: <strong>2 + □ = 4</strong>, <strong>□ + 2 = 4</strong>, <strong>3 × □ = 12</strong> или <strong>3 × 4 = □</strong>.</p>
       </div>
 
@@ -1078,6 +1078,7 @@ const countTrainerArticle = (site) => {
     site, url, crumb: 'Тренажёр счёта онлайн', title, description,
     keywords: 'тренажёр счёта онлайн, таблица умножения онлайн для детей, тренажёр таблицы умножения по одной цифре, примеры с окошками, сложение и вычитание до 100',
     headline: 'Тренажёр счёта онлайн для детей', date: '2026-12-10', inner,
+    section: { name: 'Родителям', url: '/roditelyam/' },
     scripts: '  <script src="/js/trenazher-scheta.js" defer></script>\n',
   });
 };
