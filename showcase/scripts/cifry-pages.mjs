@@ -567,7 +567,7 @@ const hubPage = (site) => {
 };
 
 /* ── Статьи «Полезного» ── */
-const articleShell = ({ site, url, crumb, title, description, keywords, headline, date, jsonldExtra = [], inner }) => {
+const articleShell = ({ site, url, crumb, title, description, keywords, headline, date, jsonldExtra = [], inner, scripts = '' }) => {
   const items = [HOME, { name: 'Полезное', url: '/poleznoe/' }, { name: crumb, url }];
   return {
     url,
@@ -587,7 +587,7 @@ const articleShell = ({ site, url, crumb, title, description, keywords, headline
         breadcrumbLd(site, items),
         ...jsonldExtra,
       ],
-    }) + '\n' + bodyHtml(inner),
+    }) + '\n' + bodyHtml(inner, scripts),
   };
 };
 
@@ -926,10 +926,11 @@ const primeryArticle = (site) => {
       </section>
 
       <section class="section-card" aria-labelledby="in-game">
-        <h2 id="in-game">Математика в игре</h2>
-        <p>Отдельная игра <a href="/cifry/">«Цифры»</a> с блоком «состав числа» и примерами готовится - страница с формой «сообщить о запуске» уже открыта. А <a href="/bukvosha/">«Буквоша»</a> тренирует внимание и память, на которых держится счёт.</p>
+        <h2 id="in-game">Потренироваться онлайн</h2>
+        <p>В <a href="/poleznoe/trenazher-scheta/">онлайн-тренажёре счёта</a> можно решать примеры до 10, 20 и 100, тренировать таблицу умножения по одной цифре и искать пропущенное число в любом месте равенства.</p>
         <div class="btn-row">
-          <a class="btn btn-cta" href="${PRIMERY_BASE}">Все листы примеров</a>
+          <a class="btn btn-cta" href="/poleznoe/trenazher-scheta/">Начать тренироваться</a>
+          <a class="btn btn--outline" href="${PRIMERY_BASE}">Все листы примеров</a>
           <a class="btn btn--outline" href="${GENERATOR_URL}">Собрать примеры</a>
         </div>
       </section>
@@ -963,6 +964,106 @@ ${faq.map((f) => `        <h3>${esc(f.q)}</h3>\n        <p>${esc(f.a)}</p>`).joi
   });
 };
 
+const countTrainerArticle = (site) => {
+  const url = '/poleznoe/trenazher-scheta/';
+  const title = 'Тренажёр счёта и таблица умножения онлайн | Буквоша';
+  const description = 'Бесплатный тренажёр для детей: сложение и вычитание до 100, таблица умножения целиком или по одной цифре. Пропущенное число можно искать в любой части примера.';
+  const inner = `      ${crumbsHtml([HOME, { name: 'Полезное', url: '/poleznoe/' }, { name: 'Тренажёр счёта онлайн', url }])}
+      <div class="page-panel hero-panel">
+        <h1>Тренажёр счёта онлайн</h1>
+        <p><time datetime="2026-12-10">10 декабря 2026</time> · <a href="/poleznoe/">Все статьи раздела «Полезное»</a></p>
+        <p class="lead">Решай примеры и вписывай пропущенное число. Тренируй сложение и вычитание до 100 или умножение: всю таблицу сразу либо одну выбранную цифру. Пропуск может быть в любой части: <strong>2 + □ = 4</strong>, <strong>□ + 2 = 4</strong>, <strong>3 × □ = 12</strong> или <strong>3 × 4 = □</strong>.</p>
+      </div>
+
+      <section class="section-card count-trainer" data-count-trainer aria-labelledby="count-trainer-title">
+        <h2 id="count-trainer-title">Потренируемся считать? 🧮</h2>
+        <p class="count-trainer__intro">Выбери вид тренировки и нажми «Начать». В раунде будет 10 примеров.</p>
+        <p class="count-trainer__privacy">Ответы не отправляются на сервер и не сохраняются.</p>
+        <div data-trainer-setup>
+          <fieldset class="count-trainer__choices" data-level-choices>
+            <legend>Сложность</legend>
+            <div class="count-trainer__choice-row">
+              <button class="count-trainer__choice is-selected" type="button" data-level="10" aria-pressed="true"><strong>До 10</strong><span>Начинаю</span></button>
+              <button class="count-trainer__choice" type="button" data-level="20" aria-pressed="false"><strong>До 20</strong><span>Уверенно считаю</span></button>
+              <button class="count-trainer__choice" type="button" data-level="100" aria-pressed="false"><strong>До 100</strong><span>Хочу посложнее</span></button>
+            </div>
+          </fieldset>
+          <fieldset class="count-trainer__choices">
+            <legend>Примеры</legend>
+            <div class="count-trainer__choice-row count-trainer__choice-row--ops">
+              <button class="count-trainer__choice is-selected" type="button" data-operation="mix" aria-pressed="true">Вперемешку</button>
+              <button class="count-trainer__choice" type="button" data-operation="add" aria-pressed="false">Сложение +</button>
+              <button class="count-trainer__choice" type="button" data-operation="sub" aria-pressed="false">Вычитание −</button>
+              <button class="count-trainer__choice" type="button" data-operation="mul" aria-pressed="false">Умножение ×</button>
+            </div>
+          </fieldset>
+          <fieldset class="count-trainer__choices" data-table-choices hidden>
+            <legend>Таблица умножения</legend>
+            <p class="count-trainer__table-hint">Выбери все таблицы или одну цифру для тренировки.</p>
+            <div class="count-trainer__choice-row count-trainer__choice-row--tables">
+              <button class="count-trainer__choice is-selected" type="button" data-table-digit="all" aria-pressed="true">Все таблицы</button>
+              ${Array.from({ length: 10 }, (_, i) => i + 1).map((n) => `<button class="count-trainer__choice" type="button" data-table-digit="${n}" aria-label="Таблица умножения на ${n}" aria-pressed="false">× ${n}</button>`).join('')}
+            </div>
+          </fieldset>
+          <button class="btn btn-cta count-trainer__start" type="button" data-start>Начать 🚀</button>
+        </div>
+
+        <div class="count-trainer__play" data-trainer-play hidden>
+          <div class="count-trainer__status-row"><span data-progress-label>Пример 1 из 10</span><span data-score-label>Верно: 0</span><span class="count-trainer__streak" data-streak-label>Серия: 0</span></div>
+          <progress class="count-trainer__progress" data-progress value="0" max="10" aria-label="Прогресс раунда"></progress>
+          <p class="count-trainer__prompt">Какое число пропущено?</p>
+          <form data-answer-form novalidate>
+            <div class="count-trainer__equation" data-equation aria-label="Пример"></div>
+            <div class="count-trainer__keypad" aria-label="Клавиатура для ввода ответа">
+              ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-digit="${n}" aria-label="Цифра ${n}">${n}</button>`).join('')}
+              <button type="button" class="count-trainer__key-action" data-clear aria-label="Очистить ответ">Стереть</button>
+              <button type="button" data-digit="0" aria-label="Цифра 0">0</button>
+              <button type="button" class="count-trainer__key-action" data-backspace aria-label="Удалить последнюю цифру">⌫</button>
+            </div>
+            <p class="count-trainer__feedback" data-trainer-feedback role="status" aria-live="polite"></p>
+            <div class="count-trainer__actions">
+              <button class="btn btn-cta" type="submit" data-check>Проверить</button>
+              <button class="btn btn--outline" type="button" data-next hidden>Дальше →</button>
+              <button class="btn btn--outline" type="button" data-settings>Изменить задание</button>
+            </div>
+          </form>
+        </div>
+        <div class="count-trainer__result" data-trainer-result hidden>
+          <p class="count-trainer__result-emoji" aria-hidden="true">🌟</p>
+          <h3 data-result-title tabindex="-1">Раунд завершён!</h3>
+          <p data-result-copy></p>
+          <button class="btn btn-cta" type="button" data-again>Сыграть ещё раз</button>
+          <button class="btn btn--outline" type="button" data-result-settings>Выбрать другой уровень</button>
+        </div>
+      </section>
+
+      <section class="section-card accent-edge--blue" aria-labelledby="how-it-works">
+        <h2 id="how-it-works">Как устроен тренажёр</h2>
+        <ul>
+          <li><strong>До 10</strong> — первые примеры на сложение и вычитание.</li>
+          <li><strong>До 20</strong> — следующий шаг, когда примеры до 10 уже получаются.</li>
+          <li><strong>До 100</strong> — задания для тех, кто готов к большим числам.</li>
+          <li><strong>Умножение</strong> — все таблицы сразу или одна выбранная, например таблица на 7.</li>
+          <li>В любом режиме пропуск может оказаться слева, между числами или после знака равно.</li>
+        </ul>
+        <p>Если примеры пока даются трудно, можно вернуться к <a href="/poleznoe/sostav-chisla/">составу числа</a> или потренироваться на <a href="/pechat/primery/generator/">печатных листах примеров</a>.</p>
+      </section>
+      <section class="section-card" aria-labelledby="math-links">
+        <h2 id="math-links">Ещё про счёт</h2>
+        <ul>
+          <li><a href="/poleznoe/schitat-do-10/">Как научить ребёнка считать до 10</a></li>
+          <li><a href="/poleznoe/uchim-cifry/">Учим цифры от 1 до 10</a></li>
+          <li><a href="/poleznoe/primery-do-10-i-20/">Примеры до 10 и 20: как учить и распечатать</a></li>
+        </ul>
+      </section>`;
+  return articleShell({
+    site, url, crumb: 'Тренажёр счёта онлайн', title, description,
+    keywords: 'тренажёр счёта онлайн, таблица умножения онлайн для детей, тренажёр таблицы умножения по одной цифре, примеры с окошками, сложение и вычитание до 100',
+    headline: 'Тренажёр счёта онлайн для детей', date: '2026-12-10', inner,
+    scripts: '  <script src="/js/trenazher-scheta.js" defer></script>\n',
+  });
+};
+
 /* ── Экспорт ── */
 export function cifryPages(site) {
   return [
@@ -978,5 +1079,6 @@ export function cifryPages(site) {
     uchimCifryArticle(site),
     sostavChislaArticle(site),
     primeryArticle(site),
+    countTrainerArticle(site),
   ];
 }

@@ -1,0 +1,274 @@
+/* Онлайн-тренажёр счёта: короткие раунды, большие кнопки и пропуск в любом
+   месте примера. Работает локально в браузере, без аккаунта и отправки ответов. */
+(function () {
+  'use strict';
+
+  var root = document.querySelector('[data-count-trainer]');
+  if (!root) return;
+
+  var setup = root.querySelector('[data-trainer-setup]');
+  var levelChoices = root.querySelector('[data-level-choices]');
+  var tableChoices = root.querySelector('[data-table-choices]');
+  var play = root.querySelector('[data-trainer-play]');
+  var result = root.querySelector('[data-trainer-result]');
+  var equation = root.querySelector('[data-equation]');
+  var form = root.querySelector('[data-answer-form]');
+  var feedback = root.querySelector('[data-trainer-feedback]');
+  var progress = root.querySelector('[data-progress]');
+  var progressLabel = root.querySelector('[data-progress-label]');
+  var scoreLabel = root.querySelector('[data-score-label]');
+  var streakLabel = root.querySelector('[data-streak-label]');
+  var checkButton = root.querySelector('[data-check]');
+  var nextButton = root.querySelector('[data-next]');
+  var input = null;
+  var level = 10;
+  var operation = 'mix';
+  var tableDigit = null;
+  var tasks = [];
+  var current = 0;
+  var correct = 0;
+  var streak = 0;
+  var bestStreak = 0;
+  var answered = false;
+  var ROUND_LENGTH = 10;
+
+  function randomInt(min, max) {
+    return min + Math.floor(Math.random() * (max - min + 1));
+  }
+
+  function makeTask(index) {
+    var op = operation === 'mix'
+      ? (Math.random() < 0.5 ? 'add' : 'sub')
+      : operation;
+    var a;
+    var b;
+    var c;
+
+    if (op === 'mul') {
+      a = tableDigit === null ? randomInt(1, 10) : tableDigit;
+      b = randomInt(1, 10);
+      c = a * b;
+    } else if (op === 'add') {
+      a = randomInt(1, level - 1);
+      b = randomInt(1, level - a);
+      c = a + b;
+    } else {
+      a = randomInt(1, level);
+      b = randomInt(1, a);
+      c = a - b;
+    }
+
+    return { a: a, b: b, c: c, op: op, missing: randomInt(0, 2), index: index };
+  }
+
+  function addEquationPart(text, className) {
+    var part = document.createElement('span');
+    part.className = className;
+    part.textContent = text;
+    equation.appendChild(part);
+  }
+
+  function renderTask() {
+    var task = tasks[current];
+    var values = [task.a, task.b, task.c];
+    var symbols = ['+', '='];
+    var numberIndex = 0;
+    equation.replaceChildren();
+    input = null;
+
+    for (var i = 0; i < 5; i++) {
+      if (i % 2 === 0) {
+        if (numberIndex === task.missing) {
+          input = document.createElement('input');
+          input.className = 'count-trainer__answer';
+          input.type = 'text';
+          input.inputMode = 'numeric';
+          input.pattern = '[0-9]*';
+          input.maxLength = 3;
+          input.autocomplete = 'off';
+          input.setAttribute('aria-label', 'Введите пропущенное число');
+          input.setAttribute('data-answer-input', '');
+          input.placeholder = '?';
+          equation.appendChild(input);
+        } else {
+          addEquationPart(String(values[numberIndex]), 'count-trainer__number');
+        }
+        numberIndex++;
+      } else if (i === 1) {
+        addEquationPart(task.op === 'add' ? '+' : task.op === 'mul' ? '×' : '−', 'count-trainer__operator');
+      } else {
+        addEquationPart(symbols[1], 'count-trainer__operator');
+      }
+    }
+
+    equation.setAttribute('aria-label', 'Пример ' + (current + 1) + ' из ' + ROUND_LENGTH + '. Введите пропущенное число.');
+    equation.classList.remove('is-correct', 'is-incorrect');
+    progress.value = current;
+    progressLabel.textContent = 'Пример ' + (current + 1) + ' из ' + ROUND_LENGTH;
+    scoreLabel.textContent = 'Верно: ' + correct;
+    streakLabel.textContent = 'Серия: ' + streak;
+    feedback.textContent = '';
+    feedback.classList.remove('is-correct', 'is-incorrect', 'is-empty');
+    checkButton.hidden = false;
+    checkButton.disabled = true;
+    nextButton.hidden = true;
+    answered = false;
+    root.querySelector('[data-digit="1"]').focus({ preventScroll: true });
+  }
+
+  function beginRound() {
+    current = 0;
+    correct = 0;
+    streak = 0;
+    bestStreak = 0;
+    tasks = Array.from({ length: ROUND_LENGTH }, function (_, i) { return makeTask(i); });
+    setup.hidden = true;
+    result.hidden = true;
+    play.hidden = false;
+    renderTask();
+  }
+
+  function showSetup() {
+    play.hidden = true;
+    result.hidden = true;
+    setup.hidden = false;
+    root.querySelector('[data-start]').focus({ preventScroll: true });
+  }
+
+  function finishRound() {
+    play.hidden = true;
+    result.hidden = false;
+    root.querySelector('[data-result-title]').textContent = correct === ROUND_LENGTH
+      ? 'Все ответы верные!'
+      : 'Раунд завершён!';
+    root.querySelector('[data-result-copy]').textContent = 'Правильных ответов: ' + correct + ' из ' + ROUND_LENGTH + '. Лучшая серия: ' + bestStreak + '. ' +
+      (correct >= 8 ? 'Отличная работа! 🌟' : 'Здорово потренировались — можно сыграть ещё раз.');
+    result.querySelector('[data-result-title]').focus({ preventScroll: true });
+  }
+
+  function nextTask() {
+    current++;
+    if (current >= ROUND_LENGTH) {
+      progress.value = ROUND_LENGTH;
+      finishRound();
+      return;
+    }
+    renderTask();
+  }
+
+  root.querySelectorAll('[data-level]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      level = Number(button.getAttribute('data-level'));
+      root.querySelectorAll('[data-level]').forEach(function (item) {
+        var selected = item === button;
+        item.classList.toggle('is-selected', selected);
+        item.setAttribute('aria-pressed', String(selected));
+      });
+    });
+  });
+
+  root.querySelectorAll('[data-operation]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      operation = button.getAttribute('data-operation');
+      var isMultiplication = operation === 'mul';
+      levelChoices.hidden = isMultiplication;
+      tableChoices.hidden = !isMultiplication;
+      root.querySelectorAll('[data-operation]').forEach(function (item) {
+        var selected = item === button;
+        item.classList.toggle('is-selected', selected);
+        item.setAttribute('aria-pressed', String(selected));
+      });
+    });
+  });
+
+  root.querySelectorAll('[data-table-digit]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var value = button.getAttribute('data-table-digit');
+      tableDigit = value === 'all' ? null : Number(value);
+      root.querySelectorAll('[data-table-digit]').forEach(function (item) {
+        var selected = item === button;
+        item.classList.toggle('is-selected', selected);
+        item.setAttribute('aria-pressed', String(selected));
+      });
+    });
+  });
+
+  root.querySelector('[data-start]').addEventListener('click', beginRound);
+  root.querySelector('[data-again]').addEventListener('click', beginRound);
+  root.querySelector('[data-settings]').addEventListener('click', showSetup);
+  root.querySelector('[data-result-settings]').addEventListener('click', showSetup);
+
+  root.querySelectorAll('[data-digit]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      if (!input || answered || input.value.length >= 3) return;
+      input.value += button.getAttribute('data-digit');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
+
+  root.querySelector('[data-clear]').addEventListener('click', function () {
+    if (!input || answered) return;
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  root.querySelector('[data-backspace]').addEventListener('click', function () {
+    if (!input || answered) return;
+    input.value = input.value.slice(0, -1);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  form.addEventListener('input', function (event) {
+    if (event.target !== input) return;
+    var digits = input.value.replace(/\D/g, '').slice(0, 3);
+    if (digits !== input.value) input.value = digits;
+    checkButton.disabled = input.value.trim() === '';
+    if (feedback.classList.contains('is-empty')) {
+      feedback.textContent = '';
+      feedback.classList.remove('is-empty');
+    }
+  });
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (!input || answered) return;
+    if (input.value.trim() === '') {
+      feedback.textContent = 'Введи число и нажми «Проверить».';
+      feedback.classList.add('is-empty');
+      return;
+    }
+
+    var task = tasks[current];
+    var expected = [task.a, task.b, task.c][task.missing];
+    var isCorrect = Number(input.value) === expected;
+    answered = true;
+    input.disabled = true;
+    equation.classList.toggle('is-correct', isCorrect);
+    equation.classList.toggle('is-incorrect', !isCorrect);
+    feedback.classList.toggle('is-correct', isCorrect);
+    feedback.classList.toggle('is-incorrect', !isCorrect);
+    checkButton.hidden = true;
+    nextButton.hidden = false;
+    progress.value = current + 1;
+
+    if (isCorrect) {
+      correct++;
+      streak++;
+      bestStreak = Math.max(bestStreak, streak);
+      streakLabel.textContent = 'Серия: ' + streak;
+      feedback.textContent = streak === 3
+        ? 'Три подряд! Отличная серия! 🌟'
+        : streak > 0 && streak % 5 === 0
+          ? 'Ух ты, ' + streak + ' подряд! 🔥'
+          : 'Правильно! Молодец! 🎉';
+    } else {
+      streak = 0;
+      streakLabel.textContent = 'Серия: 0';
+      feedback.textContent = 'Почти! Здесь подходит число ' + expected + '. Попробуй следующий пример.';
+    }
+    scoreLabel.textContent = 'Верно: ' + correct;
+    nextButton.focus();
+  });
+
+  nextButton.addEventListener('click', nextTask);
+})();
