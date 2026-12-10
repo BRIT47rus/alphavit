@@ -1,0 +1,16 @@
+# IndexNow: навигация витрины 2026-12-10 - входы к тренажёрам и разгрузка «Полезного»
+# Отправлять после деплоя (main / dist). 14 URL.
+https://bukwosha.ru/
+https://bukwosha.ru/igry/
+https://bukwosha.ru/roditelyam/
+https://bukwosha.ru/cifry/
+https://bukwosha.ru/pechat/
+https://bukwosha.ru/pechat/cifry/
+https://bukwosha.ru/poleznoe/
+https://bukwosha.ru/poleznoe/zanyatiya/
+https://bukwosha.ru/poleznoe/trenazher-scheta/
+https://bukwosha.ru/poleznoe/test-gotov-k-shkole/
+https://bukwosha.ru/poleznoe/kalendar-zanyatiy-30-dney/
+https://bukwosha.ru/poleznoe/trenazher-bukv/
+https://bukwosha.ru/trenazher-chteniya/
+https://bukwosha.ru/treker-bukv/
