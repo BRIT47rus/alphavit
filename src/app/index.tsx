@@ -6,7 +6,7 @@ import { isYandexPlatform } from '../utils/yandex';
 import MusicButton from '../components/MusicButton';
 import ColoredWord from '../components/ColoredWord';
 import LanguageSwitch from '../components/LanguageSwitch';
-import { IS_VK_BUILD } from '../config/platform';
+import { IS_VK_BUILD, IS_RUSTORE_BUILD } from '../config/platform';
 // Логотип шапки: web - публичный URL (одна копия в dist), native - require
 import { MENU_LOGO } from '../utils/menuLogo';
 import HeaderSheet, { SheetRow } from '../components/HeaderSheet';
@@ -100,7 +100,12 @@ import {
 } from '../utils/adRewards';
 
 // ─── Константы масштаба для веба ────────────────────────
-const BUKVOSHA_SITE_URL = IS_VK_BUILD ? '' : 'https://bukwosha.ru/';
+// HIDE_SITE_LINKS: ссылки на bukwosha.ru есть только в веб-сборках
+// (Яндекс/VK-веб живёт отдельно). В VK- и RuStore-сборках сайта нет:
+// глобус, тап по лого и строка «Сайт Буквоша» скрыты (RuStore - решение
+// владельца 2026-12-10).
+const HIDE_SITE_LINKS = IS_VK_BUILD || IS_RUSTORE_BUILD;
+const BUKVOSHA_SITE_URL = HIDE_SITE_LINKS ? '' : 'https://bukwosha.ru/';
 
 /**
  * Открыть сайт «Буквоша» без referrer: сайт назначения не узнаёт, с какой
@@ -1414,11 +1419,11 @@ export default function HomeScreen() {
               {/* Логотип приложения (PNG-исходник - рисуется на градиенте).
                   Тап - на сайт Буквоша */}
               <TouchableOpacity
-                onPress={IS_VK_BUILD ? undefined : openBukvoshaSite}
-                disabled={IS_VK_BUILD}
+                onPress={HIDE_SITE_LINKS ? undefined : openBukvoshaSite}
+                disabled={HIDE_SITE_LINKS}
                 activeOpacity={0.7}
-                accessibilityRole={IS_VK_BUILD ? 'image' : 'link'}
-                accessibilityLabel={IS_VK_BUILD ? 'Буквоша' : 'Сайт Буквоша'}
+                accessibilityRole={HIDE_SITE_LINKS ? 'image' : 'link'}
+                accessibilityLabel={HIDE_SITE_LINKS ? 'Буквоша' : 'Сайт Буквоша'}
                 style={{ marginRight: headerGapSmall }}
               >
                 <Image
@@ -1506,7 +1511,7 @@ export default function HomeScreen() {
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 style={[
                   { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
-                  (headerCompact || IS_VK_BUILD) && { display: 'none' },
+                  (headerCompact || HIDE_SITE_LINKS) && { display: 'none' },
                 ]}
                 accessibilityRole="link"
                 accessibilityLabel="Сайт Буквоша"
@@ -1895,7 +1900,7 @@ export default function HomeScreen() {
                 }}
               />
             )}
-            {!IS_VK_BUILD && (
+            {!HIDE_SITE_LINKS && (
               <SheetRow
                 icon={
                   <Image
