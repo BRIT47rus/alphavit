@@ -82,7 +82,6 @@ import {
   BRUSH_MIN,
   GRID_SIZE,
   countFilledCells,
-  strokePath,
   type BrushMode,
   type Stroke,
 } from '../utils/traceShapes';
@@ -339,11 +338,13 @@ export default function TraceLetterScreen() {
   /** Отложенный старт задания (650 мс после монтирования): blur не должен дать ему сыграть в меню. */
   const taskIntroTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Видео wink
+  // Видео wink. Play в setup-колбэке НЕ вызываем (RuStore-волна 2): колбэк
+  // бежит при монтировании, и декодер работал с самого входа на экран, хотя
+  // видео видно только при canSubmit (в рендере). Старт/пауза - в эффекте
+  // [flipped, canSubmit] ниже.
   const winkPlayer = useVideoPlayer(WINK_VIDEO, (p) => {
     p.loop = true;
     p.muted = true;
-    p.play();
   });
 
   // Анимация переворота карточки
@@ -356,7 +357,13 @@ export default function TraceLetterScreen() {
       refreshSoundSettings();
 
       return () => {
-        winkPlayer?.pause();
+        // try/catch (RuStore-волна 2, вылет «Рисовалки»): cleanup
+        // useFocusEffect бежит ПОСЛЕ релиза плеера в cleanup useVideoPlayer
+        // (хук объявлен раньше - его cleanup первым), и pause() по
+        // освобождённому shared object синхронно ронял приложение.
+        try {
+          winkPlayer?.pause();
+        } catch {}
         // Последовательности (задание/отгадка) живут на своих таймерах - гасим их
         if (taskIntroTimerRef.current) {
           clearTimeout(taskIntroTimerRef.current);
@@ -430,20 +437,19 @@ export default function TraceLetterScreen() {
     };
   }, [currentTask.word, currentTask.say]);
 
-  // Видео wink: запускаем/ставим на паузу в зависимости от canSubmit и flipped
+  // Видео wink: старт только при !flipped && canSubmit, иначе пауза
+  // (раньше при пустом холсте крутилось с монтирования - см. useVideoPlayer).
   useEffect(() => {
     if (!winkPlayer) return;
-    if (flipped) {
-      try {
-        winkPlayer.pause();
-      } catch {}
-    } else if (canSubmit) {
-      try {
+    try {
+      if (!flipped && canSubmit) {
         winkPlayer.loop = true;
         winkPlayer.muted = true;
         winkPlayer.play();
-      } catch {}
-    }
+      } else {
+        winkPlayer.pause();
+      }
+    } catch {}
   }, [winkPlayer, flipped, canSubmit]);
 
   // ─── Рисование (PanResponder без ограничений) ──────────
@@ -962,23 +968,44 @@ export default function TraceLetterScreen() {
     );
   }, [reduceMotion, flipValue, haptic, swapTaskContent, flipToFrontSecondHalf]);
 
-  // ─── SVG: штрихи + живой штрих ─────────────────────────
+  // ─── Штрихи: View-отрезки вместо SVG (RuStore-волна 2, 2026-12-03) ───
+  // Динамически добавляемый <Path> в react-native-svg 15.15.4 (Fabric) на
+  // Android не рендерится: штрихи засчитывались, но были невидимы (пиксель-
+  // тест давал 0 красных). Здесь каждый штрих - цепочка View-палочек:
+  // rotate вокруг центра вида, концы скруглены и перекрыты на полширины
+  // (round-cap), одиночная точка - «капля» w×w. Тот же приём, что в
+  // coloring-canvas/draw-letter; на вебе рисунок выглядит идентично.
   const strokesNodes = useMemo(() => {
     const all = liveStroke ? [...strokes, liveStroke] : strokes;
-    return all.map((st, i) => {
-      const d = strokePath(st.points, boardW, boardH);
-      return (
-        <Path
-          key={i}
-          d={d}
-          stroke={st.color}
-          strokeWidth={st.width}
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      );
+    const nodes: React.ReactNode[] = [];
+    all.forEach((st, si) => {
+      const w = Math.max(3, Math.round(st.width));
+      for (let i = 0; i < st.points.length; i++) {
+        const ax = st.points[i][0] * boardW;
+        const ay = st.points[i][1] * boardH;
+        const next = i + 1 < st.points.length ? st.points[i + 1] : st.points[i];
+        const bx = next[0] * boardW;
+        const by = next[1] * boardH;
+        const len = Math.hypot(bx - ax, by - ay);
+        const segW = len + w; // полкруга с каждого конца = непрерывный round-cap
+        nodes.push(
+          <View
+            key={`s${si}-${i}`}
+            style={{
+              position: 'absolute',
+              left: (ax + bx) / 2 - segW / 2,
+              top: (ay + by) / 2 - w / 2,
+              width: segW,
+              height: w,
+              borderRadius: w / 2,
+              backgroundColor: st.color,
+              transform: [{ rotate: `${Math.atan2(by - ay, bx - ax)}rad` }],
+            }}
+          />,
+        );
+      }
     });
+    return nodes;
   }, [strokes, liveStroke, boardW, boardH]);
 
   const isEmpty = strokes.length === 0 && stamps.length === 0;
@@ -997,9 +1024,14 @@ export default function TraceLetterScreen() {
       accessibilityLabel={`Холст для рисования. Нарисуй ${currentTask.word}`}
       style={[styles.board, { width: boardW, height: boardH, borderRadius: r.s(20) }]}
     >
-      <Svg width={boardW} height={boardH}>
+      {/* Слой штрихов: absoluteFill View с overflow hidden - штрихи не
+          вылезают за скруглённый холст (роль прежнего viewBox у Svg) */}
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { borderRadius: r.s(20), overflow: 'hidden' }]}
+      >
         {strokesNodes}
-      </Svg>
+      </View>
 
       {/* Эмодзи-шаблон «что рисуем» - виден в обычном режиме
           (ребёнок обводит его; бледность 0.35 не заглушает штрихи) */}
@@ -1206,38 +1238,54 @@ export default function TraceLetterScreen() {
     </View>
   );
 
+  // Выбор цвета палитры: стабильный колбэк - ряды палитры мемоизируются и
+  // не пересобираются на каждый move-ивент рисования (RuStore-волна 2).
+  const handleSelectColor = useCallback(
+    (c: (typeof DRAW_PALETTE)[number]) => {
+      playSfx('click');
+      colorRef.current = c.color; // синхронно - до перерисовки
+      setSelectedColor(c.color);
+      pushRecentColor(c.color);
+      setEraserOn(false);
+    },
+    [pushRecentColor],
+  );
+
   // Ряды палитры (кружки SwatchButton): на портрете - в горизонтальном скролле
-  const paletteRowsNode = chunkArray(DRAW_PALETTE, paletteLayout.cols).map((row, ri) => (
-    <View
-      key={ri}
-      style={{
-        flexDirection: 'row',
-        justifyContent: portraitPhone ? 'flex-start' : 'center',
-        gap: gridGap,
-      }}
-    >
-      {row.map((c) => {
-        const isActive = selectedColor === c.color;
-        return (
-          <SwatchButton
-            key={c.label}
-            color={c.color}
-            label={c.label}
-            size={swatchSize}
-            active={isActive}
-            disabled={flipped}
-            onPress={() => {
-              playSfx('click');
-              colorRef.current = c.color; // синхронно - до перерисовки
-              setSelectedColor(c.color);
-              pushRecentColor(c.color);
-              setEraserOn(false);
-            }}
-          />
-        );
-      })}
-    </View>
-  ));
+  const paletteRowsNode = useMemo(
+    () =>
+      chunkArray(DRAW_PALETTE, paletteLayout.cols).map((row, ri) => (
+        <View
+          key={ri}
+          style={{
+            flexDirection: 'row',
+            justifyContent: portraitPhone ? 'flex-start' : 'center',
+            gap: gridGap,
+          }}
+        >
+          {row.map((c) => (
+            <SwatchButton
+              key={c.label}
+              color={c.color}
+              label={c.label}
+              size={swatchSize}
+              active={selectedColor === c.color}
+              disabled={flipped}
+              onPress={() => handleSelectColor(c)}
+            />
+          ))}
+        </View>
+      )),
+    [
+      paletteLayout.cols,
+      portraitPhone,
+      gridGap,
+      swatchSize,
+      selectedColor,
+      flipped,
+      handleSelectColor,
+    ],
+  );
 
   return (
     <ScreenBackground preset="traceLetter">

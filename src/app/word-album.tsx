@@ -78,6 +78,16 @@ export default function WordAlbumScreen() {
     EMPTY_AVAILABLE.album ? pickVariant(EMPTY.album) : null,
   )[0];
 
+  /** Экран в фокусе? (RuStore-волна 2): альбом остаётся смонтированным под
+   *  push (список слов - под «Змейкой») - фон под стеком ставим на паузу. */
+  const [screenFocused, setScreenFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setScreenFocused(true);
+      return () => setScreenFocused(false);
+    }, []),
+  );
+
   useFocusEffect(
     useCallback(() => {
       (async () => {
@@ -155,7 +165,7 @@ export default function WordAlbumScreen() {
   };
 
   return (
-    <ScreenBackground preset="wordAlbum">
+    <ScreenBackground preset="wordAlbum" paused={!screenFocused} decorActive={screenFocused}>
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка: назад + заголовок + счётчик */}
         <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: r.padding }]}>

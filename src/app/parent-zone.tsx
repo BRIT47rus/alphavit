@@ -127,6 +127,16 @@ export default function ParentZoneScreen() {
     setDailyDate(daily);
   }, []);
 
+  /** Экран в фокусе? (RuStore-волна 2): родзона остаётся смонтированной под
+   *  push (смена скина и т.п.) - фон под стеком ставим на паузу. */
+  const [screenFocused, setScreenFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setScreenFocused(true);
+      return () => setScreenFocused(false);
+    }, []),
+  );
+
   useFocusEffect(
     useCallback(() => {
       void loadAll();
@@ -261,7 +271,7 @@ export default function ParentZoneScreen() {
   );
 
   return (
-    <ScreenBackground preset="parentZone">
+    <ScreenBackground preset="parentZone" paused={!screenFocused} decorActive={screenFocused}>
       <SafeAreaView style={styles.safeArea}>
         <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: r.padding }]}>
           <BackButton />

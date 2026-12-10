@@ -116,6 +116,16 @@ export default function TrophiesScreen({
   /** Синхронный двойник giftBusy: state обновляется не сразу, двойной тап проскакивал. */
   const giftBusyRef = useRef(false);
 
+  /** Экран в фокусе? (RuStore-волна 2): трофеи остаются смонтированными под
+   *  push - фон под стеком ставим на паузу. */
+  const [screenFocused, setScreenFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setScreenFocused(true);
+      return () => setScreenFocused(false);
+    }, []),
+  );
+
   useFocusEffect(
     useCallback(() => {
       (async () => {
@@ -298,7 +308,7 @@ export default function TrophiesScreen({
   const giftStacked = r.width < 400;
 
   return (
-    <ScreenBackground preset="trophies">
+    <ScreenBackground preset="trophies" paused={!screenFocused} decorActive={screenFocused}>
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка */}
         <View

@@ -163,6 +163,16 @@ export default function TrainerScreen() {
     setLoaded(true);
   }, [announceLetter, playStep, schedule]);
 
+  /** Экран в фокусе? (RuStore-волна 2): тренажёр остаётся смонтированным под
+   *  push (раунд игры - поверх списка шагов) - фон под стеком на паузе. */
+  const [screenFocused, setScreenFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setScreenFocused(true);
+      return () => setScreenFocused(false);
+    }, []),
+  );
+
   useFocusEffect(
     useCallback(() => {
       void refresh();
@@ -381,7 +391,7 @@ export default function TrainerScreen() {
     ) : null;
 
   return (
-    <ScreenBackground preset="menu">
+    <ScreenBackground preset="menu" paused={!screenFocused} decorActive={screenFocused}>
       <SafeAreaView style={styles.safeArea}>
         <View
           style={[

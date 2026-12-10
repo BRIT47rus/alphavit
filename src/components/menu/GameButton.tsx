@@ -93,7 +93,10 @@ export function GameButton({
   // reduceMotion - статичная иконка (без пульса); isLocked=false - тоже.
   const videoPulse = useSharedValue(1);
   useEffect(() => {
-    if (!isLocked || reduceMotion) {
+    // idleActive-гейт (RuStore-волна 2): непрерывный withRepeat тикал и под
+    // стеком (меню смонтировано под открытой игрой), и при активном касании.
+    // Пульс - только когда меню в фокусе и ребёнок не трогает экран.
+    if (!isLocked || reduceMotion || !idleActive) {
       cancelAnimation(videoPulse);
       videoPulse.value = 1;
       return;
@@ -106,7 +109,7 @@ export function GameButton({
     return () => {
       cancelAnimation(videoPulse);
     };
-  }, [isLocked, reduceMotion, videoPulse]);
+  }, [isLocked, reduceMotion, idleActive, videoPulse]);
   const videoPulseStyle = useAnimatedStyle(() => ({
     transform: [{ scale: videoPulse.value }],
   }));

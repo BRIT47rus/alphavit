@@ -10,7 +10,7 @@
  * гейт «первый тап уже был» встроен, prefetch-монтирование из меню молчит
  * (правило 16 Web/Яндекс).
  */
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   SafeAreaView,
   ScrollView,
@@ -50,6 +50,16 @@ export default function ColoringListScreen() {
   // TTS-фразы нет — владелец 2026-11-27: вместо «Выбери картинку…» звучит
   // название. Гейт «первый тап уже был» встроен в playVoiceSequence —
   // prefetch-монтирование из меню молчит (правило 16 Web/Яндекс).
+  /** Экран в фокусе? (RuStore-волна 2): альбом остаётся смонтированным под
+   *  push (холст раскраски - поверх списка) - фон под стеком на паузе. */
+  const [screenFocused, setScreenFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setScreenFocused(true);
+      return () => setScreenFocused(false);
+    }, []),
+  );
+
   useFocusEffect(
     useCallback(() => {
       refreshSoundSettings();
@@ -93,7 +103,7 @@ export default function ColoringListScreen() {
   }, [columns]);
 
   return (
-    <ScreenBackground preset="coloring">
+    <ScreenBackground preset="coloring" paused={!screenFocused} decorActive={screenFocused}>
       <SafeAreaView style={styles.safeArea}>
         {/* Шапка: назад + название + музыка (стандарт topBar) */}
         <View

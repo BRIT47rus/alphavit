@@ -50,10 +50,13 @@ const DecorItem = React.memo(function DecorItem({
   spec,
   switchMs,
   reduceMotion,
+  active = true,
 }: {
   spec: DecorSpec;
   switchMs: number;
   reduceMotion: boolean;
+  /** Пауза (RuStore-волна 2): экран под стеком - анимация и смена вариантов стоят. */
+  active?: boolean;
 }) {
   const { width, height } = useWindowDimensions();
   const variants = variantsFor(spec.kind);
@@ -70,14 +73,14 @@ const DecorItem = React.memo(function DecorItem({
   }, [variantIdx]);
 
   useEffect(() => {
-    if (!variants || variants.length < 2 || switchMs <= 0 || reduceMotion) return;
+    if (!variants || variants.length < 2 || switchMs <= 0 || reduceMotion || !active) return;
     const id = setInterval(() => {
       const current = variantIdxRef.current;
       setPrevVariantIdx(current);
       setVariantIdx((current + 1) % variants.length);
     }, switchMs);
     return () => clearInterval(id);
-  }, [variants, switchMs, reduceMotion]);
+  }, [variants, switchMs, reduceMotion, active]);
 
   const crossfade = useSharedValue(0);
   useEffect(() => {
@@ -93,7 +96,7 @@ const DecorItem = React.memo(function DecorItem({
   const pulse = useSharedValue(1);
   const glow = useSharedValue(1);
   useEffect(() => {
-    if (reduceMotion || spec.animate === false) {
+    if (reduceMotion || !active || spec.animate === false) {
       drift.value = 0;
       pulse.value = 1;
       glow.value = 1;
@@ -122,7 +125,7 @@ const DecorItem = React.memo(function DecorItem({
         true,
       );
     }
-  }, [reduceMotion, spec.animate, spec.kind, drift, pulse, glow]);
+  }, [reduceMotion, active, spec.animate, spec.kind, drift, pulse, glow]);
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [
@@ -189,9 +192,12 @@ const DecorItem = React.memo(function DecorItem({
 export const BackgroundDecor = React.memo(function BackgroundDecor({
   preset,
   reduceMotion,
+  active = true,
 }: {
   preset: ScreenPresetKey;
   reduceMotion: boolean;
+  /** Пауза всех DecorItem (RuStore-волна 2): экран ушёл под стек. */
+  active?: boolean;
 }) {
   // Слой появляется за 200 мс (reduceMotion - сразу) - экраны не «прыгают»
   const layerOpacity = useSharedValue(reduceMotion ? 1 : 0);
@@ -213,6 +219,7 @@ export const BackgroundDecor = React.memo(function BackgroundDecor({
           spec={spec}
           switchMs={config.variantSwitchMs ?? 0}
           reduceMotion={reduceMotion}
+          active={active}
         />
       ))}
     </Reanimated.View>

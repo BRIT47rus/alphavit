@@ -297,14 +297,19 @@ export default function HomeScreen() {
   // и перезапускает отсчёт; reduceMotion хукам гасит всё самостоятельно.
   const { active: idleWave, reset: resetMenuIdle } = useIdlePulse({
     triggerMs: MENU_IDLE_TRIGGER_MS,
+    // Фокус-гейт (RuStore-волна 2): под стеком игры меню не «дышит» -
+    // нативные Animated-лупы тикали на невидимом экране весь сеанс.
+    enabled: screenFocused,
   });
   const { active: adIdlePulse, reset: resetAdIdle } = useIdlePulse({
     triggerMs: AD_IDLE_TRIGGER_MS,
+    enabled: screenFocused, // фокус-гейт, как у волны карточек
   });
   // Маскот-картинка на простое (волна 5, 2026-12-08): появляется, когда
   // ребёнок замер дольше всех триггеров; любое касание его убирает.
   const { active: mascotIdle, reset: resetMascotIdle } = useIdlePulse({
     triggerMs: MASCOT_IDLE_TRIGGER_MS,
+    enabled: screenFocused, // фокус-гейт: маскот не выступает под стеком
   });
   const markInteraction = useCallback(() => {
     resetMenuIdle();
@@ -1331,7 +1336,7 @@ export default function HomeScreen() {
   );
 
   return (
-    <ScreenBackground preset="menu">
+    <ScreenBackground preset="menu" paused={!screenFocused} decorActive={screenFocused}>
       {/* Зимний снег (волна 5, 2026-12-08): декабрь-январь, слоем под всем меню */}
       {isSnowSeason(new Date().getMonth()) && <MenuSnow reduceMotion={reduceMotion} />}
       {/* Подсказка «👇 нажми сюда» - над первой категорией (показывается один раз,

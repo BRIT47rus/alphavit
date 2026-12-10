@@ -1309,6 +1309,10 @@ export default function BubblesScreen() {
   useEffect(() => {
     if (reduceMotion) return;
     const interval = setInterval(() => {
+      // Гейт как у rAF-физики (RuStore-волна 2): под оверлеями (пауза/
+      // отдых/победа/коллекция) шлейф не сыплет ⚡ - interval жил весь
+      // сеанс и генерил эффекты впустую.
+      if (pausedRef.current || victoryRef.current) return;
       for (const b of bubblesRef.current) {
         if (b.type === 'lightning' && !b.isPopping && b.y > 0) {
           addPopEffect(b.x + b.size / 2, b.y + b.size, APP_THEME.accentAmber, '⚡');

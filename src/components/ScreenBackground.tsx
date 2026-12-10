@@ -32,6 +32,10 @@ type Props = {
   animated?: boolean;
   /** false - без слоя декора (bubbles при активной погоде). */
   decor?: boolean;
+  /** Пауза пузырьков градиента (RuStore-волна 2): экран ушёл под стек. */
+  paused?: boolean;
+  /** Пауза декора-иконок (RuStore-волна 2): экран ушёл под стек. */
+  decorActive?: boolean;
 };
 
 export default function ScreenBackground({
@@ -42,12 +46,22 @@ export default function ScreenBackground({
   locations,
   animated,
   decor = true,
+  paused,
+  decorActive = true,
 }: Props) {
   const reduceMotion = useReduceMotion();
 
   return (
-    <GradientBackground style={style} colors={colors} locations={locations} animated={animated}>
-      {decor && <BackgroundDecor preset={preset} reduceMotion={reduceMotion} />}
+    <GradientBackground
+      style={style}
+      colors={colors}
+      locations={locations}
+      animated={animated}
+      paused={paused}
+    >
+      {decor && (
+        <BackgroundDecor preset={preset} reduceMotion={reduceMotion} active={decorActive} />
+      )}
       {children}
     </GradientBackground>
   );

@@ -10,6 +10,9 @@ type Props = {
   locations?: readonly number[];
   /** Включить плавающие пузырьки (по умолчанию - да) */
   animated?: boolean;
+  /** Пауза декоративных петль (RuStore-волна 2): экран ушёл под стек -
+   *  пузырьки стоят на месте, петли не тикают. */
+  paused?: boolean;
 };
 
 type Bubble = {
@@ -36,6 +39,7 @@ export default function GradientBackground({
   colors = BG_GRADIENT.colors,
   locations = BG_GRADIENT.locations,
   animated = true,
+  paused = false,
 }: Props) {
   const { width, height } = useWindowDimensions();
 
@@ -78,8 +82,10 @@ export default function GradientBackground({
   }, [animated, width, height]);
 
   // ─── Запуск анимации ──────────────────────────────────
+  // paused (RuStore-волна 2): под стеком экранов петли не запускаются;
+  // снятие паузы перезапускает их с текущих позиций (без «прыжка»).
   useEffect(() => {
-    if (!animated || bubbles.length === 0) return;
+    if (!animated || bubbles.length === 0 || paused) return;
 
     const timeouts: ReturnType<typeof setTimeout>[] = [];
     const loops: (() => void)[] = [];
@@ -134,7 +140,7 @@ export default function GradientBackground({
       timeouts.forEach(clearTimeout);
       loops.forEach((fn) => fn());
     };
-  }, [animated, bubbles]);
+  }, [animated, bubbles, paused]);
 
   return (
     <LinearGradient
