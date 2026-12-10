@@ -177,9 +177,13 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
     image != null ? (
       <Image
         source={image}
-        style={{ width: emojiSize, height: emojiSize }}
+        style={{
+          width: emojiSize,
+          height: emojiSize,
+          // Подложка цветом в стиле: строка в placeholder ломается в Glide
+          backgroundColor: APP_THEME.surfaceMuted,
+        }}
         contentFit="contain"
-        placeholder={APP_THEME.surfaceMuted}
         transition={0}
         priority="high"
         accessibilityIgnoresInvertColors

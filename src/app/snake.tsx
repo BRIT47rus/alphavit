@@ -3365,12 +3365,13 @@ export default function SnakeScreen() {
               <Image
                 source={targetWord.image}
                 contentFit="cover"
-                placeholder={APP_THEME.surfaceMuted}
                 // Меняется каждый раунд - подложка сразу, без «дыры» и без вспышки фады
                 transition={0}
                 priority="low"
                 style={{
                   position: 'absolute',
+                  // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                  backgroundColor: APP_THEME.surfaceMuted,
                   right: 8,
                   bottom: 8,
                   width: boardSize * 0.15,

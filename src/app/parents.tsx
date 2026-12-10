@@ -584,9 +584,14 @@ export default function ParentsScreen() {
             {UI_ICONS_AVAILABLE.album ? (
               <Image
                 source={UI_ICONS.album}
-                style={{ width: r.s(18), height: r.s(18), borderRadius: 4 }}
+                style={{
+                  width: r.s(18),
+                  height: r.s(18),
+                  borderRadius: 4,
+                  // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                  backgroundColor: APP_THEME.surfaceMuted,
+                }}
                 contentFit="contain"
-                placeholder={APP_THEME.surfaceMuted}
                 transition={200}
                 priority="high"
               />

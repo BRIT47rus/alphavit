@@ -1116,9 +1116,10 @@ export default function TraceLetterScreen() {
                 width: boardBase * 0.55,
                 height: boardBase * 0.55,
                 borderRadius: r.s(14),
+                // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                backgroundColor: APP_THEME.surfaceMuted,
               }}
               contentFit="contain"
-              placeholder={APP_THEME.surfaceMuted}
               transition={0}
             />
           }

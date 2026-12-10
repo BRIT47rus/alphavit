@@ -265,9 +265,10 @@ export default function WordAlbumScreen() {
                   style={{
                     width: r.s(r.isSmall ? 96 : 140),
                     height: r.s(r.isSmall ? 96 : 140),
+                    // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                    backgroundColor: APP_THEME.surfaceMuted,
                   }}
                   contentFit="contain"
-                  placeholder={APP_THEME.surfaceMuted}
                   priority="low"
                   // Внутри FadeIn (opacity анимирует контейнер) - без вторoй фады
                   transition={0}
@@ -335,8 +336,12 @@ export default function WordAlbumScreen() {
                     <Image
                       source={w.image}
                       contentFit="contain"
-                      placeholder={APP_THEME.surfaceMuted}
-                      style={{ width: cardW * 0.6, height: cardW * 0.6 }}
+                      style={{
+                        width: cardW * 0.6,
+                        height: cardW * 0.6,
+                        // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                        backgroundColor: APP_THEME.surfaceMuted,
+                      }}
                       // Сетка большая - картинки не в кадре грузятся последними
                       priority="low"
                       transition={200}

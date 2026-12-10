@@ -60,9 +60,13 @@ export default function SnakeWinCard({
         fallback={
           <Image
             source={targetWord.image}
-            style={{ width: imageSize, height: imageSize }}
+            style={{
+              width: imageSize,
+              height: imageSize,
+              // Подложка цветом в стиле: строка в placeholder ломается в Glide
+              backgroundColor: APP_THEME.surfaceMuted,
+            }}
             contentFit="contain"
-            placeholder={APP_THEME.surfaceMuted}
             // Карточка въезжает Reanimated-транформом - fade картинки не нужен
             transition={0}
           />

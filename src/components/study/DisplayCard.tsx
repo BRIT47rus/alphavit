@@ -249,9 +249,9 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
               ) : (
                 <Image
                   source={data.emoji}
-                  style={styles.image}
+                  // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                  style={[styles.image, { backgroundColor: APP_THEME.surfaceMuted }]}
                   contentFit="contain"
-                  placeholder={APP_THEME.surfaceMuted}
                   // Родительский Animated.View уже ведёт opacity - двойной fade даст мигание
                   transition={0}
                 />

@@ -124,9 +124,13 @@ export default function VideoWithPoster({
       {showPoster && (
         <Image
           source={poster}
-          style={[style, StyleSheet.absoluteFill] as ImageProps['style']}
+          style={[
+            style,
+            StyleSheet.absoluteFill,
+            // Подложка цветом в стиле: строка в placeholder ломается в Glide
+            { backgroundColor: APP_THEME.surfaceMuted },
+          ] as ImageProps['style']}
           contentFit={posterContentFit ?? contentFit}
-          placeholder={APP_THEME.surfaceMuted}
           transition={0}
           pointerEvents="none"
           accessibilityLabel={accessibilityLabel}

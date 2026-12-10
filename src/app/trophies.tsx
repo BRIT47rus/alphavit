@@ -364,9 +364,14 @@ export default function TrophiesScreen({
               {UI_ICONS_AVAILABLE.album ? (
                 <Image
                   source={UI_ICONS.album}
-                  style={{ width: giftIconSize, height: giftIconSize, borderRadius: SIZES.radiusSm }}
+                  style={{
+                    width: giftIconSize,
+                    height: giftIconSize,
+                    borderRadius: SIZES.radiusSm,
+                    // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                    backgroundColor: APP_THEME.surfaceMuted,
+                  }}
                   contentFit="contain"
-                  placeholder={APP_THEME.surfaceMuted}
                   transition={200}
                   priority="high"
                 />
@@ -401,9 +406,15 @@ export default function TrophiesScreen({
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Image
                     source={UI_ICONS.album}
-                    style={{ width: r.s(16), height: r.s(16), borderRadius: SIZES.radiusSm, marginRight: 5 }}
+                    style={{
+                      width: r.s(16),
+                      height: r.s(16),
+                      borderRadius: SIZES.radiusSm,
+                      marginRight: 5,
+                      // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                      backgroundColor: APP_THEME.surfaceMuted,
+                    }}
                     contentFit="contain"
-                    placeholder={APP_THEME.surfaceMuted}
                     transition={200}
                     priority="high"
                   />
@@ -495,9 +506,15 @@ export default function TrophiesScreen({
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Image
                       source={UI_ICONS.ad}
-                      style={{ width: r.s(18), height: r.s(18), borderRadius: 4, marginRight: 6 }}
+                      style={{
+                        width: r.s(18),
+                        height: r.s(18),
+                        borderRadius: 4,
+                        marginRight: 6,
+                        // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                        backgroundColor: APP_THEME.surfaceMuted,
+                      }}
                       contentFit="contain"
-                      placeholder={APP_THEME.surfaceMuted}
                       transition={200}
                       priority="high"
                     />
@@ -681,9 +698,10 @@ export default function TrophiesScreen({
                       opacity: 0.85,
                       marginBottom: r.s(8),
                       borderRadius: SIZES.radiusMd,
+                      // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                      backgroundColor: APP_THEME.surfaceMuted,
                     }}
                     contentFit="contain"
-                    placeholder={APP_THEME.surfaceMuted}
                     priority="low"
                     // Внутри FadeIn - без второй фады
                     transition={0}
@@ -719,9 +737,10 @@ export default function TrophiesScreen({
                   height: r.s(80),
                   opacity: 0.8,
                   borderRadius: SIZES.radiusMd,
+                  // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                  backgroundColor: APP_THEME.surfaceMuted,
                 }}
                 contentFit="contain"
-                placeholder={APP_THEME.surfaceMuted}
                 priority="low"
                 transition={0}
               />

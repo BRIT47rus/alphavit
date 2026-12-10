@@ -1475,9 +1475,13 @@ export default function MissingLetterScreen() {
                 // пульсация - на самой карточке-рамке (см. выше)
                 <Image
                   source={puzzle.emoji}
-                  style={{ width: emojiSize, height: emojiSize }}
+                  style={{
+                    width: emojiSize,
+                    height: emojiSize,
+                    // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                    backgroundColor: APP_THEME.surfaceMuted,
+                  }}
                   contentFit="contain"
-                  placeholder={APP_THEME.surfaceMuted}
                   transition={200}
                   // Картинка декоративна: слово и действие озвучивает сама
                   // карточка-кнопка (label/hint выше) - без двойного анонса.

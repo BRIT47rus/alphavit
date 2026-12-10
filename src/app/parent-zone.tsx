@@ -310,9 +310,13 @@ export default function ParentZoneScreen() {
               {WEATHER_ICONS_AVAILABLE.star ? (
                 <Image
                   source={pickPrimary(WEATHER_ICONS.star)}
-                  style={{ width: r.s(76), height: r.s(76) }}
+                  style={{
+                    width: r.s(76),
+                    height: r.s(76),
+                    // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                    backgroundColor: APP_THEME.surfaceMuted,
+                  }}
                   contentFit="contain"
-                  placeholder={APP_THEME.surfaceMuted}
                   transition={200}
                 />
               ) : (
@@ -533,9 +537,15 @@ export default function ParentZoneScreen() {
                 {UI_ICONS_AVAILABLE.album && (
                   <Image
                     source={UI_ICONS.album}
-                    style={{ width: r.s(16), height: r.s(16), borderRadius: 4, marginRight: 5 }}
+                    style={{
+                      width: r.s(16),
+                      height: r.s(16),
+                      borderRadius: 4,
+                      marginRight: 5,
+                      // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                      backgroundColor: APP_THEME.surfaceMuted,
+                    }}
                     contentFit="contain"
-                    placeholder={APP_THEME.surfaceMuted}
                     transition={200}
                     priority="high"
                   />

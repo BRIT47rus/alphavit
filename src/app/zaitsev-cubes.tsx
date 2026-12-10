@@ -1142,9 +1142,14 @@ export default function ZaitsevCubesScreen() {
                 >
                   <Image
                     source={word.image}
-                    style={{ width: layout.imageSize, height: layout.imageSize, borderRadius: SIZES.radiusMd }}
+                    style={{
+                      width: layout.imageSize,
+                      height: layout.imageSize,
+                      borderRadius: SIZES.radiusMd,
+                      // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                      backgroundColor: APP_THEME.surfaceMuted,
+                    }}
                     contentFit="cover"
-                    placeholder={APP_THEME.surfaceMuted}
                     transition={200}
                   />
                   <View style={styles.cardWordRow}>
@@ -1407,9 +1412,14 @@ export default function ZaitsevCubesScreen() {
                           fallback={
                             <Image
                               source={word.image}
-                              style={{ width: winImageSize, height: winImageSize, borderRadius: SIZES.radiusMd }}
+                              style={{
+                                width: winImageSize,
+                                height: winImageSize,
+                                borderRadius: SIZES.radiusMd,
+                                // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                                backgroundColor: APP_THEME.surfaceMuted,
+                              }}
                               contentFit="cover"
-                              placeholder={APP_THEME.surfaceMuted}
                               transition={200}
                             />
                           }

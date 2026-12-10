@@ -1040,9 +1040,10 @@ export default function MosaicScreen() {
             height: boardSize,
             opacity: 0.08,
             borderRadius: SIZES.radiusSm,
+            // Подложка цветом в стиле: строка в placeholder ломается в Glide
+            backgroundColor: APP_THEME.mosaicCellFill,
           }}
           contentFit="fill"
-          placeholder={APP_THEME.mosaicCellFill}
           priority="high"
           // Подложка-призрак не должна всплывать fade'ом после раскладки
           transition={0}
@@ -1322,9 +1323,10 @@ export default function MosaicScreen() {
                         width: winImageSize,
                         height: winImageSize,
                         borderRadius: SIZES.radiusMd,
+                        // Подложка цветом в стиле: строка в placeholder ломается в Glide
+                        backgroundColor: APP_THEME.surfaceMuted,
                       }}
                       contentFit="cover"
-                      placeholder={APP_THEME.surfaceMuted}
                       transition={200}
                     />
                   }
