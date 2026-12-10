@@ -445,8 +445,6 @@ export default function RootLayout() {
               <Stack.Screen name="letter-piano" />
               <Stack.Screen name="coloring" />
               <Stack.Screen name="coloring-canvas" />
-              {/* Бета: скрытая игра, вход по прямой ссылке с паролем */}
-              <Stack.Screen name="slovarnye-slova-beta" />
             </Stack>
             </View>
           )
