@@ -1581,6 +1581,44 @@ for (const page of PAGES) {
   }
 }
 
+// 5.2d. og:image:width/height = фактические размеры файла (2026-12-10, аудит).
+// Сборка подменяет og:image на реальную обложку, но меты размеров не трогала:
+// у 5 страниц остались размеры исходных картинок (1024/2496/512/750) вместо 1200x630.
+function imgActualSize(buf) {
+  if (buf.length > 24 && buf[0] === 0x89 && buf[1] === 0x50) return [buf.readUInt32BE(16), buf.readUInt32BE(20)]; // PNG
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8) { // JPEG
+    let i = 2;
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) { i++; continue; }
+      const m = buf[i + 1];
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc)
+        return [buf.readUInt16BE(i + 7), buf.readUInt16BE(i + 5)];
+      i += 2 + buf.readUInt16BE(i + 2);
+    }
+  }
+  if (buf.length > 30 && buf.slice(8, 12).toString('ascii') === 'WEBP') { // WebP (VP8/VP8L/VP8X)
+    const four = buf.slice(12, 16).toString('ascii');
+    if (four === 'VP8 ') return [buf.readUInt16LE(26) & 0x3fff, buf.readUInt16LE(28) & 0x3fff];
+    if (four === 'VP8L')
+      return [1 + ((buf[21] >> 2) | ((buf[22] & 0x3f) << 8)), 1 + (((buf[22] >> 6) | (buf[23] << 2) | ((buf[24] & 0xf) << 10)) & 0x3fff)];
+    if (four === 'VP8X') return [1 + (buf.readUIntLE(24, 3)), 1 + (buf.readUIntLE(27, 3))];
+  }
+  return null;
+}
+for (const page of PAGES) {
+  const html = read(path.join(DIST, page.dist));
+  const og = (html.match(/<meta property="og:image" content="([^"]+)"/) || [])[1];
+  const w = (html.match(/<meta property="og:image:width" content="(\d+)"/) || [])[1];
+  const h = (html.match(/<meta property="og:image:height" content="(\d+)"/) || [])[1];
+  if (!og || !w || !h) continue;
+  if (!og.startsWith(SITE_URL)) continue; // внешние обложки не проверяем
+  const file = path.join(DIST, decodeURIComponent(og.replace(SITE_URL + '/', '')));
+  if (!fs.existsSync(file)) continue; // отсутствие файла ловит проверка ниже (5.5)
+  const size = imgActualSize(fs.readFileSync(file));
+  if (size && (+w !== size[0] || +h !== size[1]))
+    errors.push(`${page.url}: og:image:width/height ${w}x${h} != файл ${size[0]}x${size[1]} (${path.relative(DIST, file)})`);
+}
+
 // 5.3. noindex у /play/
 const playHtml = read(path.join(DIST, 'play/bukvosha/index.html'));
 if (!/name="robots" content="noindex, nofollow"/.test(playHtml)) {
