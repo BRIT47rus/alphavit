@@ -361,6 +361,12 @@ ${isEn ? '' : `
         <p>Те же сказки, что и в полных версиях, только слова разбиты на слоги, а гласные выделены цветом. Для тех, кто учится читать сам.</p>
         <p><a class="btn btn--outline" href="/skazki/po-slogam/">Читать по слогам</a></p>
       </section>
+
+      <section class="section-card accent-edge--purple" aria-labelledby="s-s-imenem">
+        <h2 id="s-s-imenem"><a href="/skazki/s-imenem/">Сказка с именем ребёнка</a></h2>
+        <p>Короткая сказка, в которой героем становится ваш ребёнок, а помощником - выбранная буква. Читайте вслух перед сном или распечатайте. Текст собирается в браузере.</p>
+        <p><a class="btn btn--outline" href="/skazki/s-imenem/">Составить сказку</a></p>
+      </section>
 `}
 
       <section class="section-card" aria-labelledby="rights">
