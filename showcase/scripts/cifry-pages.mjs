@@ -1010,6 +1010,7 @@ const countTrainerArticle = (site) => {
 
         <div class="count-trainer__play" data-trainer-play hidden>
           <div class="count-trainer__status-row"><span data-progress-label>Пример 1 из 10</span><span data-score-label>Верно: 0</span><span class="count-trainer__streak" data-streak-label>Серия: 0</span></div>
+          <p class="count-trainer__mode-label" data-mode-label hidden></p>
           <progress class="count-trainer__progress" data-progress value="0" max="10" aria-label="Прогресс раунда"></progress>
           <p class="count-trainer__prompt">Какое число пропущено?</p>
           <form data-answer-form novalidate>
@@ -1024,7 +1025,7 @@ const countTrainerArticle = (site) => {
             <div class="count-trainer__actions">
               <button class="btn btn-cta" type="submit" data-check>Проверить</button>
               <button class="btn btn--outline" type="button" data-next hidden>Дальше →</button>
-              <button class="btn btn--outline" type="button" data-settings>Изменить задание</button>
+              <button class="btn btn--outline" type="button" data-settings>Настройки</button>
             </div>
           </form>
         </div>
@@ -1032,8 +1033,10 @@ const countTrainerArticle = (site) => {
           <p class="count-trainer__result-emoji" aria-hidden="true">🌟</p>
           <h3 data-result-title tabindex="-1">Раунд завершён!</h3>
           <p data-result-copy></p>
-          <button class="btn btn-cta" type="button" data-again>Сыграть ещё раз</button>
-          <button class="btn btn--outline" type="button" data-result-settings>Выбрать другой уровень</button>
+          <div class="count-trainer__result-actions">
+            <button class="btn btn-cta" type="button" data-again>Сыграть ещё раз</button>
+            <button class="btn btn--outline" type="button" data-result-settings>Изменить тренировку</button>
+          </div>
         </div>
       </section>
 

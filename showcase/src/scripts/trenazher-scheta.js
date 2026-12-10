@@ -18,6 +18,7 @@
   var progressLabel = root.querySelector('[data-progress-label]');
   var scoreLabel = root.querySelector('[data-score-label]');
   var streakLabel = root.querySelector('[data-streak-label]');
+  var modeLabel = root.querySelector('[data-mode-label]');
   var checkButton = root.querySelector('[data-check]');
   var nextButton = root.querySelector('[data-next]');
   var input = null;
@@ -25,6 +26,7 @@
   var operation = 'mix';
   var tableDigit = null;
   var tasks = [];
+  var multiplicationFacts = [];
   var current = 0;
   var correct = 0;
   var streak = 0;
@@ -36,6 +38,16 @@
     return min + Math.floor(Math.random() * (max - min + 1));
   }
 
+  function shuffle(items) {
+    for (var i = items.length - 1; i > 0; i--) {
+      var swapIndex = randomInt(0, i);
+      var item = items[i];
+      items[i] = items[swapIndex];
+      items[swapIndex] = item;
+    }
+    return items;
+  }
+
   function makeTask(index) {
     var op = operation === 'mix'
       ? (Math.random() < 0.5 ? 'add' : 'sub')
@@ -45,8 +57,8 @@
     var c;
 
     if (op === 'mul') {
-      a = tableDigit === null ? randomInt(1, 10) : tableDigit;
-      b = randomInt(1, 10);
+      a = multiplicationFacts[index][0];
+      b = multiplicationFacts[index][1];
       c = a * b;
     } else if (op === 'add') {
       a = randomInt(1, level - 1);
@@ -107,6 +119,8 @@
     progressLabel.textContent = 'Пример ' + (current + 1) + ' из ' + ROUND_LENGTH;
     scoreLabel.textContent = 'Верно: ' + correct;
     streakLabel.textContent = 'Серия: ' + streak;
+    modeLabel.hidden = operation !== 'mul';
+    modeLabel.textContent = tableDigit === null ? 'Все таблицы' : 'Таблица на ' + tableDigit;
     feedback.textContent = '';
     feedback.classList.remove('is-correct', 'is-incorrect', 'is-empty');
     checkButton.hidden = false;
@@ -121,6 +135,19 @@
     correct = 0;
     streak = 0;
     bestStreak = 0;
+    multiplicationFacts = [];
+    if (operation === 'mul') {
+      if (tableDigit === null) {
+        for (var a = 1; a <= 10; a++) {
+          for (var b = 1; b <= 10; b++) multiplicationFacts.push([a, b]);
+        }
+        multiplicationFacts = shuffle(multiplicationFacts).slice(0, ROUND_LENGTH);
+      } else {
+        multiplicationFacts = shuffle(Array.from({ length: 10 }, function (_, i) {
+          return [tableDigit, i + 1];
+        }));
+      }
+    }
     tasks = Array.from({ length: ROUND_LENGTH }, function (_, i) { return makeTask(i); });
     setup.hidden = true;
     result.hidden = true;
