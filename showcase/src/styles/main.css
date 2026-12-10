@@ -2171,7 +2171,16 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 /* ─── Метрики текста ─── */
 .text-secondary { color: var(--text-secondary); }
 .small { font-size: 0.9rem; }
-.btn-row { text-align: center; margin: 24px 0; }
+/* 2026-12-10, аудит: был text-align:center без gap — кнопки-строки (inline-flex)
+   при переносе вставали вплотную (v-gap 0). Теперь flex+gap, как у --spaced. */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  margin: 24px 0;
+}
 .btn-row--spaced {
   display: flex;
   flex-wrap: wrap;
