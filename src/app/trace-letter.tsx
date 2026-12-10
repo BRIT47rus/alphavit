@@ -21,6 +21,7 @@ import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
+import { StrokeLine } from '../components/drawLetter/StrokeViews';
 import { useFocusEffect } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
@@ -477,6 +478,28 @@ export default function TraceLetterScreen() {
     setLiveStroke(null);
   }, []);
 
+  // Живой штрих в state не чаще одного кадра (QA-2, рекомендация соседнего
+  // агента по перфу): раньше КАЖДЫЙ onPanResponderMove копировал весь массив
+  // точек и пересобирал все линии холста - на длинном штрихе работа росла и
+  // «Рисовалка» тяжелела на глазах. Колбэк кадра сам гасится по
+  // pendingStrokeRef (коммит/сброс его обнуляют), на анмаунте - отмена rAF.
+  const liveRafRef = useRef<number | null>(null);
+  const flushLiveStroke = useCallback(() => {
+    if (liveRafRef.current != null) return;
+    liveRafRef.current = requestAnimationFrame(() => {
+      liveRafRef.current = null;
+      const stroke = pendingStrokeRef.current;
+      if (!stroke || stroke.points.length === 0) return;
+      setLiveStroke({ ...stroke, points: [...stroke.points] });
+    });
+  }, []);
+  useEffect(
+    () => () => {
+      if (liveRafRef.current != null) cancelAnimationFrame(liveRafRef.current);
+    },
+    [],
+  );
+
   // Ластик: удалить штамп или штрих под пальцем (штрих при этом не создаётся)
   const eraseAt = useCallback(
     (locationX: number, locationY: number) => {
@@ -729,12 +752,13 @@ export default function TraceLetterScreen() {
           const last = stroke.points[stroke.points.length - 1];
           if (last && Math.hypot(nx - last[0], ny - last[1]) < 0.005) return;
           stroke.points.push([nx, ny]);
-          setLiveStroke({ ...stroke, points: [...stroke.points] });
+          // Копия точек + setState - один раз в кадр, не на каждый move.
+          flushLiveStroke();
         },
         onPanResponderRelease: () => commitStroke(),
         onPanResponderTerminate: () => commitStroke(),
       }),
-    [commitStroke, eraseAt],
+    [commitStroke, eraseAt, flushLiveStroke],
   );
 
   // ─── Переворот карточки ────────────────────────────────
@@ -971,42 +995,34 @@ export default function TraceLetterScreen() {
   // ─── Штрихи: View-отрезки вместо SVG (RuStore-волна 2, 2026-12-03) ───
   // Динамически добавляемый <Path> в react-native-svg 15.15.4 (Fabric) на
   // Android не рендерится: штрихи засчитывались, но были невидимы (пиксель-
-  // тест давал 0 красных). Здесь каждый штрих - цепочка View-палочек:
-  // rotate вокруг центра вида, концы скруглены и перекрыты на полширины
-  // (round-cap), одиночная точка - «капля» w×w. Тот же приём, что в
-  // coloring-canvas/draw-letter; на вебе рисунок выглядит идентично.
-  const strokesNodes = useMemo(() => {
-    const all = liveStroke ? [...strokes, liveStroke] : strokes;
-    const nodes: React.ReactNode[] = [];
-    all.forEach((st, si) => {
-      const w = Math.max(3, Math.round(st.width));
-      for (let i = 0; i < st.points.length; i++) {
-        const ax = st.points[i][0] * boardW;
-        const ay = st.points[i][1] * boardH;
-        const next = i + 1 < st.points.length ? st.points[i + 1] : st.points[i];
-        const bx = next[0] * boardW;
-        const by = next[1] * boardH;
-        const len = Math.hypot(bx - ax, by - ay);
-        const segW = len + w; // полкруга с каждого конца = непрерывный round-cap
-        nodes.push(
-          <View
-            key={`s${si}-${i}`}
-            style={{
-              position: 'absolute',
-              left: (ax + bx) / 2 - segW / 2,
-              top: (ay + by) / 2 - w / 2,
-              width: segW,
-              height: w,
-              borderRadius: w / 2,
-              backgroundColor: st.color,
-              transform: [{ rotate: `${Math.atan2(by - ay, bx - ax)}rad` }],
-            }}
-          />,
-        );
-      }
-    });
-    return nodes;
-  }, [strokes, liveStroke, boardW, boardH]);
+  // тест давал 0 красных). Каждый штрих - цепочка мемоизированных
+  // View-палочек (StrokeLine из drawLetter/StrokeViews: сегмент со
+  // стабильными числовыми пропами не перерисовывается, монтируется только
+  // новый хвост). Тот же приём, что в coloring-canvas/draw-letter.
+  //
+  // 2026-12-10 (QA-2, перф): завершённые штрихи мемоизируются отдельно от
+  // живого - рост живого больше не пересобирает старые линии; живой
+  // обновляется не чаще кадра (см. flushLiveStroke), а не на каждый move.
+  const committedNodes = useMemo(
+    () =>
+      strokes.map((st, si) => (
+        <StrokeLine
+          key={`s${si}`}
+          points={st.points.map(([px, py]) => ({ x: px * boardW, y: py * boardH }))}
+          color={st.color}
+          width={Math.max(3, Math.round(st.width))}
+        />
+      )),
+    [strokes, boardW, boardH],
+  );
+  const livePx = useMemo(
+    () =>
+      liveStroke
+        ? liveStroke.points.map(([px, py]) => ({ x: px * boardW, y: py * boardH }))
+        : [],
+    [liveStroke, boardW, boardH],
+  );
+  const liveW = liveStroke ? Math.max(3, Math.round(liveStroke.width)) : 3;
 
   const isEmpty = strokes.length === 0 && stamps.length === 0;
 
@@ -1030,7 +1046,8 @@ export default function TraceLetterScreen() {
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, { borderRadius: r.s(20), overflow: 'hidden' }]}
       >
-        {strokesNodes}
+        {committedNodes}
+        {liveStroke != null && <StrokeLine points={livePx} color={liveStroke.color} width={liveW} />}
       </View>
 
       {/* Эмодзи-шаблон «что рисуем» - виден в обычном режиме
