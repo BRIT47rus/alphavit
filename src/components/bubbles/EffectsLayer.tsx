@@ -1,5 +1,9 @@
 import React, { useEffect } from 'react';
-import { Easing, StyleSheet, Text, View } from 'react-native';
+// Easing - ТОЛЬКО из react-native-reanimated (worklet-безопасный): RN-версия в
+// reanimated-анимациях на Android падает FATAL-ом «Tried to synchronously
+// call a Remote Function» (easing = remote-функция на UI-ране; на вебе не
+// проявлялось). См. react-native-gesture-handler PR #4298.
+import { StyleSheet, Text, View } from 'react-native';
 import ReAnimated, {
   useSharedValue,
   withTiming,
@@ -8,6 +12,7 @@ import ReAnimated, {
   withRepeat,
   useAnimatedStyle,
   interpolate,
+  Easing,
 } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
 import { textShadowStyle } from '../../utils/sharedStyles';

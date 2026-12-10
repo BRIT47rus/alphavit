@@ -35,6 +35,16 @@
       "env": {
         "EXPO_PUBLIC_RUSTORE_BUILD": "1"
       }
+    },
+    "rustore-dev": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_RUSTORE_BUILD": "1"
+      }
     }
   },
   "submit": {
