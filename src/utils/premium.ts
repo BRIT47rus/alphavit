@@ -82,6 +82,9 @@ export async function getGameUnlockExpiry(gameId: string): Promise<number | null
 export const PREMIUM_GATE_ENABLED = true;
 
 export async function isGameUnlocked(gameId: string): Promise<boolean> {
+  // Dev-сборки (2026-12-10, QA RuStore): замок снят - владелец проверяет
+  // ВСЕ игры без видео/звёзд/подписки. В релиз __DEV__ = false, ветка мертва.
+  if (__DEV__) return true;
   if (!PREMIUM_GATE_ENABLED) return true;
   if (!PREMIUM_GAMES.includes(gameId)) return true;
   const expiry = await getGameUnlockExpiry(gameId);
