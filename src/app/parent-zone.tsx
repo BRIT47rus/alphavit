@@ -338,6 +338,10 @@ export default function ParentZoneScreen() {
           </View>
         ) : (
           <ScrollView
+            // 2026-12-10 (QA-2): без flex:1 контейнер выше экрана на native -
+            // низ секций и кнопка сброса уезжали за вьюпорт (на вебе
+            // доскролливал сам body). Занимаем остаток высоты.
+            style={{ flex: 1 }}
             contentContainerStyle={{
               paddingHorizontal: r.padding,
               paddingBottom: r.s(30),

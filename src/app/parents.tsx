@@ -407,6 +407,10 @@ export default function ParentsScreen() {
         </View>
 
         <ScrollView
+          // 2026-12-10 (QA-2): без flex:1 контейнер на native выше экрана -
+          // низ списка (кнопки сброса) уезжал за вьюпорт; на вебе страницу
+          // доскролливал сам body. Теперь ScrollView занимает остаток высоты.
+          style={{ flex: 1 }}
           contentContainerStyle={[
             styles.scrollContent,
             { paddingHorizontal: paddingH, paddingBottom: r.s(30) },
