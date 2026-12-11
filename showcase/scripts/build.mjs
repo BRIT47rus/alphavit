@@ -102,6 +102,7 @@ const ASSET_SOURCES = {
   '/js/skazka-s-imenem.js': 'scripts/skazka-s-imenem.js',
   '/js/plan-na-nedelyu.js': 'scripts/plan-na-nedelyu.js',
   '/js/parent-navigator.js': 'scripts/parent-navigator.js',
+  '/js/account.js': 'scripts/account.js',
   '/js/kvest-naydi-klad.js': 'scripts/kvest-naydi-klad.js',
   '/js/maze-word.js': 'scripts/maze-word.js',
   '/js/kross-svoi.js': 'scripts/kross-svoi.js',

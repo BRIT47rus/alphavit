@@ -95,7 +95,7 @@
       <nav class="crumbs" aria-label="Навигация по разделу">
         <a href="/">Главная</a><span aria-hidden="true">›</span><span>Родителям</span>
       </nav>
-<div class="page-panel hero-panel pechat-hero" aria-labelledby="roditelyam-title">
+      <div class="page-panel hero-panel pechat-hero" aria-labelledby="roditelyam-title">
         <div class="pechat-hero__text">
           <h1 id="roditelyam-title">Родителям: короткий маршрут занятий</h1>
           <p class="lead">Не нужно разбираться во всём каталоге. Подберите один посильный шаг, позанимайтесь несколько минут, а затем при желании отметьте свои наблюдения.</p>
@@ -113,6 +113,15 @@
           </p>
         </div>
       </div>
+
+      <section class="section-card parent-login" aria-labelledby="login">
+        <h2 id="login">Прогресс между устройствами</h2>
+        <p class="subscribe__note">Играть можно без входа. Если родитель войдёт через Яндекс, игровой прогресс будет синхронизироваться между устройствами. Почту, имя и другие данные профиля мы не сохраняем.</p>
+        <p class="subscribe__note" data-account-status role="status" aria-live="polite" hidden></p>
+        <div class="btn-row btn-row--spaced">
+          <a class="btn btn--outline" data-account-login hidden href="https://bukwosha.ru/auth/yandex/start.php?return_to=site">Войти через Яндекс и сохранить прогресс</a>
+        </div>
+      </section>
 
       <section class="section-card accent-edge--blue" aria-labelledby="route">
         <h2 id="route">Четыре шага — и достаточно</h2>
@@ -375,7 +384,7 @@
           <li>Если сомневаетесь, освоена ли буква, не ставьте галочку — можно вернуться к ней позже. Не нужно превращать занятия в экзамен.</li>
           <li>Подборки и советы помогают выбрать домашнее занятие, но не заменяют консультацию педагога, логопеда или врача.</li>
         </ul>
-        <p>Данные остаются в браузере на этом устройстве. После очистки данных браузера или смены устройства отметки могут не сохраниться.</p>
+        <p>Отметки на этой странице остаются в браузере. Игровой прогресс по умолчанию хранится на устройстве; после добровольного входа родителя через Яндекс он синхронизируется с сервером «Буквоши», чтобы продолжить игру на другом устройстве.</p>
       </section>
 
       <section class="section-card" aria-labelledby="next">
@@ -391,5 +400,6 @@
   <!--FOOTER-->
   <script src="/js/main.js" defer></script>
   <script src="/js/pechat-hub.js" defer></script>
+  <script src="/js/account.js" defer></script>
 </body>
 </html>
