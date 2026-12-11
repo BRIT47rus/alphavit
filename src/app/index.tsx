@@ -2078,7 +2078,14 @@ export default function HomeScreen() {
               { height: rustoreBannerReady ? rustoreBannerH : 0, overflow: 'hidden' },
             ]}
           >
+            {/* 2026-12-11 (QA-3, билд №5): rsyArea центрует детей (alignItems:
+                'center') - нативная вью без собственной ширины измерялась Yoga
+                в 0 px, и Kotlin не отправлял запрос (if width == 0 return) -
+                запрос не уходил никогда, onBannerLoaded не приходил, контейнер
+                навсегда оставался высотой 0. Растягиваем на ширину контейнера:
+                sticky-баннер по документации и просит всю доступную ширину. */}
             <RustoreBannerView
+              style={{ alignSelf: 'stretch' }}
               adUnitId={rustoreBannerAdUnitId()}
               onBannerLoaded={() => setRustoreBannerReady(true)}
               onBannerFailedToLoad={(e) => {
