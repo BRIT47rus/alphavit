@@ -17,6 +17,7 @@ import { CategoryButton, type MenuCat } from '../components/menu/CategoryButton'
 import {
   getGames,
   getGameCategories,
+  isWipGame,
   CATEGORY_LOGOS,
   CATEGORY_BORDER,
   CATEGORY_FALLBACK_BORDER,
@@ -301,11 +302,14 @@ export default function HomeScreen() {
   // триггер 6 с), 🎬 в шапке дышит отдельно (триггер 8 с). Любое касание
   // содержимого (capture-фаза на SafeAreaView, ниже) гасит обе пульсации
   // и перезапускает отсчёт; reduceMotion хукам гасит всё самостоятельно.
+  // 2026-12-11 (QA-3, RuStore): пульсация меню грузит CPU на Android,
+  // отключаем для RuStore-сборки.
+  const idlePulseEnabled = !IS_RUSTORE_BUILD && screenFocused;
   const { active: idleWave, reset: resetMenuIdle } = useIdlePulse({
     triggerMs: MENU_IDLE_TRIGGER_MS,
     // Фокус-гейт (RuStore-волна 2): под стеком игры меню не «дышит» -
     // нативные Animated-лупы тикали на невидимом экране весь сеанс.
-    enabled: screenFocused,
+    enabled: idlePulseEnabled,
   });
   const { active: adIdlePulse, reset: resetAdIdle } = useIdlePulse({
     triggerMs: AD_IDLE_TRIGGER_MS,
@@ -978,6 +982,11 @@ export default function HomeScreen() {
   // голоса начинает план заново (токен инвалидирует старый);
   // refs/отмена - cancelPendingNavigation (объявлен выше, перед фокус-эффектом).
   const handleGamePress = (game: GameEntry) => {
+    // 2026-12-11 (QA-3, RuStore): игры-пустышки показывают «Скоро»
+    if (isWipGame(game.id)) {
+      showKidAlert('Скоро', 'Эта игра в разработке и появится в следующем обновлении.');
+      return;
+    }
     // BackButton в игре вернёт нас сюда через router.back() - запоминаем,
     // с какого уровня открыли, чтобы восстановить сетку категории.
     lastGameCategoryRef.current = view === 'games' ? activeCategory : null;
@@ -1745,6 +1754,8 @@ export default function HomeScreen() {
                               ? !unlockedLoading && !subscriptionActive && unlocked[entry.gameId] === false
                               : false
                           }
+                          // 2026-12-11 (QA-3, RuStore): игры-пустышки показывают замок
+                          isWip={!!entry.gameId && isWipGame(entry.gameId)}
                           // Телефонная роль: карточки фиксированного размера из
                           // categorySizing (горизонтальная раскладка «как игры»);
                           // планшет/десктоп (и до первого замера) - undefined:

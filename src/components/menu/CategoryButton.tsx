@@ -41,6 +41,7 @@ export function CategoryButton({
   height: fixedHeight,
   labelSize: fixedLabelSize,
   isLocked = false,
+  isWip = false,
 }: {
   category: MenuEntry;
   attachedCat?: MenuCat;
@@ -68,6 +69,8 @@ export function CategoryButton({
   labelSize?: number;
   /** Карточка-игра закрыта премиумом: тёплое затенение и значок видео (как в GameButton). */
   isLocked?: boolean;
+  /** 2026-12-11 (QA-3, RuStore): игра-пустышка, показывает замок. */
+  isWip?: boolean;
 }) {
   // «Желейный» сквош (2026-12-07) - как у GameButton: вертикаль жмётся
   // сильнее горизонтали, отпускание пружинит с перелётом за 1.
@@ -145,7 +148,8 @@ export function CategoryButton({
         { transform: [{ scale: idleScale }] },
       ]}
     >
-      {attachedCat && box && (
+      {/* 2026-12-11 (QA-3, RuStore): AttachedCat грузит CPU, отключаем для RuStore */}
+      {!IS_RUSTORE_BUILD && attachedCat && box && (
         <AttachedCatLayer
           source={attachedCat.source}
           ratio={attachedCat.ratio}
@@ -314,6 +318,27 @@ export function CategoryButton({
               <View style={[StyleSheet.absoluteFill, { backgroundColor: APP_THEME.lockedCardWarm }]} />
               <View style={styles.lockBadge}>
                 <Text style={{ fontSize: Math.round(emojiSize * 0.5) }}>🎬</Text>
+              </View>
+            </View>
+          )}
+          {/* 2026-12-11 (QA-3, RuStore): игры-пустышки показывают замок */}
+          {isWip && !isLocked && (
+            <View
+              accessible={false}
+              aria-hidden
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  borderRadius: SIZES.radiusXl,
+                  overflow: 'hidden',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  pointerEvents: 'none',
+                },
+              ]}
+            >
+              <View style={styles.lockBadge}>
+                <Text style={{ fontSize: Math.round(emojiSize * 0.5) }}>🔒</Text>
               </View>
             </View>
           )}

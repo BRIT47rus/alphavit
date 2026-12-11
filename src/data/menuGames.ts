@@ -299,7 +299,12 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 // «Лабиринты» (2026-12-07) тоже скрыты: приложение лабиринтов русскоязычное.
 // «Разбуди букву» и «Печатная машинка» - тоже: буквы и записи русские.
 // «Поезд слов» (2026-12-08) - тоже: слоги и слова записаны только по-русски.
-const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train'];
+// 2026-12-11 (QA-3, RuStore): 4 игры остаются в меню как пустышки с замком,
+// при нажатии показываем «Скоро». Вернуть в рабочий режим: убрать из списка
+// и исправить раскладку.
+const RU_WIP_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'word-train'];
+
+const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', ...RU_WIP_GAME_IDS];
 
 export function getGames(lang: Lang): GameEntry[] {
   if (lang === 'ru') return GAMES;
@@ -316,6 +321,14 @@ export function getGameCategories(lang: Lang): CategoryDef[] {
     gameIds: c.gameIds.filter((id) => !EN_HIDDEN_GAME_IDS.includes(id)),
   })).filter((c) => c.gameIds.length > 0);
 }
+
+// 2026-12-11 (QA-3, RuStore): игры-пустышки в RU-меню.
+// Пользователь видит карточку с замком, при нажатии — «Скоро».
+export function isWipGame(id: string): boolean {
+  return RU_WIP_GAME_IDS.includes(id);
+}
+
+export const RU_WIP_GAME_IDS: string[] = ['build-word', 'build-sentence', 'zaitsev-cubes', 'word-train'];
 
 export const CATEGORY_BORDER: Record<string, string> = {
   Учимся: APP_THEME.accentBlue,
