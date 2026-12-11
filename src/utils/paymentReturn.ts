@@ -49,7 +49,10 @@ export async function activateFromPaymentReturn(): Promise<PaymentReturnResult> 
     if (answer.status === 'canceled') return 'canceled';
     if (answer.status === 'paid') {
       const result = await restoreSubscriptionByCode(answer.code);
-      return result === 'active' ? 'active' : 'error';
+      if (result === 'active') return 'active';
+      // device_limit при возврате с оплаты — это аномалия (только что оплатил).
+      // Всё равно не активируем, но возвращаем 'error' — не 'active'.
+      return 'error';
     }
     await wait(POLL_INTERVAL_MS);
   }

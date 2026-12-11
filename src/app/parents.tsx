@@ -248,9 +248,11 @@ export default function ParentsScreen() {
   const gateEmojiSize = r.s(r.isSmall ? 50 : r.isTablet ? 120 : 80);
   const gateTitleSize = r.s(r.isSmall ? 20 : r.isTablet ? 38 : 28);
   const gateSubtitleSize = r.s(r.isSmall ? 11 : 14);
-// Низкий ландшафт телефона (высота < 500 dp): эмодзи и подзаголовок уходят,
+// Низкий ландшафт телефона (высота < 600 dp): эмодзи и подзаголовок уходят,
 // иначе кнопка «Войти» не помещается в экран (скрин QA-3, 2026-12-11).
-const gateCompact = !r.isWeb && r.height < 500;
+// Увеличен порог с 500 до 600 — на S22 landscape r.height ≈ 411 dp, но
+// с учётом системных панелей может быть больше.
+const gateCompact = !r.isWeb && r.height < 600;
   const questionBoxPaddingH = r.s(r.isSmall ? 24 : r.isTablet ? 60 : 40);
   const questionBoxPaddingV = r.s(r.isSmall ? 14 : r.isTablet ? 36 : 24);
   const questionTextSize = r.s(r.isSmall ? 28 : r.isTablet ? 64 : 42);
@@ -388,6 +390,11 @@ const gateCompact = !r.isWeb && r.height < 500;
         showKidAlert('Подписка активна', 'Реклама выключена, все игры открыты.');
       } else if (result === 'inactive') {
         showKidAlert('Код не подошёл', 'Проверь код из письма и попробуй ещё раз.');
+      } else if (result === 'device_limit') {
+        showKidAlert(
+          'Лимит устройств',
+          'Этот код уже активирован на 3 устройствах. Оформите новую подписку или используйте другой код.',
+        );
       } else {
         showKidAlert('Нет связи', 'Не получилось проверить код. Попробуй позже.');
       }

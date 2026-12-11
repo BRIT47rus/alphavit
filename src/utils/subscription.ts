@@ -17,13 +17,14 @@ const ACTIVE_KEY = '@alphabet_subscription_active';
 const EXPIRES_KEY = '@alphabet_subscription_expires_at';
 const CODE_KEY = '@alphabet_subscription_code';
 const EMAIL_KEY = '@alphabet_subscription_email';
+const DEVICE_ID_KEY = '@alphabet_device_id';
 
 /** Игра не ждёт сеть дольше - иначе меню стоит на старте. */
 export const CHECK_TIMEOUT_MS = 5_000;
 /** Сетевая проверка не чаще раза в 5 минут (фокус меню, возвраты из фона). */
 export const CHECK_THROTTLE_MS = 5 * 60_000;
 
-export type RestoreResult = 'active' | 'inactive' | 'error';
+export type RestoreResult = 'active' | 'inactive' | 'error' | 'device_limit';
 
 type Cache = {
   flag: boolean;
@@ -32,7 +33,7 @@ type Cache = {
   email: string | null;
 };
 
-type ServerAnswer = { kind: 'ok'; access: boolean; expiresAt: number } | { kind: 'error' };
+type ServerAnswer = { kind: 'ok'; access: boolean; expiresAt: number; error?: string } | { kind: 'error' };
 
 let active = false;
 let lastNetworkCheckAt = 0;
@@ -98,7 +99,7 @@ export async function loadSubscriptionCache(): Promise<void> {
   setActive(hasCredentials(cache) && isStillValid(cache.flag, cache.expiresAt));
 }
 
-async function askServer(body: { code: string } | { email: string }): Promise<ServerAnswer> {
+async function askServer(body: { code: string; device_id?: string } | { email: string }): Promise<ServerAnswer> {
   // Адрес не задан (заглушка до развёртывания бэкенда) - сети нет, верим кэшу.
   if (!SUBSCRIPTION_CHECK_URL) return { kind: 'error' };
 
@@ -120,7 +121,11 @@ async function askServer(body: { code: string } | { email: string }): Promise<Se
       });
       return { kind: 'error' };
     }
-    const data = (await res.json()) as { access?: unknown; expires_at?: unknown };
+    const data = (await res.json()) as {
+      access?: unknown;
+      expires_at?: unknown;
+      error?: unknown;
+    };
     if (typeof data.access !== 'boolean') return { kind: 'error' };
     const expiresAt = typeof data.expires_at === 'number' ? data.expires_at : 0;
     if (data.access && expiresAt <= 0) {
@@ -132,7 +137,12 @@ async function askServer(body: { code: string } | { email: string }): Promise<Se
       });
       return { kind: 'ok', access: false, expiresAt: 0 };
     }
-    return { kind: 'ok', access: data.access, expiresAt };
+    return {
+      kind: 'ok',
+      access: data.access,
+      expiresAt,
+      error: typeof data.error === 'string' ? data.error : undefined,
+    };
   } catch (e) {
     reportError({
       message: 'subscription check: network error',
@@ -191,16 +201,47 @@ export function checkSubscription(): Promise<boolean> {
 }
 
 /**
+ * device_id — UUID для привязки подписки к устройству. Генерируется один раз,
+ * хранится в AsyncStorage. При активации кода отправляется на сервер; сервер
+ * проверяет, что устройство ещё не зарегистрировано и лимит не исчерпан.
+ */
+async function getDeviceId(): Promise<string> {
+  try {
+    let id = await AsyncStorage.getItem(DEVICE_ID_KEY);
+    if (!id) {
+      // Генерируем UUID v4
+      id =
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+              const r = (Math.random() * 16) | 0;
+              const v = c === 'x' ? r : (r & 0x3) | 0x8;
+              return v.toString(16);
+            });
+      await AsyncStorage.setItem(DEVICE_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return '';
+  }
+}
+
+/**
  * Ввод кода из письма («Восстановить подписку»). Код сохраняется только при
  * успешной проверке; при `inactive`/`error` кэш не меняется.
+ * Отправляет device_id на сервер для привязки устройства к подписке.
+ * Если лимит устройств исчерпан — возвращает 'device_limit'.
  */
 export async function restoreSubscriptionByCode(rawCode: string): Promise<RestoreResult> {
   const code = rawCode.trim();
   if (!code) return 'inactive';
 
-  const answer = await askServer({ code });
+  const deviceId = await getDeviceId();
+  const answer = await askServer({ code, device_id: deviceId });
   if (answer.kind === 'error') return 'error';
-  if (!answer.access) return 'inactive';
+  if (!answer.access) {
+    return answer.error === 'device_limit' ? 'device_limit' : 'inactive';
+  }
 
   await AsyncStorage.setItem(CODE_KEY, code);
   await saveAnswer(answer);
