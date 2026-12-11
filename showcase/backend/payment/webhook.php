@@ -73,13 +73,13 @@ try {
         json_out(200, ['ok' => true]);
     }
 
-    // Продление истёкшей подписки: код прежний, срок заново от оплаты.
+    // Возврат к уже оплаченной (истёкшей) подписке: код прежний, доступ снова навсегда.
     // Новая подписка: новый код.
     $renewal = $row['status'] === 'paid';
     $code = $renewal ? $row['access_code'] : make_access_code();
     $pdo->prepare(
         "UPDATE paid_users SET status = 'paid', access_code = ?, yookassa_payment_id = ?, paid_at = NOW(),
-                expires_at = DATE_ADD(NOW(), INTERVAL " . SUBSCRIPTION_DAYS . " DAY)
+                expires_at = '" . SUBSCRIPTION_UNTIL . "'
          WHERE id = ?"
     )->execute([$code, $paymentId, $row['id']]);
 

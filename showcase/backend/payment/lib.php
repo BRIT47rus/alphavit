@@ -7,8 +7,9 @@ ini_set('display_errors', '0');
 const YOOKASSA_API = 'https://api.yookassa.ru/v3';
 // Без похожих символов (0/O, 1/I/L): код вводят с письма
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-// Срок одной оплаты: доступ считается от момента оплаты (paid_at), продление — повторной оплатой
-const SUBSCRIPTION_DAYS = 30;
+// Разовая оплата — доступ навсегда. Срок в БД и check.php — дата-заглушка далеко в будущем:
+// клиенты (игра, сайт) видят срок больше 2090 года и считают подписку действующей.
+const SUBSCRIPTION_UNTIL = '2099-12-31 23:59:59';
 const GAME_URL = 'https://game.bukwosha.ru/';
 
 function payment_config(): array
@@ -155,18 +156,17 @@ function yookassa_request(string $method, string $path, ?array $body = null, ?st
 function send_code_mail(string $to, string $code, bool $renewal = false): bool
 {
     $c = payment_config();
-    $days = SUBSCRIPTION_DAYS;
     if ($renewal) {
-        $subject = '=?UTF-8?B?' . base64_encode('Подписка «Буквоша+» продлена') . '?=';
+        $subject = '=?UTF-8?B?' . base64_encode('Подписка «Буквоша+» включена навсегда') . '?=';
         $body = "Здравствуйте!\n\n"
-            . "Подписка «Буквоша+» продлена на {$days} дней.\n\n"
+            . "Подписка «Буквоша+» снова действует - доступ без рекламы и все игры навсегда.\n\n"
             . "Код прежний: {$code}\n\n"
             . "Код можно ввести в игре, в родительской зоне, раздел «Подписка «Буквоша+»»:\n"
             . GAME_URL . "\n";
     } else {
         $subject = '=?UTF-8?B?' . base64_encode('Код активации подписки «Буквоша+»') . '?=';
         $body = "Здравствуйте!\n\n"
-            . "Спасибо за оплату подписки «Буквоша+» на {$days} дней.\n\n"
+            . "Спасибо за оплату подписки «Буквоша+» - доступ без рекламы и все игры навсегда.\n\n"
             . "Код активации: {$code}\n\n"
             . "Введите его в игре: родительская зона → «Подписка «Буквоша+»» → ввод кода.\n"
             . "Игра: " . GAME_URL . "\n";
