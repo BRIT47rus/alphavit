@@ -100,7 +100,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 12,
   },
-  list: { flexGrow: 0 },
+  // 2026-12-11 (QA-3, аудит): было flexGrow: 0 - список из 33 букв мерил
+  // полную высоту (~1100px) и вываливался из карточки 85% на Android,
+  // «Закрыть» оказывалась за экраном. Растягиваем в остаток карточки -
+  // карточка capped по maxHeight, список скроллится внутри.
+  list: { flexGrow: 1, flexShrink: 1 },
   listContent: { gap: 6 },
   row: {
     flexDirection: 'row',
