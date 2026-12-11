@@ -297,6 +297,14 @@ export default function ZaitsevCubesScreen() {
   const bigCard = !keepSize;
 
   const nSlots = round ? round.slots.length : 2;
+  // 2026-12-11 (QA-3, RuStore): замеры раскладки в logcat для отладки
+  // лотка, уходящего за нижний край на S22.
+  if (!r.isWeb) {
+    console.log(
+      `[zaitsev-cubes] layout: H=${r.height} W=${r.width} availH=${availH} availW=${availW} ` +
+      `topBar=${topBarH} banner=${bannerHeight} rsy=${rsyAreaH}`,
+    );
+  }
   const layout = useMemo(
     () =>
       computeLayout(
@@ -1201,7 +1209,7 @@ export default function ZaitsevCubesScreen() {
                     лотка («раскладка дышит»). Теперь слоты вплотную к лотку
                     (s(8)) и по центру остатка - на мобильном портрете позиции
                     слотов/кубиков почти не изменились (293→291/430→351). */}
-                <View style={styles.spacer} />
+                <View style={[styles.spacer, { maxHeight: r.isMobilePhone && r.width > r.height ? 60 : 160 }]} />
 
                 {/* Слоты: ряд пустых ячеек по числу слогов; цвет = тип склада */}
                 <View
@@ -1314,7 +1322,7 @@ export default function ZaitsevCubesScreen() {
 
                 {/* Нижний разделитель: пара (слоты + лоток) центрируется
                     в остатке высоты между карточкой и низом контента */}
-                <View style={styles.spacer} />
+                <View style={[styles.spacer, { maxHeight: r.isMobilePhone && r.width > r.height ? 60 : 160 }]} />
               </View>
             )}
 

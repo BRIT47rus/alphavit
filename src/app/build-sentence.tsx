@@ -856,7 +856,12 @@ export default function BuildSentenceScreen() {
     winReserveH: winWordReserveH,
     isPhone: r.isMobilePhone,
   });
-  const videoW = Math.min(videoH, videoBoxWMax); // квадрат кадра (aspect = 1)
+  // 2026-12-11 (QA-3, RuStore): на ландшафтном телефоне (S22, H≈411)
+  // группа центрируется в высоте H-topBar, но контент (карточка+слоты+слова)
+  // выходит за края. Уменьшаем videoH на 15%, чтобы влезло.
+  const videoHFinal =
+    r.isMobilePhone && r.width > r.height ? Math.round(videoH * 0.85) : videoH;
+  const videoW = Math.min(videoHFinal, videoBoxWMax); // квадрат кадра (aspect = 1)
   const mascotSize = r.s(r.isSmall ? 40 : 56);
   // Этап C (портрет): маскот сидит над РСЯ-полосой, а не над ней самой.
   const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight + rsyAreaH;
@@ -1014,7 +1019,7 @@ export default function BuildSentenceScreen() {
                 onPress={handleCardPress}
                 videoSource={sentenceVideo}
                 videoWidth={videoW}
-                videoHeight={videoH}
+                videoHeight={videoHFinal}
                 padH={cardPadH}
                 innerRef={(el) => {
                   cardRef.current = el;

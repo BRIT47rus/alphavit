@@ -909,7 +909,9 @@ export default function WordTrainScreen() {
     Math.min(Math.floor(depotH * 0.42), Math.floor((depotW - 12) / (0.62 * maxSylLen))),
   );
   // Картинка слова (2026-12-08): крупнее прежнего - ребёнок видит, что собираем
-  const cardSize = r.s(portraitPhone ? 84 : landscapePhone ? 88 : 116);
+  // 2026-12-11 (QA-3, RuStore): на ландшафтном телефоне (S22, H≈411)
+  // карточка перекрывает слоты. Уменьшен cardSize с 88 до 72.
+  const cardSize = r.s(portraitPhone ? 84 : landscapePhone ? 72 : 116);
   // Баннер внизу - как в «Собери слово»: портрет телефона и десктоп вне Яндекс Игр
   const subscriptionActive = useSubscriptionActive();
   const desktopRsy = r.isWeb && !r.isMobilePhone && !subscriptionActive && !isYandexPlatform();
@@ -928,7 +930,13 @@ export default function WordTrainScreen() {
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel={`Карточка слова. Нажми, чтобы услышать слово ${word.text}`}
-      style={[styles.card, celebrating && styles.cardWin]}
+      style={[
+        styles.card,
+        celebrating && styles.cardWin,
+        // 2026-12-11 (QA-3, RuStore): на ландшафтном телефоне ограничиваю
+        // высоту карточки, чтобы не перекрывала слоты.
+        landscapePhone && { maxHeight: Math.round(r.height * 0.45) },
+      ]}
     >
       {wordImage ? (
         <Image
