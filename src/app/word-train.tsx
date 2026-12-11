@@ -876,7 +876,10 @@ export default function WordTrainScreen() {
   const landSideGap = 16;
   const landLeftW = r.s(128);
   const landContentW = r.width - 2 * (landSideW + landSideGap);
-  const landRightW = landContentW - landLeftW - r.s(12);
+  // Колонки stageLand стоят в одну строку с gap и паддингами: без вычета
+  // сумма шире контейнера, колонки наезжают друг на друга (паровозик и
+  // рельсы уезжают влево за карточку)
+  const landRightW = landContentW - landLeftW - r.s(12) - SIZES.paddingMd - SIZES.paddingSm * 2;
   const availW = landscapePhone ? landRightW : r.width - paddingH * 2;
   const maxSlots = Math.max(totalSlots, 2);
   const locoSize = r.s(portraitPhone ? 34 : 44);
