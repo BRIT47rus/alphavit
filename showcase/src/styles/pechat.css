@@ -144,6 +144,19 @@ html:not(.js) .js-only {
   border-radius: var(--radius-md);
 }
 
+/* /roditelyam/: кнопки хиро переехали под иллюстрацию, в правую колонку. */
+.pechat-hero__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  align-items: stretch;
+  align-self: start;
+}
+
+.pechat-hero__side .pechat-hero__actions {
+  margin: 0;
+}
+
 .pechat-hero__chips {
   display: flex;
   flex-wrap: wrap;
