@@ -49,7 +49,7 @@ const DIST = path.join(SHOWCASE, 'dist');
 
 const cfgModule = await import(pathToFileURL(path.join(SRC, 'config.mjs')).href);
 const cfg = cfgModule;
-const { SITE_URL, GAME_URL, URL_PLACEHOLDER, SUBSCRIPTION_PRICE, PAYMENT_CREATE_URL, PAYMENT_CHECK_URL, PAYMENT_STATUS_URL } = cfg;
+const { SITE_URL, GAME_URL, URL_PLACEHOLDER, SUBSCRIPTION_PRICE, PAYMENT_CREATE_URL, PAYMENT_CHECK_URL, PAYMENT_STATUS_URL, PAYMENT_CLAIM_URL } = cfg;
 
 /* ── Хелперы ── */
 const rm = (p) => fs.rmSync(p, { recursive: true, force: true });
@@ -733,7 +733,7 @@ const markCurrent = (block, url) => {
 const PAY_ENABLED = Boolean(SUBSCRIPTION_PRICE && PAYMENT_CREATE_URL);
 /* Родительский шлюз: пример 7 + 5 перед формой оплаты. Форма скрыта, пока ответ не верный (JS). */
 const payBlock = PAY_ENABLED
-  ? `<p class="form-status" role="status" aria-live="polite" data-return-status data-status-url="${PAYMENT_STATUS_URL}"></p>
+  ? `<p class="form-status" role="status" aria-live="polite" data-return-status data-status-url="${PAYMENT_STATUS_URL}" data-claim-url="${PAYMENT_CLAIM_URL}" data-game-url="${GAME_URL}"></p>
           <div class="pay-gate" data-pay-gate>
             <form class="pay-gate__form" data-pay-gate-form>
               <label for="gate-answer">Родителям: сколько будет 7 + 5?</label>
@@ -1298,7 +1298,7 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   // Подписка: цена и кнопка оплаты из конфига
   html = html.replace(
     '<!--PRICE-->',
-    SUBSCRIPTION_PRICE ? `${SUBSCRIPTION_PRICE} ₽ / 30 дней` : 'Цена скоро'
+    SUBSCRIPTION_PRICE ? `${SUBSCRIPTION_PRICE} ₽ - навсегда` : 'Цена скоро'
   );
   html = html.replace('<!--PAY_FORM-->', payBlock);
   html = html.replace('<!--CHECK_URL-->', PAYMENT_CHECK_URL);

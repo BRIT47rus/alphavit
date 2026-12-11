@@ -20,11 +20,11 @@ export const SITE_NAME = 'Буквоша';
 export const SLOGAN = 'От буквы к слову - играя!';
 
 /**
- * Цена подписки «Буквоша+» в рублях за 30 дней доступа (решение владельца).
+ * Цена подписки «Буквоша+» в рублях: разовая оплата, доступ навсегда (решение владельца).
  * Синхронизировать с price в backend/payment/config.php.
  * null → на /subscription/ «Цена скоро», форма оплаты скрыта.
  */
-export const SUBSCRIPTION_PRICE = 150;
+export const SUBSCRIPTION_PRICE = 249;
 
 /**
  * Оплата подписки через ЮKassa: PHP-бэкенд в showcase/backend/payment/ (на хостинге - /payment/).
@@ -36,6 +36,8 @@ export const PAYMENT_CREATE_URL = '/payment/create.php';
 export const PAYMENT_CHECK_URL = '/payment/check.php';
 /** Статус платежа после возврата с ЮKassa (оплата и отмена - один return_url). */
 export const PAYMENT_STATUS_URL = '/payment/check_payment.php';
+/** Код подписки по ref после возврата с ЮKassa (сайт сам включает рекламу-free). */
+export const PAYMENT_CLAIM_URL = '/payment/claim.php';
 
 /**
  * Яндекс Метрика: номер счётчика (восьмизначное число). Пусто (null) → код не

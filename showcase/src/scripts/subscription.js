@@ -2,6 +2,12 @@
 (function () {
   'use strict';
   var doc = document, KEY = 'bukvosha_subscription', UNTIL_KEY = 'bukvosha_subscription_until', NONCE_KEY = 'bukvosha_payment_nonce';
+  /* Срок «навсегда» приходит из check.php как дата-заглушка 2099 года (SUBSCRIPTION_UNTIL в lib.php) */
+  var LIFETIME_FROM = Date.UTC(2090, 0, 1);
+  var activeText = function (until) {
+    if (until >= LIFETIME_FROM) return 'Подписка «Буквоша+» активна навсегда.';
+    return until ? 'Подписка активна до ' + new Date(until).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Подписка активна на этом устройстве.';
+  };
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var NET_ERROR = 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.';
   var ERRORS = {
@@ -53,16 +59,46 @@
   var returnStatus = $('[data-return-status]');
   var ref = params.get('ref');
   if (ref || params.get('paid') === '1') { try { sessionStorage.removeItem(NONCE_KEY); } catch (e) {} }
+  var activeCheckUrl = function () { var f = $('[data-activate-form]'); return f ? f.action : null; };
+  /* Оплата прошла: код из claim.php → проверка в check.php → подписка на этом устройстве, реклама скрыта */
+  var activateByClaim = function (code) {
+    return post(activeCheckUrl(), { code: code }).then(function (res) {
+      if (res.body.access !== true) {
+        setStatus(returnStatus, 'Оплата получена, доступ открывается. Обновите страницу через минуту.');
+        return;
+      }
+      kv(KEY, 'active');
+      kv(UNTIL_KEY, String(res.body.expires_at || 0));
+      doc.documentElement.classList.add('is-subscriber');
+      setStatus(returnStatus, 'Оплата получена. ' + activeText(res.body.expires_at) + ' Реклама на этом устройстве отключена. Код для игры: ' + code + ' (он также придёт на e-mail).');
+      var gameBase = (returnStatus.getAttribute('data-game-url') || '').replace(/\/$/, '');
+      if (gameBase && ref) {
+        var gameLink = doc.createElement('a');
+        gameLink.className = 'btn';
+        gameLink.href = gameBase + '/?ref=' + encodeURIComponent(ref);
+        gameLink.textContent = 'Открыть игру без рекламы';
+        returnStatus.parentNode.insertBefore(gameLink, returnStatus.nextSibling);
+      }
+    }, function () { setStatus(returnStatus, NET_ERROR, true); });
+  };
   if (ref && returnStatus) {
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
     setStatus(returnStatus, 'Проверяем оплату…');
-    post(returnStatus.getAttribute('data-status-url'), { ref: ref }).then(function (res) {
-      var st = res.body.status;
-      if (st === 'succeeded') setStatus(returnStatus, 'Оплата получена. Код придёт на e-mail в течение нескольких минут: введите его ниже.');
-      else if (st === 'canceled') setStatus(returnStatus, 'Оплата не завершена. Если вы отменили платёж - попробуйте снова.', true);
-      else if (st === 'pending' || st === 'waiting_for_capture') setStatus(returnStatus, 'Оплата обрабатывается. Обновите страницу через минуту.');
-      else setStatus(returnStatus, res.body.error === 'not_found' ? 'Платёж не найден. Попробуйте оформить подписку снова.' : 'Не удалось проверить оплату. Попробуйте позже.', true);
-    }, function () { setStatus(returnStatus, NET_ERROR, true); });
+    var claimTries = 0;
+    var claimCode = function () {
+      claimTries++;
+      post(returnStatus.getAttribute('data-claim-url'), { ref: ref }).then(function (res) {
+        var st = res.body.status;
+        if (st === 'paid' && res.body.code) return activateByClaim(res.body.code);
+        if (st === 'canceled') return setStatus(returnStatus, 'Оплата не завершена. Если вы отменили платёж - попробуйте снова.', true);
+        if (st === 'pending' || st === 'waiting_for_capture' || st === 'succeeded') {
+          if (claimTries < 6) return setTimeout(claimCode, 3000);
+          return setStatus(returnStatus, 'Оплата обрабатывается. Обновите страницу через минуту, код придёт и на e-mail.');
+        }
+        setStatus(returnStatus, res.body.error === 'not_found' ? 'Платёж не найден. Попробуйте оформить подписку снова.' : 'Не удалось проверить оплату. Попробуйте позже.', true);
+      }, function () { setStatus(returnStatus, NET_ERROR, true); });
+    };
+    claimCode();
   } else if (returnStatus && params.get('paid') === '1') {
     setStatus(returnStatus, 'Если вы оплатили, код придёт на e-mail в течение нескольких минут.');
   } else if (returnStatus && params.get('pay')) {
@@ -117,9 +153,6 @@
     var actStatus = $('[data-activate-status]');
     var codeInput = actForm.querySelector('input[name="code"]');
     var actBtn = actForm.querySelector('button[type="submit"]');
-    var activeText = function (until) {
-      return until ? 'Подписка активна до ' + new Date(until).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Подписка активна на этом устройстве.';
-    };
     var until = +kv(UNTIL_KEY) || 0;
     if (kv(KEY) === 'active' && until > Date.now()) setStatus(actStatus, activeText(until));
     actForm.addEventListener('submit', function (e) {
@@ -132,6 +165,7 @@
         if (res.body.access === true) {
           kv(KEY, 'active');
           kv(UNTIL_KEY, String(res.body.expires_at || 0));
+          doc.documentElement.classList.add('is-subscriber');
           setStatus(actStatus, activeText(res.body.expires_at));
         } else if (res.status === 200) {
           setStatus(actStatus, 'Код не найден. Проверьте, что переписали его из письма полностью.', true);

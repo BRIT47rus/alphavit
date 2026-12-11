@@ -1678,6 +1678,12 @@ html:not(.js) .riddle-reveal { display: none; }
   color: var(--text-muted);
 }
 
+/* Подписка «Буквоша+» на устройстве: все рекламные блоки РСЯ скрыты (класс ставит main.js) */
+.is-subscriber .ad-slot,
+.is-subscriber [class*="ad-side"] {
+  display: none !important;
+}
+
 /* ─── Онлайн-тренажёр счёта: короткие раунды и крупные элементы управления. ─── */
 .count-trainer {
   border: 2px solid var(--accent-blue);

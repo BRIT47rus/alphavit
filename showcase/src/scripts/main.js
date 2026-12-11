@@ -1,4 +1,13 @@
 /* Витрина «Буквоша»: бургер, слайдеры, модалка, форма. Без зависимостей. */
+/* Подписка «Буквоша+» на этом устройстве (код введён на /subscription/): класс скрывает рекламу РСЯ */
+(function () {
+  try {
+    if (localStorage.getItem('bukvosha_subscription') === 'active' && +localStorage.getItem('bukvosha_subscription_until') > Date.now()) {
+      document.documentElement.classList.add('is-subscriber');
+    }
+  } catch (e) {}
+})();
+
 (function () {
   'use strict';
   var doc = document, body = doc.body;
