@@ -123,6 +123,12 @@
         "projectId": "581bfb06-b56b-4241-a27c-5f83601769e8"
       }
     },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/581bfb06-b56b-4241-a27c-5f83601769e8"
+    },
     "owner": "vovirus"
   }
 }

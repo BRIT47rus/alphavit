@@ -29,6 +29,7 @@
     "rustore": {
       "distribution": "internal",
       "credentialsSource": "local",
+      "channel": "rustore",
       "android": {
         "buildType": "apk"
       },
