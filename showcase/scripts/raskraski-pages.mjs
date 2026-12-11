@@ -170,6 +170,7 @@ const letterPage = (site, r, idx) => {
   const hl = (w, letter) => w.split('').map((ch) => (ch.toUpperCase() === letter ? `<b>${esc(ch)}</b>` : esc(ch))).join('');
   const syl = SYL_TABLES.find((t) => t.vowel === r.letter);
   const rel = [
+    [`/bukva/${r.slug}/`, `Всё о букве ${r.letter}`, 'стих, загадка, слова, листы и игра на одной странице'],
     [`/pechat/propisi/bukva-${r.slug}/`, `Прописи: буква ${r.letter}`, 'обведите ту же букву на строчках - лист А4'],
     [`/pechat/labirinty/bukva-${r.slug}/`, `Лабиринт: ${esc(r.word)}`, 'проведите котёнка и соберите слово по буквам'],
     ...(syl ? [[`/pechat/slogi/${syl.slug}/`, `Слоги с буквой ${r.letter}`, 'таблица складов с этой гласной']] : []),

@@ -44,7 +44,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" as="image" href="/img/logo-360.webp" fetchpriority="high">
   <link rel="stylesheet" href="/css/theme.css?v=da5e3aa8">
-  <link rel="stylesheet" href="/css/main.css?v=ee1db575">
+  <link rel="stylesheet" href="/css/main.css?v=223d8b24">
 
   
   <script type="application/ld+json">
@@ -121,12 +121,14 @@
         <span class="site-header__slogan">От буквы к слову - играя!</span>
       </span>
     </a>
+    
     <nav class="site-nav" aria-label="Основная навигация">
-      <a href="/igry/">Наши игры</a>
-      <a href="/subscription/">Подписка</a>
-      <a href="/about/#faq">Частые вопросы</a>
+      <a href="/igry/">Игры</a>
+      <a href="/pechat/">Печать</a>
+      <a href="/skazki/">Сказки</a>
+      <a href="/roditelyam/">Родителям</a>
       <a href="/poleznoe/">Полезное</a>
-      <a href="/about/">О разработчике</a>
+      <a href="/subscription/">Подписка</a>
       <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Тёмная тема" title="Тёмная тема" data-theme-toggle>
       <span class="theme-toggle__label" aria-hidden="true">Тёмная тема</span>
       <span class="theme-toggle__track" aria-hidden="true">
@@ -158,11 +160,16 @@
       <input id="site-search-m" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
       <button type="submit" aria-label="Найти">🔍</button>
     </form>
-    <a href="/igry/">Наши игры</a>
+    <a href="/igry/">Игры</a>
+    <a href="/pechat/">Печать</a>
+    <a href="/skazki/">Сказки</a>
+    <a href="/vozrast/">По возрасту</a>
+    <a href="/roditelyam/">Родителям: план и прогресс</a>
+    <a href="/chto-delat-esli/">Что делать, если…</a>
+    <a href="/zadanie-na-segodnya/">Задание на сегодня</a>
+    <a href="/poleznoe/">Полезное</a>
     <a href="/subscription/">Подписка</a>
     <a href="/about/#faq">Частые вопросы</a>
-    <a href="/poleznoe/">Полезное</a>
-    <a href="/about/">О разработчике</a>
     <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Тёмная тема" title="Тёмная тема" data-theme-toggle>
       <span class="theme-toggle__label" aria-hidden="true">Тёмная тема</span>
       <span class="theme-toggle__track" aria-hidden="true">
@@ -195,8 +202,9 @@
           <p class="lead">
             <span class="lead-word"><span style="color: var(--letter-б)">П</span><span style="color: var(--letter-у)">о</span><span style="color: var(--letter-к)">и</span><span style="color: var(--letter-в)">г</span><span style="color: var(--letter-о)">р</span><span style="color: var(--letter-ш)">а</span><span style="color: var(--letter-а)">л</span></span>, распечатал лист, послушал сказку - глядишь, и день прошёл не зря. <span class="lead-word"><span style="color: var(--letter-б)">И</span><span style="color: var(--letter-у)">г</span><span style="color: var(--letter-к)">р</span><span style="color: var(--letter-в)">а</span></span>, листы и
             сказки крутятся вокруг одних и тех же букв, поэтому буква встречается
-            ребёнку с разных сторон - а вы видите успехи в
-            <a href="/otchet/">родительском отчёте</a>. <span class="lead-word"><span style="color: var(--letter-б)">И</span><span style="color: var(--letter-у)">г</span><span style="color: var(--letter-к)">р</span><span style="color: var(--letter-в)">ы</span></span> открываются
+            ребёнку с разных сторон - а в
+            <a href="/otchet/">родительском отчёте</a> видны отметки, которые вы сами
+            поставили в трекере и заданиях. <span class="lead-word"><span style="color: var(--letter-б)">И</span><span style="color: var(--letter-у)">г</span><span style="color: var(--letter-к)">р</span><span style="color: var(--letter-в)">ы</span></span> открываются
             прямо в браузере - на телефоне, планшете или компьютере: скачивать
             нечего, регистрироваться некуда. <span class="lead-word"><span style="color: var(--letter-б)">Б</span><span style="color: var(--letter-у)">а</span><span style="color: var(--letter-к)">з</span><span style="color: var(--letter-в)">о</span><span style="color: var(--letter-о)">в</span><span style="color: var(--letter-ш)">ы</span><span style="color: var(--letter-а)">е</span></span> игры бесплатны - и это не временная акция. <span class="lead-word"><span style="color: var(--letter-б)">К</span><span style="color: var(--letter-у)">а</span><span style="color: var(--letter-к)">ж</span><span style="color: var(--letter-в)">д</span><span style="color: var(--letter-о)">о</span><span style="color: var(--letter-ш)">е</span></span> задание
             озвучено по-русски: голос объяснит, что делать, так что справится
@@ -370,6 +378,7 @@
         <h2 id="home-pechat">Распечатай и играй</h2>
         <p>Листы А4 для занятий без экрана. На каждом - QR-код в игру с той же буквой: поиграли, распечатали, дочитали.</p>
         <ul class="article-list">
+          <li><a href="/pechat/kvest-naydi-klad/">Домашний квест «Найди клад»</a><span>подсказки по буквам, слогам или загадкам — распечатайте и играйте без экрана</span></li>
           <li><a href="/pechat/propisi/">Прописи букв А–Я</a><span>33 листа: обведи по контуру, потренируйся на строчках, раскрась картинку-ассоциацию</span></li>
           <li><a href="/pechat/slogi/">Слоговые таблицы и карточки</a><span>слоги с гласными, складовая таблица Зайцева и карточки слов для разрезания</span></li>
           <li><a href="/pechat/labirinty/">Лабиринты с буквами</a><span>30 лабиринтов: котёнок идёт к звёздочке и собирает буквы слова по порядку</span></li>
@@ -396,8 +405,13 @@
       <section class="section-card accent-edge--gold" aria-labelledby="fresh" data-more>
         <h2 id="fresh">Новое на сайте</h2>
         <ul class="article-list" data-more-list>
+          <li><a href="/bukva/">Буквы по одной: игра, пропись и раскраска</a><span>33 страницы: стих, слова, листы и игра для каждой буквы</span></li>
+          <li><a href="/poleznoe/trenazher-scheta/">Тренажёр счёта и умножения</a><span>примеры до 10, 20 и 100 и таблица умножения по одной цифре - 10 примеров за раунд</span></li>
+          <li><a href="/pechat/kvest-naydi-klad/">Домашний квест «Найди клад»</a><span>4–5 мест, три уровня подсказок и карточки для печати на одном листе</span></li>
+          <li><a href="/roditelyam/">Родителям: маршрут занятий и прогресс</a><span>подобрать → позаниматься → отметить свои наблюдения → посмотреть сводку</span></li>
+          <li><a href="/chto-delat-esli/">Навигатор «Что делать, если…»</a><span>одна трудность — один спокойный шаг и материалы к нему</span></li>
           <li><a href="/zadanie-na-segodnya/">Задание на сегодня</a><span>пять минут, одно задание и повод вернуться завтра</span></li>
-          <li><a href="/otchet/">Отчёт для родителей</a><span>что выучено за неделю - и листы с этими буквами сразу на печать</span></li>
+          <li><a href="/otchet/">Отчёт для родителей</a><span>отметки за неделю и листы с выбранными буквами для печати</span></li>
           <li><a href="/pechat/novogodnie/">Новогодние листы и раскраски</a><span>прописи зимних слов, лабиринты, письмо Деду Морозу и восемь раскрасок - всё для тихих декабрьских вечеров</span></li>
           <li><a href="/poisk/">Поиск по сайту</a><span>645 страниц в одном запросе: не листайте меню, просто напишите «ёжик»</span></li>
           <li><a href="/podbor/">Подборка занятий за минуту</a><span>три вопроса - и набор занятий, без гаданий «с чего начать»</span></li>
@@ -576,6 +590,56 @@
           </summary>
           <div class="disclosure__body faq" data-more-list>
             <details>
+              <summary><time datetime="2026-12-10">10.12.2026</time> - Прошлись по всему сайту: кнопки и обложки</summary>
+              <p>Проверили все страницы сайта на телефоне и компьютере: не слипаются ли кнопки и не вылезает ли что-то за края экрана. Кнопки в блоках «поиграть, распечатать, почитать» при переносе строк стояли вплотную - теперь между ними всегда есть воздух. Заодно поправили размеры картинок-обложек для соцсетей на пяти страницах и научили сборку сайта сама проверять, что обложка и её размеры совпадают.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-10">10.12.2026</time> - У каждой буквы своя страница</summary>
+              <p>Появился раздел <a href="/bukva/">«Буквы»</a>: 33 страницы, по одной на букву. На каждой - стих и загадка, слова, пропись, раскраска, лабиринт, игра с этой буквой и сказка, если её название начинается с этой буквы. Страницы связаны со стихами, листами и играми, так что не нужно искать материалы по всему сайту.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-10">10.12.2026</time> - Буквы связали: стих, лист, раскраска и игра</summary>
+              <p>Под каждым стихом на странице «Стихи и загадки для букв» появились ссылки: пропись, раскраска, лабиринт и игра именно с этой буквой. А на страницах сказок - блок «Буква этой сказки»: «Колобок» начинается с К, и можно взять лист на ту же букву. Сказка остаётся сказкой, просто теперь она ведёт к букве, а не в пустоту.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-10">10.12.2026</time> - «Полезное» стало только статьями</summary>
+              <p>Раздел «Полезное» разгрузили: тренажёры, тест готовности к школе и календарь занятий переехали в «Родителям» - теперь это инструменты, а не статьи. А 40 статей категории «Игры, занятия и школа» разложены по темам: счёт и логика, письмо и школа, творчество и игры, праздники и сезоны. Ничего не удалено, адреса прежние.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-10">10.12.2026</time> - Онлайн-тренажёр счёта</summary>
+              <p>В разделе «Полезное» появился <a href="/poleznoe/trenazher-scheta/">тренажёр счёта</a>: сложение и вычитание до 100, а также таблица умножения целиком или по одной цифре. В каждом задании пропуск может быть в любом месте — например, 2 + □ = 4 или 3 × □ = 12. Раунды короткие, ответы не отправляются и не сохраняются. Вход — из «Игр» и из «Родителям», чтобы не искать по статьям.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-10">10.12.2026</time> - Домашний квест «Найди клад»</summary>
+              <p>Соберите маршрут по знакомым местам дома: ребёнок ищет следующую подсказку по первой букве, слогам или загадке. На одном листе А4 — карточки для ребёнка и отрезная инструкция для взрослого. Можно добавить своё место с загадкой от родителя и записать в инструкции, какой сюрприз приготовить. Текст остаётся в браузере.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-10">10.12.2026</time> - Родительский маршрут и навигатор по трудностям</summary>
+              <p>Инструменты для родителей собрали в одном месте: подобрать занятие, провести его, отметить свои наблюдения и посмотреть сводку. Новый навигатор «Что делать, если…» связывает частые ситуации с короткими подсказками, играми, статьями и листами. Он не проверяет ребёнка и не ставит диагнозов: отчёт показывает только отметки, которые взрослый сделал в этом браузере.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-10">10.12.2026</time> - Пять инструментов для печати и персонализации</summary>
+              <p>Новое: <a href="/pechat/moya-azbuka/">азбука с фото ребёнка</a> (лист на каждую букву),
+              <a href="/pechat/paket-po-bukvam/">пакет листов по путаемым буквам</a>,
+              <a href="/pechat/diplomy/">именные дипломы</a>,
+              <a href="/skazki/s-imenem/">сказка с именем ребёнка и буквой</a> и
+              <a href="/plan-na-nedelyu/">план занятий на неделю</a>. Фото, имена и тексты
+              собираются в браузере и никуда не отправляются.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-10">10.12.2026</time> - Памятный диплом по отметкам трекера</summary>
+              <p>В <a href="/otchet/">отчёте для родителей</a> появился диплом с числом
+              букв, отмеченных взрослым в трекере. Это памятная картинка, не проверка
+              знаний; имя необязательно, изображение собирается в браузере.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-10">10.12.2026</time> - Печать и сказки - в главном меню</summary>
+              <p>В верхнем меню появились «Печать», «Сказки» и «По возрасту» - листы
+              для принтера и сказки теперь видны с любой страницы сайта. На главную
+              добавили два блока: «Распечатай и играй» и «Сказки для детей». «О
+              разработчике» и «Частые вопросы» переехали в подвал.</p>
+            </details>
+            <details>
               <summary><time datetime="2026-12-10">10.12.2026</time> - Главная страница стала легче</summary>
               <p>Убрали с главной два больших блока, которые дублировали меню:
               «О разработчике» и «Частые вопросы». О проекте по-прежнему можно
@@ -665,7 +729,7 @@
               одно короткое дело на день: буква, игра, сказка по слогам или тренажёр
               чтения, минут на пять-десять. Отметили - и растёт серия: неделя перед
               глазами семью кружками. <a href="/otchet/">«Отчёт для родителей»</a>
-              собирает сводку: сколько букв выучено за неделю и готовые листы с ними -
+              собирает сводку по родительским отметкам за неделю и даёт листы для практики -
               пропись и раскраска. Прогресс живёт в браузере, без регистрации. Трекер
               букв теперь запоминает дату отметки - поэтому отчёт и знает, что было
               «за неделю».</p>
@@ -851,7 +915,10 @@
         </p>
       </div>
       <nav class="site-footer__nav" aria-label="Навигация в подвале">
-        <a href="/subscription/">Подписка</a>
+        <a href="/roditelyam/">Родителям</a>
+        <a href="/chto-delat-esli/">Что делать, если…</a>
+        <a href="/about/">О разработчике</a>
+        <a href="/about/#faq">Частые вопросы</a>
         <a href="/oferta/">Публичная оферта</a>
         <a href="/vozvrat/">Условия возврата</a>
         <a href="/privacy/">Политика конфиденциальности</a>

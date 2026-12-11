@@ -231,7 +231,11 @@ export function GameButton({
                   height,
                   // Подложка цветом - в СТИЛЕ (не в placeholder: строка-цвет
                   // в expo-image на Android уходит в Glide как URL и ломается).
-                  // Скругление не задаём - родитель клипает (overflow hidden).
+                  // Скругление возвращено (2026-12-10): клип родителя
+                  // (overflow hidden) на Android даёт тонкую светлую полосу
+                  // между скруглением обложки и рамкой; собственный радиус
+                  // обложки убирает шов.
+                  borderRadius,
                   backgroundColor: APP_THEME.surfaceMuted,
                 }}
                 contentFit="cover"

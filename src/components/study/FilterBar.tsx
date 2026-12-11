@@ -131,11 +131,17 @@ export default function FilterBar({ value, onChange, paddingH, reduceMotion }: P
     // «Поп» подложки при переключении (волна 2): 1 → 1.04 → 1 за 220 мс,
     // не на первой установке (иначе дёргается при монтировании) и не при
     // «Уменьшить движение».
+    // ВАЖНО (Android, 2026-12-10): здесь ТОЛЬКО JS-драйвер. pillX/pillW живут
+    // в том же стиле и анимируются useNativeDriver:false (left/width нельзя
+    // нативно); при useNativeDriver:true RN помечает нативным весь стиль, и
+    // следующее переключение фильтра падает «run JS driven animation on
+    // animated node that has been moved to native» (вылет по тапу на
+    // «Гласные»/«Согласные», ловится только на Android, веб это прощал).
     if (!first && !reduceMotion) {
       animations.push(
         Animated.sequence([
-          Animated.timing(pillScale, { toValue: 1.04, duration: 110, useNativeDriver: true }),
-          Animated.timing(pillScale, { toValue: 1, duration: 110, useNativeDriver: true }),
+          Animated.timing(pillScale, { toValue: 1.04, duration: 110, useNativeDriver: false }),
+          Animated.timing(pillScale, { toValue: 1, duration: 110, useNativeDriver: false }),
         ]),
       );
     }

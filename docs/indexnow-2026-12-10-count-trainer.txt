@@ -1,0 +1,6 @@
+# IndexNow: тренажёр счёта и связанные страницы (после публикации в main)
+# Отправлено 2026-12-10; API принял 4 URL (HTTP 200).
+https://bukwosha.ru/
+https://bukwosha.ru/poleznoe/zanyatiya/
+https://bukwosha.ru/poleznoe/primery-do-10-i-20/
+https://bukwosha.ru/poleznoe/trenazher-scheta/

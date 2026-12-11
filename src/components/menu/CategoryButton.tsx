@@ -199,7 +199,11 @@ export function CategoryButton({
                   width: '100%',
                   height: '100%',
                   // Подложка цветом - в СТИЛЕ (placeholder-строка на Android
-                  // ломается в Glide); скругление клипает родитель.
+                  // ломается в Glide). Скругление возвращено (2026-12-10):
+                  // клип родителя (overflow hidden) на Android даёт светлую
+                  // полосу между скруглением обложки и рамкой - свой радиус
+                  // убирает шов.
+                  borderRadius: SIZES.radiusXl,
                   backgroundColor: APP_THEME.surfaceMuted,
                 }}
                 contentFit="cover"
