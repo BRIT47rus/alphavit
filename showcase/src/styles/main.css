@@ -2126,6 +2126,19 @@ html:not(.js) .riddle-reveal { display: none; }
   margin-top: 14px;
 }
 .hero-cta .btn-cta { min-width: 200px; }
+.hero-cta--center { justify-content: center; }
+/* Чипы масштаба + «Задание на сегодня» одной строкой (2026-12-11):
+   слева цифры, справа кнопка; видна и на телефоне (hero-cta там прячется -
+   внизу висит липкая «Играть бесплатно»). */
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+.hero-cta-row .pechat-hero__chips { margin: 0; }
 .play-bar {
   position: fixed;
   left: 0;
