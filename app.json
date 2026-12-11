@@ -99,7 +99,8 @@
           }
         }
       ],
-      "./modules/rustore-ads/plugin/withRustoreAds.js"
+      "./modules/rustore-ads/plugin/withRustoreAds.js",
+      "./plugins/withPhoneAbis.js"
     ],
     "experiments": {
       "typedRoutes": true,
