@@ -7,6 +7,7 @@ import { View, Text, Pressable, StyleSheet, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { APP_THEME } from '../../utils/theme';
+import { IS_RUSTORE_BUILD } from '../../config/platform';
 import ColoredWord from '../ColoredWord';
 import { SIZES, shadowTint } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';

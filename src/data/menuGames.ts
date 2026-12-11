@@ -302,7 +302,7 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 // 2026-12-11 (QA-3, RuStore): 4 игры остаются в меню как пустышки с замком,
 // при нажатии показываем «Скоро». Вернуть в рабочий режим: убрать из списка
 // и исправить раскладку.
-const RU_WIP_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'word-train'];
+export const RU_WIP_GAME_IDS: string[] = ['build-word', 'build-sentence', 'zaitsev-cubes', 'word-train'];
 
 const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', ...RU_WIP_GAME_IDS];
 
@@ -327,8 +327,6 @@ export function getGameCategories(lang: Lang): CategoryDef[] {
 export function isWipGame(id: string): boolean {
   return RU_WIP_GAME_IDS.includes(id);
 }
-
-export const RU_WIP_GAME_IDS: string[] = ['build-word', 'build-sentence', 'zaitsev-cubes', 'word-train'];
 
 export const CATEGORY_BORDER: Record<string, string> = {
   Учимся: APP_THEME.accentBlue,
