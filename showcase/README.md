@@ -642,3 +642,5 @@ ItemList, в Breadcrumb используется `item`) + `<link rel="prev/next
 
 Сводка по пунктам ТЗ — в `VERIFICATION.md`; машинные отчёты —
 `dist/build-report.json`, `lighthouse/*.json`.
+
+<!-- 2026-12-11: ре-деплой после разблокировки Actions (репозиторий стал публичным) - триггерит deploy-showcase для коммита 70240097 (ad-fullscreen). -->
