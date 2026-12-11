@@ -43,6 +43,7 @@
   <link rel="preload" as="image" href="/img/logo-360.webp" fetchpriority="high">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pechat.css">
 
   <!-- JSON-LD: WebSite + Organization -->
   <script type="application/ld+json">
@@ -66,6 +67,17 @@
         "logo": "https://bukvosha.example/img/logo-360.webp",
         "slogan": "От буквы к слову - играя!",
         "description": "Небольшая команда разработчиков детских обучающих игр: базовые игры бесплатно в браузере, без регистрации. Подписка «Буквоша+» - по желанию."
+      },
+      {
+        "@type": "ItemList",
+        "name": "Разделы сайта",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Все игры", "url": "https://bukvosha.example/igry/" },
+          { "@type": "ListItem", "position": 2, "name": "Распечатай и играй", "url": "https://bukvosha.example/pechat/" },
+          { "@type": "ListItem", "position": 3, "name": "Сказки", "url": "https://bukvosha.example/skazki/" },
+          { "@type": "ListItem", "position": 4, "name": "Полезное для родителей", "url": "https://bukvosha.example/poleznoe/" },
+          { "@type": "ListItem", "position": 5, "name": "Родителям: маршрут занятий", "url": "https://bukvosha.example/roditelyam/" }
+        ]
       }
     ]
   }
@@ -104,6 +116,12 @@
           </p>
         </div>
       </details>
+        <p class="pechat-hero__chips" aria-label="Что есть на сайте">
+          <span>16 игр</span>
+          <span>44 сказки</span>
+          <span>103 листа для печати</span>
+          <span>71 статья для родителей</span>
+        </p>
         <div class="hero-cta">
           <a class="btn btn-cta" href="/bukvosha/">▶ Играть бесплатно</a>
           <a class="btn btn--outline" href="/zadanie-na-segodnya/">🎯 Задание на сегодня</a>
@@ -256,26 +274,75 @@
       <section class="section-card accent-edge--gold" aria-labelledby="home-pechat">
         <h2 id="home-pechat">Распечатай и играй</h2>
         <p>Листы А4 для занятий без экрана. На каждом - QR-код в игру с той же буквой: поиграли, распечатали, дочитали.</p>
-        <ul class="article-list">
-          <li><a href="/pechat/kvest-naydi-klad/">Домашний квест «Найди клад»</a><span>подсказки по буквам, слогам или загадкам — распечатайте и играйте без экрана</span></li>
-          <li><a href="/pechat/propisi/">Прописи букв А–Я</a><span>33 листа: обведи по контуру, потренируйся на строчках, раскрась картинку-ассоциацию</span></li>
-          <li><a href="/pechat/slogi/">Слоговые таблицы и карточки</a><span>слоги с гласными, складовая таблица Зайцева и карточки слов для разрезания</span></li>
-          <li><a href="/pechat/labirinty/">Лабиринты с буквами</a><span>30 лабиринтов: котёнок идёт к звёздочке и собирает буквы слова по порядку</span></li>
-          <li><a href="/pechat/propisi-po-imeni/">Пропись с именем ребёнка</a><span>введите имя - и лист А4 готов: имя по контуру, строчки и место для рисунка</span></li>
-          <li><a href="/pechat/trafarety/">Трафареты для вырезания</a><span>снежинки, танки, цветы и сердечки: большая фигура и мини-копии для гирлянды</span></li>
-          <li><a href="/pechat/novogodnie/">Новогодние листы и адвент</a><span>зимние прописи, лабиринт к Деду Морозу, письмо и адвент на 24 дня</span></li>
+        <ul class="pechat-tiles">
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="/pechat/kvest-naydi-klad/">
+              <img class="pechat-tile__cover" src="/img/og-thumbs/kvest-naydi-klad.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">Домашний квест «Найди клад»</h3>
+                <span class="pechat-tile__desc">Подсказки по буквам, слогам или загадкам - распечатайте и играйте без экрана.</span>
+                <span class="pechat-tile__meta">1 лист А4</span>
+              </span>
+            </a>
+          </li>
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="/pechat/propisi/">
+              <img class="pechat-tile__cover" src="/img/og-thumbs/propisi.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">Прописи букв А–Я</h3>
+                <span class="pechat-tile__desc">Обведи по контуру, потренируйся на строчках, раскрась картинку-ассоциацию.</span>
+                <span class="pechat-tile__meta">33 листа</span>
+              </span>
+            </a>
+          </li>
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="/pechat/slogi/">
+              <img class="pechat-tile__cover" src="/img/og-thumbs/slogi.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">Слоговые таблицы и карточки</h3>
+                <span class="pechat-tile__desc">Слоги с гласными, складовая таблица Зайцева и карточки слов для разрезания.</span>
+                <span class="pechat-tile__meta">печать</span>
+              </span>
+            </a>
+          </li>
         </ul>
-        <p class="cta-secondary"><a class="btn btn--outline" href="/pechat/">Все листы для печати</a></p>
+        <p class="cta-secondary"><a class="btn btn--outline" href="/pechat/">Все 103 листа для печати</a></p>
       </section>
 
       <section class="section-card accent-edge--purple" aria-labelledby="home-skazki">
         <h2 id="home-skazki">Сказки для детей</h2>
         <p>Читать вслух или слушать: народные сказки, полные тексты классиков и первые сказки по слогам - те же буквы, что в игре и на листах.</p>
-        <ul class="article-list">
-          <li><a href="/skazki/narodnye/">Русские народные сказки</a><span>Колобок, Репка, Теремок, Волк и семеро козлят - короткие, с повторами</span></li>
-          <li><a href="/skazki/avtorskie/">Сказки русских писателей</a><span>Пушкин, Ершов, Аксаков, Мамин-Сибиряк - полные тексты</span></li>
-          <li><a href="/skazki/zarubezh/">Зарубежная классика</a><span>Андерсен, Перро и Гримм в переводах Ганзен, Тургенева и Снессоревой</span></li>
-          <li><a href="/skazki/po-slogam/">Сказки по слогам</a><span>«Репка», «Колобок», «Теремок» - первые тексты для самостоятельного чтения</span></li>
+        <ul class="pechat-tiles">
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="/skazki/narodnye/">
+              <img class="pechat-tile__cover" src="/img/og-thumbs/narodnye.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">Русские народные сказки</h3>
+                <span class="pechat-tile__desc">Колобок, Репка, Теремок, Волк и семеро козлят - короткие, с повторами.</span>
+                <span class="pechat-tile__meta">22 сказки</span>
+              </span>
+            </a>
+          </li>
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="/skazki/avtorskie/">
+              <img class="pechat-tile__cover" src="/img/og-thumbs/avtorskie.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">Сказки русских писателей</h3>
+                <span class="pechat-tile__desc">Пушкин, Ершов, Аксаков, Мамин-Сибиряк - полные тексты.</span>
+                <span class="pechat-tile__meta">12 сказок</span>
+              </span>
+            </a>
+          </li>
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="/skazki/po-slogam/">
+              <img class="pechat-tile__cover" src="/img/og-thumbs/po-slogam.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">Сказки по слогам</h3>
+                <span class="pechat-tile__desc">«Репка», «Колобок», «Теремок» - первые тексты для самостоятельного чтения.</span>
+                <span class="pechat-tile__meta">для читающих сам</span>
+              </span>
+            </a>
+          </li>
         </ul>
         <p class="cta-secondary"><a class="btn btn--outline" href="/skazki/">Все сказки</a></p>
       </section>
@@ -457,6 +524,10 @@
             <span class="disclosure__line"></span>
           </summary>
           <div class="disclosure__body faq" data-more-list>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - Главная: карточки с картинками и короткие цифры</summary>
+              <p>Блоки «Распечатай и играй» и «Сказки» на <a href="/">главной</a> стали нагляднее: вместо строк текста — карточки с обложками (квест «Найди клад», прописи, слоговые таблицы, народные сказки и другие), а рядом с ними — короткие цифры сайта: 16 игр, 44 сказки, 103 листа, 71 статья. Остальные листы и сказки по-прежнему на своих страницах.</p>
+            </details>
             <details>
               <summary><time datetime="2026-12-11">11.12.2026</time> - Подписка: страница стала компактнее</summary>
               <p>На странице <a href="/subscription/">подписки</a> пояснения («Что даёт подписка», «Что важно знать», «Как оформить») свёрнуты в аккуратные блоки и раскрываются по нажатию — сразу видны цена и кнопка оплаты. Кнопка «Продолжить» теперь стоит рядом с полем проверки, а подсказки о подписке переехали под картинку.</p>
