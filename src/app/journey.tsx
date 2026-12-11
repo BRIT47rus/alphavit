@@ -122,6 +122,9 @@ export default function JourneyScreen() {
         </View>
 
         <ScrollView
+          // 2026-12-11 (QA-3, аудит): без flex:1 все 33 остановки пути
+          // уезжают за вьюпорт на native без скролла.
+          style={{ flex: 1 }}
           contentContainerStyle={{ paddingHorizontal: r.padding, paddingBottom: r.s(30) }}
           showsVerticalScrollIndicator={false}
         >

@@ -297,6 +297,9 @@ export default function WordAlbumScreen() {
         ) : (
           <ScrollView
             accessibilityLabel={`Сетка слов, ${words.length} карточек`}
+            // 2026-12-11 (QA-3, аудит): без flex:1 альбом слов (сотни
+            // карточек) уезжает за вьюпорт на native без скролла.
+            style={{ flex: 1 }}
             contentContainerStyle={{
               paddingHorizontal: r.padding,
               paddingTop: SIZES.paddingSm,

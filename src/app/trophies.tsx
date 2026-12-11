@@ -330,6 +330,9 @@ export default function TrophiesScreen({
         </View>
 
         <ScrollView
+          // 2026-12-11 (QA-3, аудит): без flex:1 рекорды/достижения уезжают
+          // за вьюпорт на native (и в модалке меню - двойной эффект).
+          style={{ flex: 1 }}
           contentContainerStyle={[
             styles.scrollContent,
             { paddingHorizontal: paddingH, paddingBottom: r.s(30) },

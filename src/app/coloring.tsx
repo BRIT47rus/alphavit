@@ -118,6 +118,9 @@ export default function ColoringListScreen() {
         </View>
 
         <ScrollView
+          // 2026-12-11 (QA-3, аудит): без flex:1 контейнер выше экрана на
+          // native - низ сетки раскрасок недоступен (на вебе доскролливал body).
+          style={{ flex: 1 }}
           contentContainerStyle={[
             styles.grid,
             { paddingHorizontal: paddingH, paddingBottom: r.s(24), rowGap: gap },

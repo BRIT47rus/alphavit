@@ -86,7 +86,12 @@ export default function WordsCustomScreen() {
           Отметь слова, которые хочешь выучить (минимум {TRAINER_MIN_CUSTOM})
         </Text>
 
-        <ScrollView contentContainerStyle={[styles.grid, { paddingHorizontal: r.padding, gap }]}>
+        {/* 2026-12-11 (QA-3, аудит): без flex:1 список слов выдавливает
+            bottomBar с кнопкой «Играть» за нижний край на native. */}
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={[styles.grid, { paddingHorizontal: r.padding, gap }]}
+        >
           {VOCAB_WORDS.map((w) => (
             <WordTile
               key={w.id}
