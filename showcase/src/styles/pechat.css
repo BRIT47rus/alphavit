@@ -157,6 +157,10 @@ html:not(.js) .js-only {
   margin: 0;
 }
 
+.pechat-hero__side .pechat-hero__chips {
+  margin: 0;
+}
+
 .pechat-hero__chips {
   display: flex;
   flex-wrap: wrap;

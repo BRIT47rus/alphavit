@@ -109,14 +109,14 @@
             Платить или нет, решаете вы; ребёнок в любом случае сможет играть.
             Оплата через ЮKassa, чек придёт на почту.
           </p>
+        </div>
+        <div class="pechat-hero__side">
+          <img class="pechat-hero__art" src="/img/og/og-subscription.webp" width="1200" height="630" alt="Котёнок Буквоша играет с книжкой и кубиками за столиком у вечернего окна" loading="eager" fetchpriority="high" decoding="async">
           <p class="pechat-hero__chips" aria-label="Коротко о подписке">
             <span>Разовая оплата</span>
             <span>Доступ навсегда</span>
             <span>Без автосписаний</span>
           </p>
-        </div>
-        <div class="pechat-hero__side">
-          <img class="pechat-hero__art" src="/img/og/og-subscription.webp" width="1200" height="630" alt="Котёнок Буквоша играет с книжкой и кубиками за столиком у вечернего окна" loading="eager" fetchpriority="high" decoding="async">
         </div>
       </div>
 
@@ -129,8 +129,17 @@
         </div>
       </section>
 
-      <section class="section-card accent-edge--blue" aria-labelledby="gets">
-        <h2 id="gets">Что даёт подписка</h2>
+      <details class="pechat-cat pechat-cat--blue" id="gets" aria-labelledby="gets-heading">
+        <summary class="pechat-cat__summary">
+          <span class="pechat-cat__head">
+            <h2 class="pechat-cat__title" id="gets-heading">Что даёт подписка</h2>
+          </span>
+          <span class="pechat-cat__toggle">
+            <span class="pechat-cat__when-closed">Показать</span>
+            <span class="pechat-cat__when-open">Свернуть</span>
+            <span class="pechat-cat__chev" aria-hidden="true">▾</span>
+          </span>
+        </summary>
         <ul class="benefits">
           <li><span class="benefits__icon" aria-hidden="true">🚫</span>
             <span><strong>Без рекламы</strong> - ни роликов, ни баннеров.</span></li>
@@ -141,17 +150,26 @@
           <li><span class="benefits__icon" aria-hidden="true">💛</span>
             <span><strong>Поддержка проекта</strong> - на эти деньги и делаются новые игры.</span></li>
         </ul>
-      </section>
+      </details>
 
-        <section class="section-card accent-edge--green" aria-labelledby="important">
-        <h2 id="important">Что важно знать</h2>
+      <details class="pechat-cat pechat-cat--green" id="important" aria-labelledby="important-heading">
+        <summary class="pechat-cat__summary">
+          <span class="pechat-cat__head">
+            <h2 class="pechat-cat__title" id="important-heading">Что важно знать</h2>
+          </span>
+          <span class="pechat-cat__toggle">
+            <span class="pechat-cat__when-closed">Показать</span>
+            <span class="pechat-cat__when-open">Свернуть</span>
+            <span class="pechat-cat__chev" aria-hidden="true">▾</span>
+          </span>
+        </summary>
         <ul>
           <li><strong>Подписка не обязательна:</strong> базовые игры бесплатны и с рекламой.</li>
           <li><strong>Реклама на сайте</strong> пропадает на этом устройстве, когда код введён в блоке «Уже есть подписка?» ниже.</li>
           <li><strong>Подписка действует в веб-версии игры «Буквоша».</strong> В приложении RuStore её пока нет.</li>
           <li><strong>Уже платили?</strong> Код из письма можно проверить прямо здесь, а включить его - в игре, в родительской зоне, раздел «Подписка «Буквоша+»».</li>
         </ul>
-      </section>
+      </details>
 
       <section class="section-card" id="activate" aria-labelledby="activate-title">
         <h2 id="activate-title">Уже есть подписка?</h2>
@@ -165,8 +183,17 @@
         <noscript><p class="subscribe__note">Активация по коду работает при включённом JavaScript.</p></noscript>
       </section>
 
-      <section class="section-card" aria-labelledby="how-it-works">
-        <h2 id="how-it-works">Как оформить и получить подписку</h2>
+      <details class="pechat-cat pechat-cat--gold" id="how-it-works" aria-labelledby="how-title">
+        <summary class="pechat-cat__summary">
+          <span class="pechat-cat__head">
+            <h2 class="pechat-cat__title" id="how-title">Как оформить и получить подписку</h2>
+          </span>
+          <span class="pechat-cat__toggle">
+            <span class="pechat-cat__when-closed">Показать</span>
+            <span class="pechat-cat__when-open">Свернуть</span>
+            <span class="pechat-cat__chev" aria-hidden="true">▾</span>
+          </span>
+        </summary>
         <p>
           Услуга электронная: курьер с чеком не приедет. Перед оплатой родителю нужно решить простой пример (7 + 5) -
           это защита от случайных нажатий, а не тест на внимательность.
@@ -182,7 +209,7 @@
         <p>
           Подробности - в <a href="/oferta/">публичной оферте</a> и <a href="/vozvrat/">условиях возврата</a>.
         </p>
-      </section>
+      </details>
 
       <section aria-labelledby="sub-faq">
         <h2 id="sub-faq">Частые вопросы о подписке</h2>

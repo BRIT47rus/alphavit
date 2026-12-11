@@ -1223,11 +1223,15 @@ html:not(.js) .riddle-reveal { display: none; }
 .form-status[hidden] { display: none; }
 .pay-gate__form {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
   margin-top: var(--space-sm);
 }
-.pay-gate__form label { font-weight: 600; font-size: 0.95rem; }
+.pay-gate__form label { font-weight: 600; font-size: 0.95rem; flex: 1 1 100%; }
+.pay-gate__form .form-status { flex: 1 1 100%; }
+.pay-gate__form button { flex: 1 1 auto; }
 .pay-gate__form input {
   font-family: inherit;
   font-size: 1.25rem;
