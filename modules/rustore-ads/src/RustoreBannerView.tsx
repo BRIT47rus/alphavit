@@ -14,6 +14,7 @@ export type RustoreBannerProps = {
   onBannerFailedToLoad?: (event: {
     nativeEvent: { reason: string; error?: string };
   }) => void;
+  onBannerLoaded?: () => void;
 } & ViewProps;
 
 export const RustoreBannerView = requireNativeView<RustoreBannerProps>('RustoreAds');

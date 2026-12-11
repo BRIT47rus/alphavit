@@ -612,6 +612,9 @@ export default function HomeScreen() {
   // контейнер схлопывается - мёртвая полоса не съедает 60px меню; причина
   // уходит в console.warn (Metro-консоль / logcat через модуль RustoreAds).
   const [rustoreBannerFailed, setRustoreBannerFailed] = useState(false);
+  // Место резервируется только после реального показа баннера (событие
+  // onBannerLoaded): до этого полоса пустая и съедала треть высоты меню.
+  const [rustoreBannerReady, setRustoreBannerReady] = useState(false);
   const rustoreBanner = IS_RUSTORE_BUILD && !subscriptionActive && !rustoreBannerFailed;
   const rustoreBannerH = BANNER_SAFE_GAP + 60;
 
@@ -1249,6 +1252,7 @@ export default function HomeScreen() {
     }
     return rows;
   }, [menuEntries, categoryPerRow]);
+
 
   const activeCategoryDef = gameCategories.find((c) => c.label === activeCategory);
   useEffect(() => {
@@ -2068,9 +2072,15 @@ export default function HomeScreen() {
         )}
         {r.isWeb && !r.isMobilePhone && !desktopRsy && <AdBanner height={bannerHeight} />}
         {rustoreBanner && RustoreBannerView != null && (
-          <View style={[styles.rsyArea, { height: rustoreBannerH }]}>
+          <View
+            style={[
+              styles.rsyArea,
+              { height: rustoreBannerReady ? rustoreBannerH : 0, overflow: 'hidden' },
+            ]}
+          >
             <RustoreBannerView
               adUnitId={rustoreBannerAdUnitId()}
+              onBannerLoaded={() => setRustoreBannerReady(true)}
               onBannerFailedToLoad={(e) => {
                 console.warn(
                   '[RustoreAds] баннер не загрузился:',

@@ -30,6 +30,9 @@ class RustoreBannerView(context: Context, appContext: AppContext) : ExpoView(con
   /** В JS: onBannerFailedToLoad - контейнер баннера можно скрыть. */
   private val onBannerFailedToLoad by EventDispatcher()
 
+  /** В JS: onBannerLoaded - баннер реально показан, под него резервируется место. */
+  private val onBannerLoaded by EventDispatcher()
+
   private val bannerView = BannerAdView(context)
   private var adUnitId: String? = null
 
@@ -48,6 +51,7 @@ class RustoreBannerView(context: Context, appContext: AppContext) : ExpoView(con
       override fun onAdLoaded() {
         // Баннер показывается автоматически внутри BannerAdView.
         Log.i("RustoreAds", "banner loaded (id=$adUnitId)")
+        onBannerLoaded(mapOf())
       }
 
       override fun onAdFailedToLoad(adRequestError: AdRequestError) {

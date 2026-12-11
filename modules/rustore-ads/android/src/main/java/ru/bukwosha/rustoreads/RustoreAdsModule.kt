@@ -151,7 +151,7 @@ class RustoreAdsModule : Module() {
         view.setAdUnitId(adUnitId)
       }
 
-      Events("onBannerFailedToLoad")
+      Events("onBannerFailedToLoad", "onBannerLoaded")
 
       OnViewDestroys { view: RustoreBannerView ->
         view.destroyAd()
