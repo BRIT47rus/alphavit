@@ -107,90 +107,416 @@ html:not(.js) .js-only {
   margin-top: 16px;
 }
 
-/* ── Подкатегории хаба /pechat/ ── */
-.pechat-category-nav {
+/* ── Хаб /pechat/: первый экран, каталог, «с чего начать» ── */
+
+/* Хиро: текст слева, готовая og-иллюстрация (котёнок с листами) справа. */
+.pechat-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: var(--space-lg);
+  align-items: center;
+  margin: 0 0 var(--space-lg);
+  padding: var(--space-lg);
+  background: var(--panel-glass);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.pechat-hero h1 {
+  margin: 0 0 var(--space-sm);
+  font-size: clamp(1.75rem, 4vw, 2.05rem);
+  line-height: 1.15;
+}
+
+.pechat-hero .lead {
+  margin: 0 0 var(--space-md);
+}
+
+.pechat-hero__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+.pechat-hero__chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
-  margin: var(--space-lg) 0;
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  list-style: none;
 }
 
-.pechat-category-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 8px 14px;
+.pechat-hero__chips span {
+  padding: 6px 12px;
   border-radius: var(--radius-round);
   background: var(--bg-section-alt);
   color: var(--text-primary);
-  font-weight: 700;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.pechat-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+/* Каталог: одна широкая полоса с цифрой - 103 листа. */
+.pechat-katalog {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin: 0 0 var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  border: 2px solid var(--letter-к);
+  border-radius: var(--radius-lg);
+  background: var(--paper-bg);
+  color: var(--paper-text);
   text-decoration: none;
+  box-shadow: var(--shadow-sm);
 }
 
-.pechat-category-nav a:hover {
-  background: var(--bg-card);
-  text-decoration: underline;
+.pechat-katalog:hover {
+  box-shadow: var(--shadow-md);
 }
 
-.pechat-category-nav a:focus-visible {
+.pechat-katalog:focus-visible {
   outline: 3px solid var(--accent-blue);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
-.pechat-category {
-  margin: var(--space-lg) 0;
+.pechat-katalog__num {
+  flex: none;
+  color: var(--accent-orange-dark);
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.pechat-katalog__text {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.95rem;
+}
+
+.pechat-katalog__text b {
+  font-size: 1.05rem;
+}
+
+.pechat-katalog__btn {
+  flex: none;
+  padding: 10px 16px;
+  border: 2px solid var(--letter-deep-б);
+  border-radius: var(--radius-round);
+  color: var(--letter-deep-б);
+  font-weight: 800;
+}
+
+/* «С чего начать»: возрастные кнопки + подбор по уровню. */
+.pechat-start {
+  margin: 0 0 var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-lg);
+  background: var(--bg-section-alt);
   scroll-margin-top: var(--space-md);
 }
 
-.pechat-category__title {
+.pechat-start h2 {
   margin: 0 0 var(--space-xs);
-  padding-left: 12px;
-  border-left: 5px solid var(--accent-blue);
-  font-size: clamp(1.25rem, 2.4vw, 1.65rem);
-  line-height: 1.2;
+  font-size: 1.35rem;
 }
 
-.pechat-category__intro {
-  max-width: 68ch;
+.pechat-start p {
   margin: 0 0 var(--space-md);
   color: var(--text-secondary);
 }
 
-.pechat-category__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: var(--space-md);
-}
-
-.pechat-category__grid > .section-card {
+.pechat-start__btns {
   display: flex;
-  min-width: 0;
-  flex-direction: column;
-  margin: 0;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.pechat-category__grid > .section-card > h3 {
-  margin: 0 0 var(--space-sm);
-  font-size: 1.12rem;
-  line-height: 1.3;
+/* ── Категории-аккордеоны и плитки материалов ── */
+
+/* Цвет категории - буквы слова «БУКВОША» (theme.css, --letter-*).
+   Заголовок красится светлым фирменным цветом (крупный жирный - как логотип),
+   текст карточек - тёмным оттенком того же цвета (--cat-ink) для контраста. */
+.pechat-cat {
+  --cat: var(--letter-б);
+  --cat-ink: var(--letter-deep-б);
+  margin: 0 0 var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border-top: 5px solid var(--cat);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  scroll-margin-top: var(--space-md);
 }
 
-.pechat-category__grid > .section-card > h3 a {
+.pechat-cat--blue { --cat: var(--letter-б); --cat-ink: var(--letter-deep-б); }
+.pechat-cat--green { --cat: var(--letter-у); --cat-ink: var(--letter-deep-г); }
+.pechat-cat--gold { --cat: var(--letter-к); --cat-ink: var(--accent-orange-dark); }
+.pechat-cat--purple { --cat: var(--letter-в); --cat-ink: var(--letter-deep-д); }
+.pechat-cat--pink { --cat: var(--letter-ш); --cat-ink: var(--letter-deep-о); }
+.pechat-cat--cyan { --cat: var(--letter-а); --cat-ink: var(--letter-deep-в); }
+
+.pechat-cat__summary {
+  display: block;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.pechat-cat__summary::-webkit-details-marker {
+  display: none;
+}
+
+.pechat-cat__summary:focus-visible {
+  outline: 3px solid var(--cat);
+  outline-offset: 4px;
+}
+
+.pechat-cat__title {
+  margin: 0 0 var(--space-xs);
+  /* Тёмный оттенок фирменного цвета: светлая пастель на белом даёт 2-3:1
+     и валит контраст (Lighthouse). Яркий --cat остаётся в рамке и полосе. */
+  color: var(--cat-ink);
+  font-size: clamp(1.35rem, 2.6vw, 1.8rem);
+  line-height: 1.15;
+}
+
+/* Ночью карточка тёмная - там читается как раз светлая пастель. */
+.theme-night .pechat-cat__title {
+  color: var(--cat);
+}
+
+.pechat-cat__intro {
+  display: block;
+  max-width: 70ch;
+  margin: 0 0 var(--space-md);
+  color: var(--text-secondary);
+}
+
+/* Полоса-кнопка под вводным текстом: вся строка - часть <summary>,
+   поэтому клик по ней раскрывает список без JS. */
+.pechat-cat__toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 10px 8px 16px;
+  border: 2px solid color-mix(in srgb, var(--cat) 55%, transparent);
+  border-radius: var(--radius-round);
+  background: var(--bg-section-alt);
+  background: color-mix(in srgb, var(--cat) 14%, var(--bg-card));
   color: var(--text-primary);
+  font-weight: 800;
+}
+
+.pechat-cat__when-open {
+  display: none;
+}
+
+.pechat-cat[open] .pechat-cat__when-closed {
+  display: none;
+}
+
+.pechat-cat[open] .pechat-cat__when-open {
+  display: inline;
+}
+
+.pechat-cat__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: var(--radius-round);
+  background: var(--paper-bg);
+  color: var(--cat-ink);
+  font-size: 0.9rem;
+}
+
+.pechat-cat__chev {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--paper-bg);
+  color: var(--cat-ink);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.25s ease;
+}
+
+.pechat-cat[open] .pechat-cat__chev {
+  transform: rotate(180deg);
+}
+
+.pechat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-md);
+  margin: var(--space-md) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pechat-tile {
+  min-width: 0;
+}
+
+.pechat-tile__link {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--paper-bg);
+  color: var(--paper-text);
   text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.pechat-category__grid > .section-card > h3 a:hover {
-  color: var(--accent-blue);
-  text-decoration: underline;
+.pechat-tile__link:focus-visible {
+  outline: 3px solid var(--cat);
+  outline-offset: 2px;
 }
 
-.pechat-category__grid > .section-card > p:nth-last-child(2) {
-  flex: 1 0 auto;
+@media (hover: hover) {
+  .pechat-tile__link:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
 }
 
-.pechat-category__grid > .section-card > p:last-child {
-  margin-top: var(--space-sm);
+.pechat-tile__cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 480 / 252;
+  object-fit: cover;
+  background: var(--paper-alt);
+}
+
+.pechat-tile__cover--emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--cat) 30%, var(--paper-bg)),
+    color-mix(in srgb, var(--cat) 12%, var(--paper-bg))
+  );
+  font-size: 3.2rem;
+  line-height: 1;
+}
+
+.pechat-tile__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px 14px;
+}
+
+.pechat-tile__title {
+  margin: 0;
+  color: var(--cat-ink);
+  font-size: 1.02rem;
+  line-height: 1.25;
+}
+
+.pechat-tile__desc {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--paper-muted);
+  font-size: 0.88rem;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pechat-tile__meta {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 3px 10px;
+  border-radius: var(--radius-round);
+  background: color-mix(in srgb, var(--cat) 16%, var(--paper-bg));
+  color: var(--cat-ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+@media (max-width: 900px) {
+  .pechat-hero {
+    grid-template-columns: 1fr;
+    padding: var(--space-md);
+  }
+}
+
+@media (max-width: 620px) {
+  .pechat-katalog {
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+  }
+
+  .pechat-katalog__btn {
+    margin-left: 0;
+  }
+
+  .pechat-start,
+  .pechat-cat {
+    padding: var(--space-md);
+  }
+}
+
+@media (max-width: 520px) {
+  .pechat-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .pechat-tile__title {
+    font-size: 0.95rem;
+  }
+
+  /* На телефоне описание в двух колонках только мешает - остаются
+     обложка, название и число/формат. Полный текст есть на странице листа. */
+  .pechat-tile__desc {
+    display: none;
+  }
+
+  /* Кот-стикер у «Как распечатать» на узком экране наезжает на последнюю
+     категорию - на телефоне он не нужен. */
+  .pechat-how-mascot {
+    display: none;
+  }
+}
+
+/* Совсем узкий телефон (320 px): одна колонка - в двух подписи «30 лабиринтов»
+   и «мини-истории» ломаются на две строки. Здесь описание возвращаем. */
+@media (max-width: 380px) {
+  .pechat-tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .pechat-tile__desc {
+    display: -webkit-box;
+  }
 }
 
 /* ── Лист А4: экранное превью ── */

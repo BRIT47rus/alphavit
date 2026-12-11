@@ -294,40 +294,136 @@ const hubPage = (site) => {
   const title = 'Распечатать А4: прописи, лабиринты, раскраски | Буквоша';
   const description = 'Бесплатные печатные материалы для детей 3–7 лет: прописи всех букв А–Я, слоговые таблицы и карточки, бумажные лабиринты и раскраски. Лист А4 в один клик.';
   const hubItems = [];
-  const cat = (id, edge, name, href, text, btn, headingLevel = 3) => {
-    hubItems.push({ name, href });
-    const tag = headingLevel === 2 ? 'section' : 'article';
-    return `
-      <${tag} class="section-card accent-edge--${edge} pechat-category-card" aria-labelledby="${id}">
-        <h${headingLevel} id="${id}"><a href="${href}">${name}</a></h${headingLevel}>
-        <p>${text}</p>
-        <p><a class="btn btn--outline" href="${href}">${btn}</a></p>
-      </${tag}>`;
+  /* Количество листов в каталоге: 33 прописи + 30 раскрасок + 30 лабиринтов
+     + 10 слоговых таблиц (см. katalogPage). Считаем из данных, чтобы цифра
+     на хабе не разошлась с каталогом. */
+  const KATALOG_COUNT = PROPISI.length + RASKRASKI.length + LABIRINTY.length + SYL_TABLES.length;
+  /* Обложки плиток - готовые og-иллюстрации 1200x630, ужатые до 480x252
+     (/img/og-thumbs/, 6-15 КБ). Для новых персонализированных страниц обложек
+     ещё нет - там крупная эмодзи-плитка в цвете категории. */
+  const TILE_THUMBS = new Set([
+    'propisi', 'slogi', 'labirinty', 'raskraski', 'teksty', 'english',
+    'cifry', 'golovolomki', 'diktanty', 'logopediya', 'mir', 'vnimanie',
+    'hodilki', 'pazly-slova', 'knizhki', 'poetapno', 'propisi-po-imeni',
+    'labirint-svoe-slovo', 'novogodnie', 'trafarety', '23-fevralya',
+    '8-marta', 'trenazher-chteniya', 'trenazher-scheta', 'treker-bukv',
+  ]);
+  const TILE_EMOJI = {
+    'kvest-naydi-klad': '🏴‍☠️',
+    'moya-azbuka': '📷',
+    'paket-po-bukvam': '🔤',
+    'diplomy': '🏆',
+    'krossvord-svoi-slova': '🔠',
+    'podbor': '🧭',
   };
-  const category = (id, name, description, cards) => `
-      <section class="pechat-category" id="${id}" aria-labelledby="${id}-heading">
-        <h2 class="pechat-category__title" id="${id}-heading">${name}</h2>
-        <p class="pechat-category__intro">${description}</p>
-        <div class="pechat-category__grid">${cards}</div>
-      </section>`;
+  const TILE_META = {
+    propisi: '33 листа',
+    slogi: '10 таблиц',
+    labirinty: '30 лабиринтов',
+    raskraski: '30 раскрасок',
+    teksty: 'мини-истории',
+    english: 'A-Z и первые слова',
+    cifry: 'прописи и примеры',
+    golovolomki: '9 листов',
+    diktanty: 'генератор узоров',
+    logopediya: 'карточки и чистоговорки',
+    mir: 'неделя, часы, животные',
+    vnimanie: 'Шульте, тени, мемори',
+    hodilki: '2 листа',
+    'pazly-slova': '6 пазлов',
+    knizhki: '3 книжки',
+    poetapno: '13 схем',
+    'kvest-naydi-klad': '1 лист',
+    'propisi-po-imeni': 'за минуту',
+    'moya-azbuka': 'свои фото',
+    'paket-po-bukvam': '3 пары букв',
+    diplomy: 'A4 или PNG',
+    'labirint-svoe-slovo': '1 лист',
+    'krossvord-svoi-slova': 'свои слова',
+    novogodnie: '12+ листов',
+    trafarety: '3 праздника',
+    '23-fevralya': '4 листа',
+    '8-marta': '4 листа',
+    podbor: '3 вопроса',
+    'trenazher-chteniya': 'онлайн',
+    'trenazher-scheta': 'онлайн',
+    'treker-bukv': 'онлайн',
+  };
+  const tileSlug = (href) => href.replace(/\/$/, '').split('/').pop();
+  const cat = (id, edge, name, href, text, btn) => {
+    hubItems.push({ name, href });
+    const slug = tileSlug(href);
+    const cover = TILE_THUMBS.has(slug)
+      ? `<img class="pechat-tile__cover" src="/img/og-thumbs/${slug}.webp" width="480" height="252" loading="lazy" decoding="async" alt="">`
+      : `<span class="pechat-tile__cover pechat-tile__cover--emoji" aria-hidden="true">${TILE_EMOJI[slug] || '✂️'}</span>`;
+    return `
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="${href}">
+              ${cover}
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">${name}</h3>
+                <span class="pechat-tile__desc">${text}</span>
+                <span class="pechat-tile__meta">${TILE_META[slug] || 'A4'}</span>
+              </span>
+            </a>
+          </li>`;
+  };
+  const category = (id, color, name, description, cards) => {
+    const count = (cards.match(/pechat-tile__link/g) || []).length;
+    return `
+      <details class="pechat-cat pechat-cat--${color}" id="${id}" name="pechat-cats"${id === 'pechat-reading' ? ' open' : ''}>
+        <summary class="pechat-cat__summary">
+          <span class="pechat-cat__head">
+            <h2 class="pechat-cat__title" id="${id}-heading">${name}</h2>
+            <span class="pechat-cat__intro">${description}</span>
+          </span>
+          <span class="pechat-cat__toggle">
+            <span class="pechat-cat__when-closed">Показать материалы</span>
+            <span class="pechat-cat__when-open">Свернуть</span>
+            <span class="pechat-cat__count" aria-hidden="true">${count}</span>
+            <span class="pechat-cat__chev" aria-hidden="true">▾</span>
+          </span>
+        </summary>
+        <ul class="pechat-tiles">${cards}
+        </ul>
+      </details>`;
+  };
   const inner = `      ${crumbsHtml(items)}
-      <div class="page-panel hero-panel">
-        <h1>Распечатай и играй</h1>
-        <p class="lead">Прописи, карточки, игры и задания для занятий без экрана. Выберите тему или найдите материал в каталоге с фильтрами. Буквы и слоги можно продолжить в озвученной игре.</p>
+      <div class="page-panel hero-panel pechat-hero" aria-labelledby="pechat-title">
+        <div class="pechat-hero__text">
+          <h1 id="pechat-title">Распечатай и играй</h1>
+          <p class="lead">Прописи, карточки, игры и задания для занятий без экрана. Выберите тему или найдите материал в каталоге с фильтрами. Буквы и слоги можно продолжить в озвученной игре.</p>
+          <p class="pechat-hero__chips" aria-label="Коротко о разделе">
+            <span>${KATALOG_COUNT} листа</span>
+            <span>Без регистрации</span>
+            <span>Печать А4</span>
+          </p>
+          <p class="pechat-hero__actions">
+            <a class="btn" href="/pechat/katalog/">Открыть каталог</a>
+            <a class="btn btn--outline" href="#pechat-start">С чего начать</a>
+          </p>
+        </div>
+        <img class="pechat-hero__art" src="/img/og/og-pechat.webp" width="1200" height="630" alt="Котёнок Буквоша держит распечатанные листы: прописи, лабиринт и клетчатый лист" loading="eager" fetchpriority="high" decoding="async">
       </div>
 
-${cat('cat-katalog', 'gold', 'Все листы: каталог с фильтрами', '/pechat/katalog/', 'Прописи, раскраски, лабиринты и слоги по каждой букве - в одном списке. Выберите букву, тип задания или возраст ребёнка.', 'Открыть каталог', 2)}
+      <a class="pechat-katalog" href="/pechat/katalog/">
+        <span class="pechat-katalog__num">${KATALOG_COUNT}</span>
+        <span class="pechat-katalog__text"><b>листа в каталоге</b><span>Прописи, раскраски, лабиринты и слоги - фильтры по букве, типу задания и возрасту.</span></span>
+        <span class="pechat-katalog__btn">Открыть каталог</span>
+      </a>
 
-      <nav class="pechat-category-nav" aria-label="Подкатегории печатных материалов">
-        <a href="#pechat-reading">Буквы и чтение</a>
-        <a href="#pechat-school">Подготовка к школе</a>
-        <a href="#pechat-games">Игры и творчество</a>
-        <a href="#pechat-family">Свои и семейные материалы</a>
-        <a href="#pechat-seasonal">Праздники и сезоны</a>
-        <a href="#pechat-parents">Инструменты для родителей</a>
-      </nav>
+      <section class="pechat-start" id="pechat-start" aria-labelledby="pechat-start-heading">
+        <h2 id="pechat-start-heading">С чего начать?</h2>
+        <p>Выберите возраст ребёнка - или ответьте на три вопроса, и мы соберём набор листов и игр под его уровень.</p>
+        <div class="pechat-start__btns">
+          <a class="btn btn--outline" href="/vozrast/3-4-goda/">3–4 года</a>
+          <a class="btn btn--outline" href="/vozrast/5-6-let/">5–6 лет</a>
+          <a class="btn btn--outline" href="/vozrast/6-7-let/">6–7 лет</a>
+          <a class="btn" href="/podbor/">Подобрать по уровню</a>
+        </div>
+      </section>
 
-${category('pechat-reading', 'Буквы и чтение', 'Прописи, слоги и первые тексты - выбирайте то, что сейчас интересно ребёнку.', `
+${category('pechat-reading', 'blue', 'Буквы и чтение', 'Прописи, слоги и первые тексты - выбирайте то, что сейчас интересно ребёнку.', `
 ${cat('cat-propisi', 'blue', 'Прописи для малышей и дошкольников', '/pechat/propisi/', '33 листа - по одному на каждую букву алфавита: обведи букву по контуру, потренируйся на строчках и раскрась картинку-ассоциацию.', 'Прописи букв А–Я')}
 ${cat('cat-slogi', 'green', 'Карточки слогов и кубики для вырезания', '/pechat/slogi/', 'Слоговые таблицы с гласными А, О, У, Ы, Э, Я, Ё, Ю, И, Е, складовая таблица по методике Зайцева и карточки слов для разрезания.', 'Таблицы и карточки')}
 ${cat('cat-labirinty', 'gold', 'Бумажные лабиринты с буквами', '/pechat/labirinty/', '30 лабиринтов: помоги котёнку Буквоше дойти до звёздочки и собери буквы слова по порядку. Слова - те же, что в раскрасках.', 'Лабиринты по буквам')}
@@ -336,7 +432,7 @@ ${cat('cat-teksty', 'gold', 'Тексты для чтения по слогам'
 ${cat('cat-english', 'blue', 'Английский для печати', '/pechat/english/', 'Алфавит A-Z для обводки, карточки первых слов с переводом, цвета и числа - первый английский в играх на листах А4.', 'Английский для печати')}
 `)}
 
-${category('pechat-school', 'Подготовка к школе', 'Счёт, речь, внимание и первые задания на бумаге - небольшими занятиями.', `
+${category('pechat-school', 'green', 'Подготовка к школе', 'Счёт, речь, внимание и первые задания на бумаге - небольшими занятиями.', `
 ${cat('cat-cifry', 'purple', 'Цифры и счёт: прописи, примеры, домики', '/pechat/cifry/', 'Математика на бумаге: прописи цифр 1-10, примеры до 10 и 20 с генератором и «домики» состава числа. Занятия по 10 минут перед школой.', 'Цифры и счёт')}
 ${cat('cat-golovolomki', 'blue', 'Головоломки: ребусы, кроссворды, судоку', '/pechat/golovolomki/', 'Девять листов для будущих первоклассников: ребусы с числами, кроссворды-лесенки и судоку 4×4 и 6×6. Ответы для проверки на каждом листе.', 'Головоломки для печати')}
 ${cat('cat-diktanty', 'purple', 'Графические диктанты по клеточкам', '/pechat/diktanty/', 'Взрослый диктует - ребёнок рисует: ёлочка, домик, ракета и генератор узоров. Рука к письму, внимание и счёт клеток - перед школой.', 'Диктанты для печати')}
@@ -345,14 +441,14 @@ ${cat('cat-mir', 'green', 'Мир вокруг: дни недели, часы, �
 ${cat('cat-vnimanie', 'gold', 'Игры на внимание: Шульте, тени, мемори', '/pechat/vnimanie/', 'Таблицы Шульте 3×3 и 4×4 с личными рекордами, «Найди тень» и мемори-карточки - нейроигры на 5 минут в день, на листах А4.', 'Игры на внимание')}
 `)}
 
-${category('pechat-games', 'Игры и творчество', 'Распечатайте, вырежьте или нарисуйте вместе - и играйте всей семьёй.', `
+${category('pechat-games', 'gold', 'Игры и творчество', 'Распечатайте, вырежьте или нарисуйте вместе - и играйте всей семьёй.', `
 ${cat('cat-hodilki', 'purple', 'Настольные игры-ходилки', '/pechat/hodilki/', 'Домашняя настольная игра из двух листов: дорожка со слогами, буквами или словами плюс кубик и фишки. Кидайте кубик и читайте вслух.', 'Ходилки для печати')}
 ${cat('cat-pazly', 'gold', 'Пазлы «Картинка + слово»', '/pechat/pazly-slova/', 'Картинка режется на полоски, под каждой - буква слова. Соберите картинку и прочитайте ФЛАГ, ТОРТ, ГРИБ, СОВУ, ЛУНУ или РЫБКУ.', 'Пазлы для печати')}
 ${cat('cat-knizhki', 'blue', 'Книжки-малышки из одного листа', '/pechat/knizhki/', 'Мини-книжка на 8 страниц: раскрасьте, разрежьте на полоски, сложите и сшейте. Осень, Космос и Зима - «прочитай свою первую книжку».', 'Книжки для печати')}
 ${cat('cat-poetapno', 'purple', 'Рисуем поэтапно', '/pechat/poetapno/', '13 рисунков из пяти шагов на листах А4: ёлочка, домик, кошка, лягушка, зайчик, ёжик и другие. Шаги слева направо и рамка для своего рисунка.', 'Схемы для печати')}
 `)}
 
-${category('pechat-family', 'Свои и семейные материалы', 'Персонализируйте задания и придумайте домашнее приключение под интересы ребёнка.', `
+${category('pechat-family', 'purple', 'Свои и семейные материалы', 'Персонализируйте задания и придумайте домашнее приключение под интересы ребёнка.', `
 ${cat('cat-kvest', 'purple', 'Домашний квест «Найди клад»', '/pechat/kvest-naydi-klad/', 'Выберите 4–5 мест дома и подсказки по первой букве, слогам или загадкам. Распечатайте карточки на одном листе А4 и играйте без экрана.', 'Собрать квест')}
 ${cat('cat-imya', 'green', 'Пропись с именем ребёнка', '/pechat/propisi-po-imeni/', 'Введите имя - и получите лист А4: имя по контуру, строчки для письма и место для рисунка. Первые буквы своего имени - с первого занятия.', 'Сделать пропись')}
 ${cat('cat-moya-azbuka', 'gold', 'Моя азбука с фото', '/pechat/moya-azbuka/', 'Фото семьи или любимых игрушек на каждой букве: лист А4 с картинкой, словом и строчками. Фото не покидают ваш браузер.', 'Собрать азбуку')}
@@ -362,14 +458,14 @@ ${cat('cat-maze-slovo', 'gold', 'Лабиринт из своего слова',
 ${cat('cat-kross-svoi', 'blue', 'Кроссворд из своих слов', '/pechat/krossvord-svoi-slova/', 'Свои слова запоминаются лучше готовых: слово по вертикали и слова-строки - кроссворд-лесенка собирается сам. Ответы на листе.', 'Собрать кроссворд')}
 `)}
 
-${category('pechat-seasonal', 'Праздники и сезоны', 'Идеи для зимних вечеров и семейных праздников.', `
+${category('pechat-seasonal', 'pink', 'Праздники и сезоны', 'Идеи для зимних вечеров и семейных праздников.', `
 ${cat('cat-ny', 'gold', 'Новогодние листы и адвент', '/pechat/novogodnie/', 'Зимние прописи, лабиринт «Дорога к Деду Морозу», карточки слов, адвент на 24 дня и письмо Деду Морозу - к празднику и после него.', 'Новогодние листы')}
 ${cat('cat-trafarety', 'green', 'Трафареты для вырезания', '/pechat/trafarety/', 'Фигуры трёх праздников: снежинки и олени к Новому году, танки к 23 февраля, цветы и сердечки к 8 марта. На каждом листе - большая фигура и три мини-копии для гирлянды.', 'Смотреть трафареты')}
 ${cat('cat-f23', 'purple', '23 февраля: открытка папе и листы', '/pechat/23-fevralya/', 'Открытка папе (заполните три поля), прописи слов ПАПА и ДЕД, карточки слов к празднику. Печать А4 без регистрации.', 'Листы к 23 февраля')}
 ${cat('cat-m8', 'blue', '8 марта: открытка маме и листы', '/pechat/8-marta/', 'Открытка маме, прописи слов МАМА и БАБУШКА, карточки слов к празднику. Печать А4 без регистрации.', 'Листы к 8 марта')}
 `)}
 
-${category('pechat-parents', 'Инструменты для родителей', 'Не печатные листы, но помогают выбрать занятие и продолжить его без лишнего поиска.', `
+${category('pechat-parents', 'cyan', 'Инструменты для родителей', 'Не печатные листы, но помогают выбрать занятие и продолжить его без лишнего поиска.', `
 ${cat('cat-podbor', 'purple', 'Не знаете, с чего начать?', '/podbor/', 'Три вопроса о ребёнке - сколько лет, знает ли буквы, читает ли слоги - и готовый набор листов и игр под его возраст и уровень.', 'Собрать подборку')}
 ${cat('cat-trenazher', 'blue', 'Тренажёр чтения по слогам', '/trenazher-chteniya/', 'Онлайн без бумаги: 24 слова трёх уровней, слоги подсвечены и озвучиваются по нажатию. Три-пять минут в день - «гимнастика чтения» в дороге.', 'Открыть тренажёр')}
 ${cat('cat-trenazher-scheta', 'gold', 'Тренажёр счёта и умножения', '/poleznoe/trenazher-scheta/', 'Примеры до 10, 20 и 100 и таблица умножения по одной цифре: 10 заданий за раунд, пропуск может быть в любом месте. Ответы не сохраняются.', 'Открыть тренажёр')}
@@ -383,7 +479,7 @@ ${cat('cat-treker', 'green', 'Трекер букв: что уже выучен�
         <p>На каждом листе есть QR-код: наведите камеру - и «Буквоша» откроется с той же буквой. Занятие продолжится на экране, со звуком.</p>
         <p><a class="btn btn-cta" href="/bukvosha/">Играть в «Буквошу»</a></p>
       </section>
-        <span class="mascot-sticker mascot-top"><img src="/img/mascot/cat-peek-right-pencil-5.webp" width="180" height="152" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
+        <span class="mascot-sticker mascot-top pechat-how-mascot"><img src="/img/mascot/cat-peek-right-pencil-5.webp" width="180" height="152" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
       </div>`;
   return {
     url: BASE,
@@ -402,7 +498,7 @@ ${cat('cat-treker', 'green', 'Трекер букв: что уже выучен�
         },
         breadcrumbLd(site, items),
       ],
-    }) + '\n' + bodyHtml(inner, '  <script src="/js/mascots.js" defer></script>\n'),
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/pechat-hub.js" defer></script>\n  <script src="/js/mascots.js" defer></script>\n'),
   };
 };
 

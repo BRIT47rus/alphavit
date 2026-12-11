@@ -691,8 +691,9 @@ const adBanner = (renderTo, blockId = 'R-A-20510314-1') => `  <aside class="ad-s
 /* Конец hero-панели с учётом вложенных div (у kubiki-zayceva/uchimsya внутри есть <div>):
    балансировщик <div/</div> от открытия панели. Возвращает индекс после закрывающего </div>. */
 const heroPanelEnd = (html) => {
-  const open = html.indexOf('<div class="page-panel hero-panel">');
-  if (open === -1) return -1;
+  const openMatch = /<div class="page-panel hero-panel[^"]*"[^>]*>/.exec(html);
+  if (!openMatch) return -1;
+  const open = openMatch.index;
   const re = /<\/?div\b/g;
   re.lastIndex = open;
   let depth = 0, m;
