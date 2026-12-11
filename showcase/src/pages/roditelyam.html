@@ -27,6 +27,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pechat.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -48,6 +49,44 @@
     ]
   }
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "С чего начать занятия с ребёнком?", "acceptedAnswer": { "@type": "Answer", "text": "Ответьте на три вопроса в подборке занятий или выберите ситуацию в навигаторе «Что делать, если…». Оба инструмента за минуту предложат один посильный шаг: игру, лист для печати или сказку." } },
+      { "@type": "Question", "name": "Сколько времени занимать с ребёнком?", "acceptedAnswer": { "@type": "Answer", "text": "Достаточно 5–15 минут в день: одно задание, игра или лист для печати. Короткие занятия чаще длинных редких тренировок." } },
+      { "@type": "Question", "name": "Нужна ли регистрация?", "acceptedAnswer": { "@type": "Answer", "text": "Нет. Игры, материалы для печати и сказки доступны без регистрации. Отметки хранятся в вашем браузере; вход через Яндекс нужен только для синхронизации игрового прогресса между устройствами." } },
+      { "@type": "Question", "name": "Где хранится мой прогресс и отметки?", "acceptedAnswer": { "@type": "Answer", "text": "Отметки в трекере букв и заданиях остаются в вашем браузере. Игровой прогресс по умолчанию хранится на устройстве, а после добровольного входа родителя синхронизируется с сервером «Буквоши»." } },
+      { "@type": "Question", "name": "Заменяет ли это занятия со специалистом?", "acceptedAnswer": { "@type": "Answer", "text": "Нет. Подборки и советы помогают выбрать домашнее занятие, но не заменяют консультацию педагога, логопеда или врача." } }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "name": "Инструменты для семьи",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Подборка занятий по возрасту и уровню", "url": "https://bukvosha.example/podbor/" },
+      { "@type": "ListItem", "position": 2, "name": "Навигатор «Что делать, если…»", "url": "https://bukvosha.example/chto-delat-esli/" },
+      { "@type": "ListItem", "position": 3, "name": "Тест готовности к чтению и школе", "url": "https://bukvosha.example/poleznoe/test-gotov-k-shkole/" },
+      { "@type": "ListItem", "position": 4, "name": "Материалы по возрасту", "url": "https://bukvosha.example/vozrast/" },
+      { "@type": "ListItem", "position": 5, "name": "Задание на сегодня", "url": "https://bukvosha.example/zadanie-na-segodnya/" },
+      { "@type": "ListItem", "position": 6, "name": "План занятий на неделю", "url": "https://bukvosha.example/plan-na-nedelyu/" },
+      { "@type": "ListItem", "position": 7, "name": "Тренажёр чтения по слогам", "url": "https://bukvosha.example/trenazher-chteniya/" },
+      { "@type": "ListItem", "position": 8, "name": "Тренажёр букв в игре «Буквоша»", "url": "https://bukvosha.example/poleznoe/trenazher-bukv/" },
+      { "@type": "ListItem", "position": 9, "name": "Тренажёр счёта и умножения", "url": "https://bukvosha.example/poleznoe/trenazher-scheta/" },
+      { "@type": "ListItem", "position": 10, "name": "Календарь занятий на 30 дней", "url": "https://bukvosha.example/poleznoe/kalendar-zanyatiy-30-dney/" },
+      { "@type": "ListItem", "position": 11, "name": "Трекер букв", "url": "https://bukvosha.example/treker-bukv/" },
+      { "@type": "ListItem", "position": 12, "name": "Отчёт и диплом", "url": "https://bukvosha.example/otchet/" },
+      { "@type": "ListItem", "position": 13, "name": "Пакет листов по путаемым буквам", "url": "https://bukvosha.example/pechat/paket-po-bukvam/" },
+      { "@type": "ListItem", "position": 14, "name": "Азбука с семейными фотографиями", "url": "https://bukvosha.example/pechat/moya-azbuka/" },
+      { "@type": "ListItem", "position": 15, "name": "Сказка с именем ребёнка", "url": "https://bukvosha.example/skazki/s-imenem/" },
+      { "@type": "ListItem", "position": 16, "name": "Домашний квест «Найди клад»", "url": "https://bukvosha.example/pechat/kvest-naydi-klad/" }
+    ]
+  }
+  </script>
 </head>
 <body>
   <!--HEADER-->
@@ -56,13 +95,19 @@
       <nav class="crumbs" aria-label="Навигация по разделу">
         <a href="/">Главная</a><span aria-hidden="true">›</span><span>Родителям</span>
       </nav>
-      <div class="page-panel hero-panel">
-        <h1>Родителям: короткий маршрут занятий</h1>
-        <p class="lead">Не нужно разбираться во всём каталоге. Подберите один посильный шаг, позанимайтесь несколько минут, а затем при желании отметьте свои наблюдения.</p>
-        <p class="subscribe__note">Игры, материалы для печати и сказки доступны без регистрации. Отметки хранятся в этом браузере.</p>
-        <div class="btn-row btn-row--spaced">
-          <a class="btn btn-cta" href="/chto-delat-esli/">Помочь с конкретной трудностью</a>
-          <a class="btn btn--outline" href="/podbor/">Подобрать по возрасту и уровню</a>
+<div class="page-panel hero-panel pechat-hero pechat-hero--text" aria-labelledby="roditelyam-title">
+        <div class="pechat-hero__text">
+          <h1 id="roditelyam-title">Родителям: короткий маршрут занятий</h1>
+          <p class="lead">Не нужно разбираться во всём каталоге. Подберите один посильный шаг, позанимайтесь несколько минут, а затем при желании отметьте свои наблюдения.</p>
+          <p class="pechat-hero__chips" aria-label="Коротко о разделе">
+            <span>Занятия по 5–15 минут</span>
+            <span>Без регистрации</span>
+            <span>Отметки — только ваши</span>
+          </p>
+          <p class="pechat-hero__actions">
+            <a class="btn" href="/podbor/">Подобрать занятие</a>
+            <a class="btn btn--outline" href="/chto-delat-esli/">Что делать, если…</a>
+          </p>
         </div>
       </div>
 
@@ -71,41 +116,252 @@
         <ol class="parent-flow">
           <li class="parent-flow__step">
             <span class="parent-flow__number" aria-hidden="true">1</span>
-            <div><h3>Подобрать</h3><p>Если есть конкретный вопрос, начните с <a href="/chto-delat-esli/">навигатора по трудностям</a>. Если пока неясно, что выбрать, ответьте на три вопроса в <a href="/podbor/">подборке занятий</a>, пройдите <a href="/poleznoe/test-gotov-k-shkole/">тест готовности</a> или откройте <a href="/vozrast/">материалы по возрасту</a>.</p></div>
+            <div><h3>🔎 Подобрать</h3><p>Если есть конкретный вопрос, начните с <a href="/chto-delat-esli/">навигатора по трудностям</a>. Если пока неясно, что выбрать, ответьте на три вопроса в <a href="/podbor/">подборке занятий</a>, пройдите <a href="/poleznoe/test-gotov-k-shkole/">тест готовности</a> или откройте <a href="/vozrast/">материалы по возрасту</a>.</p></div>
           </li>
           <li class="parent-flow__step">
             <span class="parent-flow__number" aria-hidden="true">2</span>
-            <div><h3>Заниматься коротко</h3><p>Выберите <a href="/zadanie-na-segodnya/">задание на сегодня</a> или составьте <a href="/plan-na-nedelyu/">план на неделю</a>. Если хочется просто размяться - откройте <a href="/trenazher-chteniya/">тренажёр чтения</a>, <a href="/poleznoe/trenazher-bukv/">тренажёр букв</a> или <a href="/poleznoe/trenazher-scheta/">тренажёр счёта</a>. Чередуйте игру, бумажный лист и чтение — не обязательно выполнять всё за раз.</p></div>
+            <div><h3>⏱ Заниматься коротко — 5–15 минут</h3><p>Выберите <a href="/zadanie-na-segodnya/">задание на сегодня</a> или составьте <a href="/plan-na-nedelyu/">план на неделю</a>. Если хочется просто размяться - откройте <a href="/trenazher-chteniya/">тренажёр чтения</a>, <a href="/poleznoe/trenazher-bukv/">тренажёр букв</a> или <a href="/poleznoe/trenazher-scheta/">тренажёр счёта</a>. Чередуйте игру, бумажный лист и чтение — не обязательно выполнять всё за раз.</p></div>
           </li>
           <li class="parent-flow__step">
             <span class="parent-flow__number" aria-hidden="true">3</span>
-            <div><h3>Отметить свои наблюдения</h3><p>В <a href="/treker-bukv/">трекере букв</a> родитель отмечает только те буквы, которые ребёнок узнаёт уверенно. Это ваша заметка, а не автоматическая проверка игры.</p></div>
+            <div><h3>✅ Отметить свои наблюдения</h3><p>В <a href="/treker-bukv/">трекере букв</a> родитель отмечает только те буквы, которые ребёнок узнаёт уверенно. Это ваша заметка, а не автоматическая проверка игры.</p></div>
           </li>
           <li class="parent-flow__step">
             <span class="parent-flow__number" aria-hidden="true">4</span>
-            <div><h3>Посмотреть сводку</h3><p><a href="/otchet/">Отчёт</a> собирает даты отметок из трекера и галочки заданий за неделю. Там же можно сделать памятный диплом по отмеченным буквам.</p></div>
+            <div><h3>📊 Посмотреть сводку</h3><p><a href="/otchet/">Отчёт</a> собирает даты отметок из трекера и галочки заданий за неделю. Там же можно сделать памятный диплом по отмеченным буквам.</p></div>
           </li>
         </ol>
       </section>
 
-      <section class="section-card accent-edge--purple" aria-labelledby="tools">
+      <section aria-labelledby="tools">
         <h2 id="tools">Инструменты для семьи</h2>
-        <ul class="article-list">
-          <li><a href="/trenazher-chteniya/">Тренажёр чтения по слогам</a><span>Короткая разминка на 3–5 минут: слова трёх уровней, каждый склад озвучен.</span></li>
-          <li><a href="/poleznoe/trenazher-bukv/">Тренажёр букв в игре «Буквоша»</a><span>Как заниматься по одной букве - и почему это работает без зубрёжки.</span></li>
-          <li><a href="/poleznoe/trenazher-scheta/">Тренажёр счёта и умножения</a><span>Примеры до 10, 20 и 100, таблица умножения по одной цифре. Ответы не сохраняются.</span></li>
-          <li><a href="/poleznoe/test-gotov-k-shkole/">Тест готовности к чтению и школе</a><span>17 вопросов в двух частях: что уже получается и с каких игр начать.</span></li>
-          <li><a href="/poleznoe/kalendar-zanyatiy-30-dney/">Календарь занятий на 30 дней</a><span>Месяц по 10 минут в день: игра или лист на каждый день, галочки и печать плана.</span></li>
-          <li><a href="/chto-delat-esli/">Навигатор «Что делать, если…»</a><span>Выберите ситуацию и получите спокойный следующий шаг, игру, статью или лист.</span></li>
-          <li><a href="/pechat/kvest-naydi-klad/">Домашний квест «Найди клад»</a><span>4–5 остановок по дому, подсказки на буквы, слоги или загадки — один лист А4.</span></li>
-          <li><a href="/zadanie-na-segodnya/">Задание на сегодня</a><span>Одно короткое занятие и отметка, если вы действительно его сделали.</span></li>
-          <li><a href="/plan-na-nedelyu/">План занятий на неделю</a><span>Игры, распечатки и сказки по возрасту и доступному времени.</span></li>
-          <li><a href="/treker-bukv/">Трекер букв</a><span>Личные отметки родителя и ссылка на следующую пропись.</span></li>
-          <li><a href="/otchet/">Отчёт и диплом</a><span>Сводка именно по сохранённым отметкам этого браузера.</span></li>
-          <li><a href="/pechat/paket-po-bukvam/">Пакет листов по путаемым буквам</a><span>Выберите пару букв и распечатайте упражнения для сравнения и обводки.</span></li>
-          <li><a href="/pechat/moya-azbuka/">Азбука с семейными фотографиями</a><span>Персональная азбука собирается на устройстве — фото не отправляются на сервер.</span></li>
-          <li><a href="/skazki/s-imenem/">Сказка с именем ребёнка</a><span>Персональная история для чтения вместе.</span></li>
-        </ul>
+        <details class="pechat-cat pechat-cat--blue" name="roditelyam-cats" open id="tools-podbor">
+          <summary class="pechat-cat__summary">
+            <span class="pechat-cat__head">
+              <h3 class="pechat-cat__title" id="tools-podbor-heading">Подобрать занятие</h3>
+              <span class="pechat-cat__intro">По возрасту, по уровню или по конкретной трудности.</span>
+            </span>
+            <span class="pechat-cat__toggle">
+              <span class="pechat-cat__when-closed">Показать инструменты</span>
+              <span class="pechat-cat__when-open">Свернуть</span>
+              <span class="pechat-cat__count" aria-hidden="true">4</span>
+              <span class="pechat-cat__chev" aria-hidden="true">▾</span>
+            </span>
+          </summary>
+          <ul class="pechat-tiles">
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/podbor/">
+                <img class="pechat-tile__cover" src="/img/og-thumbs/podbor.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Подборка занятий</h4>
+                  <span class="pechat-tile__desc">Три вопроса о возрасте и уровне - короткий набор игр, листов и сказок под вашего ребёнка.</span>
+                  <span class="pechat-tile__meta">3 вопроса</span>
+                </span>
+              </a>
+            </li>
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/chto-delat-esli/">
+                <span class="pechat-tile__cover pechat-tile__cover--emoji" aria-hidden="true">🧭</span>
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Навигатор «Что делать, если…»</h4>
+                  <span class="pechat-tile__desc">Выберите ситуацию - получите спокойный следующий шаг: игру, статью или лист.</span>
+                  <span class="pechat-tile__meta">по трудностям</span>
+                </span>
+              </a>
+            </li>
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/poleznoe/test-gotov-k-shkole/">
+                <img class="pechat-tile__cover" src="/img/og-thumbs/test-gotov-k-shkole.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Тест готовности к школе</h4>
+                  <span class="pechat-tile__desc">17 вопросов в двух частях: что уже получается и с каких игр начать.</span>
+                  <span class="pechat-tile__meta">7 минут</span>
+                </span>
+              </a>
+            </li>
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/vozrast/">
+                <img class="pechat-tile__cover" src="/img/og-thumbs/vozrast.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Материалы по возрасту</h4>
+                  <span class="pechat-tile__desc">Игры, листы и сказки, собранные для 3–4, 5–6 и 6–7 лет.</span>
+                  <span class="pechat-tile__meta">3 возраста</span>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </details>
+
+        <details class="pechat-cat pechat-cat--green" name="roditelyam-cats" id="tools-zanyat">
+          <summary class="pechat-cat__summary">
+            <span class="pechat-cat__head">
+              <h3 class="pechat-cat__title" id="tools-zanyat-heading">Позаниматься 5–15 минут</h3>
+              <span class="pechat-cat__intro">Одно занятие на сегодня, неделя по плану или короткая разминка.</span>
+            </span>
+            <span class="pechat-cat__toggle">
+              <span class="pechat-cat__when-closed">Показать инструменты</span>
+              <span class="pechat-cat__when-open">Свернуть</span>
+              <span class="pechat-cat__count" aria-hidden="true">6</span>
+              <span class="pechat-cat__chev" aria-hidden="true">▾</span>
+            </span>
+          </summary>
+          <ul class="pechat-tiles">
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/zadanie-na-segodnya/">
+                <span class="pechat-tile__cover pechat-tile__cover--emoji" aria-hidden="true">📅</span>
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Задание на сегодня</h4>
+                  <span class="pechat-tile__desc">Одно короткое занятие и отметка, если вы действительно его сделали.</span>
+                  <span class="pechat-tile__meta">каждый день новое</span>
+                </span>
+              </a>
+            </li>
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/plan-na-nedelyu/">
+                <span class="pechat-tile__cover pechat-tile__cover--emoji" aria-hidden="true">🗓️</span>
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">План занятий на неделю</h4>
+                  <span class="pechat-tile__desc">Игры, распечатки и сказки по возрасту и доступному времени.</span>
+                  <span class="pechat-tile__meta">7 дней</span>
+                </span>
+              </a>
+            </li>
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/trenazher-chteniya/">
+                <img class="pechat-tile__cover" src="/img/og-thumbs/trenazher-chteniya.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Тренажёр чтения по слогам</h4>
+                  <span class="pechat-tile__desc">Короткая разминка на 3–5 минут: слова трёх уровней, каждый склад озвучен.</span>
+                  <span class="pechat-tile__meta">онлайн</span>
+                </span>
+              </a>
+            </li>
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/poleznoe/trenazher-bukv/">
+                <img class="pechat-tile__cover" src="/img/og-thumbs/trenazher-bukv.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Тренажёр букв в игре</h4>
+                  <span class="pechat-tile__desc">Как заниматься по одной букве - и почему это работает без зубрёжки.</span>
+                  <span class="pechat-tile__meta">5 шагов</span>
+                </span>
+              </a>
+            </li>
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/poleznoe/trenazher-scheta/">
+                <span class="pechat-tile__cover pechat-tile__cover--emoji" aria-hidden="true">🔢</span>
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Тренажёр счёта и умножения</h4>
+                  <span class="pechat-tile__desc">Примеры до 10, 20 и 100, таблица умножения по одной цифре. Ответы не сохраняются.</span>
+                  <span class="pechat-tile__meta">онлайн</span>
+                </span>
+              </a>
+            </li>
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/poleznoe/kalendar-zanyatiy-30-dney/">
+                <img class="pechat-tile__cover" src="/img/og-thumbs/kalendar-zanyatiy-30-dney.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Календарь занятий на 30 дней</h4>
+                  <span class="pechat-tile__desc">Месяц по 10 минут в день: игра или лист на каждый день, галочки и печать плана.</span>
+                  <span class="pechat-tile__meta">30 дней</span>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </details>
+
+        <details class="pechat-cat pechat-cat--gold" name="roditelyam-cats" id="tools-otmetit">
+          <summary class="pechat-cat__summary">
+            <span class="pechat-cat__head">
+              <h3 class="pechat-cat__title" id="tools-otmetit-heading">Отметить и увидеть</h3>
+              <span class="pechat-cat__intro">Ваши наблюдения превращаются в сводку и памятный диплом.</span>
+            </span>
+            <span class="pechat-cat__toggle">
+              <span class="pechat-cat__when-closed">Показать инструменты</span>
+              <span class="pechat-cat__when-open">Свернуть</span>
+              <span class="pechat-cat__count" aria-hidden="true">2</span>
+              <span class="pechat-cat__chev" aria-hidden="true">▾</span>
+            </span>
+          </summary>
+          <ul class="pechat-tiles">
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/treker-bukv/">
+                <img class="pechat-tile__cover" src="/img/og-thumbs/treker-bukv.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Трекер букв</h4>
+                  <span class="pechat-tile__desc">Личные отметки родителя: какие буквы ребёнок узнаёт уверенно, и ссылка на следующую пропись.</span>
+                  <span class="pechat-tile__meta">33 буквы</span>
+                </span>
+              </a>
+            </li>
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/otchet/">
+                <span class="pechat-tile__cover pechat-tile__cover--emoji" aria-hidden="true">📊</span>
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Отчёт и диплом</h4>
+                  <span class="pechat-tile__desc">Сводка именно по сохранённым отметкам этого браузера и памятный диплом.</span>
+                  <span class="pechat-tile__meta">по вашим отметкам</span>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </details>
+
+        <details class="pechat-cat pechat-cat--purple" name="roditelyam-cats" id="tools-svoe">
+          <summary class="pechat-cat__summary">
+            <span class="pechat-cat__head">
+              <h3 class="pechat-cat__title" id="tools-svoe-heading">Сделать своё</h3>
+              <span class="pechat-cat__intro">Персональные листы, азбука и приключение под интересы ребёнка.</span>
+            </span>
+            <span class="pechat-cat__toggle">
+              <span class="pechat-cat__when-closed">Показать инструменты</span>
+              <span class="pechat-cat__when-open">Свернуть</span>
+              <span class="pechat-cat__count" aria-hidden="true">4</span>
+              <span class="pechat-cat__chev" aria-hidden="true">▾</span>
+            </span>
+          </summary>
+          <ul class="pechat-tiles">
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/pechat/paket-po-bukvam/">
+                <img class="pechat-tile__cover" src="/img/og-thumbs/paket-po-bukvam.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Пакет по путаемым буквам</h4>
+                  <span class="pechat-tile__desc">Выберите Б и Д, Ш и Ж, Р и Л - лист на каждую букву с обводкой и заданием «найди букву».</span>
+                  <span class="pechat-tile__meta">3 пары букв</span>
+                </span>
+              </a>
+            </li>
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/pechat/moya-azbuka/">
+                <img class="pechat-tile__cover" src="/img/og-thumbs/moya-azbuka.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Моя азбука с фото</h4>
+                  <span class="pechat-tile__desc">Фото семьи или любимых игрушек на каждой букве. Фото не покидают ваш браузер.</span>
+                  <span class="pechat-tile__meta">свои фото</span>
+                </span>
+              </a>
+            </li>
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/skazki/s-imenem/">
+                <span class="pechat-tile__cover pechat-tile__cover--emoji" aria-hidden="true">📖</span>
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Сказка с именем ребёнка</h4>
+                  <span class="pechat-tile__desc">Персональная история для чтения вместе, имя вплетено в сюжет.</span>
+                  <span class="pechat-tile__meta">3 сказки</span>
+                </span>
+              </a>
+            </li>
+            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="/pechat/kvest-naydi-klad/">
+                <img class="pechat-tile__cover" src="/img/og-thumbs/kvest-naydi-klad.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+                <span class="pechat-tile__body">
+                  <h4 class="pechat-tile__title">Домашний квест «Найди клад»</h4>
+                  <span class="pechat-tile__desc">4–5 остановок по дому, подсказки на буквы, слоги или загадки - один лист А4.</span>
+                  <span class="pechat-tile__meta">1 лист</span>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </details>
       </section>
 
       <section class="section-card section-card--dark" aria-labelledby="limits">
@@ -131,5 +387,6 @@
   </main>
   <!--FOOTER-->
   <script src="/js/main.js" defer></script>
+  <script src="/js/pechat-hub.js" defer></script>
 </body>
 </html>
