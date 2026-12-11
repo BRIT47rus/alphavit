@@ -54,6 +54,19 @@ import {
 import { Speech } from '../utils/speech';
 import { showKidAlert } from '../utils/kidAlert';
 import { restoreSubscriptionByCode, useSubscriptionActive } from '../utils/subscription';
+import {
+  clearWebsiteCloudConflict,
+  hasWebsiteCloudConflict,
+  resolveWebsiteCloudConflict,
+} from '../utils/cloudSave';
+import {
+  getWebsiteAccountStatus,
+  isDirectBukwoshaGameWeb,
+  logoutWebsiteAccount,
+  deleteWebsiteAccount,
+  startYandexLogin,
+  type WebsiteAccountStatus,
+} from '../utils/websiteAccount';
 
 type Gate = 'question' | 'unlocked';
 
@@ -93,6 +106,10 @@ export default function ParentsScreen() {
   const subscriptionActive = useSubscriptionActive();
   const [subCode, setSubCode] = useState('');
   const [subBusy, setSubBusy] = useState(false);
+  const [websiteAccount, setWebsiteAccount] = useState<WebsiteAccountStatus | null>(null);
+  const [websiteConflict, setWebsiteConflict] = useState(false);
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [accountMessage, setAccountMessage] = useState('');
 
   // ─── Отчёт родителю (2026-12-09) ───────────────────────
   // Статистика ответов по буквам (@alphabet_letter_stats) + время геймплея
@@ -119,6 +136,90 @@ export default function ParentsScreen() {
       void loadReport();
     }, [loadReport]),
   );
+
+  const refreshWebsiteAccount = useCallback(async () => {
+    if (!isDirectBukwoshaGameWeb()) {
+      setWebsiteAccount(null);
+      setWebsiteConflict(false);
+      return;
+    }
+    const [status, conflict] = await Promise.all([
+      getWebsiteAccountStatus(true),
+      hasWebsiteCloudConflict(),
+    ]);
+    setWebsiteAccount(status);
+    setWebsiteConflict(status.authenticated && conflict);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (gate === 'unlocked') void refreshWebsiteAccount();
+    }, [gate, refreshWebsiteAccount]),
+  );
+
+  const chooseWebsiteSave = async (choice: 'device' | 'cloud') => {
+    if (accountBusy) return;
+    setAccountBusy(true);
+    setAccountMessage('');
+    try {
+      const resolved = await resolveWebsiteCloudConflict(choice);
+      if (!resolved) {
+        setAccountMessage('Не получилось применить выбор. Сохранения не удалены — попробуй ещё раз.');
+        return;
+      }
+      setWebsiteConflict(false);
+      setAccountMessage(
+        choice === 'device'
+          ? 'Сохранение этого устройства отправлено в облако.'
+          : 'Сохранение из облака загружено на это устройство.',
+      );
+    } finally {
+      setAccountBusy(false);
+    }
+  };
+
+  const handleWebsiteLogout = async () => {
+    if (accountBusy) return;
+    setAccountBusy(true);
+    setAccountMessage('');
+    try {
+      await logoutWebsiteAccount();
+      await refreshWebsiteAccount();
+      setAccountMessage('Вы вышли. Локальный прогресс остался на устройстве.');
+    } catch {
+      setAccountMessage('Не получилось выйти. Попробуй ещё раз.');
+    } finally {
+      setAccountBusy(false);
+    }
+  };
+
+  const handleWebsiteAccountDelete = () => {
+    if (accountBusy) return;
+    showKidAlert(
+      'Удалить сохранение из облака?',
+      'Удалятся аккаунт Буквоши и прогресс на нашем сервере. Локальный прогресс этого устройства останется. Яндекс-аккаунт не удаляется.',
+      [
+        { text: 'Отмена', cancel: true },
+        {
+          text: 'Удалить облачное сохранение',
+          onPress: async () => {
+            setAccountBusy(true);
+            setAccountMessage('');
+            try {
+              await deleteWebsiteAccount();
+              await clearWebsiteCloudConflict();
+              await refreshWebsiteAccount();
+              setAccountMessage('Облачное сохранение удалено. Локальный прогресс остался на устройстве.');
+            } catch {
+              setAccountMessage('Не получилось удалить облачное сохранение. Попробуй ещё раз.');
+            } finally {
+              setAccountBusy(false);
+            }
+          },
+        },
+      ],
+    );
+  };
 
   // Сводка считаем только по буквам ТЕКУЩЕЙ версии (RU 33 / EN 26):
   // латиница и кириллица в одной записи не мешают, но показывать вместе нельзя.
@@ -321,10 +422,19 @@ export default function ParentsScreen() {
             <MusicButton hideOnPhone />
           </View>
 
-          <KeyboardAvoidingView
-            style={styles.gateContent}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          {/* 2026-12-11 (QA-3): гейт без скролла - на низком ландшафтном
+              экране и при открытой клавиатуре кнопка «Войти» уезжала за
+              край. Центрирование сохранено в contentContainerStyle. */}
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={styles.gateContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
+            <KeyboardAvoidingView
+              style={{ alignItems: 'center', width: '100%' }}
+              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            >
             <Text style={{ fontSize: gateEmojiSize, marginBottom: r.s(6) }}>🔒</Text>
             <Text style={[styles.gateTitle, { fontSize: gateTitleSize, marginBottom: r.s(4) }]}>
               Реши пример
@@ -388,7 +498,8 @@ export default function ParentsScreen() {
             >
               <Text style={[styles.submitText, { fontSize: submitTextSize }]}>Войти</Text>
             </TouchableOpacity>
-          </KeyboardAvoidingView>
+            </KeyboardAvoidingView>
+          </ScrollView>
         </SafeAreaView>
       </ScreenBackground>
     );
@@ -833,6 +944,120 @@ export default function ParentsScreen() {
               </TouchableOpacity>
             </View>
           </View>
+
+          {isDirectBukwoshaGameWeb() && (
+            <>
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  {
+                    fontSize: sectionTitleSize,
+                    marginTop: sectionMarginTop,
+                    marginBottom: r.s(2),
+                  },
+                ]}
+              >
+                ☁️ Сохранение между устройствами
+              </Text>
+              <Text
+                style={[
+                  styles.sectionHint,
+                  { fontSize: sectionHintSize, marginBottom: sectionMarginBottom },
+                ]}
+              >
+                Вход необязателен. Без него игра сохраняет прогресс на этом устройстве.
+              </Text>
+              <View style={[styles.card, { padding: cardPadding, borderRadius: SIZES.radiusMd }]}>
+                {websiteAccount === null ? (
+                  <Text style={[styles.sectionHint, { fontSize: sectionHintSize, padding: rowPaddingV }]}>
+                    Проверяю состояние входа…
+                  </Text>
+                ) : !websiteAccount.reachable ? (
+                  <Text style={[styles.sectionHint, { fontSize: sectionHintSize, padding: rowPaddingV }]}>
+                    Сервер входа пока недоступен. Можно продолжать играть — локальный прогресс сохранён.
+                  </Text>
+                ) : websiteAccount.authenticated ? (
+                  <>
+                    <Text style={[styles.progressLabel, { fontSize: radioLabelSize, padding: rowPaddingV }]}>
+                      Аккаунт Яндекса подключён. Игровое сохранение хранится на сервере «Буквоши».
+                    </Text>
+                    <TouchableOpacity
+                      style={[styles.submitButton, { borderRadius: SIZES.radiusMd, paddingVertical: submitBtnPaddingV }]}
+                      onPress={handleWebsiteLogout}
+                      disabled={accountBusy}
+                      activeOpacity={0.85}
+                      accessibilityRole="button"
+                      accessibilityLabel="Выйти из аккаунта Буквоши на этом устройстве"
+                    >
+                      <Text style={[styles.submitText, { fontSize: submitTextSize }]}>
+                        {accountBusy ? 'Подожди…' : 'Выйти на этом устройстве'}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.dangerButton, { marginTop: rowGap, paddingVertical: dangerPaddingV }]}
+                      onPress={handleWebsiteAccountDelete}
+                      disabled={accountBusy}
+                      activeOpacity={0.85}
+                      accessibilityRole="button"
+                      accessibilityLabel="Удалить аккаунт и сохранение с сервера Буквоши"
+                    >
+                      <Text style={[styles.dangerButtonText, { fontSize: dangerTextSize }]}>
+                        Удалить облачное сохранение
+                      </Text>
+                    </TouchableOpacity>
+                  </>
+                ) : (
+                  <>
+                    <Text style={[styles.progressLabel, { fontSize: radioLabelSize, padding: rowPaddingV }]}>
+                      Войди через Яндекс, чтобы продолжить с сохранённым прогрессом на другом устройстве.
+                    </Text>
+                    <TouchableOpacity
+                      style={[styles.submitButton, { borderRadius: SIZES.radiusMd, paddingVertical: submitBtnPaddingV }]}
+                      onPress={() => startYandexLogin('game')}
+                      activeOpacity={0.85}
+                      accessibilityRole="button"
+                      accessibilityLabel="Войти через Яндекс и сохранить прогресс в облаке Буквоши"
+                    >
+                      <Text style={[styles.submitText, { fontSize: submitTextSize }]}>Войти через Яндекс</Text>
+                    </TouchableOpacity>
+                  </>
+                )}
+
+                {websiteConflict && (
+                  <View style={{ marginTop: rowGap }}>
+                    <Text style={[styles.progressLabel, { fontSize: radioLabelSize, padding: rowPaddingV }]}>
+                      Нашлись два разных сохранения. Выбери, какое оставить: второе будет заменено.
+                    </Text>
+                    <TouchableOpacity
+                      style={[styles.submitButton, { borderRadius: SIZES.radiusMd, paddingVertical: submitBtnPaddingV }]}
+                      onPress={() => void chooseWebsiteSave('device')}
+                      disabled={accountBusy}
+                      activeOpacity={0.85}
+                      accessibilityRole="button"
+                      accessibilityLabel="Оставить сохранение этого устройства"
+                    >
+                      <Text style={[styles.submitText, { fontSize: submitTextSize }]}>Оставить сохранение устройства</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.submitButton, { borderRadius: SIZES.radiusMd, paddingVertical: submitBtnPaddingV, marginTop: rowGap }]}
+                      onPress={() => void chooseWebsiteSave('cloud')}
+                      disabled={accountBusy}
+                      activeOpacity={0.85}
+                      accessibilityRole="button"
+                      accessibilityLabel="Загрузить сохранение из облака"
+                    >
+                      <Text style={[styles.submitText, { fontSize: submitTextSize }]}>Загрузить сохранение из облака</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+                {accountMessage !== '' && (
+                  <Text style={[styles.sectionHint, { fontSize: sectionHintSize, padding: rowPaddingV }]}>
+                    {accountMessage}
+                  </Text>
+                )}
+              </View>
+            </>
+          )}
 
           {/* Отчёт за неделю (2026-12-09): буквы, время, серия, «что повторить» */}
           <Text
