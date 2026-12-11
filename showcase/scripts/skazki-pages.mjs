@@ -86,6 +86,7 @@ const head = ({ L, site, url, title, description, keywords, ogType, jsonld }) =>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/pechat.css">
 ${jsonld.map((o) => `  <script type="application/ld+json">\n  ${JSON.stringify(o, null, 2).split('\n').join('\n  ')}\n  </script>`).join('\n')}
 </head>`;
 
@@ -99,6 +100,21 @@ const breadcrumbLd = (site, items) => ({
   '@type': 'BreadcrumbList',
   itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: site + it.url })),
 });
+
+/* Плитка в стиле хабов /pechat/, /igry/, /poleznoe/ (2026-12-11): обложка - og-thumbs,
+   нарезанные из og-мастеров сказок и разделов. Иллюстрации старого стиля владельцем
+   оставлены сознательно - только форма карточек приводится к общему языку. */
+const taleTile = ({ href, img, title, desc, meta }) => `            <li class="pechat-tile">
+              <a class="pechat-tile__link" href="${href}">
+                <img class="pechat-tile__cover" src="${img}" width="480" height="252" loading="lazy" decoding="async" alt="">
+                <span class="pechat-tile__body">
+                  <h2 class="pechat-tile__title">${esc(title)}</h2>
+                  <span class="pechat-tile__desc">${esc(desc)}</span>
+                  <span class="pechat-tile__meta">${esc(meta)}</span>
+                </span>
+              </a>
+            </li>`;
+const thumb = (slug) => `/img/og-thumbs/${slug}.webp`;
 
 const bodyHtml = (inner) => `<body>
   <!--HEADER-->
@@ -251,12 +267,13 @@ const poSlogamIndexPage = (site) => {
     { name: PO_SLOGAM.name, url: base },
   ];
   const tales = poSlogamTales();
-  const cards = tales.map((t) => `      <section class="section-card accent-edge--blue" aria-labelledby="ps-${t.slug}">
-        <div class="card-media"><img class="card-cover" src="${syllCover(t.slug)}" width="1200" height="630" loading="lazy" decoding="async" alt="Сказка по слогам: ${esc(t.title)}"></div>
-        <h2 id="ps-${t.slug}"><a href="${base}${t.slug}/">${esc(t.title)} - по слогам</a></h2>
-        <p>${esc(t.description)}</p>
-        <p><a class="btn btn--outline" href="${base}${t.slug}/">Читать по слогам</a></p>
-      </section>`).join('\n');
+  const cards = tales.map((t) => taleTile({
+    href: `${base}${t.slug}/`,
+    img: syllCover(t.slug) === '/img/og/og-po-slogam.jpg' ? thumb('po-slogam') : thumb(t.slug),
+    title: `${t.title} - по слогам`,
+    desc: t.description,
+    meta: 'читать по слогам',
+  })).join('\n');
   const inner = `      ${crumbsHtml(LABELS.ru, items)}
       <div class="page-panel hero-panel">
         <h1>${esc(PO_SLOGAM.h1)}</h1>
@@ -265,7 +282,9 @@ const poSlogamIndexPage = (site) => {
 
       <!--AD_SLOT-->
 
+      <ul class="pechat-tiles">
 ${cards}
+      </ul>
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как читать по слогам</h2>
@@ -372,35 +391,76 @@ export function skazkiPages(site) {
     {
       const url = base;
       const items = [homeItem, sectionItem];
-      const cards = sections.map((sec) => `      <section class="section-card accent-edge--blue" aria-labelledby="s-${sec.slug}">
-        <div class="card-media"><img class="card-cover" src="/img/og/og-${sec.ruSlug}.webp" width="1200" height="630" loading="lazy" decoding="async" alt="${esc(sec.h1)}"></div>
-        <h2 id="s-${sec.slug}"><a href="${base}${sec.slug}/">${esc(sec.h1)}</a></h2>
-        <p>${esc(sec.lead)}</p>
-        <p><a class="btn btn--outline" href="${base}${sec.slug}/">${L.indexOpen}</a></p>
-      </section>`).join('\n');
+      const talesTotal = sections.reduce((n, s) => n + s.tales.length, 0);
+      const tiles = sections.map((sec) => taleTile({
+        href: `${base}${sec.slug}/`,
+        img: thumb(sec.ruSlug),
+        title: sec.h1,
+        desc: sec.lead,
+        meta: isEn ? `${sec.tales.length} tales` : `${sec.tales.length} сказок`,
+      })).join('\n');
+      const ruExtraTiles = isEn ? '' : `
+${taleTile({
+  href: '/skazki/po-slogam/',
+  img: thumb('po-slogam'),
+  title: 'Сказки по слогам',
+  desc: 'Те же сказки, что и в полных версиях: слова разбиты на слоги, гласные выделены цветом.',
+  meta: 'для читающих сам',
+})}
+${taleTile({
+  href: '/skazki/s-imenem/',
+  img: thumb('s-imenem'),
+  title: 'Сказка с именем ребёнка',
+  desc: 'Героем становится ваш ребёнок, а помощником - выбранная буква. Текст собирается в браузере.',
+  meta: 'персональная',
+})}`;
+      const heroActions = isEn
+        ? `<a class="btn" href="${base}${sections[0].slug}/">${esc(sections[0].h1)}</a>
+            <a class="btn btn--outline" href="${base}${sections[1].slug}/">${esc(sections[1].h1)}</a>`
+        : `<a class="btn" href="${base}narodnye/">Читать народные сказки</a>
+            <a class="btn btn--outline" href="${base}po-slogam/">Читать по слогам</a>`;
+      const taleWord = (n) => {
+        const d = n % 10, h = n % 100;
+        if (d === 1 && h !== 11) return 'сказка';
+        if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return 'сказки';
+        return 'сказок';
+      };
+      const chips = isEn
+        ? ['Full texts', 'Free, no sign-up']
+        : [`${talesTotal} ${taleWord(talesTotal)}`, 'Полные тексты', 'Бесплатно и без регистрации'];
+      const chipsHtml = chips.map((c) => `<span>${esc(c)}</span>`).join('\n            ');
+      const faqLd = isEn ? [] : [{
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: [
+          { '@type': 'Question', name: 'Сколько сказок в разделе?', acceptedAnswer: { '@type': 'Answer', text: '44 сказки в трёх разделах: русские и мировые народные (22), сказки русских писателей (12), сказки известных авторов разных стран (10). Плюс шесть коротких народных сказок «по слогам».' } },
+          { '@type': 'Question', name: 'Для какого возраста сказки?', acceptedAnswer: { '@type': 'Answer', text: 'Для детей 2–7 лет: малышам сказки читают вслух, а с 4–6 лет можно читать «по слогам» - слова разбиты на части, гласные выделены цветом.' } },
+          { '@type': 'Question', name: 'Тексты полные или пересказ?', acceptedAnswer: { '@type': 'Answer', text: 'Полные тексты: народные сказки приведены по публикациям Афанасьева, братьев Гримм и пересказу А. Н. Толстого, классика - в общественном достоянии.' } },
+          { '@type': 'Question', name: 'Нужно ли платить или регистрироваться?', acceptedAnswer: { '@type': 'Answer', text: 'Нет. Все сказки, «по слогам» и сказка с именем ребёнка - бесплатно, без регистрации, читать можно прямо в браузере.' } },
+        ],
+      }];
       const inner = `      ${crumbsHtml(L, items)}
-      <div class="page-panel hero-panel">
-        <h1>${L.indexH1}</h1>
-        <p class="lead">${esc(L.indexLead)}</p>
+      <div class="page-panel hero-panel pechat-hero" aria-labelledby="skazki-title">
+        <div class="pechat-hero__text">
+          <h1 id="skazki-title">${L.indexH1}</h1>
+          <p class="lead">${esc(L.indexLead)}</p>
+          <p class="pechat-hero__chips" aria-label="${isEn ? 'In short' : 'Коротко о разделе'}">
+            ${chipsHtml}
+          </p>
+        </div>
+        <div class="pechat-hero__side">
+          <img class="pechat-hero__art" src="/img/og/og-skazki.webp" width="1200" height="630" alt="${isEn ? 'A book with fairy-tale characters' : 'Раскрытая книжка со сказкой: герои вылетают со страниц'}" loading="eager" fetchpriority="high" decoding="async">
+          <p class="pechat-hero__actions">
+            ${heroActions}
+          </p>
+        </div>
       </div>
 
       <!--AD_SLOT-->
 
-${cards}
-${isEn ? '' : `
-      <section class="section-card accent-edge--gold" aria-labelledby="s-po-slogam">
-        <div class="card-media"><img class="card-cover" src="/img/og/og-po-slogam.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="Сказки по слогам для начинающих читать"></div>
-        <h2 id="s-po-slogam"><a href="/skazki/po-slogam/">Сказки по слогам</a></h2>
-        <p>Те же сказки, что и в полных версиях, только слова разбиты на слоги, а гласные выделены цветом. Для тех, кто учится читать сам.</p>
-        <p><a class="btn btn--outline" href="/skazki/po-slogam/">Читать по слогам</a></p>
-      </section>
-
-      <section class="section-card accent-edge--purple" aria-labelledby="s-s-imenem">
-        <h2 id="s-s-imenem"><a href="/skazki/s-imenem/">Сказка с именем ребёнка</a></h2>
-        <p>Короткая сказка, в которой героем становится ваш ребёнок, а помощником - выбранная буква. Читайте вслух перед сном или распечатайте. Текст собирается в браузере.</p>
-        <p><a class="btn btn--outline" href="/skazki/s-imenem/">Составить сказку</a></p>
-      </section>
-`}
+      <ul class="pechat-tiles">
+${tiles}${ruExtraTiles}
+      </ul>
 
       <section class="section-card" aria-labelledby="rights">
         <h2 id="rights">${L.rightsH}</h2>
@@ -411,7 +471,11 @@ ${isEn ? '' : `
         html: head({
           L, site, url, title: L.indexTitle, description: L.indexDescription, keywords: L.indexKeywords, ogType: 'website',
           jsonld: [
-            { '@context': 'https://schema.org', '@type': 'CollectionPage', name: L.indexTitle, description: L.indexDescription, url: site + url, inLanguage: L.lang },
+            {
+              '@context': 'https://schema.org', '@type': 'CollectionPage', name: L.indexTitle, description: L.indexDescription, url: site + url, inLanguage: L.lang,
+              mainEntity: { '@type': 'ItemList', itemListElement: sections.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: site + base + s.slug + '/', name: s.h1 })) },
+            },
+            ...faqLd,
             breadcrumbLd(site, items),
           ],
         }) + '\n' + bodyHtml(inner),
@@ -423,13 +487,15 @@ ${isEn ? '' : `
       const url = `${base}${sec.slug}/`;
       const ruSec = ruSections.find((s) => s.slug === sec.ruSlug);
       const items = [homeItem, sectionItem, { name: sec.title, url }];
-      const list = sec.tales.map((t) => `      <article class="section-card accent-edge--purple">
-        <div class="card-media"><img class="card-cover" src="/img/og/og-${t.ruSlug}.webp" width="1200" height="630" loading="lazy" decoding="async" alt="${esc(t.title)}"></div>
-        <h2><a href="${url}${t.ruSlug}/">${esc(t.title)}</a></h2>
-        <p>${esc(t.description)}</p>
-        <p class="subscribe__note">${esc(t.origin)}</p>
-        <p><a class="btn btn--outline" href="${url}${t.ruSlug}/">${L.readTale}</a></p>
-      </article>`).join('\n');
+      const list = `      <ul class="pechat-tiles">
+${sec.tales.map((t) => taleTile({
+  href: `${url}${t.ruSlug}/`,
+  img: thumb(t.ruSlug),
+  title: t.title,
+  desc: t.description,
+  meta: t.origin,
+})).join('\n')}
+      </ul>`;
       const inner = `      ${crumbsHtml(L, items)}
       <div class="page-panel hero-panel">
         <h1>${esc(sec.h1)}</h1>
