@@ -285,6 +285,11 @@ html:not(.js) .js-only {
 .pechat-cat--pink { --cat: var(--letter-ш); --cat-ink: var(--letter-deep-о); }
 .pechat-cat--cyan { --cat: var(--letter-а); --cat-ink: var(--letter-deep-в); }
 
+.pechat-cat__note {
+  margin: var(--space-md) 0 0;
+  font-size: 0.95rem;
+}
+
 .pechat-cat__summary {
   display: block;
   list-style: none;
