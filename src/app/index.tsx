@@ -7,7 +7,6 @@ import MusicButton from '../components/MusicButton';
 import ColoredWord from '../components/ColoredWord';
 import LanguageSwitch from '../components/LanguageSwitch';
 import { IS_VK_BUILD, IS_RUSTORE_BUILD } from '../config/platform';
-import { rustoreBannerAdUnitId } from '../config/rustoreAds';
 // Логотип шапки: web - публичный URL (одна копия в dist), native - require
 import { MENU_LOGO } from '../utils/menuLogo';
 import HeaderSheet, { SheetRow } from '../components/HeaderSheet';
@@ -108,14 +107,6 @@ import {
 const HIDE_SITE_LINKS = IS_VK_BUILD || IS_RUSTORE_BUILD;
 const BUKVOSHA_SITE_URL = HIDE_SITE_LINKS ? '' : 'https://bukwosha.ru/';
 
-// RuStore (native): sticky-баннер Yandex Mobile Ads внизу меню. require
-// только на native - на web нативной вью нет (паттерн on-demand, как Skia).
-const RustoreBannerView =
-  Platform.OS === 'web'
-    ? null
-    : (
-        require('../../modules/rustore-ads/src/RustoreBannerView') as typeof import('../../modules/rustore-ads/src/RustoreBannerView')
-      ).RustoreBannerView;
 
 /**
  * Открыть сайт «Буквоша» без referrer: сайт назначения не узнаёт, с какой
@@ -607,16 +598,6 @@ export default function HomeScreen() {
   // держал баннер выключенным ВСЕГДА (height < width - постоянное
   // состояние телефона). Решение теперь за IS_RUSTORE_BUILD: web без
   // изменений (там свои полосы РСЯ), AppGallery без RuStore-блока,
-  // RuStore - баннер всегда.
-  // 2026-12-11 (QA-3): при ошибке загрузки блоков (нулевой fill РСЯ)
-  // контейнер схлопывается - мёртвая полоса не съедает 60px меню; причина
-  // уходит в console.warn (Metro-консоль / logcat через модуль RustoreAds).
-  const [rustoreBannerFailed, setRustoreBannerFailed] = useState(false);
-  // Место резервируется только после реального показа баннера (событие
-  // onBannerLoaded): до этого полоса пустая и съедала треть высоты меню.
-  const [rustoreBannerReady, setRustoreBannerReady] = useState(false);
-  const rustoreBanner = IS_RUSTORE_BUILD && !subscriptionActive && !rustoreBannerFailed;
-  const rustoreBannerH = BANNER_SAFE_GAP + 60;
 
   // ─── Размеры уровня «категории» ───────────────────────
   // Очень узкий экран - категории в одну колонку.
@@ -2071,34 +2052,6 @@ export default function HomeScreen() {
           </View>
         )}
         {r.isWeb && !r.isMobilePhone && !desktopRsy && <AdBanner height={bannerHeight} />}
-        {rustoreBanner && RustoreBannerView != null && (
-          <View
-            style={[
-              styles.rsyArea,
-              { height: rustoreBannerReady ? rustoreBannerH : 0, overflow: 'hidden' },
-            ]}
-          >
-            {/* 2026-12-11 (QA-3, билд №5): rsyArea центрует детей (alignItems:
-                'center') - нативная вью без собственной ширины измерялась Yoga
-                в 0 px, и Kotlin не отправлял запрос (if width == 0 return) -
-                запрос не уходил никогда, onBannerLoaded не приходил, контейнер
-                навсегда оставался высотой 0. Растягиваем на ширину контейнера:
-                sticky-баннер по документации и просит всю доступную ширину. */}
-            <RustoreBannerView
-              style={{ alignSelf: 'stretch' }}
-              adUnitId={rustoreBannerAdUnitId()}
-              onBannerLoaded={() => setRustoreBannerReady(true)}
-              onBannerFailedToLoad={(e) => {
-                console.warn(
-                  '[RustoreAds] баннер не загрузился:',
-                  e.nativeEvent.reason,
-                  e.nativeEvent.error ?? '',
-                );
-                setRustoreBannerFailed(true);
-              }}
-            />
-          </View>
-        )}
 
         {/* Маскот-картинка на простое (волна 5, 2026-12-08): монтируется
             ТОЛЬКО когда ребёнок замер ≥9 с (mascotIdle) - над активным
@@ -2112,7 +2065,7 @@ export default function HomeScreen() {
             visible
             size={r.isMobilePhone ? r.s(64) : r.s(96)}
             right={r.s(12)}
-            bottom={(phoneRsy ? phoneRsyH : rustoreBanner ? rustoreBannerH : bannerHeight) + r.s(12)}
+            bottom={(phoneRsy ? phoneRsyH : bannerHeight) + r.s(12)}
             reduceMotion={reduceMotion}
           />
         )}
