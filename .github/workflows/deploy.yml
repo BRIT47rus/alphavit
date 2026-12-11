@@ -4,6 +4,23 @@ on:
   push:
     branches:
       - main # Если ваша главная ветка называется master, поменяйте main на master
+    # Билд игры дорогой (npm install + expo export). Собираем только когда
+    # изменился код игры: иначе 25 пушей документов = 25 лишних билдов
+    # (2026-12-11: из-за этого закончились Actions-минуты и деплои встали).
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - 'app.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/copy-canvaskit.mjs'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+# Новый пуш отменяет ещё не начавшийся/текущий билд: важен только последний код.
+concurrency:
+  group: deploy-game
+  cancel-in-progress: true
 
 jobs:
   build-and-deploy:

@@ -206,7 +206,20 @@
     }
   };
 
-  root.querySelector('[data-trainer-say]').addEventListener('click', sayWord);
+  /* Полноэкранная видеореклама РСЯ при первом взаимодействии (2026-12-11):
+     один раз за сессию — при первом переключении уровня или первом нажатии
+     «Послушать слово». Используется window.showFullscreenAd из ad-fullscreen.js. */
+  var adShown = false;
+  var showAdOnce = function () {
+    if (adShown || !window.showFullscreenAd) return;
+    adShown = true;
+    window.showFullscreenAd(function () { /* реклама закрыта, можно продолжать */ });
+  };
+
+  root.querySelector('[data-trainer-say]').addEventListener('click', function () {
+    showAdOnce();
+    sayWord();
+  });
   root.querySelector('[data-trainer-next]').addEventListener('click', function () {
     stopAll();
     next();
@@ -219,6 +232,7 @@
 
   Array.prototype.forEach.call(tabs, function (t) {
     t.addEventListener('click', function () {
+      showAdOnce();
       level = Number(t.getAttribute('data-level'));
       idx = 0;
       saidWords = 0;

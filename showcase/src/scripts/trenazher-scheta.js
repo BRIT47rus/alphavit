@@ -278,10 +278,29 @@
     });
   });
 
-  root.querySelector('[data-start]').addEventListener('click', beginRound);
+  /* Полноэкранная видеореклама РСЯ при старте раунда (2026-12-11):
+     один раз при первом запуске и при смене режима. «Ещё раз» (тот же режим)
+     и «Настройки» без рекламы - она показывается при следующем [data-start]. */
+  var adPending = true; /* первый [data-start] покажет рекламу */
+  var startWithAd = function () {
+    if (adPending && window.showFullscreenAd) {
+      adPending = false;
+      window.showFullscreenAd(beginRound);
+    } else {
+      beginRound();
+    }
+  };
+
+  root.querySelector('[data-start]').addEventListener('click', startWithAd);
   root.querySelector('[data-again]').addEventListener('click', beginRound);
-  root.querySelector('[data-settings]').addEventListener('click', showSetup);
-  root.querySelector('[data-result-settings]').addEventListener('click', showSetup);
+  root.querySelector('[data-settings]').addEventListener('click', function () {
+    adPending = true; /* смена настроек → следующий старт с рекламой */
+    showSetup();
+  });
+  root.querySelector('[data-result-settings]').addEventListener('click', function () {
+    adPending = true;
+    showSetup();
+  });
   recommendationButton.addEventListener('click', function () {
     if (recommendationPanel.hidden) {
       var recommendation = getRecommendation();

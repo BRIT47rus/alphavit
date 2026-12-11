@@ -25,39 +25,12 @@
   var titleAttr = root.getAttribute('data-title');
   var fileAttr = root.getAttribute('data-file');
 
-  /* Полноэкранный ролик РСЯ перед печатью и скачиванием (2026-12-09): тот же
-     механизм, что у листов /pechat/ (pechat.js). Действие выполняется после
-     закрытия ролика (onClose) или сразу, если ролик не показался (onError,
-     нет показа за 4 с, нет загрузчика РСЯ). Ставится ТОЛЬКО на кнопки
-     «Распечатать А4» и «Скачать картинку» - остальные кнопки работают как были. */
+  /* Полноэкранный ролик РСЯ перед печатью и скачиванием (2026-12-09):
+     используется общий window.showFullscreenAd из ad-fullscreen.js.
+     Действие выполняется после закрытия ролика или сразу, если ролик
+     не загрузился. Ставится ТОЛЬКО на кнопки «Распечатать А4» и
+     «Скачать картинку» - остальные кнопки работают как были. */
   var YM_ID = 114364041;
-  var AD_TOUCH = 'R-A-20510314-9';
-  var AD_DESKTOP = 'R-A-20510314-10';
-  var AD_WAIT_MS = 4000;
-  var withAd = function (action) {
-    var done = false;
-    var rendered = false;
-    var timer = null;
-    var touch = window.matchMedia('(pointer: coarse)').matches;
-    function go() {
-      if (done) return;
-      done = true;
-      if (timer) clearTimeout(timer);
-      action();
-    }
-    window.yaContextCb = window.yaContextCb || [];
-    window.yaContextCb.push(function () {
-      Ya.Context.AdvManager.render({
-        blockId: touch ? AD_TOUCH : AD_DESKTOP,
-        type: 'fullscreen',
-        platform: touch ? 'touch' : 'desktop',
-        onRender: function () { rendered = true; if (timer) clearTimeout(timer); },
-        onClose: go,
-        onError: go
-      });
-    });
-    timer = setTimeout(function () { if (!rendered) go(); }, AD_WAIT_MS);
-  };
   var logoSrc = '/img/logo-360.webp';
 
   var color = swatches[0].getAttribute('data-color');
@@ -191,7 +164,7 @@
      кнопки (палитра, ластик, «Открыть в приложении») работают как были. */
   downloadBtn.addEventListener('click', function () {
     if (typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', 'raskraski_download');
-    withAd(function () {
+    window.showFullscreenAd(function () {
       loadImage(logoSrc).catch(function () { return null; }).then(function (logo) {
         sheetCanvas(logo).toBlob(function (blob) {
           if (!blob) return;
@@ -209,7 +182,7 @@
 
   printBtn.addEventListener('click', function () {
     if (typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', 'raskraski_print');
-    withAd(function () {
+    window.showFullscreenAd(function () {
       printImg.src = painted(SIZE).toDataURL('image/png');
       var go = function () { window.print(); };
       if (printImg.decode) {

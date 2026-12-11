@@ -88,6 +88,7 @@ ${inner}
 
   <!--FOOTER-->
 
+  <script src="/js/ad-fullscreen.js" defer></script>
 ${extraScript}  <script src="/js/main.js" defer></script>
 </body>
 </html>

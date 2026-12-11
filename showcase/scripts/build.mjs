@@ -72,6 +72,7 @@ const ASSET_SOURCES = {
   '/js/main.js': 'scripts/main.js',
   '/js/theme.js': 'scripts/theme.js',
   '/js/mascots.js': 'scripts/mascots.js',
+  '/js/ad-fullscreen.js': 'scripts/ad-fullscreen.js',
   '/js/pechat.js': 'scripts/pechat.js',
   '/js/feedback.js': 'scripts/feedback.js',
   '/js/beta-signup.js': 'scripts/beta-signup.js',
