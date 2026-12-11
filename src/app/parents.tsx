@@ -248,6 +248,9 @@ export default function ParentsScreen() {
   const gateEmojiSize = r.s(r.isSmall ? 50 : r.isTablet ? 120 : 80);
   const gateTitleSize = r.s(r.isSmall ? 20 : r.isTablet ? 38 : 28);
   const gateSubtitleSize = r.s(r.isSmall ? 11 : 14);
+// Низкий ландшафт телефона (высота < 500 dp): эмодзи и подзаголовок уходят,
+// иначе кнопка «Войти» не помещается в экран (скрин QA-3, 2026-12-11).
+const gateCompact = !r.isWeb && r.height < 500;
   const questionBoxPaddingH = r.s(r.isSmall ? 24 : r.isTablet ? 60 : 40);
   const questionBoxPaddingV = r.s(r.isSmall ? 14 : r.isTablet ? 36 : 24);
   const questionTextSize = r.s(r.isSmall ? 28 : r.isTablet ? 64 : 42);
@@ -435,15 +438,19 @@ export default function ParentsScreen() {
               style={{ alignItems: 'center', width: '100%' }}
               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
-            <Text style={{ fontSize: gateEmojiSize, marginBottom: r.s(6) }}>🔒</Text>
+            {!gateCompact && (
+              <Text style={{ fontSize: gateEmojiSize, marginBottom: r.s(6) }}>🔒</Text>
+            )}
             <Text style={[styles.gateTitle, { fontSize: gateTitleSize, marginBottom: r.s(4) }]}>
               Реши пример
             </Text>
-            <Text
-              style={[styles.gateSubtitle, { fontSize: gateSubtitleSize, marginBottom: r.s(20) }]}
-            >
-              Только для взрослых
-            </Text>
+            {!gateCompact && (
+              <Text
+                style={[styles.gateSubtitle, { fontSize: gateSubtitleSize, marginBottom: r.s(20) }]}
+              >
+                Только для взрослых
+              </Text>
+            )}
 
             <View
               style={[
