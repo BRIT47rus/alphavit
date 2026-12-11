@@ -299,23 +299,17 @@ const hubPage = (site) => {
      на хабе не разошлась с каталогом. */
   const KATALOG_COUNT = PROPISI.length + RASKRASKI.length + LABIRINTY.length + SYL_TABLES.length;
   /* Обложки плиток - готовые og-иллюстрации 1200x630, ужатые до 480x252
-     (/img/og-thumbs/, 6-15 КБ). Для новых персонализированных страниц обложек
-     ещё нет - там крупная эмодзи-плитка в цвете категории. */
+     (/img/og-thumbs/, 6-15 КБ). Для новых страниц без обложки — крупная
+     эмодзи-плитка в цвете категории. */
   const TILE_THUMBS = new Set([
     'propisi', 'slogi', 'labirinty', 'raskraski', 'teksty', 'english',
     'cifry', 'golovolomki', 'diktanty', 'logopediya', 'mir', 'vnimanie',
     'hodilki', 'pazly-slova', 'knizhki', 'poetapno', 'propisi-po-imeni',
     'labirint-svoe-slovo', 'novogodnie', 'trafarety', '23-fevralya',
     '8-marta', 'trenazher-chteniya', 'trenazher-scheta', 'treker-bukv',
+    'kvest-naydi-klad', 'moya-azbuka', 'paket-po-bukvam', 'diplomy',
+    'krossvord-svoi-slova', 'podbor',
   ]);
-  const TILE_EMOJI = {
-    'kvest-naydi-klad': '🏴‍☠️',
-    'moya-azbuka': '📷',
-    'paket-po-bukvam': '🔤',
-    'diplomy': '🏆',
-    'krossvord-svoi-slova': '🔠',
-    'podbor': '🧭',
-  };
   const TILE_META = {
     propisi: '33 листа',
     slogi: '10 таблиц',
@@ -355,7 +349,7 @@ const hubPage = (site) => {
     const slug = tileSlug(href);
     const cover = TILE_THUMBS.has(slug)
       ? `<img class="pechat-tile__cover" src="/img/og-thumbs/${slug}.webp" width="480" height="252" loading="lazy" decoding="async" alt="">`
-      : `<span class="pechat-tile__cover pechat-tile__cover--emoji" aria-hidden="true">${TILE_EMOJI[slug] || '✂️'}</span>`;
+      : `<span class="pechat-tile__cover pechat-tile__cover--emoji" aria-hidden="true">✂️</span>`;
     return `
           <li class="pechat-tile">
             <a class="pechat-tile__link" href="${href}">
