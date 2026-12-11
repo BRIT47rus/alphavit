@@ -301,7 +301,9 @@ export default function ZaitsevCubesScreen() {
     () =>
       computeLayout(
         availW,
-        availH,
+        // Хром карточки слова (паддинги 8×2, рамка 2×2, отступ до лотка r.s(12)):
+        // без него бюджет занижен на ~32 dp и лоток уезжает за нижний край
+        availH - (SIZES.paddingSm * 2 + 4 + r.s(12)),
         nSlots,
         // кубиков считаем по раздаче: постановки внутри раунда не меняют раскладку
         cubeCountRef.current,
