@@ -88,6 +88,30 @@ describe('applySnapshot', () => {
   });
 });
 
+describe('applyWebsiteSnapshot', () => {
+  it('replaces game progress but keeps subscription credentials and custom words local', async () => {
+    await AsyncStorage.setItem('@alphabet_stars', '9');
+    await AsyncStorage.setItem('@alphabet_best', '{"wins":3}');
+    await AsyncStorage.setItem('@alphabet_subscription_code', 'LOCAL-CODE');
+    await AsyncStorage.setItem('@alphabet_vocab_custom', '["АНЯ"]');
+    await AsyncStorage.setItem('@alphabet_reset_at', '1000');
+
+    const applied = await __cloudTesting.applyWebsiteSnapshot({
+      v: 1,
+      savedAt: 2000,
+      data: { '@alphabet_stars': '3' },
+    });
+
+    expect(applied).toBe(true);
+    expect(await AsyncStorage.getItem('@alphabet_stars')).toBe('3');
+    expect(await AsyncStorage.getItem('@alphabet_best')).toBeNull();
+    expect(await AsyncStorage.getItem('@alphabet_subscription_code')).toBe('LOCAL-CODE');
+    expect(await AsyncStorage.getItem('@alphabet_vocab_custom')).toBe('["АНЯ"]');
+    expect(await AsyncStorage.getItem('@alphabet_reset_at')).toBeNull();
+    expect(await AsyncStorage.getItem('bukwosha_website_cloud_synced_at')).toBe('2000');
+  });
+});
+
 describe('readLocal', () => {
   it('при ошибке хранилища возвращает null, а не пустой объект', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});

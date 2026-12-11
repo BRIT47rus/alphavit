@@ -1,6 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { IS_VK_BUILD } from '../config/platform';
+import {
+  getWebsiteAccountStatus,
+  isDirectBukwoshaGameWeb,
+  readWebsiteProgress,
+  writeWebsiteProgress,
+} from './websiteAccount';
 import { getYandexPlayer } from './yandex';
 import {
   isVkLaunch,
@@ -44,6 +50,11 @@ const SYNCED_AT_KEY = '@alphabet_cloud_synced_at';
  * устройство понимает, что сброс был уже после его последней синхронизации.
  */
 const RESET_AT_KEY = '@alphabet_reset_at';
+/** Local-only conflict marker: never sent to any cloud provider. */
+const WEBSITE_CONFLICT_KEY = 'bukwosha_website_cloud_conflict_v1';
+const WEBSITE_SYNCED_AT_KEY = 'bukwosha_website_cloud_synced_at';
+const WEBSITE_ACCOUNT_KEY = 'bukwosha_website_account_key_v1';
+const WEBSITE_LOCAL_ONLY_PREFIXES = ['@alphabet_subscription_', '@alphabet_vocab_custom'];
 /** Ключ снимка внутри данных игрока. */
 const CLOUD_KEY = 'alphabet_progress';
 const SNAPSHOT_VERSION = 1;
@@ -65,6 +76,7 @@ type Snapshot = {
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let loopStarted = false;
 let syncing = false;
+let websiteSyncPaused = false;
 /** JSON последнего снимка, который точно лежит в облаке. */
 let lastPushed: string | null = null;
 
@@ -125,14 +137,18 @@ export async function markResetAt(): Promise<void> {
  * (`resetAt` новее нашей последней синхронизации). Обрезанный или частичный
  * снимок без такого признака ничего не удаляет - прогресс не теряется.
  */
-async function applySnapshot(snapshot: Snapshot): Promise<boolean> {
+async function applySnapshot(
+  snapshot: Snapshot,
+  preserveLocalKeys: string[] = [],
+  syncedAtKey = SYNCED_AT_KEY,
+): Promise<boolean> {
   const entries = Object.entries(snapshot.data).filter(
     ([key]) => key !== SYNCED_AT_KEY && key !== RESET_AT_KEY,
   );
 
   try {
     const [prevSyncedAtRaw, localResetAt] = await Promise.all([
-      AsyncStorage.getItem(SYNCED_AT_KEY),
+      AsyncStorage.getItem(syncedAtKey),
       readResetAt(),
     ]);
     const prevSyncedAt = Number(prevSyncedAtRaw) || 0;
@@ -155,11 +171,12 @@ async function applySnapshot(snapshot: Snapshot): Promise<boolean> {
         (key) => key.startsWith(KEY_PREFIX) && key !== SYNCED_AT_KEY && key !== RESET_AT_KEY,
       );
       const incoming = new Set(entries.map(([key]) => key));
-      const stale = localKeys.filter((key) => !incoming.has(key));
+      const preserve = new Set(preserveLocalKeys);
+      const stale = localKeys.filter((key) => !incoming.has(key) && !preserve.has(key));
       if (stale.length > 0) await AsyncStorage.multiRemove(stale);
     }
 
-    await AsyncStorage.setItem(SYNCED_AT_KEY, String(snapshot.savedAt));
+    await AsyncStorage.setItem(syncedAtKey, String(snapshot.savedAt));
     return true;
   } catch (e) {
     console.warn('[Cloud] Не удалось применить облако:', e);
@@ -168,7 +185,7 @@ async function applySnapshot(snapshot: Snapshot): Promise<boolean> {
 }
 
 /** Внутренние функции для smoke-тестов. В приложении не использовать. */
-export const __cloudTesting = { applySnapshot, readLocal };
+export const __cloudTesting = { applySnapshot, applyWebsiteSnapshot, readLocal };
 
 // ─────────────────────────────────────────────────────────
 // Облако
@@ -189,9 +206,27 @@ function parseSnapshot(raw: unknown): Snapshot | null {
 }
 
 type CloudTransport = {
+  kind: 'platform' | 'website';
   read: () => Promise<unknown>;
-  write: (snapshot: Snapshot) => Promise<void>;
+  write: (snapshot: Snapshot) => Promise<void | number>;
 };
+
+function transportData(transport: CloudTransport, data: Record<string, string>): Record<string, string> {
+  if (transport.kind !== 'website') return data;
+  return Object.fromEntries(
+    Object.entries(data).filter(
+      ([key]) => !WEBSITE_LOCAL_ONLY_PREFIXES.some((prefix) => key.startsWith(prefix)),
+    ),
+  );
+}
+
+function transportDataJson(transport: CloudTransport, data: Record<string, string>): string {
+  const filtered = transportData(transport, data);
+  if (transport.kind !== 'website') return JSON.stringify(filtered);
+  return JSON.stringify(
+    Object.fromEntries(Object.entries(filtered).sort(([a], [b]) => a.localeCompare(b))),
+  );
+}
 
 /** VK Storage: лимит значения - 4096 БАЙТ, превышение не отклоняется, а
  *  МОЛЧА обрезается (исторически встречалась обрезка на 2236, vk-bridge#226).
@@ -204,6 +239,7 @@ const VK_PART_PREFIX = 'alphabet_part_';
 let vkParts: string[] | null = null;
 
 const vkTransport: CloudTransport = {
+  kind: 'platform',
   async read() {
     const meta = await vkStorageGet([VK_META_KEY]);
     const rawMeta = meta[VK_META_KEY];
@@ -240,9 +276,22 @@ const vkTransport: CloudTransport = {
 
 async function getCloudTransport(): Promise<CloudTransport | null> {
   if (IS_VK_BUILD) return isVkLaunch() ? vkTransport : null;
+  if (isDirectBukwoshaGameWeb()) {
+    const account = await getWebsiteAccountStatus();
+    if (!account.authenticated) return null;
+    return {
+      kind: 'website',
+      read: async () => await readWebsiteProgress(),
+      write: async (snapshot) => {
+        const data = transportData({ kind: 'website', read: async () => null, write: async () => {} }, snapshot.data);
+        return await writeWebsiteProgress({ ...snapshot, data });
+      },
+    };
+  }
   const player = await getYandexPlayer();
   if (!player) return null;
   return {
+    kind: 'platform',
     read: async () => (await player.getData([CLOUD_KEY]))?.[CLOUD_KEY],
     write: async (snapshot) => {
       // flush: true - отправляем сразу, без ожидания: ребёнок может закрыть игру.
@@ -251,12 +300,13 @@ async function getCloudTransport(): Promise<CloudTransport | null> {
   };
 }
 
-async function readCloudSnapshot(): Promise<Snapshot | null> {
-  const transport = await getCloudTransport();
+async function readCloudSnapshot(knownTransport?: CloudTransport | null): Promise<Snapshot | null> {
+  const transport = knownTransport === undefined ? await getCloudTransport() : knownTransport;
   if (!transport) return null;
   try {
     return parseSnapshot(await transport.read());
-  } catch {
+  } catch (e) {
+    if (transport.kind === 'website') throw e;
     return null;
   }
 }
@@ -300,20 +350,54 @@ async function pushSnapshot(data: Record<string, string>): Promise<boolean> {
  * Дешёвая операция: без изменений - ни одного сетевого запроса.
  */
 export async function syncCloudNow(): Promise<void> {
-  if (syncing) return;
+  if (syncing || websiteSyncPaused) return;
   syncing = true;
 
   try {
+    const transport = await getCloudTransport();
+    if (!transport) return;
+    if (transport.kind === 'website') {
+      const [status, savedAccountKey] = await Promise.all([
+        getWebsiteAccountStatus(),
+        AsyncStorage.getItem(WEBSITE_ACCOUNT_KEY).catch(() => null),
+      ]);
+      if (!status.authenticated || !status.accountKey || savedAccountKey !== status.accountKey) {
+        websiteSyncPaused = true;
+        return;
+      }
+    }
     const local = await readLocal();
     // Хранилище недоступно - не знаем состояние, ничего не отправляем.
     if (!local) return;
-    const json = JSON.stringify(local);
+    const data = transportData(transport, local);
+    const json = transportDataJson(transport, data);
 
     if (json === lastPushed) return;
     // Совсем новый игрок без прогресса - сохранять нечего.
     if (lastPushed === null && Object.keys(local).length === 0) return;
 
-    await pushSnapshot(local);
+    const jsonBytes = JSON.stringify(data);
+    if (jsonBytes.length > MAX_SNAPSHOT_BYTES) {
+      console.warn(`[Cloud] Снимок ${jsonBytes.length} Б больше лимита - не отправляем`);
+      return;
+    }
+    const resetAt = await readResetAt();
+    const snapshot: Snapshot = {
+      v: SNAPSHOT_VERSION,
+      savedAt: Date.now(),
+      resetAt: resetAt || undefined,
+      data,
+    };
+    try {
+      const remoteSavedAt = await transport.write(snapshot);
+      lastPushed = json;
+      await AsyncStorage.setItem(
+        transport.kind === 'website' ? WEBSITE_SYNCED_AT_KEY : SYNCED_AT_KEY,
+        String(typeof remoteSavedAt === 'number' ? remoteSavedAt : snapshot.savedAt),
+      ).catch(() => {});
+    } catch (e) {
+      console.warn('[Cloud] Не удалось сохранить прогресс:', e);
+    }
   } catch (e) {
     console.warn('[Cloud] Ошибка синхронизации:', e);
   } finally {
@@ -378,37 +462,297 @@ export async function bootstrapCloudProgress(): Promise<boolean> {
   if (!local) return false;
 
   if (!transport) {
+    websiteSyncPaused = false;
     startCloudLoop();
     return true;
   }
 
+  let websiteAccountKey: string | null = null;
+  if (transport.kind === 'website') {
+    const status = await getWebsiteAccountStatus();
+    if (!status.authenticated || !status.accountKey) {
+      websiteSyncPaused = true;
+      startCloudLoop();
+      return true;
+    }
+    websiteAccountKey = status.accountKey;
+
+    try {
+      const pendingRaw = await AsyncStorage.getItem(WEBSITE_CONFLICT_KEY);
+      if (pendingRaw) {
+        const pending = JSON.parse(pendingRaw) as { accountKey?: unknown };
+        if (pending.accountKey === websiteAccountKey) {
+          websiteSyncPaused = true;
+          startCloudLoop();
+          return true;
+        }
+        // A different Yandex account is now active. Do not apply the previous
+        // account's pending snapshot or reuse its sync timestamp.
+        await AsyncStorage.removeItem(WEBSITE_CONFLICT_KEY);
+        await AsyncStorage.removeItem(WEBSITE_SYNCED_AT_KEY);
+        lastPushed = null;
+      }
+    } catch (e) {
+      console.warn('[Cloud] Не удалось проверить конфликт сохранений:', e);
+      websiteSyncPaused = true;
+      startCloudLoop();
+      return true;
+    }
+  }
+
+  let cloudReadFailed = false;
+  let cloudReadFinished = false;
+  const cloudPromise = readCloudSnapshot(transport)
+    .catch((e) => {
+      cloudReadFailed = true;
+      console.warn('[Cloud] Не удалось прочитать сохранение:', e);
+      return null;
+    })
+    .finally(() => {
+      cloudReadFinished = true;
+    });
   const [cloud, syncedAtRaw] = await Promise.all([
-    withTimeout(readCloudSnapshot(), BOOT_TIMEOUT_MS),
-    AsyncStorage.getItem(SYNCED_AT_KEY).catch(() => null),
+    withTimeout(cloudPromise, BOOT_TIMEOUT_MS),
+    AsyncStorage.getItem(
+      transport.kind === 'website' ? WEBSITE_SYNCED_AT_KEY : SYNCED_AT_KEY,
+    ).catch(() => null),
   ]);
 
-  const localEmpty = Object.keys(local).length === 0;
+  // Не считаем временную сетевую ошибку пустым облаком: иначе локальная копия
+  // могла бы молча затереть сохранение аккаунта.
+  if (transport.kind === 'website' && (cloudReadFailed || !cloudReadFinished)) {
+    websiteSyncPaused = true;
+    startCloudLoop();
+    return true;
+  }
 
-  if (!cloud) {
+  const localEmpty = Object.keys(transportData(transport, local)).length === 0;
+
+  if (
+    !cloud ||
+    (transport.kind === 'website' &&
+      !localEmpty &&
+      Object.keys(transportData(transport, cloud.data)).length === 0)
+  ) {
     // Первый запуск на платформе: облака ещё нет - заливаем локальное.
-    lastPushed = localEmpty ? null : JSON.stringify(local);
-    if (!localEmpty) await pushSnapshot(local);
+    const data = transportData(transport, local);
+    lastPushed = localEmpty ? null : transportDataJson(transport, data);
+    if (!localEmpty) {
+      if (transport.kind === 'website') {
+        const resetAt = await readResetAt();
+        const savedAt = Date.now();
+        try {
+          const remoteSavedAt = await transport.write({ v: SNAPSHOT_VERSION, savedAt, resetAt: resetAt || undefined, data });
+          await AsyncStorage.setItem(WEBSITE_SYNCED_AT_KEY, String(remoteSavedAt ?? savedAt)).catch(() => {});
+        } catch (e) {
+          console.warn('[Cloud] Не удалось сохранить прогресс сайта:', e);
+          websiteSyncPaused = true;
+          startCloudLoop();
+          return true;
+        }
+      } else {
+        await pushSnapshot(data);
+      }
+    }
+    if (transport.kind === 'website' && websiteAccountKey) {
+      await AsyncStorage.setItem(WEBSITE_ACCOUNT_KEY, websiteAccountKey).catch(() => {});
+    }
+    websiteSyncPaused = false;
     startCloudLoop();
     return true;
   }
 
   const syncedAt = Number(syncedAtRaw) || 0;
 
-  if (localEmpty || cloud.savedAt > syncedAt) {
-    // Либо новое устройство, либо в облаке играли позже, чем мы сохраняли.
-    const applied = await applySnapshot(cloud);
-    lastPushed = JSON.stringify(cloud.data);
-    if (applied) console.log('[Cloud] Прогресс восстановлен из облака');
-  } else {
-    lastPushed = JSON.stringify(local);
-    await pushSnapshot(local);
+  const localData = transportData(transport, local);
+  const localJson = transportDataJson(transport, localData);
+  const cloudJson = transportDataJson(transport, cloud.data);
+  if (
+    transport.kind === 'website' &&
+    !localEmpty &&
+    Object.keys(cloud.data).length > 0 &&
+    localJson !== cloudJson
+  ) {
+    websiteSyncPaused = true;
+    try {
+      await AsyncStorage.setItem(
+        WEBSITE_CONFLICT_KEY,
+        JSON.stringify({ accountKey: websiteAccountKey, cloud }),
+      );
+    } catch (e) {
+      console.warn('[Cloud] Не удалось сохранить конфликт облака:', e);
+      websiteSyncPaused = false;
+      return false;
+    }
+    startCloudLoop();
+    return true;
   }
 
+  if (localEmpty || cloud.savedAt > syncedAt) {
+    // Либо новое устройство, либо в облаке играли позже, чем мы сохраняли.
+    const preserveKeys = transport.kind === 'website' ? await localOnlyKeys() : [];
+    const applied = await applySnapshot(
+      cloud,
+      preserveKeys,
+      transport.kind === 'website' ? WEBSITE_SYNCED_AT_KEY : SYNCED_AT_KEY,
+    );
+    if (!applied && transport.kind === 'website' && websiteAccountKey) {
+      websiteSyncPaused = true;
+      await AsyncStorage.setItem(
+        WEBSITE_CONFLICT_KEY,
+        JSON.stringify({ accountKey: websiteAccountKey, cloud }),
+      ).catch(() => {});
+      startCloudLoop();
+      return true;
+    }
+    lastPushed = transportDataJson(transport, cloud.data);
+    if (applied && transport.kind === 'website' && websiteAccountKey) {
+      await AsyncStorage.setItem(WEBSITE_ACCOUNT_KEY, websiteAccountKey).catch(() => {});
+    }
+    if (applied) console.log('[Cloud] Прогресс восстановлен из облака');
+  } else {
+    lastPushed = localJson;
+    if (transport.kind === 'website') {
+      const resetAt = await readResetAt();
+      const savedAt = Date.now();
+      try {
+        const remoteSavedAt = await transport.write({ v: SNAPSHOT_VERSION, savedAt, resetAt: resetAt || undefined, data: localData });
+        await AsyncStorage.setItem(WEBSITE_SYNCED_AT_KEY, String(remoteSavedAt ?? savedAt)).catch(() => {});
+        if (websiteAccountKey) await AsyncStorage.setItem(WEBSITE_ACCOUNT_KEY, websiteAccountKey).catch(() => {});
+      } catch (e) {
+        console.warn('[Cloud] Не удалось сохранить прогресс сайта:', e);
+        websiteSyncPaused = true;
+        startCloudLoop();
+        return true;
+      }
+    } else {
+      await pushSnapshot(localData);
+    }
+  }
+
+  websiteSyncPaused = false;
   startCloudLoop();
   return true;
+}
+
+async function localOnlyKeys(): Promise<string[]> {
+  try {
+    return (await AsyncStorage.getAllKeys()).filter((key) =>
+      WEBSITE_LOCAL_ONLY_PREFIXES.some((prefix) => key.startsWith(prefix)),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Parent explicitly chose the server copy: replace synced game keys while
+ * preserving credentials and custom words that are intentionally device-only. */
+async function applyWebsiteSnapshot(snapshot: Snapshot): Promise<boolean> {
+  try {
+    const data = Object.fromEntries(
+      Object.entries(snapshot.data).filter(
+        ([key, value]) =>
+          key.startsWith(KEY_PREFIX) &&
+          key !== SYNCED_AT_KEY &&
+          key !== RESET_AT_KEY &&
+          !WEBSITE_LOCAL_ONLY_PREFIXES.some((prefix) => key.startsWith(prefix)) &&
+          typeof value === 'string',
+      ),
+    );
+    const [allKeys, localOnly] = await Promise.all([
+      AsyncStorage.getAllKeys(),
+      localOnlyKeys(),
+    ]);
+    const incoming = new Set(Object.keys(data));
+    const preserve = new Set(localOnly);
+    const stale = allKeys.filter(
+      (key) =>
+        key.startsWith(KEY_PREFIX) &&
+        key !== SYNCED_AT_KEY &&
+        key !== RESET_AT_KEY &&
+        !incoming.has(key) &&
+        !preserve.has(key),
+    );
+    if (stale.length > 0) await AsyncStorage.multiRemove(stale);
+    const entries = Object.entries(data);
+    if (entries.length > 0) await AsyncStorage.multiSet(entries);
+    if (snapshot.resetAt && snapshot.resetAt > 0) {
+      await AsyncStorage.setItem(RESET_AT_KEY, String(snapshot.resetAt));
+    } else {
+      await AsyncStorage.removeItem(RESET_AT_KEY);
+    }
+    await AsyncStorage.setItem(WEBSITE_SYNCED_AT_KEY, String(snapshot.savedAt));
+    return true;
+  } catch (e) {
+    console.warn('[Cloud] Не удалось применить сохранение сайта:', e);
+    return false;
+  }
+}
+
+export async function hasWebsiteCloudConflict(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(WEBSITE_CONFLICT_KEY)) != null;
+  } catch {
+    return false;
+  }
+}
+
+/** Local conflict backup is obsolete once the parent deletes the server account. */
+export async function clearWebsiteCloudConflict(): Promise<void> {
+  await AsyncStorage.removeItem(WEBSITE_CONFLICT_KEY).catch(() => {});
+  await AsyncStorage.removeItem(WEBSITE_SYNCED_AT_KEY).catch(() => {});
+  await AsyncStorage.removeItem(WEBSITE_ACCOUNT_KEY).catch(() => {});
+  websiteSyncPaused = false;
+  lastPushed = null;
+}
+
+export async function resolveWebsiteCloudConflict(choice: 'device' | 'cloud'): Promise<boolean> {
+  let raw: string | null;
+  try {
+    raw = await AsyncStorage.getItem(WEBSITE_CONFLICT_KEY);
+  } catch {
+    return false;
+  }
+  if (!raw) return false;
+
+  let cloud: Snapshot;
+  let conflictAccountKey = '';
+  try {
+    const parsed = JSON.parse(raw) as { accountKey?: unknown; cloud?: Snapshot };
+    if (typeof parsed.accountKey !== 'string' || !parsed.cloud) return false;
+    if (typeof parsed.cloud.savedAt !== 'number' || !parsed.cloud.data || typeof parsed.cloud.data !== 'object') return false;
+    conflictAccountKey = parsed.accountKey;
+    cloud = parsed.cloud;
+  } catch {
+    return false;
+  }
+
+  const transport = await getCloudTransport();
+  if (!transport || transport.kind !== 'website') return false;
+  const account = await getWebsiteAccountStatus(true);
+  if (!account.authenticated || !account.accountKey || account.accountKey !== conflictAccountKey) return false;
+
+  try {
+    if (choice === 'device') {
+      const local = await readLocal();
+      if (!local) return false;
+      const data = transportData(transport, local);
+      const resetAt = await readResetAt();
+      const savedAt = Date.now();
+      const remoteSavedAt = await transport.write({ v: SNAPSHOT_VERSION, savedAt, resetAt: resetAt || undefined, data });
+      lastPushed = transportDataJson(transport, data);
+      await AsyncStorage.setItem(WEBSITE_SYNCED_AT_KEY, String(remoteSavedAt ?? savedAt));
+    } else {
+      if (!(await applyWebsiteSnapshot(cloud))) return false;
+      lastPushed = transportDataJson(transport, cloud.data);
+    }
+    await AsyncStorage.removeItem(WEBSITE_CONFLICT_KEY);
+    await AsyncStorage.setItem(WEBSITE_ACCOUNT_KEY, account.accountKey);
+    websiteSyncPaused = false;
+    scheduleCloudSync(0);
+    return true;
+  } catch (e) {
+    console.warn('[Cloud] Не удалось разрешить конфликт облака:', e);
+    return false;
+  }
 }
