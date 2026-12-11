@@ -1,5 +1,6 @@
 package ru.bukwosha.rustoreads
 
+import android.util.Log
 import com.yandex.mobile.ads.common.AdError
 import com.yandex.mobile.ads.common.AdRequest
 import com.yandex.mobile.ads.common.AdRequestError
@@ -34,6 +35,9 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * RustoreBannerView в этом же модуле (requireNativeView('RustoreAds')).
  */
 class RustoreAdsModule : Module() {
+  /** Единый тег диагностики рекламы в logcat (QA-3: релизный SDK молчит). */
+  private val logTag = "RustoreAds"
+
   private var rewardedAd: RewardedAd? = null
   private var rewardedAdLoader: RewardedAdLoader? = null
 
@@ -84,12 +88,17 @@ class RustoreAdsModule : Module() {
         AdRequest.Builder(adUnitId).build(),
         object : RewardedAdLoadListener {
           override fun onAdLoaded(ad: RewardedAd) {
+            Log.i(logTag, "rewarded loaded (id=$adUnitId)")
             rewardedAd = ad
             loadPromise?.resolve(true)
             loadPromise = null
           }
 
           override fun onAdFailedToLoad(error: AdRequestError) {
+            // Релизный SDK ничего не пишет в logcat - без этой строки причина
+            // «недоступно» (нулевой fill/модерация/привязка пакета в кабинете
+            // РСЯ) была невидима (QA-2, вердикт 2026-12-11).
+            Log.w(logTag, "rewarded load FAILED (id=$adUnitId): $error")
             // Перезагрузку из колбэка ошибки не делаем (рекомендация SDK);
             // JS узнает о неудаче по false и повторит по действию ребёнка.
             loadPromise?.resolve(false)
@@ -117,6 +126,7 @@ class RustoreAdsModule : Module() {
         override fun onAdShown() {}
 
         override fun onAdFailedToShow(adError: AdError) {
+          Log.w(logTag, "rewarded show FAILED: $adError")
           finishShow("unavailable")
         }
 
@@ -174,7 +184,9 @@ class RustoreAdsModule : Module() {
         }
 
         override fun onAdFailedToLoad(error: AdRequestError) {
-          // Молча: JS узнает при следующем показе ('unavailable').
+          // Молча для JS: узнает при следующем показе ('unavailable'),
+          // но в logcat причина остаётся.
+          Log.w(logTag, "rewarded preload FAILED (id=$adUnitId): $error")
         }
       },
     )

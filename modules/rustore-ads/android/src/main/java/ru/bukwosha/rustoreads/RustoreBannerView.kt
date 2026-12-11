@@ -1,6 +1,7 @@
 package ru.bukwosha.rustoreads
 
 import android.content.Context
+import android.util.Log
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import com.yandex.mobile.ads.banner.BannerAdEventListener
@@ -46,10 +47,16 @@ class RustoreBannerView(context: Context, appContext: AppContext) : ExpoView(con
     bannerView.setBannerAdEventListener(object : BannerAdEventListener {
       override fun onAdLoaded() {
         // Баннер показывается автоматически внутри BannerAdView.
+        Log.i("RustoreAds", "banner loaded (id=$adUnitId)")
       }
 
       override fun onAdFailedToLoad(adRequestError: AdRequestError) {
-        onBannerFailedToLoad(mapOf("reason" to "load_failed"))
+        // Релизный SDK молчит в logcat - причина нулевого fill видна только
+        // здесь (QA-3, 2026-12-11): код и описание ошибки SDK.
+        Log.w("RustoreAds", "banner load FAILED (id=$adUnitId): $adRequestError")
+        onBannerFailedToLoad(
+          mapOf("reason" to "load_failed", "error" to adRequestError.toString())
+        )
       }
 
       override fun onAdClicked() {}
@@ -83,6 +90,9 @@ class RustoreBannerView(context: Context, appContext: AppContext) : ExpoView(con
     loadedForWidth = width
     val adWidthDp = (width / resources.displayMetrics.density).roundToInt()
     bannerView.setAdSize(BannerAdSize.sticky(context, adWidthDp))
+    // Сам факт запроса - в logcat: если SDK молчит, хотя бы видно, что
+    // запрос ушёл и с какими параметрами (QA-3).
+    Log.i("RustoreAds", "banner loadAd: id=$id width=${adWidthDp}dp")
     bannerView.loadAd(AdRequest.Builder(id).build())
   }
 

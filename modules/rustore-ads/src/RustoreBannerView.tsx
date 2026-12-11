@@ -11,7 +11,9 @@ import type { ViewProps } from 'react-native';
 export type RustoreBannerProps = {
   /** adUnitId блока РСЯ (или демоблок 'demo-banner-yandex' в dev). */
   adUnitId?: string;
-  onBannerFailedToLoad?: (event: { nativeEvent: { reason: string } }) => void;
+  onBannerFailedToLoad?: (event: {
+    nativeEvent: { reason: string; error?: string };
+  }) => void;
 } & ViewProps;
 
 export const RustoreBannerView = requireNativeView<RustoreBannerProps>('RustoreAds');

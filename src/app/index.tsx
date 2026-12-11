@@ -608,7 +608,11 @@ export default function HomeScreen() {
   // состояние телефона). Решение теперь за IS_RUSTORE_BUILD: web без
   // изменений (там свои полосы РСЯ), AppGallery без RuStore-блока,
   // RuStore - баннер всегда.
-  const rustoreBanner = IS_RUSTORE_BUILD && !subscriptionActive;
+  // 2026-12-11 (QA-3): при ошибке загрузки блоков (нулевой fill РСЯ)
+  // контейнер схлопывается - мёртвая полоса не съедает 60px меню; причина
+  // уходит в console.warn (Metro-консоль / logcat через модуль RustoreAds).
+  const [rustoreBannerFailed, setRustoreBannerFailed] = useState(false);
+  const rustoreBanner = IS_RUSTORE_BUILD && !subscriptionActive && !rustoreBannerFailed;
   const rustoreBannerH = BANNER_SAFE_GAP + 60;
 
   // ─── Размеры уровня «категории» ───────────────────────
@@ -2065,7 +2069,17 @@ export default function HomeScreen() {
         {r.isWeb && !r.isMobilePhone && !desktopRsy && <AdBanner height={bannerHeight} />}
         {rustoreBanner && RustoreBannerView != null && (
           <View style={[styles.rsyArea, { height: rustoreBannerH }]}>
-            <RustoreBannerView adUnitId={rustoreBannerAdUnitId()} />
+            <RustoreBannerView
+              adUnitId={rustoreBannerAdUnitId()}
+              onBannerFailedToLoad={(e) => {
+                console.warn(
+                  '[RustoreAds] баннер не загрузился:',
+                  e.nativeEvent.reason,
+                  e.nativeEvent.error ?? '',
+                );
+                setRustoreBannerFailed(true);
+              }}
+            />
           </View>
         )}
 
