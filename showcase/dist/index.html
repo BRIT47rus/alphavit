@@ -44,7 +44,8 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" as="image" href="/img/logo-360.webp" fetchpriority="high">
   <link rel="stylesheet" href="/css/theme.css?v=da5e3aa8">
-  <link rel="stylesheet" href="/css/main.css?v=223d8b24">
+  <link rel="stylesheet" href="/css/main.css?v=61d20979">
+  <link rel="stylesheet" href="/css/pechat.css?v=7eafccde">
 
   
   <script type="application/ld+json">
@@ -68,6 +69,17 @@
         "logo": "https://bukwosha.ru/img/logo-360.webp",
         "slogan": "От буквы к слову - играя!",
         "description": "Небольшая команда разработчиков детских обучающих игр: базовые игры бесплатно в браузере, без регистрации. Подписка «Буквоша+» - по желанию."
+      },
+      {
+        "@type": "ItemList",
+        "name": "Разделы сайта",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Все игры", "url": "https://bukwosha.ru/igry/" },
+          { "@type": "ListItem", "position": 2, "name": "Распечатай и играй", "url": "https://bukwosha.ru/pechat/" },
+          { "@type": "ListItem", "position": 3, "name": "Сказки", "url": "https://bukwosha.ru/skazki/" },
+          { "@type": "ListItem", "position": 4, "name": "Полезное для родителей", "url": "https://bukwosha.ru/poleznoe/" },
+          { "@type": "ListItem", "position": 5, "name": "Родителям: маршрут занятий", "url": "https://bukwosha.ru/roditelyam/" }
+        ]
       }
     ]
   }
@@ -212,9 +224,17 @@
           </p>
         </div>
       </details>
-        <div class="hero-cta">
-          <a class="btn btn-cta" href="/bukvosha/">▶ Играть бесплатно</a>
+        <div class="hero-cta-row">
+          <p class="pechat-hero__chips" aria-label="Что есть на сайте">
+            <span>16 игр</span>
+            <span>44 сказки</span>
+            <span>103 листа для печати</span>
+            <span>71 статья для родителей</span>
+          </p>
           <a class="btn btn--outline" href="/zadanie-na-segodnya/">🎯 Задание на сегодня</a>
+        </div>
+        <div class="hero-cta hero-cta--center">
+          <a class="btn btn-cta" href="/bukvosha/">▶ Играть бесплатно</a>
         </div>
       </div>
 
@@ -377,26 +397,75 @@
       <section class="section-card accent-edge--gold" aria-labelledby="home-pechat">
         <h2 id="home-pechat">Распечатай и играй</h2>
         <p>Листы А4 для занятий без экрана. На каждом - QR-код в игру с той же буквой: поиграли, распечатали, дочитали.</p>
-        <ul class="article-list">
-          <li><a href="/pechat/kvest-naydi-klad/">Домашний квест «Найди клад»</a><span>подсказки по буквам, слогам или загадкам — распечатайте и играйте без экрана</span></li>
-          <li><a href="/pechat/propisi/">Прописи букв А–Я</a><span>33 листа: обведи по контуру, потренируйся на строчках, раскрась картинку-ассоциацию</span></li>
-          <li><a href="/pechat/slogi/">Слоговые таблицы и карточки</a><span>слоги с гласными, складовая таблица Зайцева и карточки слов для разрезания</span></li>
-          <li><a href="/pechat/labirinty/">Лабиринты с буквами</a><span>30 лабиринтов: котёнок идёт к звёздочке и собирает буквы слова по порядку</span></li>
-          <li><a href="/pechat/propisi-po-imeni/">Пропись с именем ребёнка</a><span>введите имя - и лист А4 готов: имя по контуру, строчки и место для рисунка</span></li>
-          <li><a href="/pechat/trafarety/">Трафареты для вырезания</a><span>снежинки, танки, цветы и сердечки: большая фигура и мини-копии для гирлянды</span></li>
-          <li><a href="/pechat/novogodnie/">Новогодние листы и адвент</a><span>зимние прописи, лабиринт к Деду Морозу, письмо и адвент на 24 дня</span></li>
+        <ul class="pechat-tiles">
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="/pechat/kvest-naydi-klad/">
+              <img class="pechat-tile__cover" src="/img/og-thumbs/kvest-naydi-klad.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">Домашний квест «Найди клад»</h3>
+                <span class="pechat-tile__desc">Подсказки по буквам, слогам или загадкам - распечатайте и играйте без экрана.</span>
+                <span class="pechat-tile__meta">1 лист А4</span>
+              </span>
+            </a>
+          </li>
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="/pechat/propisi/">
+              <img class="pechat-tile__cover" src="/img/og-thumbs/propisi.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">Прописи букв А–Я</h3>
+                <span class="pechat-tile__desc">Обведи по контуру, потренируйся на строчках, раскрась картинку-ассоциацию.</span>
+                <span class="pechat-tile__meta">33 листа</span>
+              </span>
+            </a>
+          </li>
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="/pechat/slogi/">
+              <img class="pechat-tile__cover" src="/img/og-thumbs/slogi.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">Слоговые таблицы и карточки</h3>
+                <span class="pechat-tile__desc">Слоги с гласными, складовая таблица Зайцева и карточки слов для разрезания.</span>
+                <span class="pechat-tile__meta">печать</span>
+              </span>
+            </a>
+          </li>
         </ul>
-        <p class="cta-secondary"><a class="btn btn--outline" href="/pechat/">Все листы для печати</a></p>
+        <p class="cta-secondary"><a class="btn btn--outline" href="/pechat/">Все 103 листа для печати</a></p>
       </section>
 
       <section class="section-card accent-edge--purple" aria-labelledby="home-skazki">
         <h2 id="home-skazki">Сказки для детей</h2>
         <p>Читать вслух или слушать: народные сказки, полные тексты классиков и первые сказки по слогам - те же буквы, что в игре и на листах.</p>
-        <ul class="article-list">
-          <li><a href="/skazki/narodnye/">Русские народные сказки</a><span>Колобок, Репка, Теремок, Волк и семеро козлят - короткие, с повторами</span></li>
-          <li><a href="/skazki/avtorskie/">Сказки русских писателей</a><span>Пушкин, Ершов, Аксаков, Мамин-Сибиряк - полные тексты</span></li>
-          <li><a href="/skazki/zarubezh/">Зарубежная классика</a><span>Андерсен, Перро и Гримм в переводах Ганзен, Тургенева и Снессоревой</span></li>
-          <li><a href="/skazki/po-slogam/">Сказки по слогам</a><span>«Репка», «Колобок», «Теремок» - первые тексты для самостоятельного чтения</span></li>
+        <ul class="pechat-tiles">
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="/skazki/narodnye/">
+              <img class="pechat-tile__cover" src="/img/og-thumbs/narodnye.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">Русские народные сказки</h3>
+                <span class="pechat-tile__desc">Колобок, Репка, Теремок, Волк и семеро козлят - короткие, с повторами.</span>
+                <span class="pechat-tile__meta">22 сказки</span>
+              </span>
+            </a>
+          </li>
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="/skazki/avtorskie/">
+              <img class="pechat-tile__cover" src="/img/og-thumbs/avtorskie.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">Сказки русских писателей</h3>
+                <span class="pechat-tile__desc">Пушкин, Ершов, Аксаков, Мамин-Сибиряк - полные тексты.</span>
+                <span class="pechat-tile__meta">12 сказок</span>
+              </span>
+            </a>
+          </li>
+          <li class="pechat-tile">
+            <a class="pechat-tile__link" href="/skazki/po-slogam/">
+              <img class="pechat-tile__cover" src="/img/og-thumbs/po-slogam.webp" width="480" height="252" loading="lazy" decoding="async" alt="">
+              <span class="pechat-tile__body">
+                <h3 class="pechat-tile__title">Сказки по слогам</h3>
+                <span class="pechat-tile__desc">«Репка», «Колобок», «Теремок» - первые тексты для самостоятельного чтения.</span>
+                <span class="pechat-tile__meta">для читающих сам</span>
+              </span>
+            </a>
+          </li>
         </ul>
         <p class="cta-secondary"><a class="btn btn--outline" href="/skazki/">Все сказки</a></p>
       </section>
@@ -589,6 +658,74 @@
             <span class="disclosure__line"></span>
           </summary>
           <div class="disclosure__body faq" data-more-list>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - Главная: кнопки первого экрана ровнее</summary>
+              <p>На <a href="/">главной</a> кнопка «Задание на сегодня» теперь стоит в одной строке с цифрами сайта (справа), а большая кнопка «Играть бесплатно» встала точно по центру — первый экран стал аккуратнее.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - Главная: карточки с картинками и короткие цифры</summary>
+              <p>Блоки «Распечатай и играй» и «Сказки» на <a href="/">главной</a> стали нагляднее: вместо строк текста — карточки с обложками (квест «Найди клад», прописи, слоговые таблицы, народные сказки и другие), а рядом с ними — короткие цифры сайта: 16 игр, 44 сказки, 103 листа, 71 статья. Остальные листы и сказки по-прежнему на своих страницах.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - Подписка: страница стала компактнее</summary>
+              <p>На странице <a href="/subscription/">подписки</a> пояснения («Что даёт подписка», «Что важно знать», «Как оформить») свёрнуты в аккуратные блоки и раскрываются по нажатию — сразу видны цена и кнопка оплаты. Кнопка «Продолжить» теперь стоит рядом с полем проверки, а подсказки о подписке переехали под картинку.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - Подписка: своя картинка</summary>
+              <p>У страницы <a href="/subscription/">подписки «Буквоша+»</a> появилась своя иллюстрация — котёнок играет с книжкой и кубиками у вечернего окна. Теперь она же показывает картинку страницы, когда делятся ссылкой в соцсетях и мессенджерах.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - Страница подписки: короче и понятнее</summary>
+              <p>На странице <a href="/subscription/">подписки «Буквоша+»</a> наверху теперь короткие подсказки — «разовая оплата», «доступ навсегда», «без автосписаний», — а блок «Что важно знать» стал заметно короче: то, что повторялось в ответах на вопросы, убрали. Как платить и как ввести код, работает как раньше.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - «Сказки»: компактные карточки</summary>
+              <p>Страница <a href="/skazki/">«Сказки»</a> и списки внутри разделов стали компактнее: вместо больших карточек с широкими картинками — аккуратные плитки с обложками. Наверху главной раздела — короткая шапка с кнопками «Читать народные сказки» и «Читать по слогам», а также ответы на частые вопросы. Тексты сказок не менялись.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - «Полезное»: картинка вверху страницы</summary>
+              <p>У страницы <a href="/poleznoe/">«Полезное»</a> появилась своя картинка: котёнок Буквоша читает книжку в мягком кресле. Кнопки «Выбрать возраст» и «Подобрать занятие» теперь стоят прямо под ней.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - «Полезное»: хаб в общем стиле</summary>
+              <p>Страница <a href="/poleznoe/">«Полезное»</a> стала компактнее: вместо длинной колонки больших карточек — два сворачиваемых блока. В первом пять категорий статей («Учимся читать», «Буквы», «Развитие речи», «Английский», «Игры и занятия»), во втором — раскраски, печатные материалы, сказки и подборки по возрасту. Внизу остались ответы на частые вопросы.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - «Все игры»: иллюстрации на всех карточках</summary>
+              <p>Теперь и у оставшихся карточек <a href="/igry/">страницы «Все игры»</a> появились обложки — котёнок ищет пропавшую карточку, собирает мозаику, строит башню из кубиков и даже «делает уроки» в очках. Все двадцать одна карточка раздела — с иллюстрациями.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - «Все игры»: картинка и обложки первых карточек</summary>
+              <p>Страница <a href="/igry/">«Все игры»</a> получила свою картинку вверху — котёнок играет с шариком, кубиками и пазлом, — а у шести карточек («Алфавит», «Найди букву», «Найди и покажи», «Нарисуй букву», «Шарики», «3 в ряд») появились обложки вместо значков.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - «Все игры»: хаб в общем стиле</summary>
+              <p>Страница <a href="/igry/">«Все игры»</a> теперь выглядит как остальные разделы: сверху — короткое описание и кнопки, а двадцать одна игра и тренажёр собраны в четыре группы — «Потренироваться», «Учимся», «Играем» и «Читаем». Кнопки играть и скачать больше не дублируются в двух секциях, внизу — ответы на частые вопросы. Обложки у карточек появятся в ближайшие дни.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - «Родителям»: кнопки хиро переехали под картинку</summary>
+              <p>На странице <a href="/roditelyam/">«Родителям»</a> кнопки «Подобрать занятие» и «Что делать, если…» теперь стоят прямо под иллюстрацией, а сама картинка выровнена по верху заголовка — блок стал компактнее, без пустого места справа.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - «Родителям»: иллюстрации для страницы и карточек</summary>
+              <p>Страница <a href="/roditelyam/">«Родителям»</a> получила свою картинку вверху — котёнок и ребёнок рисуют за столом, — а у оставшихся шести карточек инструментов («Что делать, если…», «Задание на сегодня», «План на неделю», «Тренажёр счёта», «Отчёт и диплом», «Сказка с именем») появились обложки. Теперь каждая карточка на странице — с иллюстрацией.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - «Родителям»: маршрут, группы инструментов и FAQ</summary>
+              <p>Раздел <a href="/roditelyam/">«Родителям»</a> теперь похож на остальной сайт: сверху короткий маршрут из четырёх шагов, а четырнадцать инструментов разложены на четыре понятные группы — «Подобрать занятие», «Позаниматься 5–15 минут», «Отметить и увидеть» и «Сделать своё». У большинства карточек появились обложки, как в разделе «Распечатай и играй». Внизу — честные ответы на частые вопросы: сколько заниматься, нужна ли регистрация и чем это не замена занятий со специалистом.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - «Печать»: иллюстрации для всех плиток</summary>
+              <p>У каждой карточки хаба <a href="/pechat/">«Распечатай и играй»</a> теперь своя иллюстрация: появились обложки у квеста «Найди клад», «Моей азбуки» с фото, пакета по путаемым буквам, именных дипломов, кроссворда из своих слов и подборки «Не знаете, с чего начать?». Раньше эти шесть плиток были с эмодзи, остальные 25 — с картинками. Иллюстрации стали и обложками страниц в соцсетях.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - Android-приложение полегчает на 110 МБ</summary>
+              <p>Сборка «Буквоши» для RuStore худеет со 293 до ~183 МБ — как опубликованная версия. Внутри APK лежали копии всех системных библиотек сразу для четырёх типов процессоров, включая два, которые встречаются только в эмуляторах разработчиков и на детских телефонах и планшетах не запускаются никогда. Теперь в каждой сборке остаются только настоящие устройства — и новые, и старые. Скачиваться и ставиться игра будет заметно быстрее.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-11">11.12.2026</time> - «Печать»: обложки и категории-аккордеоны</summary>
+              <p>Раздел <a href="/pechat/">«Распечатай и играй»</a> стал короче и нагляднее: сверху - котёнок с готовыми листами и каталог на 103 листа, у каждой карточки появилась обложка, а шесть тем («Буквы и чтение», «Подготовка к школе» и другие) сворачиваются в списки и раскрываются по кнопке. Заголовки тем окрашены в цвета слова «Буквоша», на телефоне карточки идут в одну колонку с описанием. Появился блок «С чего начать?» с подборками по возрасту.</p>
+            </details>
             <details>
               <summary><time datetime="2026-12-10">10.12.2026</time> - Прошлись по всему сайту: кнопки и обложки</summary>
               <p>Проверили все страницы сайта на телефоне и компьютере: не слипаются ли кнопки и не вылезает ли что-то за края экрана. Кнопки в блоках «поиграть, распечатать, почитать» при переносе строк стояли вплотную - теперь между ними всегда есть воздух. Заодно поправили размеры картинок-обложек для соцсетей на пяти страницах и научили сборку сайта сама проверять, что обложка и её размеры совпадают.</p>
@@ -955,7 +1092,7 @@
     </form>
   </div>
 </div>
-<script src="/js/feedback.js?v=1cfa896d" defer></script>
+<script src="/js/feedback.js?v=810aadd7" defer></script>
 
 
   
@@ -975,8 +1112,8 @@
     </div>
   </div>
 
-  <script src="/js/mascots.js?v=94ef9a7b" defer></script>
-  <script src="/js/main.js?v=f8b8c660" defer></script>
+  <script src="/js/mascots.js?v=6ca40828" defer></script>
+  <script src="/js/main.js?v=25035dd3" defer></script>
   <noscript><div><img src="https://mc.yandex.ru/watch/114364041" style="position:absolute; left:-9999px;" alt=""></div></noscript>
   <noscript><div><img src="https://top-fwz1.mail.ru/counter?id=3818629;js=na" style="position:absolute;left:-9999px;" alt="Top.Mail.Ru" /></div></noscript>
   

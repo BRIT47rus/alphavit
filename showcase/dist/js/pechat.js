@@ -3,44 +3,22 @@
    остаётся открыть системный диалог печати. Без JS страница остаётся рабочей:
    превью видно, печать доступна через Ctrl+P.
 
-   Перед диалогом печати - полноэкранный ролик РСЯ (R-A-20510314-9 на телефоне,
-   R-A-20510314-10 на компьютере). Печать идёт после закрытия ролика (onClose)
-   или сразу, если ролик не загрузился (onError, нет показа за 4 с, нет загрузчика).
+   Перед диалогом печати - полноэкранный ролик РСЯ (через window.showFullscreenAd
+   из ad-fullscreen.js). Печать идёт после закрытия ролика или сразу,
+   если ролик не загрузился.
 
    Цель Метрики pechat_print - нажали «Распечатать» на любом листе раздела
    (создаётся в интерфейсе Метрики, идентификатор счётчика тот же, что в main.js). */
 (function () {
   'use strict';
   var YM_ID = 114364041;
-  var AD_TOUCH = 'R-A-20510314-9';
-  var AD_DESKTOP = 'R-A-20510314-10';
-  var AD_WAIT_MS = 4000;
   var buttons = document.querySelectorAll('[data-print], [data-kalendar-print]');
   if (!buttons.length) return;
 
   function printAfterAd() {
-    var done = false;
-    var rendered = false;
-    var timer = null;
-    var touch = window.matchMedia('(pointer: coarse)').matches;
-    function go() {
-      if (done) return;
-      done = true;
-      if (timer) clearTimeout(timer);
+    window.showFullscreenAd(function () {
       window.print();
-    }
-    window.yaContextCb = window.yaContextCb || [];
-    window.yaContextCb.push(function () {
-      Ya.Context.AdvManager.render({
-        blockId: touch ? AD_TOUCH : AD_DESKTOP,
-        type: 'fullscreen',
-        platform: touch ? 'touch' : 'desktop',
-        onRender: function () { rendered = true; if (timer) clearTimeout(timer); },
-        onClose: go,
-        onError: go
-      });
     });
-    timer = setTimeout(function () { if (!rendered) go(); }, AD_WAIT_MS);
   }
 
   buttons.forEach(function (btn) {

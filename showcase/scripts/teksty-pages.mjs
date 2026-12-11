@@ -83,7 +83,7 @@ const sheetPage = (site, sheet) => {
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
-        ${sheetFrame(sheet.tag, sheet.body(), GAME_ROOT, GAME_NOTE)}
+        ${sheetFrame(sheet.tag, sheet.body(), null, GAME_NOTE)}
         ${printActions(GAME_ROOT, 'Открыть игру «Буквоша»')}
       </section>
 
