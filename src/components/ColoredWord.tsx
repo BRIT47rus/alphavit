@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { Platform, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { APP_THEME } from '../utils/theme';
 import { textShadowStyle } from '../utils/sharedStyles';
@@ -40,6 +40,39 @@ const ColoredWord = forwardRef<View, ColoredWordProps>(function ColoredWord(
 ) {
   const shadow = withShadow ? [textShadowStyle(0, 1, 3, APP_THEME.overlayDeep)] : [];
   let colorIndex = 0;
+  if (Platform.OS !== 'web') {
+    // Native (Android/Roboto): одна строка Text с вложенными цветными Text.
+    // Побуквенные блоки в flex-строке растягивали слово по метрикам букв и
+    // рвали его по середине (QA-3, «заголовки растянулись»). Web - ниже.
+    return (
+      <View
+        ref={ref}
+        accessible
+        accessibilityRole={accessibilityRole}
+        accessibilityLabel={text}
+        style={{ flexDirection: 'row', flexWrap: 'wrap' }}
+      >
+        <Text style={style}>
+          {Array.from(text).map((char, i) => {
+            if (/[a-zа-яё]/i.test(char)) {
+              const color = LETTER_COLORS[colorIndex % LETTER_COLORS.length];
+              colorIndex += 1;
+              return (
+                <Text key={`${i}-${char}`} style={[{ color }, ...shadow]}>
+                  {char}
+                </Text>
+              );
+            }
+            return (
+              <Text key={`${i}-${char}`} style={shadow}>
+                {char}
+              </Text>
+            );
+          })}
+        </Text>
+      </View>
+    );
+  }
   return (
     <View
       ref={ref}
