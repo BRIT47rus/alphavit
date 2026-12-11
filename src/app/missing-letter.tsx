@@ -566,9 +566,13 @@ export default function MissingLetterScreen() {
   const optionSize = Math.max(56, Math.floor(Math.min(buttonByW, buttonByH, 130)));
   const optionFont = Math.floor(optionSize * 0.55);
   const optionRadius = optionSize * 0.25;
-  // На маленьком телефоне - сетка 2×2: две кнопки в ряд через flexBasis.
-  // На планшете/вебе остаётся один ряд из четырёх.
-  const optionFlexBasis = r.isSmall ? '48%' : undefined;
+  // На маленьком телефоне - сетка 2×2 только при ТЕСНОЙ ШИРИНЕ (портрет или
+  // узкий экран): на ландшафтном телефоне (native всегда landscape по
+  // orientation-lock) места по горизонтали с избытком - один ряд из четырёх
+  // экономит ~75 dp вертикали; раньше 2×2 выталкивал «Далее» за нижний край
+  // (аудит QA-3, 2026-12-11).
+  const optionsTwoRows = r.isSmall && (portraitPhone || r.width < 640);
+  const optionFlexBasis = optionsTwoRows ? '48%' : undefined;
 
   // Кнопки 💡/⏭ - в центре шапки (волна 2026-11-17, запрос владельца):
   // размер как у «Назад» (BackButton 44/52) и «Музыки» - это уже topBarBtnH.
@@ -617,7 +621,7 @@ export default function MissingLetterScreen() {
   // прогресс-бара (8+8 отступы + 6 бар) - зазор между шапкой и карточкой.
   // Волна 2026-11-16: строка-заголовок задания удалена - её резерв
   // тоже убран из этой формулы.
-  const optionsRowH = r.isSmall
+  const optionsRowH = optionsTwoRows
     ? optionSize * 2 + optionsGap * 2 + r.s(16)
     : optionSize + r.s(10) + r.s(16);
   // Ряд «Далее» (задача владельца 2026-12-02, как в EN-версии): место
