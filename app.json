@@ -17,7 +17,7 @@
         "foregroundImage": "./assets/images/icon-maskable-512.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "ru.alphabetkids.app",
+      "package": "ru.bukwosha.app",
       "versionCode": 7,
       "permissions": []
     },
