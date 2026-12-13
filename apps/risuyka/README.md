@@ -1,179 +1,100 @@
 # 🎨 Рисуй-ка
 
-Онлайн-рисовалка для детей, часть проекта Буквоша.  
+Детская рисовалка и игры на угадывание, часть проекта Буквоша.
 Адрес: **`game.bukwosha.ru/risuika`**
 
-Вдохновлена Драварией, но улучшена стилистически и производительнее.
+**Полностью офлайн:** ни сервера, ни WebSocket, ни комнат, ни чата. Всё считается
+в браузере, прогресс лежит в `localStorage` на устройстве ребёнка.
 
-## 🚀 Возможности
+## 🎮 Шесть режимов
 
-### Три режима игры:
-1. **🎭 Рисуй и угадывай** — один рисует, остальные угадывают слово
-2. **🖌️ Свободное рисование** — все рисуют вместе на общем холсте
-3. **🏆 Конкурс** — рисуй на тему, голосуй за лучшую работу
+| Режим | Что происходит |
+|---|---|
+| 🎨 **Котёнок рисует** | Котёнок рисует предмет штрих за штрихом, ребёнок выбирает ответ из 4 вариантов. За скорость — до 3 звёзд. 5 раундов. |
+| 👨‍👩‍👧 **Семейный Крокодил** | «Передай устройство»: один игрок видит слово и рисует, второй угадывает вслух. Таймер 60 с, счёт копится между раундами. |
+| ✍️ **Одной линией** | Рисунок одним росчерком: после отрыва пальца кисть блокируется. Потом второй игрок угадывает. |
+| 🫥 **Невидимые чернила** | Рисование вслепую: на холсте видны только следы лапок. Кнопка «Готово» проявляет рисунок. |
+| 🖍️ **Дорисуй за Котёнком** | Котёнок даёт заготовку (овал, круг, треугольник…), ребёнок превращает её в предмет. Рисунок можно сохранить в PNG. |
+| 🔍 **Угадай по 3 деталям** | Рисунок закрыт 9 карточками. Открывай по одной и угадывай: чем меньше открыл, тем больше звёзд. |
 
-### Инструменты:
-- Кисть (разные размеры и цвета)
-- Ластик
-- Заливка
-- Фигуры (линия, круг, прямоугольник)
-- Текст
-- Undo/Redo
+## 🖌 Что умеет холст
 
-### Мультиплеер:
-- Комнаты с друзьями
-- Синхронизация в реальном времени
-- Чат и эмодзи
-- Детская безопасность
+- Кисть с плавными кривыми (не точки), 24 цвета + свой цвет
+- Ластик, отмена и повтор штриха, очистка
+- 4 предустановленные толщины
+- Режимы «скрытые чернила», «только одна линия»
+- Экспорт в PNG с белым фоном
 
 ## 🛠 Технологии
 
-- **Frontend:** React 18 + Vite + TypeScript + TailwindCSS
-- **Backend:** Node.js + WebSocket (ws)
-- **Рисование:** HTML5 Canvas 2D API
-- **Стейт:** Zustand
-- **Monorepo:** npm workspaces
+- **React 18 + TypeScript + Vite** — статическая сборка без бэкенда
+- **TailwindCSS** — тема Буквоши (шоколадный текст, песочные границы, градиент букв)
+- **React Router** — `/` (меню) и `/play/:mode`
+- **Zustand** — текущий инструмент рисования
+- **HTML5 Canvas 2D** — рисование и анимация рисунков Котёнка
+- **localStorage** — прогресс (`@risuyka_progress`)
 
 ## 📦 Структура
 
 ```
 apps/risuyka/
-├── client/          # Frontend (React + Vite)
-├── server/          # Backend (Node.js + WebSocket)
-├── shared/          # Общие типы и константы
-├── scripts/         # Скрипты деплоя
-├── docs/            # Документация
-├── ARCHITECTURE.md  # Полная архитектура
-└── package.json     # Workspaces (client + server + shared)
+├── client/                 # Frontend (React + Vite)
+│   └── src/
+│       ├── canvas/         # DrawingEngine — ядро рисования
+│       ├── components/
+│       │   ├── Canvas/     # DrawingCanvas, DrawTools
+│       │   └── UI/         # Logo, KittenMascot, KittenCanvas, StarReward, AdBanner
+│       ├── data/           # drawings.ts (рисунки Котёнка), words.ts (слова)
+│       ├── games/          # шесть режимов
+│       ├── pages/          # HomePage, GamePage
+│       ├── store/          # useCanvasStore
+│       ├── utils/          # theme, storage, scoring
+│       └── styles/         # globals.css
+├── scripts/                # prepare-deploy.js (копирование собранной статики)
+└── package.json            # workspaces: ["client"]
 ```
 
 ## 🏃 Разработка
 
 ```bash
 cd apps/risuyka
-
-# Установка зависимостей
 npm install
-
-# Запуск в режиме разработки
-npm run dev          # Frontend + Backend
-npm run dev:client   # Только Frontend: http://localhost:3000/risuika/
-npm run dev:server   # Только Backend: ws://localhost:3001/ws
+npm run dev          # Vite: http://localhost:3000/risuika/
 ```
 
-> В dev-режиме приложение доступно по `http://localhost:3000/risuika/` (через Vite proxy).
+Проверка типов и сборка:
+
+```bash
+npm run typecheck    # tsc --noEmit
+npm run build        # tsc --noEmit && vite build
+```
 
 ## 🚢 Деплой
 
-### 1. Сборка клиента
-
 ```bash
 cd apps/risuyka
-npm run build:deploy
+npm run build:deploy   # собирает client/dist и копирует в ../../dist/risuika/
 ```
 
-Это соберёт Vite-бандл и скопирует его в `dist/risuika/` (корень проекта AlphabetKids).
+Дальше — обычная статика: `/risuika/` раздаётся из `dist/risuika/`.
+Прокси, порты и процессы не нужны.
 
-### 2. Запуск бэкенда
+> Для SPA-переходов сервер должен отдавать `dist/risuika/index.html` на любой
+> путь внутри `/risuika/` (`try_files $uri $uri/ /risuika/index.html;`).
 
-Бэкенд работает на отдельном порту (3001) как WebSocket-сервер.
+## 🛡 Детская безопасность
 
-```bash
-# Production
-cd apps/risuyka
-npm run build:server
-npm start
-
-# Или через PM2
-pm2 start apps/risuyka/server/dist/index.js --name risuyka-server --interpreter node
-```
-
-### 3. Nginx конфигурация
-
-```nginx
-server {
-    server_name game.bukwosha.ru;
-    root /path/to/AlphabetKids/dist;
-
-    # Основная статика AlphabetKids
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-
-    # Рисуй-ка — статика
-    location /risuika/ {
-        alias /path/to/AlphabetKids/dist/risuika/;
-        try_files $uri $uri/ /risuika/index.html;
-    }
-
-    # Рисуй-ка — WebSocket
-    location /risuika/ws {
-        proxy_pass http://127.0.0.1:3001/ws;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_read_timeout 86400;
-    }
-}
-```
-
-### Полный цикл деплоя:
-
-```bash
-# 1. Собрать клиент и скопировать в dist/risuika/
-cd apps/risuyka && npm run build:deploy
-
-# 2. Пересобрать сервер
-npm run build:server
-
-# 3. Перезапустить бэкенд
-pm2 restart risuyka-server
-
-# 4. Nginx уже настроен — готово!
-```
+- Нет сети во время игры — некуда «утечь» и неоткуда прийти чужим
+- Нет чата, никнеймов и общего холста
+- Крупные кнопки (≥ 44 px), всё озвучено подписями и эмодзи
+- Прогресс хранится только на устройстве и сбрасывается одной кнопкой
 
 ## 📚 Документация
 
-- [Архитектура](./ARCHITECTURE.md) — полная архитектура проекта
-- [Протокол WebSocket](./shared/protocol.ts) — все сообщения клиент↔сервер
-
-## 🎯 План разработки
-
-### Фаза 1: Основа ✅
-- [x] Monorepo структура
-- [x] Базовые типы и протокол
-- [x] WebSocket сервер
-- [x] Управление комнатами
-- [ ] Холст + кисть (клиент)
-
-### Фаза 2: Мультиплеер
-- [ ] Синхронизация штрихов
-- [ ] Free Draw режим
-- [ ] Чат
-
-### Фаза 3: Draw & Guess
-- [ ] Логика раундов
-- [ ] Выбор слова
-- [ ] Подсчёт очков
-
-### Фаза 4: Contest
-- [ ] Логика конкурса
-- [ ] Голосование
-
-### Фаза 5: Полировка
-- [ ] Анимации
-- [ ] Звуки
-- [ ] Оптимизация
-
-## 🔗 Связь с AlphabetKids
-
-- **Не зависит** от Expo/React Native — это чистый веб-проект
-- **Не затрагивает** корневые `package.json` и `app.json` AlphabetKids
-- Раздаётся по подпути `/risuika/` основного домена
-- Имеет собственный бэкенд (WebSocket на порту 3001)
-- Может работать независимо от основного приложения
+- [Архитектура](./ARCHITECTURE.md) — как устроено внутри
+- [Статус](./STATUS.md) — что сделано и что дальше
+- [Быстрый старт](./QUICKSTART.md) — запуск за минуту
+- [План](./PLAN.md) — идеи режимов
 
 ## 📝 Лицензия
 
