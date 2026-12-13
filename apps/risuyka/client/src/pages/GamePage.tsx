@@ -307,7 +307,7 @@ export default function GamePage() {
                 )}
 
                 {!isConnected && (
-                  <div className="absolute top-4 left-4 bg-danger text-white px-3 py-1 rounded-pill text-sm font-medium">
+                  <div className="absolute top-4 left-4 bg-danger text-white px-3 py-1 rounded-full text-sm font-medium">
                     ⚠️ Нет соединения
                   </div>
                 )}

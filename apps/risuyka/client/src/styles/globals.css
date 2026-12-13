@@ -47,7 +47,7 @@
   /* Цвета букв: Б(синий) → У(циан) → К(зелёный) → О(оранж) → Ш(розовый) */
   .btn-letter {
     @apply inline-flex items-center justify-center
-           px-7 py-3 rounded-pill font-bold
+           px-7 py-3 rounded-full font-bold
            transition-all duration-300
            shadow-md hover:shadow-lg active:scale-95
            disabled:opacity-50 disabled:cursor-not-allowed
@@ -66,7 +66,7 @@
   /* Тёплая CTA — оранжево-розовая (К→О→К) */
   .btn-warm {
     @apply inline-flex items-center justify-center
-           px-7 py-3 rounded-pill font-bold
+           px-7 py-3 rounded-full font-bold
            transition-all duration-200
            shadow-md hover:shadow-lg active:scale-95
            disabled:opacity-50 disabled:cursor-not-allowed
@@ -81,7 +81,7 @@
   /* Вторичная кнопка — белая с цветной обводкой (стиль сайта) */
   .btn-outline {
     @apply inline-flex items-center justify-center
-           px-6 py-3 rounded-pill font-bold text-base
+           px-6 py-3 rounded-full font-bold text-base
            bg-white border-[3px] border-[#D9CDB4]
            text-[#3D2B1F]
            transition-all duration-200
@@ -104,8 +104,9 @@
   }
   .btn-tool-active {
     @apply btn-tool
-           bg-white shadow-blue
+           bg-white
            border-[#4D96FF] scale-110;
+    box-shadow: 0 4px 12px rgba(77, 150, 255, 0.35);
   }
   .btn-tool-idle {
     @apply btn-tool
@@ -167,7 +168,7 @@
 
   /* ─── Бейдж ─────────────────────────────────────────────── */
   .badge-bukvosha {
-    @apply inline-flex items-center px-3 py-1 rounded-pill
+    @apply inline-flex items-center px-3 py-1 rounded-full
            text-xs font-bold text-[#3D2B1F];
     background: #FFF3C4; /* surfaceLight */
   }
