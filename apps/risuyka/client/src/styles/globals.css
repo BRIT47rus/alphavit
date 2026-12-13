@@ -20,6 +20,26 @@
     background: linear-gradient(180deg, #A8D8FF 0%, #E8F4FF 50%, #FFF3C4 100%);
     min-height: 100vh;
     color: #3D2B1F; /* тёплый шоколад — основной текст сайта */
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+
+  /* Детский интерфейс: без случайного выделения и подсветки тапов */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body,
+  button,
+  a,
+  span,
+  div {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -186,6 +206,76 @@
   .divider-warm {
     @apply w-px self-stretch;
     background: #D9CDB4;
+  }
+
+  /* ─── Варианты ответа (крупные кнопки) ──────────────────── */
+  .choice-btn {
+    @apply inline-flex min-h-[56px] items-center justify-center
+           rounded-2xl border-[3px] border-[#D9CDB4] bg-white
+           px-3 py-3 text-lg font-bold text-[#3D2B1F]
+           shadow-sm transition-all duration-150
+           hover:-translate-y-0.5 hover:border-[#4D96FF] hover:shadow-md
+           active:scale-95
+           disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .choice-btn-wrong {
+    @apply border-[#E74C3C] bg-red-50 text-[#C0392B] line-through opacity-70;
+  }
+
+  /* ─── Оверлей с результатом раунда ──────────────────────── */
+  .star-overlay {
+    @apply fixed inset-0 z-40 flex items-center justify-center
+           bg-black/40 p-4 backdrop-blur-sm;
+  }
+
+  /* ─── Статистика на главном экране ──────────────────────── */
+  .stat-chip {
+    @apply flex flex-col items-center justify-center gap-0.5
+           rounded-2xl border-[3px] border-[#D9CDB4] bg-white
+           px-2 py-2 shadow-sm;
+  }
+  .stat-value {
+    @apply font-display text-xl font-bold leading-none text-[#3D2B1F];
+  }
+  .stat-label {
+    @apply text-[11px] font-semibold leading-tight text-[#7D6B52];
+  }
+}
+
+/* ─── Отпечатки лапок (режим «Невидимые чернила») ─────────── */
+.paw-print {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 26px;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  animation: pawFade 1.1s ease-out forwards;
+}
+
+@keyframes pawFade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6) rotate(-12deg);
+  }
+  20% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.15) rotate(8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paw-print {
+    animation-duration: 1.6s;
+  }
+  .btn-letter:hover,
+  .btn-warm:hover,
+  .btn-outline:hover {
+    animation: none;
   }
 }
 

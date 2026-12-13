@@ -1,37 +1,30 @@
 /**
- * Состояние холста и инструментов
+ * Zustand-хранилище текущего инструмента рисования.
  */
 
 import { create } from 'zustand';
-import type { ToolType } from '@shared/types';
-import { BRUSH_DEFAULT_COLOR, BRUSH_DEFAULT_SIZE, DEFAULT_COLORS } from '@shared/constants';
+import type { ToolType } from '../types';
+import { BRUSH_DEFAULT_COLOR, BRUSH_DEFAULT_SIZE } from '../constants';
 
-interface CanvasStore {
-  // Инструменты
+interface CanvasState {
   tool: ToolType;
   color: string;
   size: number;
-  opacity: number;
-  colors: string[];
-
-  // Действия
   setTool: (tool: ToolType) => void;
   setColor: (color: string) => void;
   setSize: (size: number) => void;
-  setOpacity: (opacity: number) => void;
 }
 
-export const useCanvasStore = create<CanvasStore>((set) => ({
-  // Начальные значения
+export const useCanvasStore = create<CanvasState>((set) => ({
   tool: 'brush',
   color: BRUSH_DEFAULT_COLOR,
   size: BRUSH_DEFAULT_SIZE,
-  opacity: 1,
-  colors: DEFAULT_COLORS,
-
-  // Действия
   setTool: (tool) => set({ tool }),
   setColor: (color) => set({ color }),
   setSize: (size) => set({ size }),
-  setOpacity: (opacity) => set({ opacity }),
 }));
+
+/** Сбросить инструмент к кисти (для новых раундов). */
+export function resetCanvasTool(): void {
+  useCanvasStore.setState({ tool: 'brush' });
+}

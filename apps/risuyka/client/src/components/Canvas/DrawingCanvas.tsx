@@ -1,159 +1,235 @@
 /**
- * Основной компонент холста для рисования
+ * Холст рисования с поддержкой указателя (мышь/палец/стилус).
+ * Умеет работать в режимах «невидимые чернила» и «одной линии».
  */
 
-import { useEffect, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 import { DrawingEngine } from '../../canvas/DrawingEngine';
 import { useCanvasStore } from '../../store/useCanvasStore';
+import type { NormalizedStroke } from '../../types';
 
-interface DrawingCanvasProps {
-  onStrokeComplete?: (stroke: any) => void;
-  className?: string;
+export interface DrawingCanvasHandle {
+  clear: () => void;
+  undo: () => void;
+  redo: () => void;
+  save: () => string;
+  isEmpty: () => boolean;
+  reveal: () => void;
 }
 
-export default function DrawingCanvas({ onStrokeComplete, className = '' }: DrawingCanvasProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const engineRef = useRef<DrawingEngine | null>(null);
-  const [isReady, setIsReady] = useState(false);
+interface DrawingCanvasProps {
+  className?: string;
+  /** Скрывать штрихи до «проявления». */
+  hidden?: boolean;
+  /** Только один непрерывный штрих. */
+  oneLine?: boolean;
+  /** Заготовка Котёнка (нормализованные штрихи). */
+  baseDrawing?: NormalizedStroke[];
+  /** Рисование запрещено. */
+  disabled?: boolean;
+  /** Показывать след из лапок вместо линии. */
+  pawTrail?: boolean;
+  /** Вызывается после завершения штриха. */
+  onStrokeEnd?: (isEmpty: boolean) => void;
+}
 
-  const { tool, color, size, opacity } = useCanvasStore();
+interface Paw {
+  id: number;
+  x: number;
+  y: number;
+}
 
-  // Инициализация движка
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
+  function DrawingCanvas(
+    {
+      className = 'relative h-full w-full',
+      hidden = false,
+      oneLine = false,
+      baseDrawing,
+      disabled = false,
+      pawTrail = false,
+      onStrokeEnd,
+    },
+    ref
+  ) {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const engineRef = useRef<DrawingEngine | null>(null);
+    const [paws, setPaws] = useState<Paw[]>([]);
+    const pawId = useRef(0);
+    const lastPaw = useRef<{ x: number; y: number } | null>(null);
+    const pawTimers = useRef<number[]>([]);
+    const drawingRef = useRef(false);
 
-    engineRef.current = new DrawingEngine(canvas);
-    setIsReady(true);
+    const { tool, color, size } = useCanvasStore();
 
-    return () => {
-      engineRef.current = null;
-    };
-  }, []);
+    // Инициализация движка и слежение за размером.
+    useEffect(() => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
 
-  // Обновление состояния движка
-  useEffect(() => {
-    if (engineRef.current) {
-      engineRef.current.setState({ tool, color, size, opacity });
-    }
-  }, [tool, color, size, opacity]);
+      const engine = new DrawingEngine(canvas);
+      engineRef.current = engine;
 
-  // Обработка мыши
-  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!engineRef.current) return;
-    
-    const rect = canvasRef.current!.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+      const observer = new ResizeObserver(() => engine.resize());
+      observer.observe(canvas);
 
-    engineRef.current.startDrawing(x, y);
-  };
+      return () => {
+        observer.disconnect();
+        engine.destroy();
+        engineRef.current = null;
+        pawTimers.current.forEach((timer) => window.clearTimeout(timer));
+        pawTimers.current = [];
+      };
+    }, []);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!engineRef.current) return;
+    useEffect(() => {
+      engineRef.current?.setOptions({ hidden, oneLine });
+      if (!hidden) setPaws([]);
+    }, [hidden, oneLine]);
 
-    const rect = canvasRef.current!.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    useEffect(() => {
+      if (baseDrawing) engineRef.current?.setBase(baseDrawing);
+    }, [baseDrawing]);
 
-    engineRef.current.continueDrawing(x, y);
-  };
+    useImperativeHandle(
+      ref,
+      () => ({
+        clear: () => {
+          engineRef.current?.clear();
+          setPaws([]);
+        },
+        undo: () => {
+          engineRef.current?.undo();
+        },
+        redo: () => {
+          engineRef.current?.redo();
+        },
+        save: () => engineRef.current?.toDataURL() ?? '',
+        isEmpty: () => engineRef.current?.isEmpty() ?? true,
+        reveal: () => {
+          engineRef.current?.reveal();
+          setPaws([]);
+        },
+      }),
+      []
+    );
 
-  const handleMouseUp = () => {
-    if (!engineRef.current) return;
+    const addPaw = (x: number, y: number) => {
+      const previous = lastPaw.current;
+      if (previous && Math.hypot(x - previous.x, y - previous.y) < 32) return;
+      lastPaw.current = { x, y };
 
-    const stroke = engineRef.current.endDrawing();
-    if (stroke && onStrokeComplete) {
-      onStrokeComplete(stroke);
-    }
-  };
+      const id = ++pawId.current;
+      setPaws((current) => [...current.slice(-14), { id, x, y }]);
 
-  // Обработка тача
-  const handleTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
-    e.preventDefault();
-    if (!engineRef.current || !canvasRef.current) return;
-
-    const touch = e.touches[0]!;
-    const rect = canvasRef.current.getBoundingClientRect();
-    const x = touch.clientX - rect.left;
-    const y = touch.clientY - rect.top;
-
-    engineRef.current.startDrawing(x, y);
-  };
-
-  const handleTouchMove = (e: React.TouchEvent<HTMLCanvasElement>) => {
-    e.preventDefault();
-    if (!engineRef.current || !canvasRef.current) return;
-
-    const touch = e.touches[0]!;
-    const rect = canvasRef.current.getBoundingClientRect();
-    const x = touch.clientX - rect.left;
-    const y = touch.clientY - rect.top;
-
-    engineRef.current.continueDrawing(x, y);
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent<HTMLCanvasElement>) => {
-    e.preventDefault();
-    if (!engineRef.current) return;
-
-    const stroke = engineRef.current.endDrawing();
-    if (stroke && onStrokeComplete) {
-      onStrokeComplete(stroke);
-    }
-  };
-
-  // Глобальные обработчики для mouseup вне canvas
-  useEffect(() => {
-    const handleGlobalMouseUp = () => {
-      if (engineRef.current) {
-        const stroke = engineRef.current.endDrawing();
-        if (stroke && onStrokeComplete) {
-          onStrokeComplete(stroke);
-        }
+      const timer = window.setTimeout(() => {
+        setPaws((current) => current.filter((paw) => paw.id !== id));
+      }, 1100);
+      pawTimers.current.push(timer);
+      if (pawTimers.current.length > 40) {
+        const old = pawTimers.current.shift();
+        if (old) window.clearTimeout(old);
       }
     };
 
-    window.addEventListener('mouseup', handleGlobalMouseUp);
-    return () => window.removeEventListener('mouseup', handleGlobalMouseUp);
-  }, [onStrokeComplete]);
+    const localPoint = (event: React.PointerEvent<HTMLCanvasElement>) => {
+      const rect = event.currentTarget.getBoundingClientRect();
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    };
 
-  // Получение курсора для инструмента
-  const getCursor = () => {
-    switch (tool) {
-      case 'eraser':
-        return 'crosshair';
-      case 'fill':
-        return 'crosshair';
-      default:
-        return 'crosshair';
-    }
-  };
+    const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
+      if (disabled) return;
+      const engine = engineRef.current;
+      if (!engine) return;
 
-  return (
-    <div className={`canvas-container ${className}`}>
-      <canvas
-        ref={canvasRef}
-        className="w-full h-full"
-        style={{ 
-          cursor: getCursor(),
-          touchAction: 'none',
-          display: 'block',
-        }}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-      />
-      
-      {/* Индикатор загрузки */}
-      {!isReady && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 rounded-2xl">
-          <div className="text-gray-500">Загрузка холста...</div>
-        </div>
-      )}
-    </div>
-  );
-}
+      event.preventDefault();
+      const { x, y } = localPoint(event);
+      const started = engine.begin(x, y, tool, color, size);
+      if (!started) return;
+
+      drawingRef.current = true;
+      lastPaw.current = null;
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Некоторые браузеры не поддерживают захват — не критично.
+      }
+
+      if (pawTrail) addPaw(x, y);
+    };
+
+    const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
+      const engine = engineRef.current;
+      if (!engine) return;
+
+      const { x, y } = localPoint(event);
+      if (drawingRef.current) {
+        engine.move(x, y);
+        if (pawTrail) addPaw(x, y);
+      } else if (pawTrail) {
+        // Лапка-курсор даже до начала штриха.
+        addPaw(x, y);
+      }
+    };
+
+    const finishStroke = (event: React.PointerEvent<HTMLCanvasElement>) => {
+      const engine = engineRef.current;
+      if (!engine) return;
+      if (!drawingRef.current) return;
+
+      drawingRef.current = false;
+      lastPaw.current = null;
+
+      const added = engine.end();
+      if (added) onStrokeEnd?.(engine.isEmpty());
+
+      try {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch {
+        // Игнорируем.
+      }
+    };
+
+    return (
+      <div className={className}>
+        <canvas
+          ref={canvasRef}
+          className="block h-full w-full touch-none select-none rounded-2xl"
+          style={{
+            cursor: disabled ? 'not-allowed' : pawTrail ? 'none' : 'crosshair',
+            touchAction: 'none',
+          }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishStroke}
+          onPointerCancel={finishStroke}
+          aria-label="Холст для рисования"
+          role="img"
+        />
+
+        {pawTrail && (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+            {paws.map((paw) => (
+              <span
+                key={paw.id}
+                className="paw-print"
+                style={{ left: paw.x, top: paw.y }}
+                aria-hidden="true"
+              >
+                🐾
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+);
+
+export default DrawingCanvas;

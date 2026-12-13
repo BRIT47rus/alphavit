@@ -1,345 +1,302 @@
 /**
- * Ядро рисования — управление Canvas и инструментами
- * Исправлено: плавное рисование кистью через кривые Безье
+ * Ядро рисования «Рисуй-ка» — Canvas 2D, плавные штрихи, undo/redo.
+ * Полностью локальное: без сети и внешних зависимостей.
  */
 
-import type { ToolType, Point, Stroke } from '@shared/types';
-import { BRUSH_DEFAULT_COLOR, BRUSH_DEFAULT_SIZE } from '@shared/constants';
+import type { NormalizedStroke, Point, StrokeData, ToolType } from '../types';
+import { THEME } from '../utils/theme';
 
-export interface DrawingState {
-  tool: ToolType;
-  color: string;
-  size: number;
-  opacity: number;
+export interface EngineOptions {
+  /** Скрывать пользовательские штрихи (режим «Невидимые чернила»). */
+  hidden?: boolean;
+  /** Разрешить только один непрерывный штрих. */
+  oneLine?: boolean;
 }
 
 export class DrawingEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
-  private isDrawing = false;
-  private currentStroke: Stroke | null = null;
-  private history: Stroke[] = [];
-  private redoStack: Stroke[] = [];
-  private state: DrawingState;
-  private lastPoint: Point | null = null;
+  private dpr = 1;
+
+  private strokes: StrokeData[] = [];
+  private redoStack: StrokeData[] = [];
+  private current: StrokeData | null = null;
+
+  private base: NormalizedStroke[] = [];
+  private baseColor = THEME.pencil;
+
+  private hidden = false;
+  private oneLine = false;
+  private usedLine = false;
+
+  private raf = 0;
+  private drawing = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d')!;
-    
-    this.state = {
-      tool: 'brush',
-      color: BRUSH_DEFAULT_COLOR,
-      size: BRUSH_DEFAULT_SIZE,
-      opacity: 1,
-    };
-
-    this.setupCanvas();
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D недоступен');
+    this.ctx = ctx;
+    this.resize();
   }
 
-  private setupCanvas() {
-    const rect = this.canvas.getBoundingClientRect();
-    this.canvas.width = rect.width;
-    this.canvas.height = rect.height;
+  // ─── Настройки ────────────────────────────────────────────
 
-    // Настройки контекста для плавного рисования
+  setOptions(options: EngineOptions): void {
+    if (typeof options.hidden === 'boolean') this.hidden = options.hidden;
+    if (typeof options.oneLine === 'boolean') this.oneLine = options.oneLine;
+    this.scheduleRender();
+  }
+
+  setBase(strokes: NormalizedStroke[], color = THEME.pencil): void {
+    this.base = strokes;
+    this.baseColor = color;
+    this.scheduleRender();
+  }
+
+  /** Заблокирован ли холст (режим «одной линии»). */
+  isLocked(): boolean {
+    return this.oneLine && this.usedLine;
+  }
+
+  /** Есть ли хоть один штрих. */
+  isEmpty(): boolean {
+    return this.strokes.length === 0;
+  }
+
+  getSize(): { width: number; height: number } {
+    return {
+      width: this.canvas.getBoundingClientRect().width || this.canvas.width / this.dpr,
+      height: this.canvas.getBoundingClientRect().height || this.canvas.height / this.dpr,
+    };
+  }
+
+  // ─── Рисование ────────────────────────────────────────────
+
+  /** Начать штрих. Возвращает false, если рисование запрещено. */
+  begin(x: number, y: number, tool: ToolType, color: string, size: number): boolean {
+    if (this.isLocked()) return false;
+    this.drawing = true;
+    this.redoStack = [];
+    this.current = {
+      tool,
+      color,
+      size,
+      points: [{ x, y }],
+    };
+    this.scheduleRender();
+    return true;
+  }
+
+  move(x: number, y: number): void {
+    if (!this.drawing || !this.current) return;
+    const last = this.current.points[this.current.points.length - 1];
+    if (last && Math.hypot(x - last.x, y - last.y) < 0.6) return;
+    this.current.points.push({ x, y });
+    this.scheduleRender();
+  }
+
+  /** Завершить штрих. Возвращает true, если штрих добавлен. */
+  end(): boolean {
+    if (!this.drawing || !this.current) return false;
+    this.drawing = false;
+
+    const stroke = this.current;
+    this.current = null;
+
+    if (stroke.points.length === 0) return false;
+
+    this.strokes.push(stroke);
+    if (this.oneLine) this.usedLine = true;
+
+    this.scheduleRender();
+    return true;
+  }
+
+  clear(): void {
+    this.strokes = [];
+    this.redoStack = [];
+    this.current = null;
+    this.drawing = false;
+    this.usedLine = false;
+    this.scheduleRender();
+  }
+
+  undo(): boolean {
+    if (this.strokes.length === 0) return false;
+    const stroke = this.strokes.pop();
+    if (stroke) this.redoStack.push(stroke);
+    this.usedLine = this.oneLine && this.strokes.length > 0;
+    this.scheduleRender();
+    return true;
+  }
+
+  redo(): boolean {
+    if (this.redoStack.length === 0) return false;
+    const stroke = this.redoStack.pop();
+    if (stroke) this.strokes.push(stroke);
+    this.usedLine = this.oneLine && this.strokes.length > 0;
+    this.scheduleRender();
+    return true;
+  }
+
+  reveal(): void {
+    this.hidden = false;
+    this.scheduleRender();
+  }
+
+  /** Экспорт в PNG (с белым фоном). */
+  toDataURL(): string {
+    const temp = document.createElement('canvas');
+    temp.width = this.canvas.width;
+    temp.height = this.canvas.height;
+    const tctx = temp.getContext('2d');
+    if (!tctx) return this.canvas.toDataURL('image/png');
+
+    tctx.fillStyle = '#FFFFFF';
+    tctx.fillRect(0, 0, temp.width, temp.height);
+    tctx.drawImage(this.canvas, 0, 0);
+    return temp.toDataURL('image/png');
+  }
+
+  // ─── Отрисовка ────────────────────────────────────────────
+
+  resize(): void {
+    const rect = this.canvas.getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width));
+    const height = Math.max(1, Math.round(rect.height));
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const pixelWidth = Math.round(width * this.dpr);
+    const pixelHeight = Math.round(height * this.dpr);
+
+    if (this.canvas.width !== pixelWidth || this.canvas.height !== pixelHeight) {
+      this.canvas.width = pixelWidth;
+      this.canvas.height = pixelHeight;
+    }
+
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.ctx.lineCap = 'round';
     this.ctx.lineJoin = 'round';
-    this.ctx.imageSmoothingEnabled = true;
+    this.render();
   }
 
-  setState(partial: Partial<DrawingState>) {
-    this.state = { ...this.state, ...partial };
+  private scheduleRender(): void {
+    if (this.raf) return;
+    this.raf = window.requestAnimationFrame(() => {
+      this.raf = 0;
+      this.render();
+    });
   }
 
-  getState(): DrawingState {
-    return { ...this.state };
-  }
-
-  /**
-   * Начало рисования
-   */
-  startDrawing(x: number, y: number): Stroke | null {
-    this.isDrawing = true;
-    this.lastPoint = { x, y };
-    
-    const point = { x, y };
-    
-    this.currentStroke = {
-      id: this.generateId(),
-      playerId: 'local',
-      tool: this.state.tool,
-      color: this.state.color,
-      size: this.state.size,
-      opacity: this.state.opacity,
-      points: [point],
-      start: point,
-      end: point,
-      timestamp: Date.now(),
-    };
-
-    // Для кисти/ластика рисуем начальную точку
-    if (this.state.tool === 'brush' || this.state.tool === 'eraser') {
-      this.drawDot(point);
-    }
-
-    return this.currentStroke;
-  }
-
-  /**
-   * Продолжение рисования
-   */
-  continueDrawing(x: number, y: number): Stroke | null {
-    if (!this.isDrawing || !this.currentStroke || !this.lastPoint) return null;
-
-    const point = { x, y };
-    const tool = this.state.tool;
-
-    if (tool === 'brush' || tool === 'eraser') {
-      this.currentStroke.points.push(point);
-      // Рисуем линию от предыдущей точки к текущей
-      this.drawSmoothLine(this.lastPoint, point);
-      this.lastPoint = point;
-    } else if (tool === 'rect' || tool === 'circle') {
-      // Для фигур — перерисовываем всю фигуру
-      this.currentStroke.end = point;
-      this.redraw();
-      this.drawShape(this.currentStroke);
-    }
-
-    return this.currentStroke;
-  }
-
-  /**
-   * Завершение рисования
-   */
-  endDrawing(): Stroke | null {
-    if (!this.isDrawing || !this.currentStroke) return null;
-
-    this.isDrawing = false;
-    this.lastPoint = null;
-    const stroke = this.currentStroke;
-    this.currentStroke = null;
-
-    // Добавляем в историю
-    this.history.push(stroke);
-    this.redoStack = [];
-
-    // Для фигур рисуем финально
-    if (stroke.tool === 'rect' || stroke.tool === 'circle') {
-      this.drawShape(stroke);
-    }
-
-    return stroke;
-  }
-
-  /**
-   * Рисование точки (одиночный клик)
-   */
-  private drawDot(point: Point) {
+  private render(): void {
+    const { width, height } = this.getSize();
     const ctx = this.ctx;
-    const tool = this.state.tool;
 
     ctx.save();
-    ctx.globalAlpha = this.state.opacity;
-    ctx.fillStyle = tool === 'eraser' ? '#FFFFFF' : this.state.color;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
 
-    ctx.beginPath();
-    ctx.arc(point.x, point.y, this.state.size / 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
+    // Белый «лист бумаги».
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, width, height);
 
-  /**
-   * Рисование плавной линии (кривая Безье)
-   */
-  private drawSmoothLine(from: Point, to: Point) {
-    const ctx = this.ctx;
-    const tool = this.state.tool;
+    this.drawBase(width, height);
 
-    ctx.save();
-    ctx.globalAlpha = this.state.opacity;
-    ctx.strokeStyle = tool === 'eraser' ? '#FFFFFF' : this.state.color;
-    ctx.lineWidth = this.state.size;
-
-    ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    
-    // Используем квадратичную кривую Безье для плавности
-    const midX = (from.x + to.x) / 2;
-    const midY = (from.y + to.y) / 2;
-    ctx.quadraticCurveTo(from.x, from.y, midX, midY);
-    ctx.lineTo(to.x, to.y);
-    
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  /**
-   * Рисование фигуры
-   */
-  private drawShape(stroke: Stroke) {
-    const ctx = this.ctx;
-    const { tool, color, size, opacity, start, end } = stroke;
-
-    if (!start || !end) return;
-
-    ctx.save();
-    ctx.globalAlpha = opacity;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = size;
-
-    ctx.beginPath();
-
-    switch (tool) {
-      case 'rect':
-        const width = end.x - start.x;
-        const height = end.y - start.y;
-        ctx.strokeRect(start.x, start.y, width, height);
-        break;
-
-      case 'circle':
-        const radius = Math.hypot(end.x - start.x, end.y - start.y);
-        ctx.arc(start.x, start.y, radius, 0, Math.PI * 2);
-        ctx.stroke();
-        break;
+    if (!this.hidden) {
+      for (const stroke of this.strokes) this.drawStroke(stroke);
+      if (this.current) this.drawStroke(this.current);
     }
 
     ctx.restore();
   }
 
-  /**
-   * Перерисовка всего холста (для фигур при движении)
-   */
-  private redraw() {
+  private drawBase(width: number, height: number): void {
+    if (this.base.length === 0) return;
+    const scale = Math.min(width, height) * 0.84;
+    const offX = (width - scale) / 2;
+    const offY = (height - scale) / 2;
+
     const ctx = this.ctx;
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-
-    // Рисуем все штрихи из истории
-    for (const stroke of this.history) {
-      if (stroke.tool === 'brush' || stroke.tool === 'eraser') {
-        this.drawStrokePoints(stroke);
-      } else {
-        this.drawShape(stroke);
-      }
-    }
-  }
-
-  /**
-   * Рисование штриха по точкам (из истории)
-   */
-  private drawStrokePoints(stroke: Stroke) {
-    const ctx = this.ctx;
-    const { tool, color, size, opacity, points } = stroke;
-
-    if (points.length === 0) return;
-
     ctx.save();
-    ctx.globalAlpha = opacity;
-    ctx.strokeStyle = tool === 'eraser' ? '#FFFFFF' : color;
-    ctx.lineWidth = size;
+    ctx.strokeStyle = this.baseColor;
+    ctx.fillStyle = this.baseColor;
+    ctx.lineWidth = Math.max(4, scale * 0.018);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    if (points.length === 1) {
-      // Одна точка — рисуем круг
-      const point = points[0]!;
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, size / 2, 0, Math.PI * 2);
-      ctx.fillStyle = ctx.strokeStyle;
-      ctx.fill();
-    } else {
-      // Множество точек — рисуем плавную линию
-      ctx.beginPath();
-      ctx.moveTo(points[0]!.x, points[0]!.y);
-      
-      // Используем квадратичные кривые для плавности
-      for (let i = 1; i < points.length - 1; i++) {
-        const midX = (points[i]!.x + points[i + 1]!.x) / 2;
-        const midY = (points[i]!.y + points[i + 1]!.y) / 2;
-        ctx.quadraticCurveTo(points[i]!.x, points[i]!.y, midX, midY);
+    for (const stroke of this.base) {
+      if (stroke.length === 0) continue;
+
+      if (stroke.length === 1) {
+        const point = stroke[0]!;
+        ctx.beginPath();
+        ctx.arc(offX + point.x * scale, offY + point.y * scale, ctx.lineWidth / 2, 0, Math.PI * 2);
+        ctx.fill();
+        continue;
       }
-      
-      // Последняя точка
-      if (points.length > 1) {
-        const last = points[points.length - 1]!;
-        ctx.lineTo(last.x, last.y);
+
+      // Заготовки Котёнка — ломаные и многоугольники: углы должны
+      // оставаться острыми, поэтому соединяем точки напрямую.
+      ctx.beginPath();
+      const first = stroke[0]!;
+      ctx.moveTo(offX + first.x * scale, offY + first.y * scale);
+
+      for (let i = 1; i < stroke.length; i++) {
+        const point = stroke[i]!;
+        ctx.lineTo(offX + point.x * scale, offY + point.y * scale);
       }
-      
+
       ctx.stroke();
     }
 
     ctx.restore();
   }
 
-  /**
-   * Очистка холста
-   */
-  clear() {
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    this.history = [];
-    this.redoStack = [];
-  }
+  private drawStroke(stroke: StrokeData): void {
+    const points = stroke.points;
+    if (points.length === 0) return;
 
-  /**
-   * Undo (отмена последнего действия)
-   */
-  undo(): boolean {
-    if (this.history.length === 0) return false;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = stroke.color;
+    ctx.fillStyle = stroke.color;
+    ctx.lineWidth = stroke.size;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
-    const stroke = this.history.pop()!;
-    this.redoStack.push(stroke);
-    this.redraw();
-
-    return true;
-  }
-
-  /**
-   * Redo (повтор отменённого действия)
-   */
-  redo(): boolean {
-    if (this.redoStack.length === 0) return false;
-
-    const stroke = this.redoStack.pop()!;
-    this.history.push(stroke);
-    this.redraw();
-
-    return true;
-  }
-
-  /**
-   * Применение внешнего штриха (от другого игрока)
-   */
-  applyStroke(stroke: Stroke) {
-    this.history.push(stroke);
-
-    if (stroke.tool === 'brush' || stroke.tool === 'eraser') {
-      this.drawStrokePoints(stroke);
+    if (points.length === 1) {
+      const point = points[0]!;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, stroke.size / 2, 0, Math.PI * 2);
+      ctx.fill();
     } else {
-      this.drawShape(stroke);
+      const first = points[0]!;
+      ctx.beginPath();
+      ctx.moveTo(first.x, first.y);
+
+      for (let i = 1; i < points.length - 1; i++) {
+        const point = points[i]!;
+        const next = points[i + 1]!;
+        const midX = (point.x + next.x) / 2;
+        const midY = (point.y + next.y) / 2;
+        ctx.quadraticCurveTo(point.x, point.y, midX, midY);
+      }
+
+      const last = points[points.length - 1]!;
+      ctx.lineTo(last.x, last.y);
+      ctx.stroke();
     }
+
+    ctx.restore();
   }
 
-  /**
-   * Получение всех штрихов (для синхронизации)
-   */
-  getHistory(): Stroke[] {
-    return [...this.history];
-  }
-
-  /**
-   * Установка размеров canvas
-   */
-  resize(width: number, height: number) {
-    const imageData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
-
-    this.canvas.width = width;
-    this.canvas.height = height;
-
-    this.ctx.putImageData(imageData, 0, 0);
-  }
-
-  private generateId(): string {
-    return Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+  destroy(): void {
+    if (this.raf) window.cancelAnimationFrame(this.raf);
+    this.raf = 0;
   }
 }
+
+/** Точки для курсора-лапки. */
+export type { Point };

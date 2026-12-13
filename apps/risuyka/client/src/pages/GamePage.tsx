@@ -1,331 +1,80 @@
 /**
- * Страница игры с мультиплеером
+ * Экран игры — общая рамка и выбор режима по маршруту.
  */
 
-import { useParams, useNavigate } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
-import Toolbar from '../components/Canvas/Toolbar';
-import ColorPicker from '../components/Canvas/ColorPicker';
-import BrushSizePicker from '../components/Canvas/BrushSizePicker';
-import PlayerList from '../components/UI/PlayerList';
-import Chat from '../components/UI/Chat';
+import { useNavigate, useParams, Navigate } from 'react-router-dom';
 import AdBanner from '../components/UI/AdBanner';
 import Logo from '../components/UI/Logo';
-import { useWebSocket } from '../hooks/useWebSocket';
-import { useRoomStore } from '../store/useRoomStore';
-import { useCanvasStore } from '../store/useCanvasStore';
-import { DrawingEngine } from '../canvas/DrawingEngine';
+import CompleteDrawing from '../games/CompleteDrawing';
+import FamilyCrocodile from '../games/FamilyCrocodile';
+import HiddenCards from '../games/HiddenCards';
+import InvisibleInk from '../games/InvisibleInk';
+import KittenGuesser from '../games/KittenGuesser';
+import OneLine from '../games/OneLine';
+import type { GameModeId } from '../types';
+
+const MODE_INFO: Record<GameModeId, { emoji: string; title: string }> = {
+  kitten: { emoji: '🎨', title: 'Котёнок рисует' },
+  crocodile: { emoji: '👨‍👩‍👧', title: 'Семейный Крокодил' },
+  'one-line': { emoji: '✍️', title: 'Одной линией' },
+  invisible: { emoji: '🫥', title: 'Невидимые чернила' },
+  complete: { emoji: '🖍️', title: 'Дорисуй за Котёнком' },
+  cards: { emoji: '🔍', title: 'Угадай по 3 деталям' },
+};
+
+function ModeContent({ mode }: { mode: GameModeId }) {
+  switch (mode) {
+    case 'kitten':
+      return <KittenGuesser />;
+    case 'crocodile':
+      return <FamilyCrocodile />;
+    case 'one-line':
+      return <OneLine />;
+    case 'invisible':
+      return <InvisibleInk />;
+    case 'complete':
+      return <CompleteDrawing />;
+    case 'cards':
+      return <HiddenCards />;
+    default:
+      return null;
+  }
+}
 
 export default function GamePage() {
-  const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const engineRef = useRef<DrawingEngine | null>(null);
-  const [isReady, setIsReady] = useState(false);
-  const [hasJoined, setHasJoined] = useState(false);
+  const { mode } = useParams<{ mode: string }>();
+  const modeId = mode as GameModeId | undefined;
+  const info = modeId ? MODE_INFO[modeId] : undefined;
 
-  const nickname = localStorage.getItem('risuyka_nickname');
-
-  const {
-    setPlayers,
-    addPlayer,
-    removePlayer,
-    setCurrentRoom,
-    addChatMessage,
-    reset: resetRoom,
-  } = useRoomStore();
-
-  const { tool, color, size, opacity } = useCanvasStore();
-
-  // WebSocket хук
-  const {
-    isConnected,
-    joinRoom,
-    leaveRoom,
-    submitStroke,
-    clearCanvas: wsClearCanvas,
-    sendChatMessage,
-  } = useWebSocket({
-    onRoomJoined: (room) => {
-      setCurrentRoom(room);
-      setPlayers(room.players);
-      setHasJoined(true);
-    },
-    onRoomCreated: (room) => {
-      setCurrentRoom(room);
-      setPlayers(room.players);
-      setHasJoined(true);
-    },
-    onPlayerJoined: (player) => {
-      addPlayer({
-        id: player.id,
-        nickname: player.nickname,
-        isHost: false,
-        score: 0,
-        isConnected: true,
-      });
-      addChatMessage({
-        id: `system-${Date.now()}`,
-        playerId: 'system',
-        nickname: 'Система',
-        message: `${player.nickname} присоединился`,
-        timestamp: Date.now(),
-        type: 'system',
-      });
-    },
-    onPlayerLeft: (playerId) => {
-      const player = useRoomStore.getState().players.find((p) => p.id === playerId);
-      removePlayer(playerId);
-      if (player) {
-        addChatMessage({
-          id: `system-${Date.now()}`,
-          playerId: 'system',
-          nickname: 'Система',
-          message: `${player.nickname} вышел`,
-          timestamp: Date.now(),
-          type: 'system',
-        });
-      }
-    },
-    onStrokeReceived: (stroke) => {
-      if (engineRef.current && stroke.playerId !== 'local') {
-        engineRef.current.applyStroke(stroke);
-      }
-    },
-    onCanvasCleared: () => {
-      if (engineRef.current) {
-        engineRef.current.clear();
-      }
-      addChatMessage({
-        id: `system-${Date.now()}`,
-        playerId: 'system',
-        nickname: 'Система',
-        message: 'Холст очищен',
-        timestamp: Date.now(),
-        type: 'system',
-      });
-    },
-    onChatMessage: (message) => {
-      addChatMessage(message);
-    },
-    onError: (code, message) => {
-      console.error(`WebSocket ошибка [${code}]:`, message);
-      addChatMessage({
-        id: `system-${Date.now()}`,
-        playerId: 'system',
-        nickname: 'Система',
-        message: `Ошибка: ${message}`,
-        timestamp: Date.now(),
-        type: 'system',
-      });
-    },
-  });
-
-  // Проверка nickname
-  useEffect(() => {
-    if (!nickname) {
-      navigate('/');
-    }
-  }, [nickname, navigate]);
-
-  // Инициализация canvas и движка
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const engine = new DrawingEngine(canvas);
-    engineRef.current = engine;
-    setIsReady(true);
-
-    // --- Обработчики мыши ---
-    const handleMouseDown = (e: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      engine.startDrawing(x, y);
-    };
-
-    const handleMouseMove = (e: MouseEvent) => {
-      // Рисуем только если кнопка нажата
-      if (e.buttons === 0) return;
-      
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      engine.continueDrawing(x, y);
-    };
-
-    const handleMouseUp = () => {
-      const stroke = engine.endDrawing();
-      if (stroke && isConnected) {
-        submitStroke(stroke);
-      }
-    };
-
-    // --- Обработчики тача ---
-    const handleTouchStart = (e: TouchEvent) => {
-      e.preventDefault();
-      const touch = e.touches[0]!;
-      const rect = canvas.getBoundingClientRect();
-      engine.startDrawing(touch.clientX - rect.left, touch.clientY - rect.top);
-    };
-
-    const handleTouchMove = (e: TouchEvent) => {
-      e.preventDefault();
-      const touch = e.touches[0]!;
-      const rect = canvas.getBoundingClientRect();
-      engine.continueDrawing(touch.clientX - rect.left, touch.clientY - rect.top);
-    };
-
-    const handleTouchEnd = (e: TouchEvent) => {
-      e.preventDefault();
-      const stroke = engine.endDrawing();
-      if (stroke && isConnected) {
-        submitStroke(stroke);
-      }
-    };
-
-    canvas.addEventListener('mousedown', handleMouseDown);
-    canvas.addEventListener('mousemove', handleMouseMove);
-    canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
-    canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
-    canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
-    
-    // Глобальный mouseup — ловим отпускание кнопки даже вне canvas
-    window.addEventListener('mouseup', handleMouseUp);
-
-    return () => {
-      canvas.removeEventListener('mousedown', handleMouseDown);
-      canvas.removeEventListener('mousemove', handleMouseMove);
-      canvas.removeEventListener('touchstart', handleTouchStart);
-      canvas.removeEventListener('touchmove', handleTouchMove);
-      canvas.removeEventListener('touchend', handleTouchEnd);
-      window.removeEventListener('mouseup', handleMouseUp);
-      engineRef.current = null;
-    };
-  }, [isConnected, submitStroke]);
-
-  // Обновление состояния движка
-  useEffect(() => {
-    if (engineRef.current) {
-      engineRef.current.setState({ tool, color, size, opacity });
-    }
-  }, [tool, color, size, opacity]);
-
-  // Вход в комнату
-  useEffect(() => {
-    if (roomId && nickname && !hasJoined && isConnected) {
-      joinRoom(roomId, nickname);
-    }
-  }, [roomId, nickname, hasJoined, isConnected, joinRoom]);
-
-  // Очистка при выходе
-  useEffect(() => {
-    return () => {
-      if (hasJoined) {
-        leaveRoom();
-        resetRoom();
-      }
-    };
-  }, [hasJoined, leaveRoom, resetRoom]);
-
-  // Очистка холста
-  const handleClear = () => {
-    if (confirm('Очистить холст для всех?')) {
-      if (engineRef.current) {
-        engineRef.current.clear();
-      }
-      wsClearCanvas();
-    }
-  };
-
-  // Undo/Redo
-  const handleUndo = () => {
-    if (engineRef.current) {
-      engineRef.current.undo();
-    }
-  };
-
-  const handleRedo = () => {
-    if (engineRef.current) {
-      engineRef.current.redo();
-    }
-  };
-
-  // Выход
-  const handleLeave = () => {
-    if (hasJoined) {
-      leaveRoom();
-      resetRoom();
-    }
-    navigate('/lobby');
-  };
-
-  if (!nickname) return null;
+  if (!modeId || !info) {
+    return <Navigate to="/" replace />;
+  }
 
   return (
-    <div className="min-h-screen flex flex-col bg-bukvosha">
-      <div className="flex-1 p-4">
-        <div className="max-w-7xl mx-auto">
-          {/* Шапка с логотипом */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-4">
-              <Logo size="sm" />
-              <div className="flex items-center gap-2 text-sm">
-                <span className="text-text-secondary">Комната: {roomId}</span>
-                <span
-                  className={`w-2 h-2 rounded-full ${isConnected ? 'bg-success' : 'bg-danger'}`}
-                  title={isConnected ? 'Подключено' : 'Нет соединения'}
-                />
-              </div>
-            </div>
-            <button
-              onClick={handleLeave}
-              className="btn-outline px-4 py-2"
-            >
-              ← Выйти
-            </button>
-          </div>
+    <div className="flex h-[100dvh] flex-col overflow-hidden">
+      <header className="flex shrink-0 items-center gap-2 border-b-[3px] border-border-warm bg-white/85 px-2 py-2 backdrop-blur sm:px-4">
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="btn-tool-idle shrink-0 text-xl"
+          aria-label="Вернуться к выбору игры"
+          title="Назад"
+        >
+          ←
+        </button>
 
-          {/* Игровое поле */}
-          <div className="grid lg:grid-cols-[1fr_280px] gap-4">
-            {/* Холст и инструменты */}
-            <div className="space-y-4">
-              <Toolbar onClear={handleClear} onUndo={handleUndo} onRedo={handleRedo} />
+        <Logo size="sm" className="hidden shrink-0 sm:flex" />
 
-              <div className="canvas-frame aspect-[4/3]">
-                <canvas
-                  ref={canvasRef}
-                  className="w-full h-full block"
-                  style={{ cursor: 'crosshair', touchAction: 'none' }}
-                />
+        <span className="badge-bukvosha ml-auto max-w-[55%] truncate !text-sm sm:ml-2">
+          <span aria-hidden="true">{info.emoji}</span>&nbsp;{info.title}
+        </span>
+      </header>
 
-                {!isReady && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-surface-light">
-                    <div className="text-text-muted">Загрузка холста...</div>
-                  </div>
-                )}
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col overflow-hidden px-2 pb-1 pt-2 sm:px-4">
+        <ModeContent mode={modeId} />
+      </main>
 
-                {!isConnected && (
-                  <div className="absolute top-4 left-4 bg-danger text-white px-3 py-1 rounded-full text-sm font-medium">
-                    ⚠️ Нет соединения
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Правая колонка */}
-            <div className="space-y-4">
-              <ColorPicker />
-              <BrushSizePicker />
-              <PlayerList />
-              <Chat onSendMessage={sendChatMessage} disabled={!isConnected} />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Баннер внизу */}
       <AdBanner />
     </div>
   );

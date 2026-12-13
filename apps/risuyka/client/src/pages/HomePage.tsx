@@ -1,89 +1,190 @@
-import { useNavigate } from 'react-router-dom';
+/**
+ * Главный экран — выбор одного из шести офлайн-режимов.
+ */
+
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import AdBanner from '../components/UI/AdBanner';
+import KittenMascot from '../components/UI/KittenMascot';
 import Logo from '../components/UI/Logo';
+import type { GameModeId } from '../types';
+import { loadProgress, resetProgress } from '../utils/storage';
+import type { Progress } from '../utils/storage';
+
+interface ModeInfo {
+  id: GameModeId;
+  emoji: string;
+  title: string;
+  description: string;
+  tint: string;
+  age: string;
+}
+
+const MODES: ModeInfo[] = [
+  {
+    id: 'kitten',
+    emoji: '🎨',
+    title: 'Котёнок рисует',
+    description: 'Котёнок рисует предмет — угадай, что это. Чем быстрее, тем больше звёзд!',
+    tint: 'card-tint-blue',
+    age: '2–7 лет',
+  },
+  {
+    id: 'crocodile',
+    emoji: '👨‍👩‍👧',
+    title: 'Семейный Крокодил',
+    description: 'Передай устройство: один рисует, другой угадывает вслух.',
+    tint: 'card-tint-green',
+    age: 'Для всей семьи',
+  },
+  {
+    id: 'one-line',
+    emoji: '✍️',
+    title: 'Одной линией',
+    description: 'Нарисуй слово одним росчерком, не отрывая палец от экрана!',
+    tint: 'card-tint-orange',
+    age: 'Весёлый челлендж',
+  },
+  {
+    id: 'invisible',
+    emoji: '🫥',
+    title: 'Невидимые чернила',
+    description: 'Рисуй вслепую — видны только лапки Котёнка. Потом рисунок проявится!',
+    tint: 'card-tint-purple',
+    age: 'Максимум смеха',
+  },
+  {
+    id: 'complete',
+    emoji: '🖍️',
+    title: 'Дорисуй за Котёнком',
+    description: 'Котёнок нарисовал заготовку — преврати её в рыбу, ёлку или мяч!',
+    tint: 'card-tint-pink',
+    age: 'Творчество',
+  },
+  {
+    id: 'cards',
+    emoji: '🔍',
+    title: 'Угадай по 3 деталям',
+    description: 'Рисунок спрятан за 9 карточками. Открывай по одной и угадывай!',
+    tint: 'card-tint-blue',
+    age: '5–7 лет',
+  },
+];
 
 export default function HomePage() {
-  const navigate = useNavigate();
-  const [nickname, setNickname] = useState('');
+  const [progress, setProgress] = useState<Progress>(() => loadProgress());
+  const [askReset, setAskReset] = useState(false);
 
-  const handlePlay = () => {
-    if (nickname.trim().length >= 2) {
-      localStorage.setItem('risuyka_nickname', nickname.trim());
-      navigate('/lobby');
-    }
+  const handleReset = () => {
+    setProgress(resetProgress());
+    setAskReset(false);
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <div className="flex-1 flex flex-col items-center justify-center px-4 py-8">
-        {/* Логотип */}
-        <div className="mb-8">
-          <Logo size="lg" />
+    <div className="flex min-h-[100dvh] flex-col">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-3 pb-4 pt-6 sm:pt-10">
+        <Logo size="lg" className="mb-4" />
+
+        <KittenMascot
+          mood="cheer"
+          size="md"
+          message="Рисуй, угадывай и фантазируй!"
+          className="mb-5"
+        />
+
+        {/* Статистика */}
+        <div className="mb-6 grid w-full max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="stat-chip">
+            <span className="text-2xl" aria-hidden="true">⭐</span>
+            <span className="stat-value">{progress.stars}</span>
+            <span className="stat-label">звёзд</span>
+          </div>
+          <div className="stat-chip">
+            <span className="text-2xl" aria-hidden="true">🎯</span>
+            <span className="stat-value">{progress.guessed}</span>
+            <span className="stat-label">угадано</span>
+          </div>
+          <div className="stat-chip">
+            <span className="text-2xl" aria-hidden="true">🔥</span>
+            <span className="stat-value">{progress.bestStreak}</span>
+            <span className="stat-label">серия</span>
+          </div>
+          <div className="stat-chip">
+            <span className="text-2xl" aria-hidden="true">🐊</span>
+            <span className="stat-value">{progress.crocodileScore}</span>
+            <span className="stat-label">в Крокодиле</span>
+          </div>
         </div>
 
-        {/* Подзаголовок */}
-        <p className="text-xl md:text-2xl text-text-secondary font-body text-center">
-          🎨 Рисуй вместе с друзьями!
+        {/* Режимы */}
+        <h2 className="mb-3 self-start text-xl font-bold text-text-primary sm:self-center">
+          Выбери игру
+        </h2>
+
+        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {MODES.map((mode) => (
+            <Link
+              key={mode.id}
+              to={`/play/${mode.id}`}
+              className={`${mode.tint} group flex flex-col gap-2 no-underline transition-transform hover:-translate-y-1`}
+              aria-label={`${mode.title}. ${mode.description}`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-4xl" aria-hidden="true">
+                  {mode.emoji}
+                </span>
+                <span className="badge-bukvosha shrink-0">{mode.age}</span>
+              </div>
+
+              <h3 className="text-lg font-bold text-text-primary">{mode.title}</h3>
+              <p className="text-sm font-medium leading-snug text-text-secondary">
+                {mode.description}
+              </p>
+
+              <span className="mt-auto inline-flex items-center gap-1 text-sm font-bold text-accent-blueDark">
+                Играть <span aria-hidden="true">→</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        <p className="mt-6 max-w-2xl text-center text-sm font-medium text-text-muted">
+          🛡️ Без интернета, чатов и чужих людей. Только вы, Котёнок и рисунки.
         </p>
 
-        {/* Карточка ввода */}
-        <div className="card-bukvosha max-w-md w-full text-center">
-          <h2 className="text-2xl font-bold mb-6 text-text-primary">
-            Как тебя зовут?
-          </h2>
+        <button
+          type="button"
+          onClick={() => setAskReset(true)}
+          className="mt-4 text-xs font-bold text-text-muted underline underline-offset-4 hover:text-text-secondary"
+        >
+          Сбросить прогресс
+        </button>
+      </main>
 
-          <input
-            type="text"
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
-            placeholder="Введи своё имя..."
-            className="input-bukvosha mb-6 text-center text-xl"
-            maxLength={20}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handlePlay();
-            }}
-          />
-
-          <button
-            onClick={handlePlay}
-            disabled={nickname.trim().length < 2}
-            className="btn-warm w-full text-xl mb-4"
-          >
-            🚀 Играть!
-          </button>
-
-          {/* Режимы игры */}
-          <div className="mt-8 pt-6 border-t-2 border-border-warm">
-            <h3 className="text-lg font-bold text-text-primary mb-4">Режимы игры:</h3>
-            <div className="space-y-3 text-left">
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-bg-mid border-2 border-border-warm">
-                <span className="text-2xl">🎭</span>
-                <div>
-                  <p className="font-bold text-text-primary">Рисуй и угадывай</p>
-                  <p className="text-sm text-text-secondary">Один рисует — другие угадывают</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-bg-top border-2 border-border-warm">
-                <span className="text-2xl">🖌️</span>
-                <div>
-                  <p className="font-bold text-text-primary">Свободное рисование</p>
-                  <p className="text-sm text-text-secondary">Все рисуют вместе на одном холсте</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-surface-light border-2 border-border-warm">
-                <span className="text-2xl">🏆</span>
-                <div>
-                  <p className="font-bold text-text-primary">Конкурс</p>
-                  <p className="text-sm text-text-secondary">Рисуй на тему, голосуй за лучшее</p>
-                </div>
-              </div>
+      {askReset && (
+        <div className="star-overlay" role="dialog" aria-label="Сброс прогресса">
+          <div className="card-bukvosha w-full max-w-sm text-center">
+            <div className="mb-2 text-4xl" aria-hidden="true">🧹</div>
+            <h2 className="mb-2 text-xl font-bold text-text-primary">Сбросить прогресс?</h2>
+            <p className="mb-5 text-sm font-medium text-text-secondary">
+              Звёздочки и рекорды обнулятся. Это навсегда.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+              <button type="button" className="btn-warm w-full sm:w-auto" onClick={handleReset}>
+                Да, сбросить
+              </button>
+              <button
+                type="button"
+                className="btn-outline w-full sm:w-auto"
+                onClick={() => setAskReset(false)}
+              >
+                Отмена
+              </button>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Баннер внизу */}
       <AdBanner />
     </div>
   );

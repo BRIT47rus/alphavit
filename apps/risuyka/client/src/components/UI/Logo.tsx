@@ -1,61 +1,52 @@
 /**
- * Логотип БУКВОША - рисуй-ка!
- * 
- * Буквы «БУКВОША» — каждая своего цвета (как на сайте bukwosha.ru),
- * далее « - рисуй-ка!» тёмным шоколадным текстом.
+ * Логотип «БУКВОША - рисуй-ка!».
+ * Буквы «БУКВОША» — каждая своего цвета, как на сайте bukwosha.ru.
  */
+
+import { LETTER_COLORS, THEME } from '../../utils/theme';
 
 interface LogoProps {
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 }
 
+const LETTERS = 'БУКВОША'.split('');
+
+const TITLE_SIZES = {
+  sm: 'text-lg sm:text-xl',
+  md: 'text-2xl sm:text-3xl',
+  lg: 'text-3xl sm:text-4xl md:text-6xl',
+};
+
+const SUBTITLE_SIZES = {
+  sm: 'text-xs sm:text-sm',
+  md: 'text-sm sm:text-base',
+  lg: 'text-base sm:text-lg md:text-2xl',
+};
+
 export default function Logo({ size = 'md', className = '' }: LogoProps) {
-  const sizeClasses = {
-    sm: 'text-2xl',
-    md: 'text-4xl',
-    lg: 'text-6xl',
-  };
-
-  const subtitleSizes = {
-    sm: 'text-sm',
-    md: 'text-lg',
-    lg: 'text-2xl',
-  };
-
-  // Цвета букв БУКВОША — из дизайн-системы AlphabetKids
-  const letterColors = [
-    '#4D96FF', // Б — синий
-    '#3BC9DB', // У — циан
-    '#6BCB77', // К — зелёный
-    '#3BC9DB', // В — циан
-    '#FFA726', // О — оранжевый
-    '#F472B6', // Ш — розовый
-    '#4D96FF', // А — синий
-  ];
-
-  const letters = 'БУКВОША'.split('');
-
   return (
-    <div className={`flex items-baseline gap-1 ${className}`}>
-      {/* Буквы БУКВОША — каждая своего цвета */}
-      <div className={`${sizeClasses[size]} font-bold font-display flex`} aria-label="Буквоша - рисуй-ка">
-        {letters.map((letter, i) => (
+    <div
+      className={`flex flex-wrap items-baseline justify-center gap-x-1 ${className}`}
+      aria-label="Буквоша - рисуй-ка"
+    >
+      <span className={`font-display font-bold leading-none ${TITLE_SIZES[size]}`} aria-hidden="true">
+        {LETTERS.map((letter, index) => (
           <span
-            key={i}
-            style={{
-              color: letterColors[i],
-              textShadow: '1px 1px 2px rgba(0,0,0,0.1)',
-            }}
+            key={`${letter}-${index}`}
+            style={{ color: LETTER_COLORS[index] ?? THEME.blue }}
           >
             {letter}
           </span>
         ))}
-      </div>
+      </span>
 
-      {/* «- рисуй-ка!» */}
-      <span className={`${subtitleSizes[size]} font-bold text-[#3D2B1F] font-display`}>
-        {' '}- рисуй-ка!
+      <span
+        className={`font-display font-bold leading-none ${SUBTITLE_SIZES[size]}`}
+        style={{ color: THEME.textPrimary }}
+        aria-hidden="true"
+      >
+        - рисуй-ка!
       </span>
     </div>
   );
