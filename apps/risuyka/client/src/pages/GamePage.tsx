@@ -295,26 +295,27 @@ export default function GamePage() {
                   style={{ cursor: 'crosshair', touchAction: 'none' }}
                 />
 
-              {!isReady && (
-                <div className="absolute inset-0 flex items-center justify-center bg-surface-light">
-                  <div className="text-text-muted">Загрузка холста...</div>
-                </div>
-              )}
+                {!isReady && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-surface-light">
+                    <div className="text-text-muted">Загрузка холста...</div>
+                  </div>
+                )}
 
-              {!isConnected && (
-                <div className="absolute top-4 left-4 bg-danger text-white px-3 py-1 rounded-pill text-sm font-medium">
-                  ⚠️ Нет соединения
-                </div>
-              )}
+                {!isConnected && (
+                  <div className="absolute top-4 left-4 bg-danger text-white px-3 py-1 rounded-pill text-sm font-medium">
+                    ⚠️ Нет соединения
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
 
-          {/* Правая колонка */}
-          <div className="space-y-4">
-            <ColorPicker />
-            <BrushSizePicker />
-            <PlayerList />
-            <Chat onSendMessage={sendChatMessage} disabled={!isConnected} />
+            {/* Правая колонка */}
+            <div className="space-y-4">
+              <ColorPicker />
+              <BrushSizePicker />
+              <PlayerList />
+              <Chat onSendMessage={sendChatMessage} disabled={!isConnected} />
+            </div>
           </div>
         </div>
       </div>
