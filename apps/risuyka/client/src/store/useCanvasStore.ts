@@ -3,7 +3,7 @@
  */
 
 import { create } from 'zustand';
-import type { ToolType, Stroke } from '@shared/types';
+import type { ToolType } from '@shared/types';
 import { BRUSH_DEFAULT_COLOR, BRUSH_DEFAULT_SIZE, DEFAULT_COLORS } from '@shared/constants';
 
 interface CanvasStore {

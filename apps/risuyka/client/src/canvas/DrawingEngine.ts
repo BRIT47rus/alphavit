@@ -16,7 +16,6 @@ export class DrawingEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private isDrawing = false;
-  private startPoint: Point | null = null;
   private currentStroke: Stroke | null = null;
   private history: Stroke[] = [];
   private redoStack: Stroke[] = [];
@@ -61,7 +60,6 @@ export class DrawingEngine {
    */
   startDrawing(x: number, y: number): Stroke | null {
     this.isDrawing = true;
-    this.startPoint = { x, y };
     
     const point = { x, y };
     
@@ -117,7 +115,6 @@ export class DrawingEngine {
     this.isDrawing = false;
     const stroke = this.currentStroke;
     this.currentStroke = null;
-    this.startPoint = null;
 
     // Добавляем в историю
     this.history.push(stroke);

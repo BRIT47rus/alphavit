@@ -3,8 +3,8 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { DrawingEngine } from '../canvas/DrawingEngine';
-import { useCanvasStore } from '../store/useCanvasStore';
+import { DrawingEngine } from '../../canvas/DrawingEngine';
+import { useCanvasStore } from '../../store/useCanvasStore';
 
 interface DrawingCanvasProps {
   onStrokeComplete?: (stroke: any) => void;

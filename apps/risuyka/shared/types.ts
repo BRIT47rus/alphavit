@@ -120,3 +120,13 @@ export interface GameResult {
   rounds: number;
   finishedAt: number;
 }
+
+// --- Room summary (для списка комнат) ---
+export interface RoomSummary {
+  id: string;
+  name: string;
+  mode: GameMode;
+  playerCount: number;
+  maxPlayers: number;
+  state: string;
+}

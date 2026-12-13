@@ -2,7 +2,7 @@
 // Рисуй-ка — WebSocket протокол
 // ==========================================
 
-import type { Stroke, ChatMessage, Room, RoomSettings, GameMode, Point } from './types';
+import type { Stroke, ChatMessage, Room, RoomSettings, GameMode, RoomSummary } from './types';
 
 // --- Типы сообщений ---
 
@@ -49,16 +49,6 @@ export type ServerMessage =
   | { type: 'ERROR'; payload: { code: string; message: string } }
   | { type: 'VOTING_STARTED'; payload: { canvases: Record<string, { playerId: string; nickname: string }> } }
   | { type: 'VOTING_ENDED'; payload: { results: Record<string, number>; scores: Record<string, number> } };
-
-// Краткое описание комнаты для списка
-export interface RoomSummary {
-  id: string;
-  name: string;
-  mode: GameMode;
-  playerCount: number;
-  maxPlayers: number;
-  state: string;
-}
 
 // --- Коды ошибок ---
 export const ErrorCodes = {
