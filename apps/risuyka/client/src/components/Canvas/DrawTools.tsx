@@ -1,6 +1,10 @@
 /**
  * Компактная панель рисования: инструменты, палитра и толщина.
  * Сделана так, чтобы занимать минимум места на телефоне.
+ *
+ * Детская доступность (2–7 лет): у каждой кнопки тап-зона ≥ 44 px.
+ * Цветные кружки и точки толщины визуально меньше, но живут внутри
+ * 44-пиксельной кнопки — по ним легко попадать пальцем.
  */
 
 import { BRUSH_PRESETS, DRAW_COLORS } from '../../constants';
@@ -32,7 +36,7 @@ export default function DrawTools({ onUndo, onRedo, onClear, brushOnly = false }
             key={item.id}
             type="button"
             onClick={() => setTool(item.id)}
-            className={`${tool === item.id ? 'btn-tool-active' : 'btn-tool-idle'} !h-10 !w-10 text-xl`}
+            className={`${tool === item.id ? 'btn-tool-active' : 'btn-tool-idle'} !h-11 !w-11 text-xl`}
             title={item.label}
             aria-label={item.label}
             aria-pressed={tool === item.id}
@@ -47,7 +51,7 @@ export default function DrawTools({ onUndo, onRedo, onClear, brushOnly = false }
           <button
             type="button"
             onClick={onUndo}
-            className="btn-tool-idle !h-10 !w-10 text-xl"
+            className="btn-tool-idle !h-11 !w-11 text-xl"
             title="Отменить"
             aria-label="Отменить последний штрих"
           >
@@ -59,7 +63,7 @@ export default function DrawTools({ onUndo, onRedo, onClear, brushOnly = false }
           <button
             type="button"
             onClick={onRedo}
-            className="btn-tool-idle !h-10 !w-10 text-xl"
+            className="btn-tool-idle !h-11 !w-11 text-xl"
             title="Повторить"
             aria-label="Вернуть отменённый штрих"
           >
@@ -71,7 +75,7 @@ export default function DrawTools({ onUndo, onRedo, onClear, brushOnly = false }
           <button
             type="button"
             onClick={onClear}
-            className="btn-tool-idle !h-10 !w-10 text-xl !bg-red-50 hover:!bg-red-100"
+            className="btn-tool-idle !h-11 !w-11 text-xl !bg-red-50 hover:!bg-red-100"
             title="Очистить"
             aria-label="Очистить холст"
           >
@@ -89,7 +93,7 @@ export default function DrawTools({ onUndo, onRedo, onClear, brushOnly = false }
               key={preset}
               type="button"
               onClick={() => setSize(preset)}
-              className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-transform ${
+              className={`flex h-11 w-11 items-center justify-center rounded-full border-2 transition-transform ${
                 active ? 'scale-110 border-accent-blue bg-white' : 'border-transparent bg-bg-mid'
               }`}
               aria-label={`Толщина ${preset}`}
@@ -108,29 +112,42 @@ export default function DrawTools({ onUndo, onRedo, onClear, brushOnly = false }
         })}
       </div>
 
-      <div className="mt-1.5 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
-        {DRAW_COLORS.map((swatch) => {
-          const active = color.toUpperCase() === swatch.toUpperCase();
-          return (
-            <button
-              key={swatch}
-              type="button"
-              onClick={() => setColor(swatch)}
-              className={`h-7 w-7 shrink-0 rounded-full border-2 transition-transform ${
-                active
-                  ? 'scale-110 border-accent-blue ring-2 ring-accent-blue ring-offset-1'
-                  : 'border-black/10'
-              }`}
-              style={{ backgroundColor: swatch }}
-              title={swatch}
-              aria-label={`Цвет ${swatch}`}
-              aria-pressed={active}
-            />
-          );
-        })}
+      <div className="mt-1.5 flex items-end gap-1.5">
+        {/* Палитра прокручивается, а «свой цвет» всегда закреплён справа —
+            иначе на телефоне кнопка «＋» уезжала за край экрана. */}
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-1 scrollbar-hide">
+          {DRAW_COLORS.map((swatch) => {
+            const active = color.toUpperCase() === swatch.toUpperCase();
+            return (
+              <button
+                key={swatch}
+                type="button"
+                onClick={() => setColor(swatch)}
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-transform ${
+                  active
+                    ? 'scale-110 border-accent-blue ring-2 ring-accent-blue ring-offset-1'
+                    : 'border-transparent hover:border-border-warm'
+                }`}
+                title={swatch}
+                aria-label={`Цвет ${swatch}`}
+                aria-pressed={active}
+              >
+                <span
+                  className="h-7 w-7 rounded-full border border-black/10"
+                  style={{ backgroundColor: swatch }}
+                />
+              </button>
+            );
+          })}
+        </div>
 
-        <label className="relative h-7 w-7 shrink-0 cursor-pointer overflow-hidden rounded-full border-2 border-border-warm">
-          <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[10px]">
+        <label className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-border-warm">
+          <span
+            className="pointer-events-none absolute inset-1.5 rounded-full"
+            style={{ backgroundColor: color }}
+            aria-hidden="true"
+          />
+          <span className="pointer-events-none relative text-sm font-bold text-white drop-shadow-[0_1px_2px_rgba(61,43,31,0.9)]">
             ＋
           </span>
           <input
