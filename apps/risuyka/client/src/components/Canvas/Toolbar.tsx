@@ -18,7 +18,6 @@ export default function Toolbar({ onClear, onUndo, onRedo }: ToolbarProps) {
   const tools: { id: ToolType; icon: string; label: string }[] = [
     { id: 'brush', icon: '🖌️', label: 'Кисть' },
     { id: 'eraser', icon: '🧽', label: 'Ластик' },
-    { id: 'line', icon: '📏', label: 'Линия' },
     { id: 'rect', icon: '▭', label: 'Прямоугольник' },
     { id: 'circle', icon: '○', label: 'Круг' },
   ];

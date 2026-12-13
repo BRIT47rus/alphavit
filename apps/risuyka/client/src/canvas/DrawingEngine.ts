@@ -1,5 +1,6 @@
 /**
  * Ядро рисования — управление Canvas и инструментами
+ * Исправлено: плавное рисование кистью через кривые Безье
  */
 
 import type { ToolType, Point, Stroke } from '@shared/types';
@@ -20,6 +21,7 @@ export class DrawingEngine {
   private history: Stroke[] = [];
   private redoStack: Stroke[] = [];
   private state: DrawingState;
+  private lastPoint: Point | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -36,12 +38,11 @@ export class DrawingEngine {
   }
 
   private setupCanvas() {
-    // Устанавливаем размеры canvas
     const rect = this.canvas.getBoundingClientRect();
     this.canvas.width = rect.width;
     this.canvas.height = rect.height;
 
-    // Настройки контекста
+    // Настройки контекста для плавного рисования
     this.ctx.lineCap = 'round';
     this.ctx.lineJoin = 'round';
     this.ctx.imageSmoothingEnabled = true;
@@ -60,6 +61,7 @@ export class DrawingEngine {
    */
   startDrawing(x: number, y: number): Stroke | null {
     this.isDrawing = true;
+    this.lastPoint = { x, y };
     
     const point = { x, y };
     
@@ -76,9 +78,9 @@ export class DrawingEngine {
       timestamp: Date.now(),
     };
 
-    // Для кисти/ластика сразу рисуем
+    // Для кисти/ластика рисуем начальную точку
     if (this.state.tool === 'brush' || this.state.tool === 'eraser') {
-      this.drawBrushStroke([point]);
+      this.drawDot(point);
     }
 
     return this.currentStroke;
@@ -88,15 +90,17 @@ export class DrawingEngine {
    * Продолжение рисования
    */
   continueDrawing(x: number, y: number): Stroke | null {
-    if (!this.isDrawing || !this.currentStroke) return null;
+    if (!this.isDrawing || !this.currentStroke || !this.lastPoint) return null;
 
     const point = { x, y };
     const tool = this.state.tool;
 
     if (tool === 'brush' || tool === 'eraser') {
       this.currentStroke.points.push(point);
-      this.drawBrushStroke([point]);
-    } else if (tool === 'line' || tool === 'rect' || tool === 'circle') {
+      // Рисуем линию от предыдущей точки к текущей
+      this.drawSmoothLine(this.lastPoint, point);
+      this.lastPoint = point;
+    } else if (tool === 'rect' || tool === 'circle') {
       // Для фигур — перерисовываем всю фигуру
       this.currentStroke.end = point;
       this.redraw();
@@ -113,15 +117,16 @@ export class DrawingEngine {
     if (!this.isDrawing || !this.currentStroke) return null;
 
     this.isDrawing = false;
+    this.lastPoint = null;
     const stroke = this.currentStroke;
     this.currentStroke = null;
 
     // Добавляем в историю
     this.history.push(stroke);
-    this.redoStack = []; // Очищаем redo при новом действии
+    this.redoStack = [];
 
     // Для фигур рисуем финально
-    if (stroke.tool !== 'brush' && stroke.tool !== 'eraser') {
+    if (stroke.tool === 'rect' || stroke.tool === 'circle') {
       this.drawShape(stroke);
     }
 
@@ -129,9 +134,26 @@ export class DrawingEngine {
   }
 
   /**
-   * Рисование кистью/ластиком
+   * Рисование точки (одиночный клик)
    */
-  private drawBrushStroke(points: Point[]) {
+  private drawDot(point: Point) {
+    const ctx = this.ctx;
+    const tool = this.state.tool;
+
+    ctx.save();
+    ctx.globalAlpha = this.state.opacity;
+    ctx.fillStyle = tool === 'eraser' ? '#FFFFFF' : this.state.color;
+
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, this.state.size / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /**
+   * Рисование плавной линии (кривая Безье)
+   */
+  private drawSmoothLine(from: Point, to: Point) {
     const ctx = this.ctx;
     const tool = this.state.tool;
 
@@ -140,24 +162,16 @@ export class DrawingEngine {
     ctx.strokeStyle = tool === 'eraser' ? '#FFFFFF' : this.state.color;
     ctx.lineWidth = this.state.size;
 
-    if (points.length === 1) {
-      // Одна точка — рисуем круг
-      const point = points[0]!;
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, this.state.size / 2, 0, Math.PI * 2);
-      ctx.fillStyle = ctx.strokeStyle;
-      ctx.fill();
-    } else {
-      // Линия
-      const last = points[points.length - 1]!;
-      const prev = points[points.length - 2]!;
-      
-      ctx.beginPath();
-      ctx.moveTo(prev.x, prev.y);
-      ctx.lineTo(last.x, last.y);
-      ctx.stroke();
-    }
-
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    
+    // Используем квадратичную кривую Безье для плавности
+    const midX = (from.x + to.x) / 2;
+    const midY = (from.y + to.y) / 2;
+    ctx.quadraticCurveTo(from.x, from.y, midX, midY);
+    ctx.lineTo(to.x, to.y);
+    
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -178,12 +192,6 @@ export class DrawingEngine {
     ctx.beginPath();
 
     switch (tool) {
-      case 'line':
-        ctx.moveTo(start.x, start.y);
-        ctx.lineTo(end.x, end.y);
-        ctx.stroke();
-        break;
-
       case 'rect':
         const width = end.x - start.x;
         const height = end.y - start.y;
@@ -230,19 +238,34 @@ export class DrawingEngine {
     ctx.globalAlpha = opacity;
     ctx.strokeStyle = tool === 'eraser' ? '#FFFFFF' : color;
     ctx.lineWidth = size;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
     if (points.length === 1) {
+      // Одна точка — рисуем круг
       const point = points[0]!;
       ctx.beginPath();
       ctx.arc(point.x, point.y, size / 2, 0, Math.PI * 2);
       ctx.fillStyle = ctx.strokeStyle;
       ctx.fill();
     } else {
+      // Множество точек — рисуем плавную линию
       ctx.beginPath();
       ctx.moveTo(points[0]!.x, points[0]!.y);
-      for (let i = 1; i < points.length; i++) {
-        ctx.lineTo(points[i]!.x, points[i]!.y);
+      
+      // Используем квадратичные кривые для плавности
+      for (let i = 1; i < points.length - 1; i++) {
+        const midX = (points[i]!.x + points[i + 1]!.x) / 2;
+        const midY = (points[i]!.y + points[i + 1]!.y) / 2;
+        ctx.quadraticCurveTo(points[i]!.x, points[i]!.y, midX, midY);
       }
+      
+      // Последняя точка
+      if (points.length > 1) {
+        const last = points[points.length - 1]!;
+        ctx.lineTo(last.x, last.y);
+      }
+      
       ctx.stroke();
     }
 
@@ -308,14 +331,11 @@ export class DrawingEngine {
    * Установка размеров canvas
    */
   resize(width: number, height: number) {
-    // Сохраняем текущее изображение
     const imageData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
 
-    // Меняем размеры
     this.canvas.width = width;
     this.canvas.height = height;
 
-    // Восстанавливаем изображение
     this.ctx.putImageData(imageData, 0, 0);
   }
 
