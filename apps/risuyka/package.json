@@ -1,0 +1,32 @@
+{
+  "name": "risuyka",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Рисуй-ка — онлайн-рисовалка для детей (game.bukwosha.ru/risuika)",
+  "workspaces": [
+    "client",
+    "server",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "npm run dev:client & npm run dev:server",
+    "dev:client": "npm run dev -w client",
+    "dev:server": "npm run dev -w server",
+    "build": "npm run build -w client -w server",
+    "build:client": "npm run build -w client",
+    "build:server": "npm run build -w server",
+    "build:deploy": "npm run build:client && node scripts/prepare-deploy.js",
+    "start": "npm run start -w server",
+    "typecheck": "npm run typecheck --workspaces",
+    "deploy:copy": "node scripts/prepare-deploy.js"
+  },
+  "keywords": [
+    "drawing",
+    "game",
+    "multiplayer",
+    "children",
+    "canvas"
+  ],
+  "author": "GamePet",
+  "license": "MIT"
+}

@@ -1,0 +1,122 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Базовые стили — детский стиль */
+@layer base {
+  html {
+    font-family: 'Nunito', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 text-gray-800 min-h-screen;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Comfortaa', system-ui, sans-serif;
+  }
+
+  /* Убираем стандартные стили кнопок */
+  button {
+    @apply cursor-pointer;
+  }
+
+  /* Плавная прокрутка */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Убираем outline, но сохраняем доступность */
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary-400 ring-offset-2;
+  }
+}
+
+/* Утилитарные классы */
+@layer components {
+  /* Детская кнопка */
+  .btn-kid {
+    @apply inline-flex items-center justify-center px-6 py-3 
+           rounded-2xl font-bold text-lg 
+           transition-all duration-200 
+           shadow-soft hover:shadow-medium active:scale-95 
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-kid-primary {
+    @apply btn-kid bg-primary-500 text-white 
+           hover:bg-primary-600 active:bg-primary-700;
+  }
+
+  .btn-kid-secondary {
+    @apply btn-kid bg-secondary-500 text-white 
+           hover:bg-secondary-600 active:bg-secondary-700;
+  }
+
+  .btn-kid-accent {
+    @apply btn-kid bg-accent-400 text-gray-800 
+           hover:bg-accent-500 active:bg-accent-600;
+  }
+
+  /* Карточка */
+  .card-kid {
+    @apply bg-white rounded-3xl shadow-soft p-6 
+           border-2 border-gray-100 
+           hover:shadow-medium transition-shadow duration-200;
+  }
+
+  /* Поле ввода */
+  .input-kid {
+    @apply w-full px-4 py-3 rounded-2xl 
+           border-2 border-gray-200 
+           bg-white text-gray-800 
+           placeholder:text-gray-400 
+           focus:border-primary-400 focus:ring-2 focus:ring-primary-200 
+           outline-none transition-all duration-200;
+  }
+
+  /* Холст */
+  .canvas-container {
+    @apply relative bg-white rounded-2xl shadow-medium 
+           border-4 border-gray-200 overflow-hidden;
+  }
+
+  /* Анимация конфетти */
+  @keyframes confetti-fall {
+    0% {
+      transform: translateY(-100vh) rotate(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(100vh) rotate(720deg);
+      opacity: 0;
+    }
+  }
+
+  .confetti {
+    animation: confetti-fall 3s ease-out forwards;
+  }
+}
+
+/* Утилиты */
+@layer utilities {
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary-500 via-purple-500 to-secondary-500;
+  }
+
+  .bg-gradient-kid {
+    @apply bg-gradient-to-br from-primary-100 via-purple-100 to-secondary-100;
+  }
+
+  /* Скрываем scrollbar, но оставляем прокрутку */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
