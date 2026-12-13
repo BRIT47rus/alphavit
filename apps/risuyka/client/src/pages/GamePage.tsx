@@ -71,7 +71,7 @@ export default function GamePage() {
         </span>
       </header>
 
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col overflow-hidden px-2 pb-1 pt-2 sm:px-4">
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col overflow-y-auto px-2 pb-1 pt-2 sm:px-4">
         <ModeContent mode={modeId} />
       </main>
 

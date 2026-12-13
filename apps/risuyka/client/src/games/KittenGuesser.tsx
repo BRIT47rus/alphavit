@@ -127,7 +127,6 @@ export default function KittenGuesser() {
         <span className="badge-bukvosha">Раунд {roundIndex + 1} / {ROUNDS}</span>
         <span
           className={`badge-bukvosha ${timeLeft <= 5 ? '!bg-red-100 !text-danger' : ''}`}
-          aria-live="polite"
         >
           ⏱ {timeLeft} с
         </span>

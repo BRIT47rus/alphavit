@@ -57,7 +57,7 @@ export default function InvisibleInk() {
         className="shrink-0"
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="hide-on-short flex flex-wrap items-center justify-between gap-2">
         <span className="badge-bukvosha">
           {phase === 'revealed' ? '✨ Чернила проявились' : '🐾 Видны только лапки'}
         </span>
@@ -66,7 +66,7 @@ export default function InvisibleInk() {
         </span>
       </div>
 
-      <div className="canvas-frame relative min-h-[220px] flex-1">
+      <div className="canvas-frame canvas-grow relative flex-1">
         <DrawingCanvas
           ref={canvasRef}
           className="absolute inset-0"

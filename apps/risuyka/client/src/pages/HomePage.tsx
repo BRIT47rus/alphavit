@@ -155,14 +155,19 @@ export default function HomePage() {
         <button
           type="button"
           onClick={() => setAskReset(true)}
-          className="mt-4 text-xs font-bold text-text-muted underline underline-offset-4 hover:text-text-secondary"
+          className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-sm font-bold text-text-muted underline decoration-2 underline-offset-4 transition-colors hover:text-text-secondary"
         >
-          Сбросить прогресс
+          🧹 Сбросить прогресс
         </button>
       </main>
 
       {askReset && (
-        <div className="star-overlay" role="dialog" aria-label="Сброс прогресса">
+        <div
+          className="star-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Сброс прогресса"
+        >
           <div className="card-bukvosha w-full max-w-sm text-center">
             <div className="mb-2 text-4xl" aria-hidden="true">🧹</div>
             <h2 className="mb-2 text-xl font-bold text-text-primary">Сбросить прогресс?</h2>

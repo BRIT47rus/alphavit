@@ -178,13 +178,12 @@ export default function FamilyCrocodile() {
 
           <span
             className={`badge-bukvosha ${timeLeft <= 10 ? '!bg-red-100 !text-danger' : ''}`}
-            aria-live="polite"
           >
             ⏱ {timeLeft} с
           </span>
         </div>
 
-        <div className="canvas-frame relative min-h-[220px] flex-1">
+        <div className="canvas-frame canvas-grow relative flex-1">
           <DrawingCanvas
             ref={canvasRef}
             className="absolute inset-0"
