@@ -1,74 +1,110 @@
 import type { Config } from 'tailwindcss';
 
+/**
+ * Tailwind-тема Рисуй-ка — в стилистике сайта bukwosha.ru.
+ * Все цвета — из дизайн-системы AlphabetKids (theme.ts).
+ */
 const config: Config = {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
-        // Детская палитра
-        primary: {
-          50: '#FFF5F5',
-          100: '#FED7D7',
-          200: '#FEB2B2',
-          300: '#FC8181',
-          400: '#F56565',
-          500: '#E53E3E',
-          600: '#C53030',
-          700: '#9B2C2C',
-          800: '#822727',
-          900: '#63171B',
+        // ─── Фон сайта (графдиент Буквоши) ─────────────
+        bg: {
+          top: '#A8D8FF',     // голубой верх
+          mid: '#E8F4FF',     // белый центр
+          bottom: '#FFF3C4',  // жёлтый низ
         },
-        secondary: {
-          50: '#EBF8FF',
-          100: '#BEE3F8',
-          200: '#90CDF4',
-          300: '#63B3ED',
-          400: '#4299E1',
-          500: '#3182CE',
-          600: '#2B6CB0',
-          700: '#2C5282',
-          800: '#2A4365',
-          900: '#1A365D',
+
+        // ─── Поверхности ───────────────────────────────
+        surface: '#FFFFFF',
+        surfaceLight: '#FFF3C4',  // светлые бейджи
+        surfaceMuted: '#EFE7D6',  // нейтральные подложки
+
+        // ─── Текст (тёплый шоколад, как на сайте) ──────
+        text: {
+          primary: '#3D2B1F',     // основной текст
+          secondary: '#7A5C4A',   // вторичный текст
+          muted: '#7D6B52',       // приглушённый
+          onLetter: '#3D2B1F',    // текст на градиентных кнопках
+          slogan: '#8B4513',      // тёплый коричневый (слоган)
         },
+
+        // ─── Акценты ──────────────────────────────────
         accent: {
-          50: '#FFFFF0',
-          100: '#FEFCBF',
-          200: '#FAF089',
-          300: '#F6E05E',
-          400: '#ECC94B',
-          500: '#D69E2E',
-          600: '#B7791F',
-          700: '#975A16',
-          800: '#744210',
-          900: '#5F370E',
+          blue: '#4D96FF',
+          blueDark: '#1F6FD6',     // тёмная пара для текста на белом
+          cyan: '#3BC9DB',
+          green: '#6BCB77',
+          red: '#FF6B6B',
+          yellow: '#FFD93D',
+          orange: '#FFA726',
+          purple: '#A66DD4',
+          pink: '#F472B6',
+          gold: '#FFB800',
         },
+
+        // ─── Границы и состояния ──────────────────────
+        border: {
+          warm: '#D9CDB4',        // песочная граница
+        },
+        success: '#4CAF50',
+        successBg: '#EAF6EC',
+        danger: '#E74C3C',
       },
+
+      // ─── Шрифты (Comfortaa для заголовков, Nunito для текста) ──
       fontFamily: {
-        // Детский округлый шрифт
-        display: ['Comfortaa', 'Nunito', 'system-ui', 'sans-serif'],
+        display: ['Comfortaa', 'system-ui', 'sans-serif'],
         body: ['Nunito', 'system-ui', 'sans-serif'],
       },
+
+      // ─── Скругления (детский стиль) ─────────────────
       borderRadius: {
-        // Более крупные скругления для детского стиля
-        'xl': '1rem',
-        '2xl': '1.5rem',
-        '3xl': '2rem',
+        'sm': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        '3xl': '32px',
+        'pill': '999px',
       },
+
+      // ─── Тени (мягкие, тёплые) ──────────────────────
       boxShadow: {
-        // Мягкие тени
-        'soft': '0 2px 8px rgba(0, 0, 0, 0.08)',
-        'medium': '0 4px 16px rgba(0, 0, 0, 0.12)',
-        'large': '0 8px 32px rgba(0, 0, 0, 0.16)',
+        'sm': '0 2px 4px rgba(61, 43, 31, 0.10)',
+        'md': '0 3px 6px rgba(61, 43, 31, 0.15)',
+        'lg': '0 4px 8px rgba(61, 43, 31, 0.20)',
+        'xl': '0 6px 16px rgba(61, 43, 31, 0.20)',
+        // Цветные тени — в цвет карточки
+        'blue': '0 4px 12px rgba(77, 150, 255, 0.35)',
+        'green': '0 4px 12px rgba(107, 203, 119, 0.35)',
+        'orange': '0 4px 12px rgba(255, 167, 38, 0.35)',
+        'pink': '0 4px 12px rgba(244, 114, 182, 0.35)',
+        'gold': '0 4px 12px rgba(255, 184, 0, 0.35)',
+        'purple': '0 4px 12px rgba(166, 109, 212, 0.35)',
       },
+
+      // ─── Анимации ───────────────────────────────────
       animation: {
         'bounce-slow': 'bounce 2s infinite',
-        'pulse-slow': 'pulse 3s infinite',
+        'pulse-soft': 'pulse 3s ease-in-out infinite',
         'wiggle': 'wiggle 1s ease-in-out infinite',
+        'flow': 'flow 3s linear infinite',
+        'float': 'float 3s ease-in-out infinite',
       },
       keyframes: {
         wiggle: {
           '0%, 100%': { transform: 'rotate(-3deg)' },
           '50%': { transform: 'rotate(3deg)' },
+        },
+        flow: {
+          '0%': { backgroundPosition: '0% 50%' },
+          '100%': { backgroundPosition: '200% 50%' },
+        },
+        float: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-8px)' },
         },
       },
     },

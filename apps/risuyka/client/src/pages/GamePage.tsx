@@ -9,6 +9,8 @@ import ColorPicker from '../components/Canvas/ColorPicker';
 import BrushSizePicker from '../components/Canvas/BrushSizePicker';
 import PlayerList from '../components/UI/PlayerList';
 import Chat from '../components/UI/Chat';
+import AdBanner from '../components/UI/AdBanner';
+import Logo from '../components/UI/Logo';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { useRoomStore } from '../store/useRoomStore';
 import { useCanvasStore } from '../store/useCanvasStore';
@@ -257,51 +259,50 @@ export default function GamePage() {
   if (!nickname) return null;
 
   return (
-    <div className="min-h-screen p-4 bg-gradient-kid">
-      <div className="max-w-7xl mx-auto">
-        {/* Заголовок */}
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gradient font-display">
-              🎨 Рисуй-ка
-            </h1>
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-gray-600">Комната: {roomId}</span>
-              <span
-                className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}
-                title={isConnected ? 'Подключено' : 'Нет соединения'}
-              />
+    <div className="min-h-screen flex flex-col bg-bukvosha">
+      <div className="flex-1 p-4">
+        <div className="max-w-7xl mx-auto">
+          {/* Шапка с логотипом */}
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-4">
+              <Logo size="sm" />
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-text-secondary">Комната: {roomId}</span>
+                <span
+                  className={`w-2 h-2 rounded-full ${isConnected ? 'bg-success' : 'bg-danger'}`}
+                  title={isConnected ? 'Подключено' : 'Нет соединения'}
+                />
+              </div>
             </div>
+            <button
+              onClick={handleLeave}
+              className="btn-outline px-4 py-2"
+            >
+              ← Выйти
+            </button>
           </div>
-          <button
-            onClick={handleLeave}
-            className="btn-kid bg-white text-gray-700 hover:bg-gray-100 shadow-soft px-4 py-2"
-          >
-            ← Выйти
-          </button>
-        </div>
 
-        {/* Игровое поле */}
-        <div className="grid lg:grid-cols-[1fr_280px] gap-4">
-          {/* Холст и инструменты */}
-          <div className="space-y-4">
-            <Toolbar onClear={handleClear} onUndo={handleUndo} onRedo={handleRedo} />
+          {/* Игровое поле */}
+          <div className="grid lg:grid-cols-[1fr_280px] gap-4">
+            {/* Холст и инструменты */}
+            <div className="space-y-4">
+              <Toolbar onClear={handleClear} onUndo={handleUndo} onRedo={handleRedo} />
 
-            <div className="aspect-[4/3] bg-white rounded-2xl shadow-medium overflow-hidden relative">
-              <canvas
-                ref={canvasRef}
-                className="w-full h-full block"
-                style={{ cursor: 'crosshair', touchAction: 'none' }}
-              />
+              <div className="canvas-frame aspect-[4/3]">
+                <canvas
+                  ref={canvasRef}
+                  className="w-full h-full block"
+                  style={{ cursor: 'crosshair', touchAction: 'none' }}
+                />
 
               {!isReady && (
-                <div className="absolute inset-0 flex items-center justify-center bg-gray-100 rounded-2xl">
-                  <div className="text-gray-500">Загрузка холста...</div>
+                <div className="absolute inset-0 flex items-center justify-center bg-surface-light">
+                  <div className="text-text-muted">Загрузка холста...</div>
                 </div>
               )}
 
               {!isConnected && (
-                <div className="absolute top-4 left-4 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-medium">
+                <div className="absolute top-4 left-4 bg-danger text-white px-3 py-1 rounded-pill text-sm font-medium">
                   ⚠️ Нет соединения
                 </div>
               )}
@@ -317,6 +318,9 @@ export default function GamePage() {
           </div>
         </div>
       </div>
+
+      {/* Баннер внизу */}
+      <AdBanner />
     </div>
   );
 }

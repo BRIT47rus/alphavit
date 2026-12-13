@@ -1,5 +1,6 @@
 /**
  * Панель инструментов рисования
+ * Стиль — Буквоша (песочные границы, мягкие тени, тёплые цвета)
  */
 
 import { useCanvasStore } from '../../store/useCanvasStore';
@@ -23,18 +24,12 @@ export default function Toolbar({ onClear, onUndo, onRedo }: ToolbarProps) {
   ];
 
   return (
-    <div className="flex flex-wrap gap-2 p-3 bg-white rounded-2xl shadow-soft border-2 border-gray-100">
+    <div className="flex flex-wrap gap-2 p-3 bg-white rounded-2xl shadow-md border-[3px] border-border-warm">
       {tools.map((t) => (
         <button
           key={t.id}
           onClick={() => setTool(t.id)}
-          className={`
-            btn-kid p-3 text-2xl transition-all
-            ${tool === t.id 
-              ? 'bg-primary-500 text-white shadow-medium scale-105' 
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }
-          `}
+          className={tool === t.id ? 'btn-tool-active text-2xl' : 'btn-tool-idle text-2xl'}
           title={t.label}
           aria-label={t.label}
         >
@@ -43,13 +38,13 @@ export default function Toolbar({ onClear, onUndo, onRedo }: ToolbarProps) {
       ))}
 
       {/* Разделитель */}
-      <div className="w-px bg-gray-200 mx-2 self-stretch" />
+      <div className="divider-warm mx-2" />
 
       {/* Действия */}
       {onUndo && (
         <button
           onClick={onUndo}
-          className="btn-kid p-3 text-2xl bg-gray-100 text-gray-700 hover:bg-gray-200"
+          className="btn-tool-idle p-3 text-2xl"
           title="Отменить"
           aria-label="Отменить"
         >
@@ -60,7 +55,7 @@ export default function Toolbar({ onClear, onUndo, onRedo }: ToolbarProps) {
       {onRedo && (
         <button
           onClick={onRedo}
-          className="btn-kid p-3 text-2xl bg-gray-100 text-gray-700 hover:bg-gray-200"
+          className="btn-tool-idle p-3 text-2xl"
           title="Повторить"
           aria-label="Повторить"
         >
@@ -71,7 +66,7 @@ export default function Toolbar({ onClear, onUndo, onRedo }: ToolbarProps) {
       {onClear && (
         <button
           onClick={onClear}
-          className="btn-kid p-3 text-2xl bg-red-100 text-red-600 hover:bg-red-200"
+          className="btn-tool-idle p-3 text-2xl !bg-red-50 hover:!bg-red-100"
           title="Очистить холст"
           aria-label="Очистить холст"
         >

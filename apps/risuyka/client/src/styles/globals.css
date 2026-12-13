@@ -2,7 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Базовые стили — детский стиль */
+/*
+ * Рисуй-ка — стили в стилистике сайта bukwosha.ru
+ * Все цвета — из дизайн-системы AlphabetKids (theme.ts)
+ * Шрифты: Comfortaa (заголовки) + Nunito (текст)
+ */
+
 @layer base {
   html {
     font-family: 'Nunito', system-ui, sans-serif;
@@ -11,111 +16,206 @@
   }
 
   body {
-    @apply bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 text-gray-800 min-h-screen;
+    /* Фон сайта Буквоша: голубой → белый → тёплый жёлтый */
+    background: linear-gradient(180deg, #A8D8FF 0%, #E8F4FF 50%, #FFF3C4 100%);
+    min-height: 100vh;
+    color: #3D2B1F; /* тёплый шоколад — основной текст сайта */
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Comfortaa', system-ui, sans-serif;
+    color: #3D2B1F;
   }
 
   /* Убираем стандартные стили кнопок */
   button {
-    @apply cursor-pointer;
+    cursor: pointer;
   }
 
-  /* Плавная прокрутка */
-  html {
-    scroll-behavior: smooth;
-  }
-
-  /* Убираем outline, но сохраняем доступность */
+  /* Убираем outline, но сохраняем доступность — в стиле Буквоши */
   :focus-visible {
-    @apply outline-none ring-2 ring-primary-400 ring-offset-2;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(77, 150, 255, 0.5);
+    border-radius: 12px;
   }
 }
 
-/* Утилитарные классы */
+/* ─── Детские компоненты в стиле Буквоши ─────────────────── */
 @layer components {
-  /* Детская кнопка */
-  .btn-kid {
-    @apply inline-flex items-center justify-center px-6 py-3 
-           rounded-2xl font-bold text-lg 
-           transition-all duration-200 
-           shadow-soft hover:shadow-medium active:scale-95 
+
+  /* ─── Кнопка-«пилюля» с градиентом букв БУКВОША ───────── */
+  /* Цвета букв: Б(синий) → У(циан) → К(зелёный) → О(оранж) → Ш(розовый) */
+  .btn-letter {
+    @apply inline-flex items-center justify-center
+           px-7 py-3 rounded-pill font-bold
+           transition-all duration-300
+           shadow-md hover:shadow-lg active:scale-95
+           disabled:opacity-50 disabled:cursor-not-allowed
+           text-[#3D2B1F] text-base;
+    background: linear-gradient(135deg, #4D96FF 0%, #3BC9DB 25%, #6BCB77 50%, #FFA726 75%, #F472B6 100%);
+    background-size: 200% 200%;
+  }
+  .btn-letter:hover {
+    animation: letterFlow 3s linear infinite;
+  }
+  @keyframes letterFlow {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+
+  /* Тёплая CTA — оранжево-розовая (К→О→К) */
+  .btn-warm {
+    @apply inline-flex items-center justify-center
+           px-7 py-3 rounded-pill font-bold
+           transition-all duration-200
+           shadow-md hover:shadow-lg active:scale-95
+           disabled:opacity-50 disabled:cursor-not-allowed
+           text-[#3D2B1F] text-base;
+    background: linear-gradient(135deg, #FFA726 0%, #F472B6 50%, #FFA726 100%);
+    background-size: 200% 200%;
+  }
+  .btn-warm:hover {
+    animation: letterFlow 2s linear infinite;
+  }
+
+  /* Вторичная кнопка — белая с цветной обводкой (стиль сайта) */
+  .btn-outline {
+    @apply inline-flex items-center justify-center
+           px-6 py-3 rounded-pill font-bold text-base
+           bg-white border-[3px] border-[#D9CDB4]
+           text-[#3D2B1F]
+           transition-all duration-200
+           shadow-sm hover:shadow-md active:scale-95
            disabled:opacity-50 disabled:cursor-not-allowed;
   }
-
-  .btn-kid-primary {
-    @apply btn-kid bg-primary-500 text-white 
-           hover:bg-primary-600 active:bg-primary-700;
+  .btn-outline:hover {
+    border-color: #4D96FF;
+    background: linear-gradient(135deg, #4D96FF 0%, #3BC9DB 25%, #6BCB77 50%, #3BC9DB 75%, #4D96FF 100%);
+    background-size: 200% 200%;
+    animation: letterFlow 3s linear infinite;
   }
 
-  .btn-kid-secondary {
-    @apply btn-kid bg-secondary-500 text-white 
-           hover:bg-secondary-600 active:bg-secondary-700;
+  /* Маленькая кнопка инструмента */
+  .btn-tool {
+    @apply inline-flex items-center justify-center
+           w-12 h-12 rounded-lg
+           transition-all duration-200
+           border-[2px];
+  }
+  .btn-tool-active {
+    @apply btn-tool
+           bg-white shadow-blue
+           border-[#4D96FF] scale-110;
+  }
+  .btn-tool-idle {
+    @apply btn-tool
+           bg-[#EFE7D6] border-transparent
+           hover:bg-white hover:shadow-sm;
   }
 
-  .btn-kid-accent {
-    @apply btn-kid bg-accent-400 text-gray-800 
-           hover:bg-accent-500 active:bg-accent-600;
+  /* ─── Карточка в стиле Буквоши ─────────────────────────── */
+  .card-bukvosha {
+    @apply bg-white rounded-2xl shadow-md p-5
+           border-[3px] border-[#D9CDB4]
+           transition-shadow duration-200;
+  }
+  .card-bukvosha:hover {
+    @apply shadow-lg;
   }
 
-  /* Карточка */
-  .card-kid {
-    @apply bg-white rounded-3xl shadow-soft p-6 
-           border-2 border-gray-100 
-           hover:shadow-medium transition-shadow duration-200;
+  /* Карточка с цветной тенью (стиль игр Буквоши) */
+  .card-tint-blue {
+    @apply card-bukvosha;
+    box-shadow: 0 4px 12px rgba(77, 150, 255, 0.30);
+  }
+  .card-tint-green {
+    @apply card-bukvosha;
+    box-shadow: 0 4px 12px rgba(107, 203, 119, 0.30);
+  }
+  .card-tint-orange {
+    @apply card-bukvosha;
+    box-shadow: 0 4px 12px rgba(255, 167, 38, 0.30);
+  }
+  .card-tint-pink {
+    @apply card-bukvosha;
+    box-shadow: 0 4px 12px rgba(244, 114, 182, 0.30);
+  }
+  .card-tint-purple {
+    @apply card-bukvosha;
+    box-shadow: 0 4px 12px rgba(166, 109, 212, 0.30);
   }
 
-  /* Поле ввода */
-  .input-kid {
-    @apply w-full px-4 py-3 rounded-2xl 
-           border-2 border-gray-200 
-           bg-white text-gray-800 
-           placeholder:text-gray-400 
-           focus:border-primary-400 focus:ring-2 focus:ring-primary-200 
-           outline-none transition-all duration-200;
+  /* ─── Поле ввода ────────────────────────────────────────── */
+  .input-bukvosha {
+    @apply w-full px-5 py-3 rounded-2xl
+           border-[3px] border-[#D9CDB4]
+           bg-white text-[#3D2B1F] font-body
+           placeholder:text-[#7D6B52]
+           focus:border-[#4D96FF]
+           outline-none transition-all duration-200
+           text-base;
+  }
+  .input-bukvosha:focus {
+    box-shadow: 0 0 0 3px rgba(77, 150, 255, 0.25);
   }
 
-  /* Холст */
-  .canvas-container {
-    @apply relative bg-white rounded-2xl shadow-medium 
-           border-4 border-gray-200 overflow-hidden;
+  /* ─── Холст ────────────────────────────────────────────── */
+  .canvas-frame {
+    @apply relative bg-white rounded-2xl shadow-lg overflow-hidden
+           border-[4px] border-[#D9CDB4];
   }
 
-  /* Анимация конфетти */
-  @keyframes confetti-fall {
-    0% {
-      transform: translateY(-100vh) rotate(0deg);
-      opacity: 1;
-    }
-    100% {
-      transform: translateY(100vh) rotate(720deg);
-      opacity: 0;
-    }
+  /* ─── Бейдж ─────────────────────────────────────────────── */
+  .badge-bukvosha {
+    @apply inline-flex items-center px-3 py-1 rounded-pill
+           text-xs font-bold text-[#3D2B1F];
+    background: #FFF3C4; /* surfaceLight */
+  }
+  .badge-host {
+    @apply badge-bukvosha;
+    background: linear-gradient(135deg, #FFA726, #F472B6);
+  }
+  .badge-guess {
+    @apply badge-bukvosha;
+    background: #EAF6EC;
+    color: #2E7D32;
   }
 
-  .confetti {
-    animation: confetti-fall 3s ease-out forwards;
+  /* ─── Разделитель ───────────────────────────────────────── */
+  .divider-warm {
+    @apply w-px self-stretch;
+    background: #D9CDB4;
   }
 }
 
-/* Утилиты */
+/* ─── Утилиты ─────────────────────────────────────────────── */
 @layer utilities {
-  .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary-500 via-purple-500 to-secondary-500;
+  /* Градиентный текст в цветах БУКВОША */
+  .text-letter-flow {
+    background: linear-gradient(135deg, #4D96FF 0%, #3BC9DB 25%, #6BCB77 50%, #FFA726 75%, #F472B6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
 
-  .bg-gradient-kid {
-    @apply bg-gradient-to-br from-primary-100 via-purple-100 to-secondary-100;
+  /* Тёплый градиентный текст */
+  .text-warm-flow {
+    background: linear-gradient(135deg, #FFA726 0%, #F472B6 50%, #FFA726 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
 
-  /* Скрываем scrollbar, но оставляем прокрутку */
+  /* Фон страницы Буквоша */
+  .bg-bukvosha {
+    background: linear-gradient(180deg, #A8D8FF 0%, #E8F4FF 50%, #FFF3C4 100%);
+  }
+
+  /* Скрываем scrollbar */
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-  
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
