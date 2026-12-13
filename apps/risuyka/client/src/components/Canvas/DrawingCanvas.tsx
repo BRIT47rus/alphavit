@@ -7,12 +7,14 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { DrawingEngine } from '../../canvas/DrawingEngine';
 import { useCanvasStore } from '../../store/useCanvasStore';
 import type { NormalizedStroke } from '../../types';
+import { THEME } from '../../utils/theme';
 
 export interface DrawingCanvasHandle {
   clear: () => void;
@@ -67,6 +69,26 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
     const drawingRef = useRef(false);
 
     const { tool, color, size } = useCanvasStore();
+
+    // Курсор-«кисть»: кружок текущего цвета и толщины, чтобы ребёнок видел,
+    // каким пятном будет рисовать (у ластика — белый кружок с обводкой).
+    // Только для мыши/стилуса: на тач-экране курсор не виден, ущерба нет.
+    const cursor = useMemo(() => {
+      if (disabled) return 'not-allowed';
+      if (pawTrail) return 'none';
+
+      const radius = Math.max(size / 2, 4);
+      const diameter = Math.round(radius * 2 + 6);
+      const center = diameter / 2;
+      const fill = tool === 'eraser' ? THEME.surface : color;
+      const ring = tool === 'eraser' ? THEME.textSecondary : THEME.textPrimary;
+      const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${diameter}" height="${diameter}">` +
+        `<circle cx="${center}" cy="${center}" r="${radius}" fill="${fill}" fill-opacity="0.55" ` +
+        `stroke="${ring}" stroke-width="1.5"/></svg>`;
+
+      return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${center} ${center}, crosshair`;
+    }, [disabled, pawTrail, tool, color, size]);
 
     // Инициализация движка и слежение за размером.
     useEffect(() => {
@@ -148,6 +170,11 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
       const engine = engineRef.current;
       if (!engine) return;
 
+      // Один палец — один штрих: второй палец или ладонь, лежащая на экране,
+      // не должны обрывать уже начатую линию.
+      if (drawingRef.current) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+
       event.preventDefault();
       const { x, y } = localPoint(event);
       const started = engine.begin(x, y, tool, color, size);
@@ -168,14 +195,28 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
       const engine = engineRef.current;
       if (!engine) return;
 
-      const { x, y } = localPoint(event);
-      if (drawingRef.current) {
-        engine.move(x, y);
-        if (pawTrail) addPaw(x, y);
-      } else if (pawTrail) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+
+      if (!drawingRef.current) {
         // Лапка-курсор даже до начала штриха.
-        addPaw(x, y);
+        if (pawTrail) addPaw(x, y);
+        return;
       }
+
+      // getCoalescedEvents: браузер отдаёт все промежуточные точки, собранные
+      // между кадрами — быстрый жест больше не превращается в ломаную.
+      const samples = event.nativeEvent.getCoalescedEvents?.() ?? [];
+      if (samples.length > 0) {
+        for (const sample of samples) {
+          engine.move(sample.clientX - rect.left, sample.clientY - rect.top);
+        }
+      } else {
+        engine.move(x, y);
+      }
+
+      if (pawTrail) addPaw(x, y);
     };
 
     const finishStroke = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -202,7 +243,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
           ref={canvasRef}
           className="block h-full w-full touch-none select-none rounded-2xl"
           style={{
-            cursor: disabled ? 'not-allowed' : pawTrail ? 'none' : 'crosshair',
+            cursor,
             touchAction: 'none',
           }}
           onPointerDown={handlePointerDown}
