@@ -5,6 +5,7 @@
 import type { ClientMessage, ServerMessage } from '@shared/protocol';
 
 type MessageHandler = (message: ServerMessage) => void;
+type ConnectionChangeHandler = (connected: boolean) => void;
 
 const WS_PATH = '/risuika/ws'; // Путь для WebSocket
 
@@ -12,6 +13,7 @@ class SocketClient {
   private ws: WebSocket | null = null;
   private url: string;
   private handlers = new Set<MessageHandler>();
+  private connectionHandlers = new Set<ConnectionChangeHandler>();
   private reconnectAttempts = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private isManualClose = false;
@@ -33,6 +35,7 @@ class SocketClient {
       this.ws.onopen = () => {
         console.log('[WS] Подключено');
         this.reconnectAttempts = 0;
+        this.connectionHandlers.forEach((handler) => handler(true));
       };
 
       this.ws.onmessage = (event) => {
@@ -46,6 +49,7 @@ class SocketClient {
 
       this.ws.onclose = () => {
         console.log('[WS] Отключено');
+        this.connectionHandlers.forEach((handler) => handler(false));
         if (!this.isManualClose) {
           this.scheduleReconnect();
         }
@@ -84,6 +88,13 @@ class SocketClient {
     this.handlers.add(handler);
     return () => {
       this.handlers.delete(handler);
+    };
+  }
+
+  onConnectionChange(handler: ConnectionChangeHandler): () => void {
+    this.connectionHandlers.add(handler);
+    return () => {
+      this.connectionHandlers.delete(handler);
     };
   }
 

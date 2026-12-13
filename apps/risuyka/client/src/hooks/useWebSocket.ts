@@ -2,7 +2,7 @@
  * WebSocket хук для мультиплеера
  */
 
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import { socketClient } from '../network/socket';
 import type { ServerMessage, ClientMessage } from '@shared/protocol';
 import type { RoomSummary, Room, ChatMessage, Stroke } from '@shared/types';
@@ -30,6 +30,7 @@ export function useWebSocket({
   onChatMessage,
   onError,
 }: UseWebSocketProps) {
+  const [isConnected, setIsConnected] = useState(socketClient.isConnected());
   const handlersRef = useRef({
     onRoomList,
     onRoomJoined,
@@ -61,6 +62,11 @@ export function useWebSocket({
   useEffect(() => {
     // Подключаемся
     socketClient.connect();
+
+    // Подписываемся на изменение состояния подключения
+    const unsubscribeConnection = socketClient.onConnectionChange((connected) => {
+      setIsConnected(connected);
+    });
 
     // Обработчик сообщений
     const unsubscribe = socketClient.onMessage((message: ServerMessage) => {
@@ -107,6 +113,7 @@ export function useWebSocket({
 
     return () => {
       unsubscribe();
+      unsubscribeConnection();
       // Не отключаемся при unmount — сохраняем соединение
     };
   }, []);
@@ -146,8 +153,6 @@ export function useWebSocket({
   const requestRoomList = useCallback(() => {
     send({ type: 'LIST_ROOMS', payload: {} });
   }, [send]);
-
-  const isConnected = socketClient.isConnected();
 
   return {
     isConnected,
