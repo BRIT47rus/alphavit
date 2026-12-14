@@ -97,16 +97,50 @@ ${extraScript}  <script src="/js/main.js" defer></script>
 const slugOf = (r) => `bukva-${r.slug}`;
 const urlOf = (r) => `${BASE}${slugOf(r)}/`;
 
+/* Фильтр каталога по букве (2026-12-14): без JS видны все 30 карточек,
+   с JS - чипы А–Я оставляют только выбранную. Разметка карточек уже
+   содержит data-letter, поэтому фильтр работает без перерисовки DOM. */
+const letterFilterScript = `  <script>
+  (function () {
+    var nav = document.querySelector('[data-raskraski-filter]');
+    if (!nav) return;
+    var chips = nav.querySelectorAll('[data-letter]');
+    var cards = [].slice.call(document.querySelectorAll('.raskraski-grid .raskraski-card'));
+    var status = document.querySelector('[data-raskraski-count]');
+    function apply(letter) {
+      var shown = 0;
+      cards.forEach(function (card) {
+        var match = !letter || card.getAttribute('data-letter') === letter;
+        card.hidden = !match;
+        if (match) shown++;
+      });
+      chips.forEach(function (chip) {
+        var active = chip.getAttribute('data-letter') === letter;
+        chip.classList.toggle('is-active', active);
+        chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      if (status) status.textContent = letter ? 'Показано: ' + shown + ' из ' + cards.length + ' раскрасок' : '';
+    }
+    nav.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-letter]');
+      if (!chip) return;
+      apply(chip.getAttribute('data-letter'));
+    });
+  })();
+  </script>
+`;
+
 const indexPage = (site) => {
   const items = [HOME, PECHAT, SECTION];
   /* Каталог грузит превью 320 px (img/raskraski/preview/, 2× retina карточки ~160 px);
      полноразмерные 1024 px остаются на страницах букв - они нужны канвасу и печати А4. */
-  const cards = RASKRASKI.map((r) => `        <li class="raskraski-card">
+  const cards = RASKRASKI.map((r) => `        <li class="raskraski-card" data-letter="${r.letter}">
           <a href="${urlOf(r)}">
             <img src="/img/raskraski/preview/${r.id}.webp" width="320" height="320" loading="lazy" alt="Раскраска: буква ${r.letter}, ${esc(r.word)}">
             <span class="raskraski-card__title"><b>${r.letter}</b> ${esc(r.word)}</span>
           </a>
         </li>`).join('\n');
+  const letterChips = RASKRASKI.map((r) => `          <button class="raskraski-alpha__chip" type="button" data-letter="${r.letter}" aria-pressed="false">${r.letter}</button>`).join('\n');
   const title = 'Раскраски для детей 2–7 лет: буквы А–Я | Буквоша';
   const description = 'Раскраски по буквам русского алфавита для детей 2–7 лет: 30 картинок от Арбуза до Яблока. Раскрасьте онлайн или скачайте лист А4 бесплатно.';
   const inner = `      ${crumbsHtml(items)}
@@ -117,6 +151,11 @@ const indexPage = (site) => {
 
       <section class="section-card accent-edge--gold" aria-labelledby="letters">
         <h2 id="letters" class="visually-hidden">Все раскраски</h2>
+        <nav class="raskraski-alpha" data-raskraski-filter aria-label="Фильтр раскрасок по букве">
+          <button class="raskraski-alpha__chip is-active" type="button" data-letter="" aria-pressed="true">Все</button>
+${letterChips}
+        </nav>
+        <p class="visually-hidden" role="status" aria-live="polite" data-raskraski-count></p>
         <ul class="raskraski-grid">
 ${cards}
         </ul>
@@ -147,7 +186,7 @@ ${cards}
         { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: site + BASE, inLanguage: 'ru' },
         breadcrumbLd(site, items),
       ],
-    }) + '\n' + bodyHtml(inner, '  <script src="/js/mascots.js" defer></script>\n'),
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/mascots.js" defer></script>\n' + letterFilterScript),
   };
 };
 

@@ -225,3 +225,67 @@ html:not(.js) .js-only {
     height: 10mm;
   }
 }
+
+/* ═══ Каталог раскрасок (2026-12-14): чипы А–Я и 2 колонки на телефоне ═══ */
+
+/* Полоса букв: одна строка с горизонтальной прокруткой, крупные тапы 44 px. */
+.raskraski-alpha {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 2px 2px 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  /* 31 чип в одну строку: без min-width:0 браузер считает min-content
+     всей страницы равным ширине полосы и выталкивает карточки за экран. */
+  min-width: 0;
+  max-width: 100%;
+}
+.raskraski-alpha__chip {
+  flex: 0 0 auto;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border: 2px solid color-mix(in srgb, var(--accent-blue) 35%, var(--bg-card));
+  border-radius: var(--radius-round);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.raskraski-alpha__chip:hover {
+  background: var(--bg-section-alt);
+}
+.raskraski-alpha__chip.is-active {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: var(--on-btn);
+}
+.raskraski-alpha__chip:focus-visible {
+  outline: 3px solid var(--accent-orange-dark);
+  outline-offset: 2px;
+}
+
+/* 30 больших карточек в одну колонку давали ~13 000 px прокрутки.
+   На телефоне - две компактные колонки; превью 320 px хватает с запасом. */
+@media (max-width: 620px) {
+  .raskraski-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .raskraski-card__title {
+    padding: 6px 8px 8px;
+    font-size: 0.95rem;
+  }
+}
+
+/* На широком экране чипы не прячутся в прокрутку: весь алфавит виден. */
+@media (min-width: 620px) {
+  .raskraski-alpha {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
