@@ -52,7 +52,7 @@ body {
   flex-direction: column;
 }
 
-main { flex: 1 0 auto; }
+main { flex: 1 0 auto; min-width: 0; }
 
 img { max-width: 100%; height: auto; }
 
@@ -4010,9 +4010,10 @@ main p > a:not([class]) { padding: 11px 0; }
   color: var(--white);
 }
 
-.dz-chip-grid--wide {
+.dz-chip-grid.dz-chip-grid--wide {
   /* Игры: .dz-chip-grid даёт узкие 56px-колонки для букв - играм нужна
-     одна колонка на всю ширину (строки .quiz__opt не наезжают). */
+     одна колонка на всю ширину (строки .quiz__opt не наезжают). Двойной
+     селектор важен: медиа-запрос ≤520px переопределяет .dz-chip-grid. */
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
@@ -4281,6 +4282,7 @@ main p > a:not([class]) { padding: 11px 0; }
     font-size: 15px;
   }
 }
+
 /* ═══ «Тянем дорожку»: тренажёр слияния слогов (2026-12-14) ═══
    Дорожка от согласной к гласной: котёнка ведут пальцем, у гласной
    слог «склеивается». Цвета - только токены темы; полоса прогресса и
@@ -4574,4 +4576,172 @@ main p > a:not([class]) { padding: 11px 0; }
   .sliyanie__lane.is-done .sliyanie__letter--end,
   .sliyanie__lane.is-done .sliyanie__runner { animation: none; }
   .sliyanie__star { display: none; }
+}
+
+/* ═══ Удобство витрины (2026-12-14): главная, поиск, шапка, крошки, 404 ═══ */
+
+/* Hero с иллюстрацией: текст слева, картинка справа (на телефоне - под текстом).
+   Разметка: .hero-panel--art > .hero-panel__body + .hero-art. */
+.hero-panel--art {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  align-items: center;
+}
+.hero-panel__body {
+  min-width: 0;
+}
+.hero-panel--art .hero-art {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+@media (min-width: 900px) {
+  .hero-panel--art {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+    gap: var(--space-lg);
+  }
+  .hero-panel--art .hero-art {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  /* Компактный логотип у тренажёров: не отбирает ширину у задания. */
+  .hero-panel--art--logo {
+    grid-template-columns: minmax(0, 1fr) 160px;
+  }
+  .hero-panel--art--logo .hero-art {
+    width: 160px;
+  }
+}
+
+/* Главная: у свёрнутого «Коротко о проекте» видна подпись, а не только стрелка. */
+.hero-disclosure__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+  text-align: center;
+}
+.hero-disclosure__label .disclosure__chevron {
+  width: 30px;
+  height: 30px;
+  font-size: 0.85rem;
+}
+
+/* Главная: миниатюры в списке «Новое на сайте» (остальные .article-list не трогаем). */
+.article-list--thumbs li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  position: relative;
+}
+.article-list--thumbs .article-list__body a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+}
+.article-list--thumbs .article-list__body a:focus-visible::after {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+.article-list--thumbs .article-list__thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+.article-list--thumbs .article-list__body {
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+/* Поиск: миниатюра слева, текст справа. Без картинки - иконка раздела. */
+.search-results a {
+  grid-template-columns: 56px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+}
+.search-results__thumb {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--bg-section-alt);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.search-results__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.search-results__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--text-primary);
+}
+.search-results__desc {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Шапка: лупа внутри поля поиска, а не отдельной кнопкой справа. */
+.site-search {
+  position: relative;
+}
+.site-search input[type='search'] {
+  width: 196px;
+  padding-right: 36px;
+}
+.site-search button {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+  font-size: 1rem;
+  transform: translateY(-50%);
+}
+.site-search button:hover {
+  background: var(--bg-section-alt);
+}
+.mobile-menu .site-search input[type='search'] {
+  width: auto;
+  padding-right: 42px;
+}
+
+/* 404: кнопка «Найти» больше не растягивается на всю форму. */
+.search-form .btn-cta {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+/* Крошки на телефоне: не оставляем текущую страницу сиротой на новой строке. */
+@media (max-width: 620px) {
+  .crumbs > :last-child,
+  .crumbs > :nth-last-child(2) {
+    display: none;
+  }
 }

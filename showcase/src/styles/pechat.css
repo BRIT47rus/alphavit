@@ -2512,3 +2512,45 @@ html:not(.js) .js-only {
 }
 
 .kn-theme[hidden] { display: none; }
+
+/* ═══ Каталог листов: превью и две колонки на телефоне (2026-12-14) ═══
+   Превью снимает scripts/pechat-previews.mjs (480×679, верх листа).
+   В карточке показываем верхние 4:3 - родитель узнаёт лист, но каталог
+   не растягивается на десятки тысяч пикселей. */
+.pechat-grid--letters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 620px) {
+  .pechat-grid--letters {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+  }
+}
+.pechat-card--cover a {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px 8px 10px;
+}
+.pechat-card__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: var(--radius-sm);
+  background: var(--paper-bg);
+  box-shadow: 0 0 0 1px var(--bg-section-alt) inset;
+}
+.pechat-card--cover .pechat-card__letter {
+  font-size: 1.7rem;
+  text-align: center;
+}
+.pechat-card--cover .pechat-card__title {
+  font-size: 0.95rem;
+  text-align: center;
+}
+.pechat-card--cover .katalog-card__type {
+  text-align: center;
+}
