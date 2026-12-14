@@ -321,7 +321,7 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
       </header>
 
       {/* Рабочая зона: слева реклама (широкие экраны), холст, чат справа */}
-      <main className="relative mx-auto flex min-h-0 w-full max-w-[1700px] flex-1 gap-2 px-2 py-2">
+      <main className="relative mx-auto flex min-h-0 w-full max-w-[1700px] flex-1 flex-col gap-2 px-2 py-2 md:flex-row">
         <AdSlot
           blockId={RTB_BLOCK_LEFT}
           variant="skyscraper"
