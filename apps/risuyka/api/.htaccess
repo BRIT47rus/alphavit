@@ -1,0 +1,16 @@
+# API совместных игр «Рисуй-ки».
+# Служебные файлы и данные комнат наружу не отдаём.
+<IfModule mod_rewrite.c>
+  RewriteEngine Off
+</IfModule>
+
+# JSON-эндпоинтам не нужен листинг директорий.
+Options -Indexes
+
+# php-библиотеки и данные — только с сервера.
+<FilesMatch "^(lib|words)\.php$">
+  Require all denied
+</FilesMatch>
+
+# Данные комнат (JSON с секретами игроков) недоступны по HTTP.
+RedirectMatch 404 ^/risuika/api/data/
