@@ -1,54 +1,11 @@
 /**
- * Горизонтальный баннер Яндекс РСЯ — тот же блок, что на сайте bukwosha.ru.
- *
- * Как на сайте (см. showcase/src/partials/ad-slot.html):
- *  - загрузчик context.js ставится один раз в <head> и только на домене
- *    сайта (game.bukwosha.ru) — локальная разработка и офлайн без рекламы;
- *  - здесь только контейнер и Ya.Context.AdvManager.render;
- *  - видимая пометка «Реклама» (38-ФЗ), креатив РСЯ подписан сам;
- *  - слот не fixed/sticky и не анимируется, до тап-зон ≥ 72 px — ребёнок
- *    не попадает по рекламе, целясь в кнопку.
- *
- * Показывается только в меню (HomePage): на игровых экранах баннера нет —
- * правило витрины («/play/ без загрузчика») плюс экономия высоты холста.
+ * Горизонтальный баннер РСЯ 728×90 для меню.
+ * В комнате друзей то же самое стоит снизу (см. RoomPage).
  */
 
-import { useEffect } from 'react';
-import { isAdsHost, RTB_BLOCK_ID } from '../../utils/ads';
+import AdSlot from './AdSlot';
+import { RTB_BLOCK_BOTTOM } from '../../utils/ads';
 
 export default function AdBanner() {
-  const containerId = `yandex_rtb_${RTB_BLOCK_ID}`;
-  const enabled = isAdsHost();
-
-  useEffect(() => {
-    if (!enabled) return;
-
-    // context.js из <head> вызовет все колбэки, когда загрузится.
-    const render = (): void => {
-      window.Ya?.Context?.AdvManager?.render({
-        blockId: RTB_BLOCK_ID,
-        renderTo: containerId,
-      });
-    };
-
-    window.yaContextCb = window.yaContextCb || [];
-    window.yaContextCb.push(render);
-
-    return () => {
-      // StrictMode и уход со страницы: снимаем ещё не исполненный колбэк,
-      // чтобы render не вызывался дважды для одного контейнера.
-      const queue = window.yaContextCb;
-      const index = queue?.indexOf(render) ?? -1;
-      if (index !== -1) queue?.splice(index, 1);
-    };
-  }, [enabled, containerId]);
-
-  if (!enabled) return null;
-
-  return (
-    <aside className="risu-ad-slot" aria-label="Реклама">
-      <span className="risu-ad-slot__label">Реклама</span>
-      <div id={containerId} className="risu-ad-slot__rtb" />
-    </aside>
-  );
+  return <AdSlot blockId={RTB_BLOCK_BOTTOM} variant="horizontal" className="mx-auto mt-6 max-w-[760px] px-4" />;
 }

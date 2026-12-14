@@ -82,7 +82,7 @@ export default function HomePage() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-3 pb-4 pt-6 sm:pt-10">
+      <main className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-3 pb-4 pt-6 sm:pt-10">
         <Logo size="lg" className="mb-4" />
 
         <KittenMascot

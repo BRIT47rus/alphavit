@@ -5,10 +5,19 @@
  * только компонент (иначе Vite Fast Refresh ругается на смешанный экспорт).
  */
 
-/** Блок РСЯ 728×90 — горизонтальный баннер под меню игры (R-A-20511707-6). */
-export const RTB_BLOCK_ID = 'R-A-20511707-6';
+/** Нижний горизонтальный баннер 728×90 (меню, комната, режимы). */
+export const RTB_BLOCK_BOTTOM = 'R-A-20511707-6';
 
-/** Домен, на котором разрешена реклама (game.bukwosha.ru и сам bukwosha.ru). */
+/**
+ * Вертикальные баннеры по бокам (240×600).
+ * Сейчас стоят боковые блоки витрины. Если РСЯ не заполняет их на
+ * game.bukwosha.ru — создать в кабинете блоки «вертикальный 240×600»
+ * и вписать сюда их ID; пустая строка отключает слот.
+ */
+export const RTB_BLOCK_LEFT = 'R-A-20510314-5';
+export const RTB_BLOCK_RIGHT = 'R-A-20510314-7';
+
+/** Домен, на котором разрешена реклама. Локально тоже — чтобы видеть слоты. */
 const ADS_HOST = /(^|\.)bukwosha\.ru$/i;
 
 declare global {
@@ -26,5 +35,8 @@ declare global {
 
 /** Разрешена ли реклама на этом хосте. */
 export function isAdsHost(): boolean {
-  return ADS_HOST.test(window.location.hostname);
+  const host = window.location.hostname;
+  if (ADS_HOST.test(host)) return true;
+  // Локальная разработка: слоты видны, если РСЯ отдаст креатив.
+  return host === 'localhost' || host === '127.0.0.1';
 }

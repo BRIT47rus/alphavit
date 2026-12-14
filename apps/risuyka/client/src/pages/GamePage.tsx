@@ -1,8 +1,13 @@
 /**
  * Экран игры — общая рамка и выбор режима по маршруту.
+ *
+ * По бокам и снизу — рекламные места РСЯ (как на сайте): вертикальные
+ * блоки только на широких экранах, горизонтальный — от планшета. Слоты
+ * раскрываются, только когда есть креатив, поэтому вёрстка не «дырявая».
  */
 
 import { useNavigate, useParams, Navigate } from 'react-router-dom';
+import AdSlot from '../components/UI/AdSlot';
 import Logo from '../components/UI/Logo';
 import CompleteDrawing from '../games/CompleteDrawing';
 import FamilyCrocodile from '../games/FamilyCrocodile';
@@ -11,6 +16,7 @@ import InvisibleInk from '../games/InvisibleInk';
 import KittenGuesser from '../games/KittenGuesser';
 import OneLine from '../games/OneLine';
 import type { GameModeId } from '../types';
+import { RTB_BLOCK_BOTTOM, RTB_BLOCK_LEFT, RTB_BLOCK_RIGHT } from '../utils/ads';
 
 const MODE_INFO: Record<GameModeId, { emoji: string; title: string }> = {
   kitten: { emoji: '🎨', title: 'Котёнок рисует' },
@@ -70,9 +76,23 @@ export default function GamePage() {
         </span>
       </header>
 
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col overflow-y-auto px-2 pb-1 pt-2 sm:px-4">
-        <ModeContent mode={modeId} />
+      <main className="relative mx-auto flex min-h-0 w-full max-w-[1700px] flex-1 gap-2 px-2 py-2 sm:px-3">
+        <AdSlot blockId={RTB_BLOCK_LEFT} variant="skyscraper" className="hidden xl:block" />
+
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+          <ModeContent mode={modeId} />
+        </div>
+
+        <AdSlot blockId={RTB_BLOCK_RIGHT} variant="skyscraper" className="hidden xl:block" />
       </main>
+
+      <footer className="relative hidden shrink-0 px-2 pb-1.5 md:block">
+        <AdSlot
+          blockId={RTB_BLOCK_BOTTOM}
+          variant="horizontal"
+          className="mx-auto w-full max-w-[760px]"
+        />
+      </footer>
     </div>
   );
 }

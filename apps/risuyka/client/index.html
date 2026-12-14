@@ -15,7 +15,7 @@
          только на домене сайта — локальная разработка и офлайн-запуск
          рекламы не грузят. Рендер блока — в components/UI/AdBanner.tsx. -->
     <script>
-      if (/(^|\.)bukwosha\.ru$/i.test(location.hostname)) {
+      if (/(^|\.)bukwosha\.ru$/i.test(location.hostname) || location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
         window.yaContextCb = window.yaContextCb || [];
         var rtbLoader = document.createElement('script');
         rtbLoader.src = 'https://yandex.ru/ads/system/context.js';
