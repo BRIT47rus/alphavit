@@ -24,6 +24,7 @@ import { igryPages } from './igry-pages.mjs';
 import { ekranyPages } from './ekrany-pages.mjs';
 import { raskraskiPages } from './raskraski-pages.mjs';
 import { pechatPages } from './pechat-pages.mjs';
+import { slogiSeoPages } from './slogi-pages.mjs';
 import { novogodniePages } from './novogodnie-pages.mjs';
 import { sezonyPages } from './sezony-pages.mjs';
 import { trafaretyPages } from './trafarety-pages.mjs';
@@ -107,6 +108,8 @@ const ASSET_SOURCES = {
   '/js/kvest-naydi-klad.js': 'scripts/kvest-naydi-klad.js',
   '/js/maze-word.js': 'scripts/maze-word.js',
   '/js/kross-svoi.js': 'scripts/kross-svoi.js',
+  '/js/kartochki-svoi.js': 'scripts/kartochki-svoi.js',
+  '/js/kartochki-emoji.js': 'scripts/kartochki-emoji.js',
   '/js/facts.js': 'scripts/facts.js',
   '/js/duet.js': 'scripts/duet.js',
   '/js/voice.js': 'scripts/voice.js',
@@ -170,6 +173,11 @@ const PAGES = [
   { file: 'poleznoe/anglijskij.html', dist: 'poleznoe/anglijskij/index.html', url: '/poleznoe/anglijskij/' },
   { file: 'poleznoe/zanyatiya.html', dist: 'poleznoe/zanyatiya/index.html', url: '/poleznoe/zanyatiya/' },
   { file: 'poleznoe/kak-nauchit-rebenka-chitat.html', dist: 'poleznoe/kak-nauchit-rebenka-chitat/index.html', url: '/poleznoe/kak-nauchit-rebenka-chitat/' },
+  /* Статьи-перелинковки с игрой «Рисуй-ка» (2026-12-14): рисование по возрастам,
+     игры для двоих и речь через рисование - каждая ведёт на /igry/risuyka/. */
+  { file: 'poleznoe/risovanie-dlya-doshkolnikov.html', dist: 'poleznoe/risovanie-dlya-doshkolnikov/index.html', url: '/poleznoe/risovanie-dlya-doshkolnikov/' },
+  { file: 'poleznoe/igrat-vdvoem-domashnie-igry.html', dist: 'poleznoe/igrat-vdvoem-domashnie-igry/index.html', url: '/poleznoe/igrat-vdvoem-domashnie-igry/' },
+  { file: 'poleznoe/razvivaem-rech-cherez-risovanie.html', dist: 'poleznoe/razvivaem-rech-cherez-risovanie/index.html', url: '/poleznoe/razvivaem-rech-cherez-risovanie/' },
   { file: 'poleznoe/kak-my-uchili-dochku-chitat.html', dist: 'poleznoe/kak-my-uchili-dochku-chitat/index.html', url: '/poleznoe/kak-my-uchili-dochku-chitat/' },
   { file: 'poleznoe/stihi-dlya-bukv.html', dist: 'poleznoe/stihi-dlya-bukv/index.html', url: '/poleznoe/stihi-dlya-bukv/' },
   /* Сезонная статья (2026-12-07): новогодние стихи, связана с кластером /pechat/novogodnie/ */
@@ -318,6 +326,9 @@ const PAGES = [
   { file: 'igry/mozaika.html', dist: 'igry/mozaika/index.html', url: '/igry/mozaika/' },
   { file: 'igry/najdi-i-pokazhi.html', dist: 'igry/najdi-i-pokazhi/index.html', url: '/igry/najdi-i-pokazhi/' },
   { file: 'igry/narisuy-bukvu.html', dist: 'igry/narisuy-bukvu/index.html', url: '/igry/narisuy-bukvu/' },
+  /* «Рисуй-ка» (2026-12-14): отдельная игра game.bukwosha.ru/risuika - рисовалка
+     и угадайки для 2–7 лет, плюс комната с друзьями по ссылке до 4 человек. */
+  { file: 'igry/risuyka.html', dist: 'igry/risuyka/index.html', url: '/igry/risuyka/' },
   /* «Словарные слова» — бета (2026-11-29): открытая страница с записью на тестирование */
   { file: 'igry/slovarnye-slova.html', dist: 'igry/slovarnye-slova/index.html', url: '/igry/slovarnye-slova/' },
   /* Поиск по сайту (2026-12-08): статический индекс + клиентский скрипт, без бэкенда.
@@ -342,6 +353,9 @@ PAGES.push(...raskraskiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.
    категория «Раскраски-азбука» ведёт на существующий открытый /raskraski/
    (URL раскрасок не переезжают - они уже проиндексированы). В sitemap попадает. */
 PAGES.push(...pechatPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* Посадочные «Слоги с буквой …» (2026-12-14): 20 согласных + Ь и Ъ -
+   /pechat/slogi/slogi-<slug>/ (данные - src/data/slogiWords.mjs). */
+PAGES.push(...slogiSeoPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Новогодний кластер (2026-12-07): адвент, письмо Деду Морозу, зимние листы /pechat/novogodnie/ */
 PAGES.push(...novogodniePages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Сезонные кластеры (2026-12-07): 23 февраля и 8 марта - /pechat/23-fevralya/, /pechat/8-marta/ */
@@ -1462,7 +1476,7 @@ const GENERATED_SOURCES = [
   { test: (url) => url.startsWith('/pechat/teksty/') || url === '/poleznoe/teksty-dlya-chteniya-po-slogam/', file: 'showcase/scripts/teksty-pages.mjs' },
   /* «Головоломки» (2026-12-08): то же - данные внутри модуля. */
   { test: (url) => url.startsWith('/pechat/golovolomki/') || url === '/poleznoe/rebusy-dlya-detey/', file: 'showcase/scripts/golovolomki-pages.mjs' },
-  { test: (url) => url === '/pechat/labirint-svoe-slovo/' || url === '/pechat/krossvord-svoi-slova/', file: 'showcase/scripts/gen-pages.mjs' },
+  { test: (url) => url === '/pechat/labirint-svoe-slovo/' || url === '/pechat/krossvord-svoi-slova/' || url === '/pechat/kartochki-svoi-slova/', file: 'showcase/scripts/gen-pages.mjs' },
   /* «Графические диктанты» (2026-12-08): то же - данные внутри модуля. */
   { test: (url) => url.startsWith('/pechat/diktanty/') || url === '/poleznoe/graficheskie-diktanty/', file: 'showcase/scripts/diktanty-pages.mjs' },
   /* «Логопедия» (2026-12-08): то же - данные внутри модуля. */

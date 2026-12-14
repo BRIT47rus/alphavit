@@ -757,6 +757,28 @@ html:not(.js) .js-only {
   margin: auto 0;
 }
 
+/* Каталог слогов: буквенные чипсы согласных - крупные тап-зоны (детская аудитория). */
+.slogi-chips {
+  margin: 10px 0 0;
+}
+.slogi-chips a {
+  display: inline-block;
+  min-width: 44px;
+  margin: 3px 4px 3px 0;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--accent-blue);
+  border-radius: var(--radius-round);
+  color: var(--accent-blue-dark);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.slogi-chips a:hover {
+  background: var(--accent-blue);
+  color: var(--white);
+}
+
 .syl {
   display: flex;
   align-items: center;
@@ -766,6 +788,76 @@ html:not(.js) .js-only {
   border: 0.035em solid #d7dde4;
   border-radius: 0.2em;
   padding: 0.12em 0;
+}
+
+/* Слова с Ь/Ъ на слоговой странице: те же клетки, но слова длинные -
+   две колонки и мельче, чтобы ОБЪЯВЛЕНИЕ уместилось в строку. */
+.sheet__syl--words {
+  grid-template-columns: repeat(2, 1fr);
+}
+.sheet__syl--words .syl {
+  font-size: 1.5em;
+  letter-spacing: 0.03em;
+}
+
+/* ── Карточки для чтения из своих слов (kartochki-svoi.js, 2026-12-14) ──
+   Лист А4: сетка 2×N с пунктиром под ножницы; слово крупно, склады
+   по Зайцеву чередуют два цвета; эмодзи - у знакомых слов. */
+.kart__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4mm;
+  margin: auto 0;
+}
+
+.kart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2mm;
+  min-height: 44mm;
+  padding: 3mm;
+  border: 0.3mm dashed var(--text-muted);
+  border-radius: 2mm;
+}
+
+.kart__emoji {
+  font-size: 2.6em;
+  line-height: 1;
+}
+
+/* Слово: ~0.9em контейнера ≈ 11-13 мм на А4 - читается с другого края стола. */
+.kart__word {
+  font-size: 3.6em;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.kart__syl {
+  color: var(--accent-blue-dark);
+}
+.kart__syl--alt {
+  color: var(--text-primary);
+}
+
+/* На экране лист - превью: слово не должно распирать колонку узких экранов. */
+@media (max-width: 767px) {
+  .kart__word { font-size: 2.1em; }
+  .kart__emoji { font-size: 1.9em; }
+}
+
+/* Списки слов по позициям звука на страницах «Слоги с буквой …». */
+.slogi-words {
+  margin: 0 0 8px;
+  padding-inline-start: 22px;
+  line-height: 1.65;
+}
+.slogi-words b {
+  color: var(--accent-blue-dark);
 }
 
 /* Таблица складов по Зайцеву */
