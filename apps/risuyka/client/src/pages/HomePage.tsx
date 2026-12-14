@@ -148,6 +148,25 @@ export default function HomePage() {
           ))}
         </div>
 
+        {/* Совместная игра: отличается от одиночных режимов — вынесена отдельно */}
+        <Link
+          to="/friends"
+          className="card-bukvosha card-tint-purple mt-3 flex w-full items-center gap-3 no-underline transition-transform hover:-translate-y-1"
+          aria-label="Играть с друзьями. Рисовалка и Крокодил по ссылке, до 4 человек."
+        >
+          <span className="text-4xl" aria-hidden="true">👫</span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="text-lg font-bold text-text-primary">Играть с друзьями</span>
+              <span className="badge-bukvosha shrink-0 !bg-accent-purple/20">до 4 друзей</span>
+            </span>
+            <span className="mt-0.5 block text-sm font-medium leading-snug text-text-secondary">
+              Создай комнату и отправь ссылку: рисуйте вместе или играйте в «Крокодила» с чатом.
+            </span>
+          </span>
+          <span className="text-xl font-bold text-accent-blueDark" aria-hidden="true">→</span>
+        </Link>
+
         <p className="mt-6 max-w-2xl text-center text-sm font-medium text-text-muted">
           🛡️ Без интернета, чатов и чужих людей. Только вы, Котёнок и рисунки.
         </p>

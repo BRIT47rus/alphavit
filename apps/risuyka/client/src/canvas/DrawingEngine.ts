@@ -24,6 +24,25 @@ export interface EngineOptions {
   oneLine?: boolean;
 }
 
+/** Куда движок отдаёт местный штрих (для совместного холста). */
+export interface StrokeSink {
+  start: (sid: string, meta: { tool: ToolType; color: string; size: number }) => void;
+  points: (sid: string, points: Point[]) => void;
+  end: (sid: string) => void;
+}
+
+/** Кусок чужого штриха, пришедший с сервера. */
+export type RemoteOp =
+  | {
+      kind: 'stroke';
+      sid: string;
+      tool: ToolType;
+      color: string;
+      size: number;
+      points: Array<[number, number] | [number, number, number]>;
+    }
+  | { kind: 'clear' };
+
 export class DrawingEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -51,6 +70,11 @@ export class DrawingEngine {
   private strokes: StrokeData[] = [];
   private redoStack: StrokeData[] = [];
   private current: StrokeData | null = null;
+
+  /** Индекс штрихов по sid — быстрый поиск при склейке чужих кусков. */
+  private bySid = new Map<string, StrokeData>();
+  private sink: StrokeSink | null = null;
+  private sidSeq = 0;
 
   private base: NormalizedStroke[] = [];
   private baseColor = THEME.pencil;
@@ -102,6 +126,71 @@ export class DrawingEngine {
     this.base = strokes;
     this.baseColor = color;
     this.scheduleRender();
+  }
+
+  // ─── Совместный холст ─────────────────────────────────────
+
+  /** Подписаться на местные штрихи (для отправки друзьям). */
+  setSink(sink: StrokeSink | null): void {
+    this.sink = sink;
+  }
+
+  /** Слить чужие куски штрихов и очистку; одна перерисовка на пачку. */
+  applyRemote(ops: RemoteOp[]): void {
+    if (ops.length === 0) return;
+    let changed = false;
+
+    for (const op of ops) {
+      if (op.kind === 'clear') {
+        this.strokes = [];
+        this.bySid.clear();
+        this.current = null;
+        changed = true;
+        continue;
+      }
+
+      let stroke = this.bySid.get(op.sid);
+      if (!stroke) {
+        stroke = {
+          sid: op.sid,
+          tool: op.tool,
+          color: op.color,
+          size: op.size,
+          points: [],
+        };
+        this.strokes.push(stroke);
+        this.bySid.set(op.sid, stroke);
+      }
+      for (const point of op.points) {
+        const item: Point = { x: point[0], y: point[1] };
+        if (point.length > 2) item.w = point[2];
+        stroke.points.push(item);
+      }
+      changed = true;
+    }
+
+    if (changed) {
+      this.layerDirty = true;
+      this.scheduleRender();
+    }
+  }
+
+  /** Полная синхронизация: заменить все штрихи холста. */
+  replaceStrokes(strokes: StrokeData[]): void {
+    this.strokes = strokes;
+    this.bySid.clear();
+    for (const stroke of strokes) {
+      if (stroke.sid) this.bySid.set(stroke.sid, stroke);
+    }
+    this.current = null;
+    this.redoStack = [];
+    this.layerDirty = true;
+    this.scheduleRender();
+  }
+
+  /** Все штрихи (для отладки/экспорта). */
+  getStrokes(): StrokeData[] {
+    return this.strokes;
   }
 
   /** Заблокирован ли холст (режим «одной линии»). */
@@ -156,16 +245,18 @@ export class DrawingEngine {
     color: string,
     size: number,
     pressure?: number,
-    stamp?: string
+    stamp?: string,
+    sid?: string
   ): boolean {
     if (this.isLocked()) return false;
     this.drawing = true;
     this.redoStack = [];
     this.lastTime = performance.now();
+    const strokeSid = sid ?? `l${Date.now().toString(36)}${++this.sidSeq}`;
 
     if (tool === 'fill') {
       // Заливка — один тап: область посчитается при пересборе слоя.
-      this.current = { tool, color, size: 0, points: [{ x, y }] };
+      this.current = { sid: strokeSid, tool, color, size: 0, points: [{ x, y }] };
       this.scheduleRender();
       return true;
     }
@@ -173,7 +264,9 @@ export class DrawingEngine {
     if (tool === 'stamp') {
       // Толщина-пресет задаёт диаметр штампа.
       const diameter = stampDiameter(size);
-      this.current = { tool, color, size: diameter, stamp, points: [{ x, y }] };
+      this.current = { sid: strokeSid, tool, color, size: diameter, stamp, points: [{ x, y }] };
+      this.sink?.start(strokeSid, { tool, color, size: diameter });
+      this.sink?.points(strokeSid, [{ x, y }]);
       this.scheduleRender();
       return true;
     }
@@ -185,12 +278,16 @@ export class DrawingEngine {
     } else {
       this.liveWidth = size;
     }
+    const first: Point = { x, y, w: this.liveWidth };
     this.current = {
+      sid: strokeSid,
       tool,
       color,
       size,
-      points: [{ x, y, w: this.liveWidth }],
+      points: [first],
     };
+    this.sink?.start(strokeSid, { tool, color, size });
+    this.sink?.points(strokeSid, [first]);
     this.scheduleRender();
     return true;
   }
@@ -208,7 +305,9 @@ export class DrawingEngine {
     // Штампы идут цепочкой с зазором почти в диаметр — весёлый звёздный след.
     if (this.current.tool === 'stamp') {
       if (dist < this.current.size * 0.9) return;
-      this.current.points.push({ x, y });
+      const point: Point = { x, y };
+      this.current.points.push(point);
+      if (this.current.sid) this.sink?.points(this.current.sid, [point]);
       this.scheduleRender();
       return;
     }
@@ -220,7 +319,9 @@ export class DrawingEngine {
     this.lastTime = now;
 
     this.liveWidth = this.widthAt(this.current.size, dist / dt, pressure);
-    this.current.points.push({ x, y, w: this.liveWidth });
+    const point: Point = { x, y, w: this.liveWidth };
+    this.current.points.push(point);
+    if (this.current.sid) this.sink?.points(this.current.sid, [point]);
     this.scheduleRender();
   }
 
@@ -234,7 +335,9 @@ export class DrawingEngine {
 
     if (stroke.points.length === 0) return false;
 
+    if (stroke.sid) this.sink?.end(stroke.sid);
     this.strokes.push(stroke);
+    if (stroke.sid) this.bySid.set(stroke.sid, stroke);
     if (this.oneLine) this.usedLine = true;
 
     this.layerDirty = true;
@@ -244,6 +347,7 @@ export class DrawingEngine {
 
   clear(): void {
     this.strokes = [];
+    this.bySid.clear();
     this.redoStack = [];
     this.current = null;
     this.drawing = false;
@@ -255,7 +359,10 @@ export class DrawingEngine {
   undo(): boolean {
     if (this.strokes.length === 0) return false;
     const stroke = this.strokes.pop();
-    if (stroke) this.redoStack.push(stroke);
+    if (stroke) {
+      if (stroke.sid) this.bySid.delete(stroke.sid);
+      this.redoStack.push(stroke);
+    }
     this.usedLine = this.oneLine && this.strokes.length > 0;
     this.layerDirty = true;
     this.scheduleRender();
@@ -265,7 +372,10 @@ export class DrawingEngine {
   redo(): boolean {
     if (this.redoStack.length === 0) return false;
     const stroke = this.redoStack.pop();
-    if (stroke) this.strokes.push(stroke);
+    if (stroke) {
+      this.strokes.push(stroke);
+      if (stroke.sid) this.bySid.set(stroke.sid, stroke);
+    }
     this.usedLine = this.oneLine && this.strokes.length > 0;
     this.layerDirty = true;
     this.scheduleRender();
