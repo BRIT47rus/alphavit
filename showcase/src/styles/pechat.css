@@ -2498,3 +2498,17 @@ html:not(.js) .js-only {
 }
 /* ������� �������� ��������: [hidden] ����� ��������� ������������� grid-������ */
 .pechat-grid [hidden] { display: none; }
+
+/* ── Именная книжка (/pechat/knizhki/svoe-imya/, 2026-12-14) ──
+   Блок темы - flex-колонка, заполняющая лист: полосы (flex:1 1 auto) растут
+   и сжимаются под высоту .sheet, на экране ничего не обрезается, в печати
+   лист ровно А4. display:flex авторским правилом перебивает UA-правило
+   [hidden] - поэтому [hidden] для .kn-theme объявлен явно. */
+.kn-theme {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.kn-theme[hidden] { display: none; }

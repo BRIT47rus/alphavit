@@ -106,6 +106,7 @@ const ASSET_SOURCES = {
   '/js/plan-na-nedelyu.js': 'scripts/plan-na-nedelyu.js',
   '/js/parent-navigator.js': 'scripts/parent-navigator.js',
   '/js/account.js': 'scripts/account.js',
+  '/js/login.js': 'scripts/login.js',
   '/js/kvest-naydi-klad.js': 'scripts/kvest-naydi-klad.js',
   '/js/dz.js': 'scripts/dz.js',
   '/js/maze-word.js': 'scripts/maze-word.js',
@@ -343,6 +344,10 @@ const PAGES = [
   /* Поиск по сайту (2026-12-08): статический индекс + клиентский скрипт, без бэкенда.
      Работает и офлайн: страница и индекс - в PRECACHE service worker. */
   { file: 'poisk.html', dist: 'poisk/index.html', url: '/poisk/', noindex: true },
+  /* Панель управления (2026-12-14): каркас на /login/, вход через единый
+     OAuth-механизм Яндекс ID, доступ по whitelist в /login/config.php.
+     noindex + Disallow в robots.txt: служебная страница, в индекс не нужна. */
+  { file: 'login.html', dist: 'login/index.html', url: '/login/', noindex: true },
   /* Подборка занятий по квизу (2026-12-08): возраст → буквы → слоги → набор листов и игр. */
   { file: 'podbor.html', dist: 'podbor/index.html', url: '/podbor/' },
   { file: 'play-bukvosha.html', dist: 'play/bukvosha/index.html', url: '/play/bukvosha/' },
@@ -585,7 +590,7 @@ const AD_SIDE_HOME_PAGES = ['/', '/en/'];
 /* Страницы, на которых рекламы нет вовсе (2026-12-04): оплата, оферта, возврат,
    политика. Человек пришёл решать денежный/правовой вопрос - баннеры здесь
    только мешают и снижают доверие. */
-const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html'];
+const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html', '/login/'];
 /* Боковой блок R-A-20510314-5 (240×600) на страницах, где раньше боковой
    рекламы не было: игры, сказки и лендинги игр. Один блок, без второго
    (страницы детские/родительские, три поверхности на экран не ставим). */
@@ -696,6 +701,10 @@ const AD_TOTAL_MAX = 6;
 /* Генератор квеста: форму важно показать сразу, без рекламной вставки между
    hero и первым действием. Нижний баннер остаётся. */
 const AD_NO_TOP_PAGES = new Set(['/pechat/kvest-naydi-klad/', '/dz/']);
+/* Средний баннер уже стоит токеном <!--AD_SLOT--> в контенте страницы
+   (именная книжка: сразу после листа) - авто-вставка «по середине» дала бы
+   второй блок вплотную к нижнему. */
+const AD_NO_MID_PAGES = new Set(['/pechat/knizhki/svoe-imya/']);
 /* Карточки-раскраски/прописи заканчиваются рядом кнопок «Все …» / «Следующая
    буква». Второй (нижний) баннер там встаёт сразу под ними - убираем: на этих
    страницах остаётся верхний баннер и боковой блок. */
@@ -961,7 +970,7 @@ for (const page of PAGES) {
       .replace(/<[^>]+>/g, ' ')
       .replace(/\s+/g, ' ')
       .trim().length;
-    if (textLen >= AD_MID_MIN_TEXT) {
+    if (adsAllowed && !AD_NO_MID_PAGES.has(page.url) && textLen >= AD_MID_MIN_TEXT) {
       const midCount = Math.min(AD_MID_MAX, Math.floor(textLen / AD_MID_STEP));
       const contentLen = contentEnd - contentStart;
       const targets = Array.from({ length: midCount }, (_, i) => contentStart + (contentLen * (i + 1)) / (midCount + 1));
@@ -1524,6 +1533,9 @@ write(
   [
     'User-agent: *',
     'Allow: /',
+    '',
+    /* Панель управления: служебная зона, в индекс не нужна (страница сама noindex). */
+    'Disallow: /login/',
     '',
     `Sitemap: ${SITE_URL_TRAILING}/sitemap.xml`,
     '',

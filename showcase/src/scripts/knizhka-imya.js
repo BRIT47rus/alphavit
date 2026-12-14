@@ -22,7 +22,7 @@
 
   var nameSpots = [].slice.call(document.querySelectorAll('[data-kn-name]'));
   var verbSpots = [].slice.call(document.querySelectorAll('[data-kn-verb]'));
-  var sylSpot = document.querySelector('[data-kn-syl]');
+  var sylSpots = [].slice.call(document.querySelectorAll('[data-kn-syl]'));
   var themeBlocks = [].slice.call(document.querySelectorAll('[data-kn-theme]'));
 
   var VOW = 'АЕЁИОУЫЭЮЯ';
@@ -76,10 +76,10 @@
 
     /* Имя по слогам: одна гласная (МАРК) - строка слогов не нужна. */
     var syl = name.split('-').map(syllabify).join('-');
-    if (sylSpot) {
-      sylSpot.textContent = syl;
-      sylSpot.hidden = syl.indexOf('-') === -1;
-    }
+    sylSpots.forEach(function (el) {
+      el.textContent = syl;
+      el.hidden = syl.indexOf('-') === -1;
+    });
 
     var verb = genderEl && genderEl.value === 'f' ? 'прочитала' : 'прочитал';
     verbSpots.forEach(function (el) { el.textContent = verb; });

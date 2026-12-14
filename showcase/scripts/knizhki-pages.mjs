@@ -130,6 +130,10 @@ const THEMES = [
   { slug: 'zveri', name: 'Мои звери', cover: 'koshka2', pages: ['koshka', 'sobaka', 'zayats', 'medved', 'rybka', 'loshadka'] },
   { slug: 'prazdnik', name: 'Праздник', cover: 'tort2', pages: ['sharik', 'tort', 'kolpak', 'morozhenoe', 'korona', 'girlyanda'] },
   { slug: 'vesna', name: 'Для мамы', cover: 'serdce2', pages: ['romashka', 'tyulpan', 'serdce', 'babochka', 'chashka', 'podarok'] },
+  { slug: 'shkola', name: 'Скоро в школу', cover: 'kniga2', pages: ['portfel', 'karandash', 'lineika', 'penal', 'kniga', 'budilnik'] },
+  { slug: 'fevralya', name: '23 февраля', cover: 'samolet2', pages: ['samolet', 'tank', 'korablik', 'soldatik', 'flag', 'zvezdakrug'] },
+  { slug: 'pasha', name: 'Пасха', cover: 'tsiplenok2', pages: ['yaytso', 'kulich', 'tsiplenok', 'korzinka', 'krolik', 'pasbell'] },
+  { slug: 'maslenitsa', name: 'Масленица', cover: 'blin2', pages: ['blin', 'solnce', 'samovar', 'baranka', 'balalayka', 'platok'] },
 ];
 
 const VOWELS_UP = 'АЕЁИОУЫЭЮЯ';
@@ -146,24 +150,34 @@ const wordFontEm = (word) => {
   return n <= 6 ? '1.9em' : n <= 8 ? '1.6em' : n <= 10 ? '1.35em' : '1.15em';
 };
 
-const knCover = (theme, pageNo) => pageHtml(`
-          <div style="height:24mm;display:flex;align-items:center;justify-content:center;margin-top:1mm">${sizedStencil(theme.cover, '24mm')}</div>
+/* Страница полоски именной книжки: контент по центру страницы (полосы
+   подстраиваются под лист, картинка не «уезжает» к краю). */
+const knPageHtml = (content, pageNo) => `
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:1mm 2mm 0">
+          <span style="position:absolute;top:1mm;left:3mm;font-size:0.62em;color:#7d6352">стр. ${pageNo}</span>
+          ${content}
+        </div>`;
+
+const knCover = (theme, pageNo) => knPageHtml(`
+          <div style="height:20mm;display:flex;align-items:center;justify-content:center">${sizedStencil(theme.cover, '20mm')}</div>
           <div style="font-size:1.3em;font-weight:800;line-height:1.2;text-align:center">ЭТО — <span data-kn-name>МИША</span>!</div>
           <div style="font-size:0.9em;font-weight:700;color:#7d6352;text-align:center"><span data-kn-syl>МИ-ША</span></div>`, pageNo);
 
 const knWord = (slug, pageNo) => {
   const word = stencilWord(slug);
-  return pageHtml(`
-          <div style="height:36mm;display:flex;align-items:center;justify-content:center">${sizedStencil(slug, '36mm')}</div>
+  return knPageHtml(`
+          <div style="height:30mm;display:flex;align-items:center;justify-content:center">${sizedStencil(slug, '30mm')}</div>
           <div style="font-size:${wordFontEm(word)};font-weight:800;line-height:1.25;text-align:center">${wordSyllHtml(word)}</div>`, pageNo);
 };
 
-const knBack = (pageNo) => pageHtml(`
-          <div style="height:18mm;display:flex;align-items:center;justify-content:center;margin-top:1mm">${sizedStencil('zvezda6', '18mm')}</div>
+const knBack = (pageNo) => knPageHtml(`
+          <div style="height:15mm;display:flex;align-items:center;justify-content:center">${sizedStencil('zvezda6', '15mm')}</div>
           <div style="font-size:1.05em;font-weight:800;line-height:1.3;text-align:center">Эту книжку <span data-kn-verb>прочитал</span><br><span data-kn-name>МИША</span>!</div>
           <div style="font-size:0.75em;color:#7d6352;text-align:center">Дата: ____________ · bukvosha.ru</div>`, pageNo);
 
-/* Лист темы: страницы 1 обложка, 2-7 слова, 8 финал */
+/* Лист темы: страницы 1 обложка, 2-7 слова, 8 финал.
+   Полосы - flex-эйтемы колонки с flex:1 1 auto: они точно заполняют лист
+   (растут и сжимаются), на экране ничего не обрезается, в печати лист ровно А4. */
 const knThemeHtml = (theme, idx) => {
   const seq = [];
   seq.push(['cover', null]);
@@ -175,12 +189,12 @@ const knThemeHtml = (theme, idx) => {
     const [t2, s2] = seq[b * 2 + 1];
     const left = t1 === 'cover' ? knCover(theme, b * 2 + 1) : t1 === 'back' ? knBack(b * 2 + 1) : knWord(s1, b * 2 + 1);
     const right = t2 === 'cover' ? knCover(theme, b * 2 + 2) : t2 === 'back' ? knBack(b * 2 + 2) : knWord(s2, b * 2 + 2);
-    bands.push(`      <div style="display:flex;height:57mm;${b > 0 ? 'border-top:2px dashed #b3a79b;' : ''}">
+    bands.push(`      <div style="display:flex;flex:1;min-height:0;${b > 0 ? 'border-top:2px dashed #b3a79b;' : ''}">
 ${left}
 ${right}
       </div>`);
   }
-  return `      <div data-kn-theme="${theme.slug}"${idx > 0 ? ' hidden' : ''}>
+  return `      <div data-kn-theme="${theme.slug}"${idx > 0 ? ' hidden' : ''} class="kn-theme">
         <p class="sheet__title">Моя книжка: ${esc(theme.name)}</p>
         <p class="sheet__sub">✂ Разрежьте по пунктиру на 4 полоски, каждую сложите пополам</p>
 ${bands.join('\n')}
@@ -191,11 +205,11 @@ const personalPage = (site) => {
   const url = `${BASE}svoe-imya/`;
   const items = [HOME, SECTION, HUB_CRUMB, { name: 'Книжка с именем', url }];
   const title = 'Книжка-малышка с именем ребёнка: распечатать | Буквоша';
-  const description = 'Впишите имя ребёнка - и соберите его первую книжку по слогам из листа А4: обложка «ЭТО — МИША!», шесть картинок со словами и финальная страница с именем.';
+  const description = 'Впишите имя и выберите одну из 7 тем - соберите первую книжку ребёнка по слогам из листа А4: обложка «ЭТО — МИША!», шесть картинок и финальная страница.';
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Именная книжка-малышка</h1>
-        <p class="lead">Книжка, в которой ребёнок - главный герой: впишите имя, выберите тему, и на обложке появится «ЭТО — МИША!», а на последней странице - «Эту книжку прочитал МИША». Слова - по слогам, гласные выделены цветом.</p>
+        <p class="lead">Книжка, в которой ребёнок - главный герой: впишите имя, выберите одну из семи тем, и на обложке появится «ЭТО — МИША!», а на последней странице - «Эту книжку прочитал МИША». Слова - по слогам, гласные выделены цветом.</p>
       </div>
 
       <section class="section-card" aria-labelledby="form">
@@ -213,6 +227,10 @@ const personalPage = (site) => {
             <option value="zveri">Мои звери - кошка, собака, заяц…</option>
             <option value="prazdnik">Праздник - торт, шарик, корона…</option>
             <option value="vesna">Для мамы - ромашка, сердце, подарок…</option>
+            <option value="shkola">Скоро в школу - портфель, карандаш, книга…</option>
+            <option value="fevralya">23 февраля - самолёт, танк, кораблик…</option>
+            <option value="pasha">Пасха - яйцо, кулич, цыплёнок…</option>
+            <option value="maslenitsa">Масленица - блин, солнце, самовар…</option>
           </select>
           <p class="subscribe__note subscribe__note--error" data-kn-error hidden></p>
           <div class="sheet-form__row">
@@ -227,6 +245,8 @@ const personalPage = (site) => {
         ${sheetFrame('Книжка-малышка · своё имя', THEMES.map(knThemeHtml).join('\n'), null, '')}
         ${printActions(GAME_ROOT, 'Открыть игру «Буквоша»')}
       </section>
+
+      <!--AD_SLOT-->
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как сложить книжку</h2>
@@ -248,6 +268,11 @@ const personalPage = (site) => {
           <li><a href="/trenazher-chteniya/"><b>Тренажёр чтения</b><span>слова трёх уровней с подсветкой слогов</span></a></li>
         </ul>
       </section>`;
+  /* Баннер «между листом и инструкцией» - токен в inner. Штатный хвостовой
+     токен bodyHtml у этой страницы убираем: иначе внизу два баннера подряд
+     (хвостовой + авто-«в конце»). */
+  const body = bodyHtml(inner, '  <script src="/js/knizhka-imya.js" defer></script>\n  <script src="/js/pechat.js" defer></script>\n')
+    .replace('    <!--AD_SLOT-->\n  </main>', '  </main>');
   return {
     url,
     dist: `pechat/knizhki/svoe-imya/index.html`,
@@ -259,7 +284,7 @@ const personalPage = (site) => {
         creativeLd(site, url, 'Именная книжка-малышка: конструктор', description, null),
         breadcrumbLd(site, items),
       ],
-    }) + '\n' + bodyHtml(inner, '  <script src="/js/knizhka-imya.js" defer></script>\n  <script src="/js/pechat.js" defer></script>\n'),
+    }) + '\n' + body,
   };
 };
 
@@ -271,7 +296,7 @@ const hubPage = (site) => {
   const imyaCard = `
       <section class="section-card accent-edge--gold" aria-labelledby="k-imya">
         <h2 id="k-imya"><a href="${BASE}svoe-imya/">Книжка с именем ребёнка</a></h2>
-        <p>Конструктор: впишите имя - и книжка станет именной. Обложка «ЭТО — МИША!», финал «Эту книжку прочитал МИША», слова по слогам с выделенными гласными. Три темы: звери, праздник и «для мамы».</p>
+        <p>Конструктор: впишите имя - и книжка станет именной. Обложка «ЭТО — МИША!», финал «Эту книжку прочитал МИША», слова по слогам с выделенными гласными. Семь тем: звери, праздник, «для мамы», школа, 23 февраля, Пасха и Масленица.</p>
         <p><a class="btn btn--outline" href="${BASE}svoe-imya/">Собрать книжку</a></p>
       </section>`;
   const cards = imyaCard + BOOKS.map((book, idx) => `
