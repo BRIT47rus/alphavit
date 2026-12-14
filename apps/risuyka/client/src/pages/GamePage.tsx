@@ -3,7 +3,6 @@
  */
 
 import { useNavigate, useParams, Navigate } from 'react-router-dom';
-import AdBanner from '../components/UI/AdBanner';
 import Logo from '../components/UI/Logo';
 import CompleteDrawing from '../games/CompleteDrawing';
 import FamilyCrocodile from '../games/FamilyCrocodile';
@@ -74,8 +73,6 @@ export default function GamePage() {
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col overflow-y-auto px-2 pb-1 pt-2 sm:px-4">
         <ModeContent mode={modeId} />
       </main>
-
-      <AdBanner />
     </div>
   );
 }

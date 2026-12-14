@@ -11,6 +11,18 @@
     />
     <!-- Шрифты подключены локально в globals.css (public/fonts): без CDN,
          чтобы игра оставалась полностью офлайн и в iframe Яндекс Игр. -->
+    <!-- РСЯ-баннер (как на сайте bukwosha.ru): загрузчик context.js ставится
+         только на домене сайта — локальная разработка и офлайн-запуск
+         рекламы не грузят. Рендер блока — в components/UI/AdBanner.tsx. -->
+    <script>
+      if (/(^|\.)bukwosha\.ru$/i.test(location.hostname)) {
+        window.yaContextCb = window.yaContextCb || [];
+        var rtbLoader = document.createElement('script');
+        rtbLoader.src = 'https://yandex.ru/ads/system/context.js';
+        rtbLoader.async = true;
+        document.head.appendChild(rtbLoader);
+      }
+    </script>
     <title>БУКВОША - рисуй-ка! | Рисовалка и игры для детей</title>
   </head>
   <body>

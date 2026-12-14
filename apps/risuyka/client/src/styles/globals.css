@@ -358,6 +358,32 @@
   }
 }
 
+/* ─── Баннер РСЯ (только в меню и только на домене сайта) ── */
+/* Место зарезервировано заранее (min-height), чтобы креатив не двигал
+   страницу при загрузке. Слот статичен: не fixed/sticky, без анимаций.
+   Зазор до тап-зон ≥ 72 px — как на сайте: ребёнок не попадает по
+   рекламе, целясь в кнопку. */
+.risu-ad-slot {
+  max-width: 728px;
+  margin: 72px auto 24px;
+  padding-inline: 16px;
+}
+.risu-ad-slot__label {
+  display: block;
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #7d6b52; /* text-muted */
+}
+.risu-ad-slot__rtb {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100px;
+  overflow: hidden;
+}
+
 /* ─── Утилиты ─────────────────────────────────────────────── */
 @layer utilities {
   /* Градиентный текст в цветах БУКВОША */
