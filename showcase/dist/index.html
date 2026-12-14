@@ -44,8 +44,8 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" as="image" href="/img/logo-360.webp" fetchpriority="high">
   <link rel="stylesheet" href="/css/theme.css?v=da5e3aa8">
-  <link rel="stylesheet" href="/css/main.css?v=4218b141">
-  <link rel="stylesheet" href="/css/pechat.css?v=a2a61709">
+  <link rel="stylesheet" href="/css/main.css?v=336f0ae2">
+  <link rel="stylesheet" href="/css/pechat.css?v=60aa0736">
 
   
   <script type="application/ld+json">
@@ -342,6 +342,36 @@
             </div>
           </article>
 
+          <article class="game-card game-card--risuyka">
+            <span class="badge badge--play game-card__badge">Играть</span>
+            <a class="game-card__link" href="/igry/risuyka/" aria-labelledby="card-title-risuyka card-label-risuyka"><span class="visually-hidden" id="card-label-risuyka">- подробнее и играть</span></a>
+
+            <div class="game-card__head">
+              <img decoding="async" loading="lazy" class="game-card__logo" src="/img/games/risuyka.webp" width="96" height="96"
+                alt="Котёнок-художник с карандашом: логотип игры «Рисуй-ка»">
+              <div>
+                <h3 class="game-card__title" id="card-title-risuyka">Рисуй-ка</h3>
+                <p class="game-card__text">
+                  Рисовалка и угадайка для всей семьи: шесть режимов для одного -
+                  и комната с друзьями по ссылке, где все рисуют на одном листе.
+                  Задания озвучены по-русски, читать не обязательно.
+                </p>
+                <span class="game-card__cta">Рисовать →</span>
+              </div>
+            </div>
+
+            <section class="slider" aria-label="Скриншоты игры Рисуй-ка">
+              <div class="slider__track">
+                <img decoding="async" src="/img/screens/risuyka/01-menu.webp" alt="Меню игры «Рисуй-ка»: шесть режимов и игра с друзьями" width="1200" height="750" loading="lazy">
+                <img decoding="async" src="/img/screens/risuyka/02-risovanie.webp" alt="Рисование в «Рисуй-ке»: задание и палитра из 24 цветов" width="1200" height="750" loading="lazy">
+                <img decoding="async" src="/img/screens/risuyka/03-druzya.webp" alt="Комната с друзьями в «Рисуй-ке»: общий холст и чат" width="1200" height="750" loading="lazy">
+              </div>
+              <button class="slider__btn slider__btn--prev" type="button" aria-label="Предыдущий скриншот">‹</button>
+              <button class="slider__btn slider__btn--next" type="button" aria-label="Следующий скриншот">›</button>
+              <div class="slider__dots" aria-hidden="true"><span class="is-active"></span><span></span><span></span></div>
+            </section>
+          </article>
+
         </div>
 
         <details class="disclosure games-more">
@@ -474,6 +504,7 @@
       <section class="section-card accent-edge--gold" aria-labelledby="fresh" data-more>
         <h2 id="fresh">Новое на сайте</h2>
         <ul class="article-list" data-more-list>
+          <li><a href="/dz/">Домашнее задание от логопеда</a><span>одна ссылка для родителей: звуки, слоги и игры по шагам, с печатью</span></li>
           <li><a href="/bukva/">Буквы по одной: игра, пропись и раскраска</a><span>33 страницы: стих, слова, листы и игра для каждой буквы</span></li>
           <li><a href="/poleznoe/trenazher-scheta/">Тренажёр счёта и умножения</a><span>примеры до 10, 20 и 100 и таблица умножения по одной цифре - 10 примеров за раунд</span></li>
           <li><a href="/pechat/kvest-naydi-klad/">Домашний квест «Найди клад»</a><span>4–5 мест, три уровня подсказок и карточки для печати на одном листе</span></li>
@@ -658,6 +689,18 @@
             <span class="disclosure__line"></span>
           </summary>
           <div class="disclosure__body faq" data-more-list>
+            <details>
+              <summary><time datetime="2026-12-14">14.12.2026</time> - Домашнее задание от логопеда</summary>
+              <p>Новый конструктор <a href="/dz/">«Домашнее задание»</a>: специалист отмечает звуки, слоги и игры - сайт собирает ссылку для родителей. По ссылке открывается список занятий по шагам: страницы букв, листы логопедии и игры, с отметками «выполнено» и печатью на А4. Задание целиком живёт в самой ссылке - ничего не отправляется на сервер.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-14">14.12.2026</time> - Тренажёр для путаемых букв: Б и Д</summary>
+              <p>Появился <a href="/trenazhor-b-i-d/">первый интерактивный тренажёр для путаемых пар букв</a> — «Различаем Б и Д». Ребёнок видит слово с картинкой (бабочка, дом, барабан…) и выбирает правильную букву. Раунд — 7 слов за 2 минуты, с озвучкой и без таймера. После тренажёра можно сразу распечатать лист именно на эти буквы. Скрипт универсальный (<code>trenazhor-bukvy.js</code>) — так же будут устроены тренажёры для П-Т, Ш-Щ, Е-Ё, И-Й, З-В.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-14">14.12.2026</time> - Именная книжка-малышка по слогам</summary>
+              <p>В <a href="/pechat/knizhki/">книжках-малышках</a> появился конструктор: впишите имя ребёнка — и на обложке появится «ЭТО — МИША!», а на последней странице — «Эту книжку прочитал МИША». Слова на страницах — по слогам с выделенными гласными, семь тем (звери, праздник, «для мамы», школа, 23 февраля, Пасха, Масленица), имя и тема запоминаются в браузере. Печать на одной стороне листа А4: разрезать на 4 полоски, сложить, сшить — как у готовых книжек.</p>
+            </details>
             <details>
               <summary><time datetime="2026-12-14">14.12.2026</time> - Разделы сказок и букв: что умеют страницы</summary>
               <p>Разделы «Сказки» и «Буквы» рассказывают о своих возможностях: «Читаем вдвоём», сказка вашим голосом, чтение по слогам, «Почемучка» с озвучкой. Добавились ответы на частые вопросы (сколько букв, с какого возраста, можно ли записать сказку своим голосом), свежие описания для поиска и баннер под заголовком на странице букв.</p>
