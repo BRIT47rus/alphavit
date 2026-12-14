@@ -425,6 +425,7 @@ function rs_mask(string $word): string
 // ─── Раунды «Крокодила» ─────────────────────────────────────
 
 require_once __DIR__ . '/words.php';
+require_once __DIR__ . '/prompt.php';
 
 const RS_ROUND_SECONDS = 90;
 
@@ -523,6 +524,9 @@ function rs_round_end(array &$room, string $result, ?string $guesserId = null): 
 /** Проверить таймер раунда; если время вышло — завершить. */
 function rs_round_tick(array &$room): bool
 {
+    if (rs_is_prompt($room)) {
+        return rs_prompt_tick($room);
+    }
     if (($room['phase'] ?? '') !== 'playing' || ($room['round'] ?? null) === null) {
         return false;
     }
@@ -550,7 +554,7 @@ function rs_view(array $room, array $viewer, int $since): array
 
     if ($since === 0 || ($since + 1 < $minEventId)) {
         $full = [
-            'strokes' => array_values($room['strokes']),
+            'strokes' => rs_visible_strokes($room, $viewer),
             'chat' => array_slice($room['chat'], -40),
         ];
         $events = [];
@@ -601,5 +605,7 @@ function rs_view(array $room, array $viewer, int $since): array
         'maxPlayers' => RS_MAX_PLAYERS,
         'events' => $events,
         'full' => $full,
+        'prompt' => rs_prompt_view($room),
+        'gallery' => rs_gallery($room),
     ];
 }

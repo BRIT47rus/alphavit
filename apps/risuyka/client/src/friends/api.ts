@@ -97,7 +97,17 @@ export function pollRoom(
 }
 
 export interface ActPayload {
-  action: 'stroke' | 'clear' | 'chat' | 'start' | 'next' | 'lock' | 'leave' | 'profile';
+  action:
+    | 'stroke'
+    | 'clear'
+    | 'chat'
+    | 'start'
+    | 'next'
+    | 'lock'
+    | 'leave'
+    | 'profile'
+    | 'settimer'
+    | 'finish';
   [key: string]: unknown;
 }
 

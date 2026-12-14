@@ -2,8 +2,28 @@
  * Типы совместной игры «Рисуй-ка» (сервер — apps/risuyka/api).
  */
 
-export type RoomMode = 'draw' | 'croc';
+export type RoomMode = 'draw' | 'croc' | 'prompt';
 export type RoomPhase = 'lobby' | 'playing' | 'result';
+
+/** «Общее задание»: одно слово на всех, каждый рисует свой лист. */
+export interface PromptState {
+  no: number;
+  word: string;
+  deadline: number;
+  result: 'all' | 'timeout' | null;
+  timer: number;
+  finished: string[];
+}
+
+export interface GalleryItem {
+  player: string;
+  strokes: Array<{
+    tool: 'brush' | 'eraser';
+    color: string;
+    size: number;
+    points: Array<[number, number] | [number, number, number]>;
+  }>;
+}
 
 export interface PublicPlayer {
   id: string;
@@ -82,7 +102,11 @@ export type RoomEvent =
   | { id: number; type: 'host'; player: string }
   | { id: number; type: 'profile'; player: string; name: string; avatar: string }
   | { id: number; type: 'lock'; locked: boolean }
-  | { id: number; type: 'start' };
+  | { id: number; type: 'start' }
+  | { id: number; type: 'prompt'; no: number; word: string; deadline: number; timer: number }
+  | { id: number; type: 'promptEnd'; result: 'all' | 'timeout'; word: string; finished: string[] }
+  | { id: number; type: 'finish'; player: string }
+  | { id: number; type: 'timer'; seconds: number };
 
 export interface RoomView {
   ok: true;
@@ -99,6 +123,8 @@ export interface RoomView {
   serverNow: number;
   roundSeconds: number;
   maxPlayers: number;
+  prompt: PromptState | null;
+  gallery: GalleryItem[];
   events: RoomEvent[];
   full: {
     strokes: Array<{

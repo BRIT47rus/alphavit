@@ -86,7 +86,7 @@ export default function GamePage() {
         <AdSlot blockId={RTB_BLOCK_RIGHT} variant="skyscraper" className="hidden xl:block" />
       </main>
 
-      <footer className="relative hidden shrink-0 px-2 pb-1.5 md:block">
+      <footer className="relative shrink-0 px-2 pb-1.5">
         <AdSlot
           blockId={RTB_BLOCK_BOTTOM}
           variant="horizontal"

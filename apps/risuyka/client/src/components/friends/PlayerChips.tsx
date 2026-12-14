@@ -13,6 +13,8 @@ interface PlayerChipsProps {
   showScore?: boolean;
   /** Кто сейчас рисует (в «Крокодиле»). */
   drawerId?: string | null;
+  /** Кто уже нажал «Готово» (в «Общем задании»). */
+  doneIds?: string[];
   className?: string;
 }
 
@@ -22,6 +24,7 @@ export default function PlayerChips({
   code,
   showScore = false,
   drawerId = null,
+  doneIds,
   className = '',
 }: PlayerChipsProps) {
   return (
@@ -56,6 +59,7 @@ export default function PlayerChips({
               {mine && <span className="text-text-muted"> (я)</span>}
             </span>
             {isDrawer && <span aria-hidden="true">🖌️</span>}
+            {doneIds?.includes(player.id) && <span aria-hidden="true">✅</span>}
             {showScore && (
               <span className="rounded-full bg-surface-light px-1.5 text-text-primary">
                 {player.score}

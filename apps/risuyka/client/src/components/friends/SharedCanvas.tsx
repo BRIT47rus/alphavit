@@ -22,6 +22,11 @@ interface SharedCanvasProps {
   canDraw: boolean;
   /** Полная синхронизация холста (пришла с сервера). */
   full: RoomView['full'];
+  /**
+   * Общее задание: каждый видит только свой лист. Чужие штрихи и чужие
+   * очистки игнорируются, системная очистка (новое задание) — общая.
+   */
+  ownOnly?: boolean;
   className?: string;
 }
 
@@ -31,7 +36,7 @@ export interface SharedCanvasHandle {
 }
 
 const SharedCanvas = forwardRef<SharedCanvasHandle, SharedCanvasProps>(function SharedCanvas(
-  { session, myId, color, tool, size, canDraw, full, className = 'relative h-full w-full' },
+  { session, myId, color, tool, size, canDraw, full, ownOnly = false, className = 'relative h-full w-full' },
   ref
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -85,7 +90,9 @@ const SharedCanvas = forwardRef<SharedCanvasHandle, SharedCanvasProps>(function 
   useEffect(() => {
     if (!full || !engineRef.current) return;
     engineRef.current.replaceStrokes(
-      full.strokes.map((stroke) => ({
+      full.strokes
+        .filter((stroke) => !ownOnly || stroke.player === myId)
+        .map((stroke) => ({
         sid: stroke.sid,
         tool: stroke.tool,
         color: stroke.color,
@@ -97,7 +104,7 @@ const SharedCanvas = forwardRef<SharedCanvasHandle, SharedCanvasProps>(function 
         }),
       }))
     );
-  }, [full, session]);
+  }, [full, session, ownOnly, myId]);
 
   useImperativeHandle(
     ref,
@@ -106,10 +113,11 @@ const SharedCanvas = forwardRef<SharedCanvasHandle, SharedCanvasProps>(function 
         const ops: RemoteOp[] = [];
         for (const event of events) {
           if (event.type === 'clear') {
+            if (ownOnly && event.player !== myId && event.player !== 'system') continue;
             ops.push({ kind: 'clear' });
             continue;
           }
-          if (event.type !== 'stroke' || event.player === myId) continue;
+          if (event.type !== 'stroke' || event.player === myId || ownOnly) continue;
           ops.push({
             kind: 'stroke',
             sid: event.sid,
@@ -123,7 +131,7 @@ const SharedCanvas = forwardRef<SharedCanvasHandle, SharedCanvasProps>(function 
       },
       isEmpty: () => engineRef.current?.isEmpty() ?? true,
     }),
-    [myId]
+    [myId, ownOnly]
   );
 
   const localPoint = (event: React.PointerEvent<HTMLCanvasElement>) => {

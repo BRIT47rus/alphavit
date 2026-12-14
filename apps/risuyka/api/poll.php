@@ -94,6 +94,9 @@ rs_json(200, rs_view($room, $viewer, $since));
 /** Быстрая проверка «пора завершать раунд по таймеру» без записи. */
 function rs_round_tick_needed(array $room): bool
 {
+    if (rs_is_prompt($room)) {
+        return rs_prompt_needs_tick($room);
+    }
     if (($room['phase'] ?? '') !== 'playing' || ($room['round'] ?? null) === null) {
         return false;
     }

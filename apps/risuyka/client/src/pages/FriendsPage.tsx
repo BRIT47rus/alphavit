@@ -232,7 +232,7 @@ export default function FriendsPage() {
       )}
 
       <h2 className="mb-2 text-lg font-bold text-text-primary">Создать игру</h2>
-      <div className="mb-4 grid gap-2 sm:grid-cols-2">
+      <div className="mb-4 grid gap-2 sm:grid-cols-3">
         <button
           type="button"
           onClick={() => void handleCreate('draw')}
@@ -256,6 +256,19 @@ export default function FriendsPage() {
           <span className="mt-1 block text-base font-bold text-text-primary">Крокодил</span>
           <span className="text-sm font-medium text-text-secondary">
             Один рисует слово, остальные угадывают в чате.
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void handleCreate('prompt')}
+          disabled={busy}
+          className="card-bukvosha card-tint-orange text-left transition-transform active:scale-[0.99] disabled:opacity-60"
+        >
+          <span className="text-3xl" aria-hidden="true">🖼️</span>
+          <span className="mt-1 block text-base font-bold text-text-primary">Общее задание</span>
+          <span className="text-sm font-medium text-text-secondary">
+            Всем одно слово — каждый рисует свой. Время задаёт хозяин, потом галерея.
           </span>
         </button>
       </div>

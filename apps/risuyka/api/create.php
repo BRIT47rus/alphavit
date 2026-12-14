@@ -13,7 +13,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 $input = rs_input();
-$mode = ($input['mode'] ?? '') === 'croc' ? 'croc' : 'draw';
+$mode = match ($input['mode'] ?? '') {
+    'croc' => 'croc',
+    'prompt' => 'prompt',
+    default => 'draw',
+};
 $name = rs_clean_name((string)($input['name'] ?? ''));
 if ($name === '') {
     $name = 'Котёнок';
@@ -51,6 +55,12 @@ $room = [
     'roundNo' => 0,
     'round' => null,
     'usedWords' => [],
+    'timer' => RS_PROMPT_DEFAULT,
+    'prompt' => null,
+    'finished' => [],
+    'timer' => RS_PROMPT_DEFAULT,
+    'prompt' => null,
+    'finished' => [],
     'players' => [[
         'id' => $playerId,
         'secret' => $secret,

@@ -2,13 +2,17 @@
 /**
  * Действия в комнате: POST { code, player, secret, action, ... }.
  *
- *  stroke  — кусок общего холста (штрих, ластик);
- *  clear   — очистить холст (хозяин в «Рисовалке», рисующий в «Крокодиле»);
- *  chat    — сообщение; в «Крокодиле» одновременно догадка (проверяет сервер);
- *  start   — хозяин начинает игру;
- *  next    — хозяин запускает следующий раунд;
- *  lock    — хозяин запирает/отпирает комнату (новые по ссылке не войдут);
- *  leave   — выйти.
+ *  stroke   — кусок холста (штрих, ластик);
+ *  clear    — очистить холст (в «Рисовалке» хозяин, в «Крокодиле» рисующий,
+ *             в «Общем задании» — только свой лист);
+ *  chat     — сообщение; в «Крокодиле» одновременно догадка;
+ *  start    — хозяин начинает игру / задание;
+ *  next     — хозяин запускает следующий раунд / задание;
+ *  settimer — хозяин задаёт время задания (вне игры);
+ *  finish   — игрок нажал «Готово» в задании;
+ *  lock     — хозяин запирает/отпирает комнату;
+ *  leave    — выйти;
+ *  profile  — имя и аватар.
  */
 declare(strict_types=1);
 
@@ -39,8 +43,10 @@ $result = rs_room_mutate($code, static function (array &$room) use ($input, $pla
     $isHost = $room['hostId'] === $playerId;
     $phase = (string)$room['phase'];
     $mode = (string)$room['mode'];
+    $isPrompt = $mode === 'prompt';
     $round = $room['round'];
     $isDrawer = ($round !== null) && ($round['drawer'] === $playerId);
+    $finished = in_array($playerId, $room['finished'] ?? [], true);
 
     switch ($action) {
         case 'stroke': {
@@ -50,11 +56,19 @@ $result = rs_room_mutate($code, static function (array &$room) use ($input, $pla
             if ($mode === 'croc' && $phase !== 'playing') {
                 return ['status' => 'not_playing'];
             }
+            if ($isPrompt && ($phase !== 'playing' || $finished)) {
+                return ['status' => 'not_playing'];
+            }
 
             $sid = (string)($input['sid'] ?? '');
             if (!preg_match('/^[A-Za-z0-9_-]{1,24}$/', $sid)) {
                 return ['status' => 'bad_stroke'];
             }
+            // Чужой штрих не дописываем: sid принадлежит своему игроку.
+            if (isset($room['strokes'][$sid]) && $room['strokes'][$sid]['player'] !== $playerId) {
+                return ['status' => 'bad_stroke'];
+            }
+
             $tool = ($input['tool'] ?? 'brush') === 'eraser' ? 'eraser' : 'brush';
             $color = (string)($input['color'] ?? '#3D2B1F');
             if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
@@ -68,7 +82,7 @@ $result = rs_room_mutate($code, static function (array &$room) use ($input, $pla
                 return ['status' => 'ok'];
             }
 
-            // Считаем бюджет точек комнаты — холст не должен разбухать.
+            // Потолок точек комнаты — холст не должен разбухать.
             $total = 0;
             foreach ($room['strokes'] as $stroke) {
                 $total += count($stroke['points']);
@@ -134,6 +148,18 @@ $result = rs_room_mutate($code, static function (array &$room) use ($input, $pla
         }
 
         case 'clear': {
+            if ($isPrompt) {
+                if ($phase !== 'playing' || $finished) {
+                    return ['status' => 'not_playing'];
+                }
+                // Очищается только свой лист.
+                $room['strokes'] = array_filter(
+                    $room['strokes'],
+                    static fn(array $s): bool => $s['player'] !== $playerId
+                );
+                rs_push_event($room, ['type' => 'clear', 'player' => $playerId]);
+                return ['status' => 'ok'];
+            }
             if ($mode === 'draw' ? !$isHost : !$isDrawer) {
                 return ['status' => 'forbidden'];
             }
@@ -187,11 +213,16 @@ $result = rs_room_mutate($code, static function (array &$room) use ($input, $pla
             if (!$isHost) {
                 return ['status' => 'forbidden'];
             }
-            if ($mode === 'croc') {
-                if ($phase === 'playing') {
-                    return ['status' => 'ok'];
+            if ($isPrompt) {
+                if ($phase !== 'playing') {
+                    rs_prompt_start($room);
                 }
-                rs_round_start($room, null);
+                return ['status' => 'ok'];
+            }
+            if ($mode === 'croc') {
+                if ($phase !== 'playing') {
+                    rs_round_start($room, null);
+                }
                 return ['status' => 'ok'];
             }
             $room['phase'] = 'playing';
@@ -203,10 +234,53 @@ $result = rs_room_mutate($code, static function (array &$room) use ($input, $pla
             if (!$isHost) {
                 return ['status' => 'forbidden'];
             }
+            if ($isPrompt) {
+                if ($phase !== 'playing') {
+                    rs_prompt_start($room);
+                }
+                return ['status' => 'ok'];
+            }
             if ($mode !== 'croc') {
                 return ['status' => 'ok'];
             }
             rs_round_start($room, null);
+            return ['status' => 'ok'];
+        }
+
+        case 'settimer': {
+            if (!$isHost) {
+                return ['status' => 'forbidden'];
+            }
+            if ($phase === 'playing') {
+                return ['status' => 'busy'];
+            }
+            $room['timer'] = rs_clamp_timer($input['seconds'] ?? RS_PROMPT_DEFAULT);
+            rs_push_event($room, ['type' => 'timer', 'seconds' => $room['timer']]);
+            return ['status' => 'ok'];
+        }
+
+        case 'finish': {
+            if (!$isPrompt) {
+                return ['status' => 'not_prompt'];
+            }
+            if ($phase !== 'playing') {
+                return ['status' => 'not_playing'];
+            }
+            if ($finished) {
+                return ['status' => 'ok'];
+            }
+            $room['finished'][] = $playerId;
+            rs_push_event($room, ['type' => 'finish', 'player' => $playerId]);
+            rs_prompt_check($room);
+            return ['status' => 'ok'];
+        }
+
+        case 'lock': {
+            if (!$isHost) {
+                return ['status' => 'forbidden'];
+            }
+            $room['locked'] = !empty($input['locked']);
+            rs_push_event($room, ['type' => 'lock', 'locked' => $room['locked']]);
             return ['status' => 'ok'];
         }
 
@@ -250,14 +324,6 @@ $result = rs_room_mutate($code, static function (array &$room) use ($input, $pla
             return ['status' => 'ok'];
         }
 
-        case 'lock': {            if (!$isHost) {
-                return ['status' => 'forbidden'];
-            }
-            $room['locked'] = !empty($input['locked']);
-            rs_push_event($room, ['type' => 'lock', 'locked' => $room['locked']]);
-            return ['status' => 'ok'];
-        }
-
         case 'leave': {
             $remaining = [];
             $wasHost = $room['hostId'] === $playerId;
@@ -267,6 +333,10 @@ $result = rs_room_mutate($code, static function (array &$room) use ($input, $pla
                 }
             }
             $room['players'] = $remaining;
+            $room['finished'] = array_values(array_filter(
+                $room['finished'] ?? [],
+                static fn(string $id): bool => $id !== $playerId
+            ));
             rs_push_event($room, ['type' => 'leave', 'player' => $playerId]);
 
             if ($wasHost && $remaining !== []) {
@@ -276,6 +346,10 @@ $result = rs_room_mutate($code, static function (array &$room) use ($input, $pla
             // Рисующий ушёл — раунд завершаем.
             if ($round !== null && $round['drawer'] === $playerId && $phase === 'playing') {
                 rs_round_end($room, 'skipped');
+            }
+            // В задании уход может оказаться последним «не готовым».
+            if ($isPrompt) {
+                rs_prompt_check($room);
             }
             return ['status' => 'ok'];
         }

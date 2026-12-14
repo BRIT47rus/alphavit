@@ -1,21 +1,26 @@
 /**
- * Комната друзей: «Рисовалка» (рисуют все сразу) и «Крокодил»
- * (один рисует слово, остальные угадывают в чате).
+ * Комната друзей: «Рисовалка», «Крокодил» и «Общее задание».
+ *
+ * Раскладка: шапка (игроки, задание, действия) → рабочая зона
+ * (боковая реклама · холст · чат) → нижний баннер. На телефоне
+ * рабочая зона в колонку: холст → инструменты → чат.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Avatar from '../components/friends/Avatar';
 import ChatPanel from '../components/friends/ChatPanel';
+import Gallery from '../components/friends/Gallery';
 import PlayerChips from '../components/friends/PlayerChips';
+import PromptBar from '../components/friends/PromptBar';
 import ProfileSheet from '../components/friends/ProfileSheet';
 import SharedCanvas from '../components/friends/SharedCanvas';
 import type { SharedCanvasHandle, SharedTool } from '../components/friends/SharedCanvas';
+import AdSlot from '../components/UI/AdSlot';
 import { useRoom } from '../friends/useRoom';
 import { loadProfile, saveProfile } from '../friends/profile';
 import type { RoomCreds } from '../friends/types';
-import AdSlot from '../components/UI/AdSlot';
-import { RTB_BLOCK_BOTTOM, RTB_BLOCK_LEFT } from '../utils/ads';
 import { BRUSH_PRESETS, DRAW_COLORS } from '../constants';
+import { RTB_BLOCK_BOTTOM, RTB_BLOCK_LEFT } from '../utils/ads';
 import { THEME } from '../utils/theme';
 
 interface RoomPageProps {
@@ -23,6 +28,12 @@ interface RoomPageProps {
   onLeave: () => void;
   shareBase: string;
 }
+
+const MODE_LABEL = {
+  draw: '🎨 Рисовалка',
+  croc: '🐊 Крокодил',
+  prompt: '🖼️ Общее задание',
+} as const;
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -62,14 +73,36 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
   const myId = creds.playerId;
   const isHost = view?.hostId === myId;
   const mode = view?.mode ?? creds.mode;
+  const isCroc = mode === 'croc';
+  const isPrompt = mode === 'prompt';
   const phase = view?.phase ?? 'lobby';
   const round = view?.round ?? null;
+  const prompt = view?.prompt ?? null;
   const isDrawer = !!round && round.drawer === myId;
+  const iFinished = !!prompt && prompt.finished.includes(myId);
 
   const myColor = view?.you.color ?? THEME.blue;
-  // Кисть: выбранный цвет, иначе «свой» цвет в комнате (в «Крокодиле» — тёмный).
-  const inkColor = brushColor || (mode === 'croc' ? THEME.textPrimary : myColor);
-  const canDraw = mode === 'draw' ? true : phase === 'playing' && isDrawer;
+  const inkColor = brushColor || (isCroc ? THEME.textPrimary : myColor);
+
+  const canDraw =
+    mode === 'draw'
+      ? true
+      : isCroc
+        ? phase === 'playing' && isDrawer
+        : phase === 'playing' && !iFinished;
+
+  const canClear =
+    mode === 'draw' ? isHost : isCroc ? isDrawer : phase === 'playing' && !iFinished;
+
+  // Часы сервера: таймеры считаем по разнице с его временем, а не с нашим.
+  const skew = view ? view.serverNow - now : 0;
+  const remainingFor = (deadline: number): number =>
+    Math.max(0, Math.ceil((deadline - (now + skew)) / 1000));
+  const remaining = isPrompt && prompt
+    ? remainingFor(prompt.deadline)
+    : round
+      ? remainingFor(round.deadline)
+      : 0;
 
   // Один раз за сессию досылаем свой аватар из профиля (если он отличается).
   useEffect(() => {
@@ -89,19 +122,18 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
     });
   }, [subscribeEvents]);
 
-  // Часики раунда.
+  // Часики: раунд «Крокодила» и задание.
   useEffect(() => {
-    if (mode !== 'croc' || phase !== 'playing') return;
+    if (!(isCroc || isPrompt) || phase !== 'playing') return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [mode, phase]);
+  }, [isCroc, isPrompt, phase]);
 
-  // Смена раунда — новый лист.
+  // Новый раунд или задание — кисть по умолчанию.
+  const roundKey = isPrompt ? prompt?.no : round?.no;
   useEffect(() => {
-    if (mode === 'croc' && round?.no) setTool('brush');
-  }, [mode, round?.no]);
-
-  const remaining = round ? Math.max(0, Math.ceil((round.deadline - now) / 1000)) : 0;
+    if ((isCroc || isPrompt) && roundKey) setTool('brush');
+  }, [isCroc, isPrompt, roundKey]);
 
   const shareLink = `${shareBase}${creds.code}`;
 
@@ -125,6 +157,7 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
   const pickColor = (color: string) => {
     setBrushColor(color);
     saveProfile({ color });
+    setPaletteOpen(false);
   };
 
   if (fatal) {
@@ -149,12 +182,13 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
     );
   }
 
-  const wordForMe = round?.word ?? null;
-  const showCrocBanner = mode === 'croc';
+  const showGallery = isPrompt && phase === 'result';
+  const showTools = !showGallery;
+  const showCrocBanner = isCroc;
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden">
-      {/* Шапка: назад · игра · игроки · задание · действия */}
+      {/* Шапка: назад · режим и код · игроки · действия */}
       <header className="shrink-0 border-b-2 border-border-warm/50 bg-white/55 px-2 py-1.5 backdrop-blur">
         <div className="mx-auto flex w-full max-w-[1700px] flex-wrap items-center gap-x-2 gap-y-1">
           <button
@@ -169,9 +203,7 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
 
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline gap-2">
-              <span className="truncate text-sm font-bold text-text-secondary">
-                {mode === 'croc' ? '🐊 Крокодил' : '🎨 Рисовалка'}
-              </span>
+              <span className="truncate text-sm font-bold text-text-secondary">{MODE_LABEL[mode]}</span>
               <span className="hidden font-display text-xs tracking-widest text-text-muted sm:inline">
                 {creds.code}
               </span>
@@ -185,8 +217,9 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
                 players={view.players}
                 myId={myId}
                 code={creds.code}
-                showScore={mode === 'croc'}
-                drawerId={mode === 'croc' && phase === 'playing' ? round?.drawer : null}
+                showScore={isCroc}
+                drawerId={isCroc && phase === 'playing' ? round?.drawer : null}
+                doneIds={isPrompt && phase === 'playing' ? prompt?.finished : undefined}
                 className="flex-nowrap"
               />
             </div>
@@ -240,7 +273,7 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
           </div>
         </div>
 
-        {/* Задание «Крокодила» — в шапке, чтобы не занимать холст */}
+        {/* Задание: «Крокодил» или «Общее задание» */}
         {showCrocBanner && (
           <div className="mx-auto mt-1.5 flex w-full max-w-[1700px] items-center gap-2 rounded-2xl border-2 border-border-warm bg-white px-2.5 py-1">
             {phase === 'lobby' && (
@@ -265,7 +298,7 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
                 <span className="min-w-0 flex-1">
                   {isDrawer ? (
                     <span className="text-sm font-bold text-text-secondary">
-                      Твоё слово: <span className="text-lg text-text-primary">{wordForMe}</span>
+                      Твоё слово: <span className="text-lg text-text-primary">{round?.word}</span>
                     </span>
                   ) : (
                     <span className="flex flex-wrap items-baseline gap-x-2">
@@ -310,6 +343,19 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
           </div>
         )}
 
+        {isPrompt && (
+          <PromptBar
+            view={view}
+            isHost={isHost}
+            myId={myId}
+            remaining={remaining}
+            onStart={() => void session?.send({ action: 'start' })}
+            onSetTimer={(seconds) => void session?.send({ action: 'settimer', seconds })}
+            onFinish={() => void session?.send({ action: 'finish' })}
+            onNext={() => void session?.send({ action: 'next' })}
+          />
+        )}
+
         {copied && (
           <p
             className="mx-auto mt-1 w-full max-w-[1700px] rounded-xl bg-successBg px-3 py-1 text-center text-xs font-bold text-success"
@@ -320,161 +366,173 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
         )}
       </header>
 
-      {/* Рабочая зона: слева реклама (широкие экраны), холст, чат справа */}
+      {/* Рабочая зона: слева реклама (широкие экраны), холст, чат справа (или снизу на телефоне) */}
       <main className="relative mx-auto flex min-h-0 w-full max-w-[1700px] flex-1 flex-col gap-2 px-2 py-2 md:flex-row">
-        <AdSlot
-          blockId={RTB_BLOCK_LEFT}
-          variant="skyscraper"
-          className="hidden xl:block"
-        />
+        <AdSlot blockId={RTB_BLOCK_LEFT} variant="skyscraper" className="hidden xl:block" />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
-          {/* Холст */}
+          {/* Холст (или галерея после задания) */}
           <div className="canvas-frame relative min-h-0 flex-1">
-            <SharedCanvas
-              ref={canvasRef}
-              session={session}
-              myId={myId}
-              color={inkColor}
-              tool={tool}
-              size={size}
-              canDraw={canDraw}
-              full={view.full}
-              className="!rounded-[18px]"
-            />
+            {showGallery ? (
+              <Gallery view={view} code={creds.code} />
+            ) : (
+              <>
+                <SharedCanvas
+                  ref={canvasRef}
+                  session={session}
+                  myId={myId}
+                  color={inkColor}
+                  tool={tool}
+                  size={size}
+                  canDraw={canDraw}
+                  full={view.full}
+                  ownOnly={isPrompt}
+                  className="!rounded-[18px]"
+                />
 
-            {showCrocBanner && phase === 'playing' && !isDrawer && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
-                <span className="rounded-full bg-white/85 px-3 py-1 text-xs font-bold text-text-muted">
-                  Смотри и угадывай в чате
-                </span>
-              </div>
-            )}
+                {isCroc && phase === 'playing' && !isDrawer && (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
+                    <span className="rounded-full bg-white/85 px-3 py-1 text-xs font-bold text-text-muted">
+                      Смотри и угадывай в чате
+                    </span>
+                  </div>
+                )}
 
-            {/* Цвет — в углу холста: панель инструментов остаётся в одну строку */}
-            <button
-              type="button"
-              onClick={() => setPaletteOpen((open) => !open)}
-              className={`absolute left-2 top-2 flex h-11 w-11 items-center justify-center rounded-full border-2 bg-white/90 shadow-sm active:scale-95 ${
-                paletteOpen ? 'border-accent-blue' : 'border-border-warm'
-              }`}
-              aria-label="Выбрать цвет"
-              aria-expanded={paletteOpen}
-              title="Цвет"
-            >
-              <span
-                className="h-6 w-6 rounded-full border border-black/10"
-                style={{ backgroundColor: inkColor }}
-              />
-            </button>
-
-            {(mode === 'draw' ? isHost : isDrawer) && (
-              <button
-                type="button"
-                onClick={() => void session?.send({ action: 'clear' })}
-                className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full border-2 border-border-warm bg-white/90 text-lg shadow-sm active:scale-95"
-                aria-label="Очистить холст"
-                title="Очистить холст"
-              >
-                🗑️
-              </button>
-            )}
-          </div>
-
-          {/* Инструменты (на узких экранах прокручиваются) */}
-          <div className="flex shrink-0 items-center gap-1 overflow-x-auto rounded-2xl border-[3px] border-border-warm bg-white p-1.5 scrollbar-hide sm:gap-1.5">
-            <button
-              type="button"
-              onClick={() => setTool('brush')}
-              className={`${tool === 'brush' ? 'btn-tool-active' : 'btn-tool-idle'} !h-11 !w-11 shrink-0 text-xl`}
-              aria-label="Кисть"
-              aria-pressed={tool === 'brush'}
-            >
-              🖌️
-            </button>
-            <button
-              type="button"
-              onClick={() => setTool('eraser')}
-              className={`${tool === 'eraser' ? 'btn-tool-active' : 'btn-tool-idle'} !h-11 !w-11 shrink-0 text-xl`}
-              aria-label="Ластик"
-              aria-pressed={tool === 'eraser'}
-            >
-              🧽
-            </button>
-
-            <div className="divider-warm mx-0.5 hidden h-8 sm:block" />
-
-            {BRUSH_PRESETS.map((preset) => {
-              const active = size === preset;
-              return (
+                {/* Цвет: кнопка в углу, палитра — поверх холста, не сжимает его */}
                 <button
-                  key={preset}
                   type="button"
-                  onClick={() => setSize(preset)}
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 ${
-                    active ? 'border-accent-blue bg-white' : 'border-transparent bg-bg-mid'
+                  onClick={() => setPaletteOpen((open) => !open)}
+                  className={`absolute left-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 bg-white/90 shadow-sm active:scale-95 ${
+                    paletteOpen ? 'border-accent-blue' : 'border-border-warm'
                   }`}
-                  aria-label={`Толщина ${preset}`}
-                  aria-pressed={active}
+                  aria-label="Выбрать цвет"
+                  aria-expanded={paletteOpen}
+                  title="Цвет"
                 >
                   <span
-                    className="rounded-full"
-                    style={{
-                      width: Math.max(4, preset * 0.7),
-                      height: Math.max(4, preset * 0.7),
-                      backgroundColor: inkColor,
-                    }}
+                    className="h-6 w-6 rounded-full border border-black/10"
+                    style={{ backgroundColor: inkColor }}
                   />
                 </button>
-              );
-            })}
 
-            <span className="ml-auto flex shrink-0 items-center" aria-hidden="true" />
+                {paletteOpen && (
+                  <div className="absolute inset-2 z-20 overflow-y-auto rounded-2xl border-[3px] border-border-warm bg-white p-2 pt-12 shadow-xl">
+                    <button
+                      type="button"
+                      onClick={() => setPaletteOpen(false)}
+                      className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full border-2 border-border-warm bg-bg-mid text-base font-bold text-text-primary"
+                      aria-label="Закрыть палитру"
+                    >
+                      ✕
+                    </button>
+                    <div className="grid grid-cols-6 justify-items-center gap-1 sm:grid-cols-8">
+                      {DRAW_COLORS.map((swatch) => {
+                        const active = inkColor.toUpperCase() === swatch.toUpperCase();
+                        return (
+                          <button
+                            key={swatch}
+                            type="button"
+                            onClick={() => pickColor(swatch)}
+                            className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition-transform sm:h-11 sm:w-11 ${
+                              active
+                                ? 'scale-110 border-accent-blue ring-2 ring-accent-blue ring-offset-1'
+                                : 'border-transparent'
+                            }`}
+                            aria-label={`Цвет ${swatch}`}
+                            aria-pressed={active}
+                          >
+                            <span
+                              className="h-7 w-7 rounded-full border border-black/10"
+                              style={{ backgroundColor: swatch }}
+                            />
+                          </button>
+                        );
+                      })}
+
+                      <label className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-border-warm">
+                        <span
+                          className="pointer-events-none absolute inset-1.5 rounded-full"
+                          style={{ backgroundColor: inkColor }}
+                          aria-hidden="true"
+                        />
+                        <span className="pointer-events-none relative text-sm font-bold text-white drop-shadow-[0_1px_2px_rgba(61,43,31,0.9)]">
+                          ＋
+                        </span>
+                        <input
+                          type="color"
+                          value={/^#[0-9a-f]{6}$/i.test(inkColor) ? inkColor : '#3D2B1F'}
+                          onChange={(event) => pickColor(event.target.value)}
+                          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                          aria-label="Свой цвет"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                {canClear && (
+                  <button
+                    type="button"
+                    onClick={() => void session?.send({ action: 'clear' })}
+                    className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 border-border-warm bg-white/90 text-lg shadow-sm active:scale-95"
+                    aria-label="Очистить холст"
+                    title="Очистить холст"
+                  >
+                    🗑️
+                  </button>
+                )}
+              </>
+            )}
           </div>
 
-          {/* Палитра: все цвета + свой (скрыта, чтобы не занимать место) */}
-          {paletteOpen && (
-            <div className="flex shrink-0 items-center gap-1 overflow-x-auto rounded-2xl border-[3px] border-border-warm bg-white p-1.5 scrollbar-hide">
-              {DRAW_COLORS.map((swatch) => {
-                const active = inkColor.toUpperCase() === swatch.toUpperCase();
+          {/* Инструменты: на узких экранах прокручиваются */}
+          {showTools && (
+            <div className="flex shrink-0 items-center gap-1 overflow-x-auto rounded-2xl border-[3px] border-border-warm bg-white p-1.5 scrollbar-hide sm:gap-1.5">
+              <button
+                type="button"
+                onClick={() => setTool('brush')}
+                className={`${tool === 'brush' ? 'btn-tool-active' : 'btn-tool-idle'} !h-11 !w-11 shrink-0 text-xl`}
+                aria-label="Кисть"
+                aria-pressed={tool === 'brush'}
+              >
+                🖌️
+              </button>
+              <button
+                type="button"
+                onClick={() => setTool('eraser')}
+                className={`${tool === 'eraser' ? 'btn-tool-active' : 'btn-tool-idle'} !h-11 !w-11 shrink-0 text-xl`}
+                aria-label="Ластик"
+                aria-pressed={tool === 'eraser'}
+              >
+                🧽
+              </button>
+
+              <div className="divider-warm mx-0.5 hidden h-8 sm:block" />
+
+              {BRUSH_PRESETS.map((preset) => {
+                const active = size === preset;
                 return (
                   <button
-                    key={swatch}
+                    key={preset}
                     type="button"
-                    onClick={() => pickColor(swatch)}
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-transform ${
-                      active
-                        ? 'scale-110 border-accent-blue ring-2 ring-accent-blue ring-offset-1'
-                        : 'border-transparent hover:border-border-warm'
+                    onClick={() => setSize(preset)}
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 ${
+                      active ? 'border-accent-blue bg-white' : 'border-transparent bg-bg-mid'
                     }`}
-                    aria-label={`Цвет ${swatch}`}
+                    aria-label={`Толщина ${preset}`}
                     aria-pressed={active}
                   >
                     <span
-                      className="h-7 w-7 rounded-full border border-black/10"
-                      style={{ backgroundColor: swatch }}
+                      className="rounded-full"
+                      style={{
+                        width: Math.max(4, preset * 0.7),
+                        height: Math.max(4, preset * 0.7),
+                        backgroundColor: inkColor,
+                      }}
                     />
                   </button>
                 );
               })}
-
-              <label className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-border-warm">
-                <span
-                  className="pointer-events-none absolute inset-1.5 rounded-full"
-                  style={{ backgroundColor: inkColor }}
-                  aria-hidden="true"
-                />
-                <span className="pointer-events-none relative text-sm font-bold text-white drop-shadow-[0_1px_2px_rgba(61,43,31,0.9)]">
-                  ＋
-                </span>
-                <input
-                  type="color"
-                  value={/^#[0-9a-f]{6}$/i.test(inkColor) ? inkColor : '#3D2B1F'}
-                  onChange={(event) => pickColor(event.target.value)}
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  aria-label="Свой цвет"
-                />
-              </label>
             </div>
           )}
         </div>
@@ -487,21 +545,15 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
           code={creds.code}
           onSend={(text) => void session?.send({ action: 'chat', text })}
           placeholder={
-            mode === 'croc' && phase === 'playing' && !isDrawer
-              ? 'Твоя догадка…'
-              : 'Напиши друзьям…'
+            isCroc && phase === 'playing' && !isDrawer ? 'Твоя догадка…' : 'Напиши друзьям…'
           }
           className="h-[30%] max-h-[240px] min-h-[118px] shrink-0 md:h-auto md:max-h-none md:w-[300px] md:shrink-0 lg:w-[340px]"
         />
       </main>
 
-      {/* Нижний горизонтальный баннер (не на телефонах: там холст важнее) */}
-      <footer className="relative hidden shrink-0 px-2 pb-1.5 md:block">
-        <AdSlot
-          blockId={RTB_BLOCK_BOTTOM}
-          variant="horizontal"
-          className="mx-auto w-full max-w-[760px]"
-        />
+      {/* Нижний баннер: пустой слот не занимает места, пока РСЯ не отдаст креатив */}
+      <footer className="relative shrink-0 px-2 pb-1">
+        <AdSlot blockId={RTB_BLOCK_BOTTOM} variant="horizontal" className="mx-auto w-full max-w-[760px]" />
       </footer>
 
       {sheetOpen && (
