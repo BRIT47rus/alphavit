@@ -8,7 +8,7 @@
  * Измеряемый элемент (host-инстанс RN View умеет measureInWindow) - общий для
  * drag/полёта кубиков тип; экран хранит хосты кубиков в Record<number, Measurable>.
  */
-import type { Responsive } from './responsive';
+import type { Responsive } from '../utils/responsive';
 
 /** Измеряемый элемент (host-инстанс RN View умеет measureInWindow) */
 export type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };

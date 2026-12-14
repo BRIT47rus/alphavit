@@ -78,7 +78,7 @@ import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
 import { addStars, getSettings, getCachedSettings } from '../utils/storage';
 import { BUILD_WORDS, indicesForSyllableCounts, type BuildWord } from '../data/buildWords';
 import { getBuildWordImage } from '../data/buildWordImages';
-import type { ShuffledSyllable } from '../components/buildWord/types';
+import type { ShuffledSyllable } from './buildWord/types';
 import BackButton from '../components/BackButton';
 import FlowButton from '../components/common/FlowButton';
 import MusicButton from '../components/MusicButton';

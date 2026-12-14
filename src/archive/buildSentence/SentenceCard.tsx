@@ -17,8 +17,8 @@ import Reanimated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import AnimatedWord from '../study/AnimatedWord';
-import ForLiveVideo from '../ForLiveVideo';
+import AnimatedWord from '../../components/study/AnimatedWord';
+import ForLiveVideo from '../../components/ForLiveVideo';
 import { SIZES } from '../../utils/sharedStyles';
 import { APP_THEME } from '../../utils/theme';
 import type { Sentence } from '../../data/buildSentences';

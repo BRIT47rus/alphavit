@@ -101,7 +101,7 @@ import {
   type ZaitsevWord,
 } from '../data/zaitsevData';
 import { loadZaitsevProgress, recordZaitsevWin, type ZaitsevLevel } from '../utils/zaitsevProgress';
-import { computeLayout, type Measurable } from '../utils/zaitsevLayout';
+import { computeLayout, type Measurable } from './zaitsevLayout';
 
 // ─── Тайминги (как в mosaic/build-word) ───────────────────
 const SNAP_MS = 250; // snap кубика в слот после правильного drop

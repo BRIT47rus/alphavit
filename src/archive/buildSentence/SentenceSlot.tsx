@@ -18,7 +18,7 @@ import Reanimated, {
 
 import { SIZES } from '../../utils/sharedStyles';
 import { APP_THEME } from '../../utils/theme';
-import { wordColor } from '../../utils/buildSentenceColors';
+import { wordColor } from '../buildSentenceColors';
 import type { ShuffledWord, TouchableOpacityRef } from './types';
 
 /** «первое/второе/третье» - порядок слота; 4-сложных предложений нет (данных нет). */

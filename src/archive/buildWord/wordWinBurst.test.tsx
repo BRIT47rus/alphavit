@@ -44,7 +44,7 @@ jest.mock('react-native-reanimated', () => {
 
 // jest.mock обязан стоять до импорта компонента (hoisting); import/first ругается намеренно
 // eslint-disable-next-line import/first
-import WordWinBurst from './WordWinBurst';
+import WordWinBurst from '../../components/buildWord/WordWinBurst';
 
 const bounds = { width: 568, height: 320 };
 const origin = { x: 284, y: 160 };

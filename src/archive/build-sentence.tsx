@@ -46,11 +46,11 @@ import MusicButton from '../components/MusicButton';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import ScreenBackground from '../components/ScreenBackground';
-import SentenceCard from '../components/buildSentence/SentenceCard';
+import SentenceCard from './buildSentence/SentenceCard';
 import AttachedCat from '../components/mascot/AttachedCat';
-import SentenceSlot from '../components/buildSentence/SentenceSlot';
-import SentenceWordButton from '../components/buildSentence/SentenceWordButton';
-import type { ShuffledWord, TouchableOpacityRef } from '../components/buildSentence/types';
+import SentenceSlot from './buildSentence/SentenceSlot';
+import SentenceWordButton from './buildSentence/SentenceWordButton';
+import type { ShuffledWord, TouchableOpacityRef } from './buildSentence/types';
 import { SkiaConfettiOnDemand as Confetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
 import { useTimers } from '../hooks/useTimers';
 import { reportError } from '../utils/errors';
@@ -61,7 +61,7 @@ import { playSfx, refreshSoundSettings, playWordSound, stopWordSound, stopLetter
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
-import { computeVideoBoxH, getGroupLayout, getScreenRole } from '../components/buildSentence/layout';
+import { computeVideoBoxH, getGroupLayout, getScreenRole } from './buildSentence/layout';
 import { addStars, getCachedBestScores, getBestScores, incrementBestScore } from '../utils/storage';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { WORD_DURATIONS_MS } from '../utils/letterAudio';
@@ -70,7 +70,7 @@ import { APP_THEME } from '../utils/theme';
 import { sentencesForLevel, type Sentence } from '../data/buildSentences';
 import { SENTENCE_VIDEOS, hasSentenceVideo } from '../data/sentenceVideos';
 import { shuffle } from '../utils/randomize';
-import { wordColor } from '../utils/buildSentenceColors';
+import { wordColor } from './buildSentenceColors';
 
 // ─── Тайминги ──────────────────────────────────────────────
 // Победная цепочка («Молодец!» → пауза 350 мс → предложение целиком, 2026-11-05).

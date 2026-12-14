@@ -4,8 +4,8 @@
 import React, { useEffect } from 'react';
 import { Text, StyleSheet, View, TouchableOpacity } from 'react-native';
 import { Image } from 'expo-image';
-import AnimatedWord from '../study/AnimatedWord';
-import ForLiveVideo from '../ForLiveVideo';
+import AnimatedWord from '../../components/study/AnimatedWord';
+import ForLiveVideo from '../../components/ForLiveVideo';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import type { WordImage } from '../../utils/wordImages';
