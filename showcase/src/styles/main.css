@@ -690,6 +690,8 @@ details[open]::details-content {
 .game-card--raskraski { border-color: var(--accent-green); }
 .game-card--laberint { border-color: var(--accent-gold); }
 .game-card--slovarnye { border-color: var(--accent-orange); }
+.game-card--risuyka { border-color: var(--accent-coral); }
+.game-card--risuyka .game-card__cta { color: var(--accent-red-dark); }
 .game-card--slovarnye .game-card__cta { color: var(--accent-orange-dark); }
 .game-card__badge {
   position: absolute;
