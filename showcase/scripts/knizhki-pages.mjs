@@ -153,27 +153,29 @@ const wordFontEm = (word) => {
 /* Страница полоски именной книжки: контент по центру страницы (полосы
    подстраиваются под лист, картинка не «уезжает» к краю). */
 const knPageHtml = (content, pageNo) => `
-        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:1mm 2mm 0">
-          <span style="position:absolute;top:1mm;left:3mm;font-size:0.62em;color:#7d6352">стр. ${pageNo}</span>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:0.12em 0.25em 0">
+          <span style="position:absolute;top:0.12em;left:0.37em;font-size:0.62em;color:#7d6352">стр. ${pageNo}</span>
           ${content}
         </div>`;
 
 const knCover = (theme, pageNo) => knPageHtml(`
-          <div style="height:20mm;display:flex;align-items:center;justify-content:center">${sizedStencil(theme.cover, '20mm')}</div>
+          <div style="height:2.5em;display:flex;align-items:center;justify-content:center">${sizedStencil(theme.cover, '2.5em')}</div>
           <div style="font-size:1.3em;font-weight:800;line-height:1.2;text-align:center">ЭТО — <span data-kn-name>МИША</span>!</div>
           <div style="font-size:0.9em;font-weight:700;color:#7d6352;text-align:center"><span data-kn-syl>МИ-ША</span></div>`, pageNo);
 
 const knWord = (slug, pageNo) => {
   const word = stencilWord(slug);
   return knPageHtml(`
-          <div style="height:30mm;display:flex;align-items:center;justify-content:center">${sizedStencil(slug, '30mm')}</div>
+          <div style="height:3.7em;display:flex;align-items:center;justify-content:center">${sizedStencil(slug, '3.7em')}</div>
           <div style="font-size:${wordFontEm(word)};font-weight:800;line-height:1.25;text-align:center">${wordSyllHtml(word)}</div>`, pageNo);
 };
 
 const knBack = (pageNo) => knPageHtml(`
-          <div style="height:15mm;display:flex;align-items:center;justify-content:center">${sizedStencil('zvezda6', '15mm')}</div>
-          <div style="font-size:1.05em;font-weight:800;line-height:1.3;text-align:center">Эту книжку <span data-kn-verb>прочитал</span><br><span data-kn-name>МИША</span>!</div>
-          <div style="font-size:0.75em;color:#7d6352;text-align:center">Дата: ____________ · bukvosha.ru</div>`, pageNo);
+          <div style="height:1.3em;display:flex;align-items:center;justify-content:center">${sizedStencil('zvezda6', '1.3em')}</div>
+          <div style="font-size:0.85em;font-weight:800;line-height:1.2;text-align:center;white-space:nowrap">Эту книжку <span data-kn-verb>прочитал</span></div>
+          <div style="font-size:0.85em;font-weight:800;line-height:1.2;text-align:center"><span data-kn-name>МИША</span>!</div>
+          <div style="font-size:0.65em;color:#7d6352;text-align:center;margin-top:0.2em">Дата: ____________</div>
+          <div style="font-size:0.6em;color:#7d6352;text-align:center">bukvosha.ru</div>`, pageNo);
 
 /* Лист темы: страницы 1 обложка, 2-7 слова, 8 финал.
    Полосы - flex-эйтемы колонки с flex:1 1 auto: они точно заполняют лист
