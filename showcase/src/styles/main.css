@@ -3806,3 +3806,340 @@ main p > a:not([class]) { padding: 11px 0; }
   padding: 10px 20px;
   font-size: 1rem;
 }
+
+/* ─── Домашнее задание от логопеда /dz/ (2026-12-14) ───
+   Одна страница на две роли: без параметров - конструктор для специалиста,
+   с параметрами ссылки - готовое задание для родителя (галочки в localStorage).
+   Печатный лист переиспользует .sheet из pechat.css, печать - механику
+   .azbuka-out из azbuka.css (виден только блок задания). */
+.dz-form__hint {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+.dz-form__note {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.dz-opt-grid {
+  display: grid;
+  gap: 4px;
+}
+
+.dz-opt-grid .quiz__opt small {
+  display: block;
+  color: var(--text-secondary);
+}
+
+/* Буквы: чипы-плитки 33 алфавита (структура как у .treker, без :has -
+   выбранное состояние ставит JS классом dz-chip--on). */
+.dz-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 8px;
+}
+
+.dz-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 4px 2px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.dz-chip:hover {
+  background: var(--bg-section-alt);
+}
+
+.dz-chip input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.dz-chip:focus-within {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.dz-chip__letter {
+  font-size: 1.55rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--accent-blue-dark);
+}
+
+.dz-chip--on {
+  background: var(--accent-green);
+  border-color: var(--accent-green-dark);
+}
+
+.dz-chip--on .dz-chip__letter {
+  color: var(--white);
+}
+
+.dz-chip-grid--wide {
+  display: grid;
+  gap: 4px;
+}
+
+.dz-game small {
+  display: block;
+  color: var(--text-secondary);
+}
+
+.dz-link-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* hidden - на flex (родительский режим прячет блок ссылок) */
+.dz-link-row[hidden] {
+  display: none;
+}
+
+.dz-link-row input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 2px solid var(--text-muted);
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  background: var(--bg-card);
+}
+
+.dz-link-row .btn-row {
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.dz-progress {
+  margin: 0;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--accent-green-dark);
+}
+
+/* Печатный лист: список занятий. aspect-ratio листа А4 отпускаем -
+   задание может быть длиннее страницы, при печати пункты не рвутся. */
+.dz-sheet {
+  aspect-ratio: auto;
+  font-size: 17px;
+  gap: 0.35em;
+}
+
+.dz-sheet__head {
+  padding-bottom: 0.4em;
+  border-bottom: 0.05em solid #e3e8ee;
+}
+
+.dz-sheet__brand {
+  margin: 0 0 0.15em;
+  font-size: 0.8em;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.dz-sheet__head h2 {
+  margin: 0;
+  font-size: 1.5em;
+  line-height: 1.15;
+}
+
+.dz-sheet__meta {
+  margin: 0.25em 0 0;
+  font-size: 0.8em;
+  color: var(--text-secondary);
+}
+
+.dz-sheet__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-height: 0;
+}
+
+.dz-task {
+  padding: 0.35em 0;
+  border-bottom: 0.03em dashed #dfe6ec;
+}
+
+.dz-task:last-child {
+  border-bottom: none;
+}
+
+.dz-task__top {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.dz-task__num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45em;
+  height: 1.45em;
+  border-radius: var(--radius-round);
+  background: var(--paper-alt);
+  font-size: 0.85em;
+  font-weight: 800;
+}
+
+.dz-task__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: auto;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.dz-task__check input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--btn-green-bg);
+}
+
+.dz-task__check:focus-within {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.dz-task__title {
+  margin: 0.15em 0 0.1em;
+  font-size: 1.05em;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.dz-task__text {
+  margin: 0 0 0.25em;
+  font-size: 0.88em;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.dz-task__links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.15em;
+}
+
+.dz-task__link-item {
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.dz-task__link {
+  font-weight: 700;
+  color: var(--accent-blue-dark);
+  text-decoration: none;
+}
+
+.dz-task__link:hover {
+  text-decoration: underline;
+}
+
+.dz-task__link-desc {
+  font-size: 0.85em;
+  color: var(--text-secondary);
+}
+
+/* Полный адрес ссылки - только на бумаге, на экране он не нужен */
+.dz-task__url {
+  display: none;
+  font-size: 0.78em;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.dz-sheet--checkable .dz-task__check {
+  display: inline-flex;
+}
+
+.dz-sheet__foot {
+  margin: 0.4em 0 0;
+  padding-top: 0.35em;
+  border-top: 0.05em solid #e3e8ee;
+  font-size: 0.8em;
+  color: var(--text-secondary);
+}
+
+.dz-steps {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 10px;
+}
+
+@media print {
+  /* Длинное задание печатается потоком на несколько страниц А4:
+     абсолютное позиционирование .azbuka-out (одна страница) здесь отключено. */
+  .page > .azbuka-out.dz-output {
+    position: static;
+    width: auto;
+  }
+
+  .azbuka-out .dz-sheet {
+    font-size: 10.5pt;
+    aspect-ratio: auto;
+    min-height: 0;
+    padding: 8mm 6mm;
+  }
+
+  .dz-task {
+    break-inside: avoid;
+  }
+
+  .dz-task__link,
+  .dz-task__link:hover {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .dz-task__url {
+    display: block;
+  }
+}
+
+@media (max-width: 520px) {
+  .dz-chip-grid {
+    grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+    gap: 6px;
+  }
+
+  .dz-chip {
+    min-height: 48px;
+  }
+
+  .dz-chip__letter {
+    font-size: 1.3rem;
+  }
+
+  .dz-sheet {
+    font-size: 15px;
+  }
+}

@@ -107,6 +107,7 @@ const ASSET_SOURCES = {
   '/js/parent-navigator.js': 'scripts/parent-navigator.js',
   '/js/account.js': 'scripts/account.js',
   '/js/kvest-naydi-klad.js': 'scripts/kvest-naydi-klad.js',
+  '/js/dz.js': 'scripts/dz.js',
   '/js/maze-word.js': 'scripts/maze-word.js',
   '/js/kross-svoi.js': 'scripts/kross-svoi.js',
   '/js/kartochki-svoi.js': 'scripts/kartochki-svoi.js',
@@ -298,6 +299,9 @@ const PAGES = [
   { file: 'plan-na-nedelyu.html', dist: 'plan-na-nedelyu/index.html', url: '/plan-na-nedelyu/' },
   /* Домашний квест с печатными карточками (2026-12-10), без аккаунта и бэкенда. */
   { file: 'pechat-kvest-naydi-klad.html', dist: 'pechat/kvest-naydi-klad/index.html', url: '/pechat/kvest-naydi-klad/' },
+  /* Домашнее задание от логопеда (2026-12-14): конструктор задания + родительский
+     режим по ссылке ?v=1&b=…&s=…&g=… - всё состояние в самой ссылке, без бэкенда. */
+  { file: 'dz.html', dist: 'dz/index.html', url: '/dz/' },
   /* Родительский маршрут и навигатор по домашним трудностям (2026-12-10). */
   { file: 'roditelyam.html', dist: 'roditelyam/index.html', url: '/roditelyam/' },
   { file: 'chto-delat-esli.html', dist: 'chto-delat-esli/index.html', url: '/chto-delat-esli/' },
@@ -644,6 +648,7 @@ const wantAdMid6 = (url) =>
 const AD_SIDE_PREFIXES = ['/poleznoe/', '/en/poleznoe/', '/raskraski/', '/pechat/'];
 const AD_SIDE_ARTICLES = [
   '/kubiki-zayceva/',
+  '/dz/',
   '/trenazher-chteniya/',
   '/treker-bukv/',
   '/zadanie-na-segodnya/',
@@ -690,7 +695,7 @@ const AD_MID_MAX = 4;
 const AD_TOTAL_MAX = 6;
 /* Генератор квеста: форму важно показать сразу, без рекламной вставки между
    hero и первым действием. Нижний баннер остаётся. */
-const AD_NO_TOP_PAGES = new Set(['/pechat/kvest-naydi-klad/']);
+const AD_NO_TOP_PAGES = new Set(['/pechat/kvest-naydi-klad/', '/dz/']);
 /* Карточки-раскраски/прописи заканчиваются рядом кнопок «Все …» / «Следующая
    буква». Второй (нижний) баннер там встаёт сразу под ними - убираем: на этих
    страницах остаётся верхний баннер и боковой блок. */
@@ -827,6 +832,7 @@ const SEARCH_SECTIONS = {
   'otchet': 'Родителям',
   'roditelyam': 'Родителям',
   'chto-delat-esli': 'Родителям',
+  'dz': 'Родителям',
   en: 'English',
   bukvosha: 'Игра «Буквоша»',
   cifry: 'Цифры',

@@ -614,6 +614,14 @@ const hubPage = (site) => {
         </div>
       </section>
 
+      <section class="section-card accent-edge--purple" aria-labelledby="l-dz">
+        <h2 id="l-dz">Домашнее задание на дом</h2>
+        <p>Соберите задание за минуту: отметьте звуки, слоги и игры - сайт упакует их в ссылку для родителей. По ссылке открывается список занятий по шагам и лист для печати.</p>
+        <div class="btn-row">
+          <a class="btn btn-cta" href="/dz/">Собрать задание на дом</a>
+        </div>
+      </section>
+
       <section class="section-card accent-edge--purple" aria-labelledby="l-art">
         <h2 id="l-art">Статьи по теме</h2>
         <ul>
