@@ -27,7 +27,7 @@
     { ch: 'Ж', code: 'zh', slug: 'zh', kind: 'c', sound: 'zh' },
     { ch: 'З', code: 'z', slug: 'z', kind: 'c' },
     { ch: 'И', code: 'i', slug: 'i', kind: 'v' },
-    { ch: 'Й', code: 'j', slug: 'j', kind: 'c' },
+    { ch: 'Й', code: 'j', slug: 'j', kind: 'c', slogi: false },
     { ch: 'К', code: 'k', slug: 'k', kind: 'c' },
     { ch: 'Л', code: 'l', slug: 'l', kind: 'c', sound: 'l' },
     { ch: 'М', code: 'm', slug: 'm', kind: 'c' },
@@ -123,7 +123,7 @@
       if (letter.sound) {
         (SOUND_SHEETS[letter.sound] || []).forEach(function (l) { links.push(l); });
       }
-      if (letter.kind === 'c' || letter.kind === 'sign') {
+      if (letter.slogi !== false && (letter.kind === 'c' || letter.kind === 'sign')) {
         links.push(['/pechat/slogi/slogi-' + letter.slug + '/', 'Слоги с буквой ' + letter.ch, 'лист А4: МА-МО-МУ']);
       }
       links.push(['/pechat/propisi/bukva-' + letter.slug + '/', 'Пропись «' + letter.ch + '»', 'обвести по контуру и раскрасить']);
@@ -376,6 +376,7 @@
 
     if (checkable) {
       progressEl.hidden = false;
+      var allDone = false;
       var update = function () {
         var total = checkboxes.length;
         var n = doneCount(checkboxes);
@@ -383,7 +384,9 @@
           ? 'Выполнено ' + n + ' из ' + total
           : 'Всё выполнено! Похвалите ребёнка - и возвращайтесь через день.';
         saveDone(checkboxes.filter(function (box) { return box.checked; }).map(function (box) { return box.value; }));
-        if (total && n === total) goal('dz_done');
+        var nowDone = total > 0 && n === total;
+        if (nowDone && !allDone) goal('dz_done');
+        allDone = nowDone;
       };
       checkboxes.forEach(function (box) {
         box.addEventListener('change', function () {
@@ -438,18 +441,32 @@
     var extras = selectedExtras();
     var games = selectedGames();
 
-    if (!letters.length && !games.length && !extras.length) {
-      status.textContent = 'Отметьте хотя бы одну букву, звук или игру - иначе задание получится пустым.';
+    var fail = function (message, focusEl) {
+      status.textContent = message;
       status.classList.add('form-status--error');
-      var first = form.querySelector('input[name="letter"]');
-      if (first) first.focus();
+      if (focusEl) focusEl.focus();
+      output.hidden = true;
+      linkSection.hidden = true;
+      return true;
+    };
+
+    if (!letters.length && !games.length && !extras.length) {
+      fail('Отметьте хотя бы одну букву, звук или игру - иначе задание получится пустым.', form.querySelector('input[name="letter"]'));
+      return;
+    }
+    if (letters.length > 4) {
+      fail('Выберите не больше 4 букв: снимите лишние, чтобы задание не получилось слишком длинным.', form.querySelector('input[name="letter"]'));
+      return;
+    }
+    if (games.length > 3) {
+      fail('Выберите не больше 3 игр: игры - награда, одной-двух обычно достаточно.', form.querySelector('input[name="game"]'));
       return;
     }
 
     var p = {
-      letters: letters.slice(0, 4),
+      letters: letters,
       extras: extras,
-      games: games.slice(0, 3),
+      games: games,
       name: String(form.querySelector('[data-dz-name]').value || '').trim().slice(0, 24),
       from: String(form.querySelector('[data-dz-from]').value || '').trim().slice(0, 48),
     };
