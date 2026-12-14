@@ -5,12 +5,15 @@
 ```bash
 cd apps/risuyka
 npm install
+npm run dev:api      # PHP-API совместных игр (второй терминал)
 npm run dev
 ```
 
 Открыть: **http://localhost:3000/risuika/**
 
-Сервер не нужен: приложение целиком статическое, все данные — в браузере.
+Одиночные режимы работают без сервера — всё в браузере. Совместные игры
+(«Играть с друзьями») нуждаются в `dev:api`: Vite проксирует
+`/risuika/api` на локальный PHP (127.0.0.1:8099).
 
 ## Что можно попробовать сразу
 
@@ -22,14 +25,25 @@ npm run dev
 | 🫥 Невидимые чернила | Рисовать вслепую по лапкам → «Готово — проявить» |
 | 🖍️ Дорисуй за Котёнком | Дорисовать заготовку → «Готово» → «Сохранить рисунок» (PNG) |
 | 🔍 Угадай по 3 деталям | Открывать карточки по одной → угадать по 4 вариантам |
+| 👫 Играть с друзьями | Создать комнату → открыть ссылку во втором окне → рисовать/угадывать |
+
+### Проверить друзей на одной машине
+
+1. Создайте комнату и нажмите 🔗 (ссылка скопируется).
+2. Откройте ссылку в другом окне браузера (в приватном окне — как другой
+   человек: своя `sessionStorage`).
+3. Введите имя → «Войти в игру». В «Рисовалке» рисуйте по очереди —
+   штрихи появляются у обоих; в «Крокодиле» хозяин жмёт «Начать»,
+   остальные пишут догадки в чат.
 
 ## Команды
 
 ```bash
-npm run dev        # Vite dev-сервер (http://localhost:3000/risuika/)
-npm run typecheck  # tsc --noEmit
-npm run build      # typecheck + production-сборка в client/dist
-npm run build:deploy  # сборка + копирование в ../../dist/risuika/
+npm run dev           # Vite dev-сервер (http://localhost:3000/risuika/)
+npm run dev:api       # PHP-API комнат (php -S 127.0.0.1:8099 -t api)
+npm run typecheck     # tsc --noEmit
+npm run build         # typecheck + production-сборка в client/dist
+npm run build:deploy  # сборка + статика и API в корневой dist/risuika/
 ```
 
 > На этой машине используйте `npm.cmd` / `npx.cmd`.
@@ -41,14 +55,16 @@ apps/risuyka/
 ├── client/
 │   ├── src/
 │   │   ├── canvas/      # DrawingEngine
-│   │   ├── components/  # Canvas/ и UI/
+│   │   ├── components/  # Canvas/, friends/, UI/
 │   │   ├── data/        # рисунки Котёнка и слова
-│   │   ├── games/       # шесть режимов
-│   │   ├── pages/       # HomePage, GamePage
+│   │   ├── friends/     # api.ts, session.ts, useRoom.ts
+│   │   ├── games/       # шесть одиночных режимов
+│   │   ├── pages/       # HomePage, GamePage, FriendsPage, RoomPage
 │   │   ├── store/       # Zustand
-│   │   ├── utils/       # тема, прогресс, звёзды
+│   │   ├── utils/       # тема, прогресс, звёзды, реклама, метрика
 │   │   └── styles/      # globals.css
 │   └── package.json
+├── api/                 # PHP-API комнат (create/join/poll/act)
 ├── scripts/             # prepare-deploy.js
 └── package.json         # workspaces: ["client"]
 ```
@@ -59,9 +75,9 @@ apps/risuyka/
 npm run build:deploy
 ```
 
-`client/dist` копируется в `dist/risuika/` основного проекта.
-Nginx (или любой статик-сервер) раздаёт `/risuika/` и отдаёт
-`/risuika/index.html` на неизвестные пути внутри подкаталога.
+`client/dist` и `api/` попадают в `dist/risuika/` основного проекта.
+Дальше — загрузить на хостинг в `/www/game.bukwosha.ru/risuika/`;
+папка `risuika/api/data/rooms` должна быть доступна на запись PHP.
 
 ## Документация
 
