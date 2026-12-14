@@ -249,9 +249,13 @@ const hubPage = (site) => {
     mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   };
   const inner = `      ${crumbsHtml(items)}
-      <div class="page-panel hero-panel">
+      <div class="page-panel hero-panel hero-panel--art">
+        <div class="hero-panel__body">
         <h1>Буквы русского алфавита</h1>
         <p class="lead">У каждой буквы своя страница: стих и загадка, слова, три факта для почемучек с озвучкой, пропись, раскраска, лабиринт, игра и сказка, которая начинается с этой буквы. Выберите букву, с которой сегодня работаете, - и не нужно искать листы по всему сайту.</p>
+        </div>
+        <img class="hero-art" src="/img/og/og-bukva.webp" srcset="/img/og/og-bukva-640.webp 640w, /img/og/og-bukva.webp 1200w" sizes="(min-width: 900px) 300px, 320px" width="1200" height="630"
+          alt="Девочка ловит разноцветные буквы" loading="lazy" decoding="async">
       </div>
 
       <!--AD_SLOT-->
