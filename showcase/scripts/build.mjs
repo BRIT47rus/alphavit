@@ -318,6 +318,11 @@ const PAGES = [
   /* Тренажёр для путаемых пар букв (2026-12-14): интерактивный выбор буквы по картинке
      и слову, 7 слов за раунд, озвучка, ссылка на пакет листов по этим буквам. */
   { file: 'trenazhor-b-i-d.html', dist: 'trenazhor-b-i-d/index.html', url: '/trenazhor-b-i-d/' },
+  { file: 'trenazhor-p-i-t.html', dist: 'trenazhor-p-i-t/index.html', url: '/trenazhor-p-i-t/' },
+  { file: 'trenazhor-sh-i-shch.html', dist: 'trenazhor-sh-i-shch/index.html', url: '/trenazhor-sh-i-shch/' },
+  { file: 'trenazhor-e-i-yo.html', dist: 'trenazhor-e-i-yo/index.html', url: '/trenazhor-e-i-yo/' },
+  { file: 'trenazhor-i-i-y.html', dist: 'trenazhor-i-i-y/index.html', url: '/trenazhor-i-i-y/' },
+  { file: 'trenazhor-z-i-v.html', dist: 'trenazhor-z-i-v/index.html', url: '/trenazhor-z-i-v/' },
   { file: 'zagadki-pro-bukvy-i-alfavit-4-7-let.html', dist: 'zagadki-pro-bukvy-i-alfavit-4-7-let/index.html', url: '/zagadki-pro-bukvy-i-alfavit-4-7-let/' },
   { file: 'chistogovorki-i-skorogovorki-r-l-sh-s.html', dist: 'chistogovorki-i-skorogovorki-r-l-sh-s/index.html', url: '/chistogovorki-i-skorogovorki-r-l-sh-s/' },
   { file: 'slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam.html', dist: 'slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam/index.html', url: '/slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam/' },

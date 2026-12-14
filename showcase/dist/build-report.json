@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-14T12:00:46.446Z",
+  "built": "2026-12-14T12:12:49.714Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -1027,6 +1027,61 @@
       "noPlaceholder": true
     },
     "/trenazhor-b-i-d/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/trenazhor-p-i-t/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/trenazhor-sh-i-shch/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/trenazhor-e-i-yo/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/trenazhor-i-i-y/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/trenazhor-z-i-v/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -8566,7 +8621,7 @@
   "subscriptionJsGzipKB": 3.84,
   "swGzipKB": 1.7,
   "pwa": {
-    "build": "20ce2f83"
+    "build": "70174984"
   },
   "errors": [],
   "warnings": [
