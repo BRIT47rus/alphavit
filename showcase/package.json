@@ -6,6 +6,7 @@
   "description": "SEO-витрина детских игр «Буквоша»: статический сайт (HTML+CSS, zero-dependency сборка).",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "serve": "node scripts/serve.mjs"
+    "serve": "node scripts/serve.mjs",
+    "previews": "node scripts/pechat-previews.mjs"
   }
 }

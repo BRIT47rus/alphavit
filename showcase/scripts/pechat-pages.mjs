@@ -6,6 +6,9 @@
    Данные - src/data/pechat.mjs; стихи и загадки - poleznoe/stihi-dlya-bukv.html (scripts/stihi.mjs). */
 import { toQR } from './vendor/toqr.mjs';
 import { readPoems } from './stihi.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   PROPISI, DRAW_LETTERS, SYL_CONSONANTS, SYL_TABLES, ZAYCEV_VOWELS,
   WORDS_SHORT, WORDS_SYL2, WORDS_SYL3, LABIRINTY, PROPISI_DECO,
@@ -22,6 +25,16 @@ const BASE = '/pechat/';
 export const HOME = { name: 'Главная', url: '/' };
 export const SECTION = { name: 'Печатные материалы', url: BASE };
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
+
+/* Превью листов для каталога (2026-12-14): снимает scripts/pechat-previews.mjs
+   в src/assets/pechat/preview/<тип>-<slug>.webp. Нет файла - карточка остаётся
+   текстовой, поэтому каталог можно собирать до генерации превью. */
+const PREVIEW_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets', 'pechat', 'preview');
+const sheetPreview = (type, href) => {
+  const slug = href.split('/').filter(Boolean).pop();
+  const name = `${type}-${slug}.webp`;
+  return fs.existsSync(path.join(PREVIEW_DIR, name)) ? `/img/pechat/preview/${name}` : '';
+};
 
 /* ── QR: модули → один path со склейкой горизонтальных серий ── */
 export const qrSvg = (url) => {
@@ -1170,18 +1183,28 @@ const katalogPage = (site) => {
   const title = 'Все листы для печати с фильтрами: буква, тип, возраст | Буквоша';
   const description = 'Каталог печатных материалов по буквам: прописи, раскраски, лабиринты и слоговые таблицы. Фильтры по букве, типу задания и возрасту ребёнка 2-7 лет.';
   const typeOf = { propisi: 'Прописи', raskraski: 'Раскраски', labirinty: 'Лабиринты', slogi: 'Слоги' };
-  const card = (type, letter, word, url, ages) => `        <li class="pechat-card" data-type="${type}" data-letter="${letter}" data-age="${ages}">
+  const card = (type, letter, word, url, ages, cover, coverW = 480, coverH = 679) => `        <li class="pechat-card${cover ? ' pechat-card--cover' : ''}" data-type="${type}" data-letter="${letter}" data-age="${ages}">
           <a href="${url}">
+            ${cover ? `<img class="pechat-card__cover" src="${cover}" width="${coverW}" height="${coverH}" loading="lazy" decoding="async" alt="">` : ''}
             <span class="pechat-card__letter" style="color: var(--letter-deep-${letter.toLowerCase()})">${letter}</span>
             <span class="pechat-card__title">${esc(word)}</span>
             <span class="katalog-card__type">${typeOf[type]}</span>
           </a>
         </li>`;
   const cards = [
-    ...PROPISI.map((p) => card('propisi', p.letter, p.word, `${PROPISI_BASE}bukva-${p.slug}/`, '4-5 6-7')),
-    ...RASKRASKI.map((r) => card('raskraski', r.letter, r.word, `/raskraski/bukva-${r.slug}/`, '2-3 4-5 6-7')),
-    ...LABIRINTY.map((l) => card('labirinty', l.letter, l.word, `${LAB_BASE}bukva-${l.slug}/`, '4-5 6-7')),
-    ...SYL_TABLES.map((t) => card('slogi', t.vowel, `Слоги с ${t.vowel}`, `${SLOGI_BASE}${t.slug}/`, '6-7')),
+    ...PROPISI.map((p) => {
+      const url = `${PROPISI_BASE}bukva-${p.slug}/`;
+      return card('propisi', p.letter, p.word, url, '4-5 6-7', sheetPreview('propisi', url));
+    }),
+    ...RASKRASKI.map((r) => card('raskraski', r.letter, r.word, `/raskraski/bukva-${r.slug}/`, '2-3 4-5 6-7', `/img/raskraski/preview/${r.id}.webp`, 320, 320)),
+    ...LABIRINTY.map((l) => {
+      const url = `${LAB_BASE}bukva-${l.slug}/`;
+      return card('labirinty', l.letter, l.word, url, '4-5 6-7', sheetPreview('labirinty', url));
+    }),
+    ...SYL_TABLES.map((t) => {
+      const url = `${SLOGI_BASE}${t.slug}/`;
+      return card('slogi', t.vowel, `Слоги с ${t.vowel}`, url, '6-7', sheetPreview('slogi', url));
+    }),
   ];
   const link = (href, name, note) => `          <li class="pechat-link"><a href="${href}"><b>${name}</b><span>${note}</span></a></li>`;
   const inner = `      ${crumbsHtml(items)}
