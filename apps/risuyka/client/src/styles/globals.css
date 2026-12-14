@@ -380,7 +380,8 @@
 .risu-ad-slot__rtb {
   width: 100%;
   max-width: 100%;
-  min-height: 100px;
+  /* Креатив блока 728×90 (R-A-20511707-6). */
+  min-height: 90px;
   overflow: hidden;
 }
 
