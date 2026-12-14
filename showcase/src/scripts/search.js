@@ -1,5 +1,5 @@
 /* Поиск по сайту (/poisk/, 2026-12-08): статический индекс собирает build.mjs
-   в /js/search-index.js (window.BUKWOSHA_SEARCH.pages = [url, title, desc, раздел]),
+   в /js/search-index.js (window.BUKWOSHA_SEARCH.pages = [url, title, desc, раздел, картинка]),
    бэкенда нет. Запрос читается из ?q= (форма в шапке ведёт сюда GET-ом),
    дальше - живой поиск по мере ввода. Офлайн работает: страница и индекс
    лежат в PRECACHE service worker.
@@ -17,8 +17,29 @@
 
   var norm = function (s) { return (s || '').toLowerCase().replace(/ё/g, 'е'); };
   var rows = PAGES.map(function (p) {
-    return { u: p[0], t: p[1], d: p[2], s: p[3], hay: norm(p[1] + ' ' + p[2] + ' ' + p[0]) };
+    return { u: p[0], t: p[1], d: p[2], s: p[3], i: p[4] || '', hay: norm(p[1] + ' ' + p[2] + ' ' + p[0]) };
   });
+
+  /* Без картинки показываем иконку раздела: пустая серая плашка выглядит как баг. */
+  var ICONS = {
+    'Распечатай и играй': '🖨️',
+    'Печать': '🖨️',
+    'Раскраски': '🎨',
+    'Сказки': '📖',
+    'Игры': '🎮',
+    'Игра «Буквоша»': '🎮',
+    'Полезное': '📄',
+    'Буквы': '🔤',
+    'Тренажёр чтения': '📚',
+    'Тренажёр слияния': '📚',
+    'Трекер букв': '✅',
+    'Задание на сегодня': '🎯',
+    'Цифры': '🔢',
+    'Лабиринт': '🧩',
+    'Родителям': '👪',
+    'English': '🇬🇧'
+  };
+  var iconFor = function (section) { return ICONS[section] || '📄'; };
 
   var esc = function (s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -32,8 +53,13 @@
       return;
     }
     var html = list.map(function (r) {
-      return '        <li><a href="' + r.u + '"><b>' + esc(r.t) + '</b><span>' + esc(r.d) + '</span>' +
-        '<em class="search-results__sec">' + esc(r.s) + '</em></a></li>';
+      var thumb = r.i
+        ? '<span class="search-results__thumb"><img src="' + esc(r.i) + '" alt="" width="56" height="56" loading="lazy" decoding="async"></span>'
+        : '<span class="search-results__thumb search-results__thumb--empty" aria-hidden="true">' + iconFor(r.s) + '</span>';
+      return '        <li><a href="' + r.u + '">' + thumb +
+        '<span class="search-results__body"><b>' + esc(r.t) + '</b>' +
+        '<span class="search-results__desc">' + esc(r.d) + '</span>' +
+        '<em class="search-results__sec">' + esc(r.s) + '</em></span></a></li>';
     }).join('\n');
     out.innerHTML = html;
     if (count) {

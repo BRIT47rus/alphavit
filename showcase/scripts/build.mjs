@@ -42,6 +42,7 @@ import { poetapnoPages } from './poetapno-pages.mjs';
 import { mirPages } from './mir-pages.mjs';
 import { englishPages } from './english-pages.mjs';
 import { vnimaniePages } from './vnimanie-pages.mjs';
+import { RASKRASKI as RASKRASKI_DATA } from '../src/data/raskraski.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
 const SHOWCASE = path.resolve(ROOT, '..');
@@ -856,6 +857,48 @@ const SEARCH_SECTIONS = {
   laberint: 'Лабиринт',
 };
 
+/* Миниатюра для выдачи поиска (2026-12-14): 56×56 слева от текста.
+   Берём первую содержательную картинку страницы, затем обложку-плитку
+   (og-thumbs) своей или родительской рубрики, затем чистую og-обложку.
+   Служебные картинки (логотип, маскот-декор, счётчики) не берём: они
+   повторяются на каждой странице и не помогают узнать материал. */
+const searchThumb = (page, html) => {
+  const segs = page.url.split('/').filter(Boolean);
+  const slug = segs.length ? segs[segs.length - 1] : 'index';
+  const parent = segs.length >= 3 ? segs[segs.length - 2] : null;
+  const exists = (url) =>
+    url.startsWith('/img/') && fs.existsSync(path.join(SRC, 'assets', url.slice('/img/'.length)));
+  const mainMatch = html.match(/<main\b[\s\S]*?<\/main>/i);
+  const main = mainMatch ? mainMatch[0] : '';
+  const firstContent = [...main.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/gi)]
+    .map((m) => m[1])
+    .find((src) => exists(src) && !/logo-360|\/mascot\/|favicon|apple-touch|top-fwz|mc\.yandex|\/icons\//.test(src));
+  /* Страницы букв (/bukva/a/): своей картинки нет, но есть раскраска этой буквы. */
+  const letterSlug = (page.url.match(/^\/bukva\/([^/]+)\/$/) || [])[1];
+  const letterArt = letterSlug
+    ? RASKRASKI_DATA.find((r) => r.slug === letterSlug)
+    : null;
+  /* Печатные листы: своё превью из src/assets/pechat/preview (его снимает
+     scripts/pechat-previews.mjs) точнее, чем общая обложка рубрики. */
+  const sheetSlug = (page.url.match(/^\/pechat\/(propisi|labirinty|slogi)\/([^/]+)\/$/) || []);
+  const sheetArt = sheetSlug[1] && fs.existsSync(path.join(SRC, 'assets', 'pechat', 'preview', `${sheetSlug[1]}-${sheetSlug[2]}.webp`))
+    ? `/img/pechat/preview/${sheetSlug[1]}-${sheetSlug[2]}.webp`
+    : null;
+  const candidates = [
+    firstContent,
+    letterArt ? `/img/raskraski/preview/${letterArt.id}.webp` : null,
+    sheetArt,
+    `/img/og-thumbs/${slug}.webp`,
+    parent ? `/img/og-thumbs/${parent}.webp` : null,
+    `/img/og/og-${slug}.webp`,
+    `/img/og/og-${slug}.jpg`,
+    parent ? `/img/og/og-${parent}.webp` : null,
+    parent ? `/img/og/og-${parent}.jpg` : null,
+    '/img/logo-360.webp',
+  ].filter(Boolean);
+  return candidates.find(exists) || '';
+};
+
 /* Минификация HTML: вырезаем комментарии, не трогая служебные токены и
    содержимое script/pre/textarea (JSON-LD, инлайн-скрипты, стихи pre-line).
    Отступы и переводы строк НЕ трогаем: .poem/.tale-text (white-space:
@@ -1370,6 +1413,7 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
       t,
       d.slice(0, 160),
       SEARCH_SECTIONS[seg] || (page.lang === 'en' ? 'English' : 'Раздел'),
+      searchThumb(page, html),
     ]);
   }
 }
