@@ -8,7 +8,9 @@ import {
 } from './pechat-pages.mjs';
 import { PROPISI, LABIRINTY, DRAW_LETTERS } from '../src/data/pechat.mjs';
 import { LETTER_NOTES } from '../src/data/letterNotes.mjs';
+import { LETTER_FACTS } from '../src/data/letterFacts.mjs';
 import { SKAZKI_SECTIONS } from '../src/data/skazki.mjs';
+import { DUET_SLUGS } from './skazki-pages.mjs';
 import { readPoems } from './stihi.mjs';
 import { GAME_URL } from '../src/config.mjs';
 
@@ -23,7 +25,7 @@ const labirintBySlug = new Map(LABIRINTY.map((l) => [l.slug, l]));
 const taleFor = (letter) => {
   for (const sec of SKAZKI_SECTIONS) {
     const tale = sec.tales.find((t) => t.title.trim().charAt(0).toUpperCase() === letter);
-    if (tale) return { title: tale.title, url: `/skazki/${sec.slug}/${tale.slug}/` };
+    if (tale) return { title: tale.title, slug: tale.slug, url: `/skazki/${sec.slug}/${tale.slug}/` };
   }
   return null;
 };
@@ -37,6 +39,8 @@ const letterPage = (site, p, idx, poemsMap) => {
   const items = [HOME, HUB_CRUMB, { name: `Буква ${p.letter}`, url }];
   const notes = LETTER_NOTES[p.letter];
   if (!notes) throw new Error(`bukva: нет letterNotes для ${p.letter}`);
+  const facts = LETTER_FACTS[p.letter];
+  if (!facts || facts.length !== 3) throw new Error(`bukva: нет 3 фактов «Почемучка» для ${p.letter}`);
   const poem = poemsMap.get(p.letter);
   const lab = labirintBySlug.get(p.slug);
   const tale = taleFor(p.letter);
@@ -49,14 +53,17 @@ const letterPage = (site, p, idx, poemsMap) => {
     ? `Буква ${p.letter}: игра, пропись, раскраска | Буквоша`
     : `Буква ${p.letter}: игра и пропись | Буквоша`;
   const description = hasImage
-    ? `Буква ${p.letter} для детей 2–7 лет: стих и загадка, слова на «${p.letter}», пропись${lab ? ', раскраска, лабиринт' : ', раскраска'} и игра. Всё о букве в одном месте - бесплатно.`
-    : `Буква ${p.letter} для детей 2–7 лет: стих и загадка, слова на «${p.letter}», пропись и игра с этой буквой. Всё о букве в одном месте - бесплатно.`;
+    ? `Буква ${p.letter} для детей 2–7 лет: стих и загадка, слова на «${p.letter}», 3 факта для почемучек с озвучкой, пропись${lab ? ', раскраска, лабиринт' : ', раскраска'} и игра. Всё о букве - бесплатно.`
+    : `Буква ${p.letter} для детей 2–7 лет: стих и загадка, слова на «${p.letter}», 3 факта для почемучек с озвучкой, пропись и игра с этой буквой. Всё о букве - бесплатно.`;
   const keywords = [
     `буква ${p.letter.toLowerCase()} для детей`,
     `стих про букву ${p.letter.toLowerCase()}`,
     `пропись буквы ${p.letter.toLowerCase()}`,
     hasImage ? `раскраска буквы ${p.letter.toLowerCase()}` : null,
     `игра буква ${p.letter.toLowerCase()}`,
+    /* Первый вопрос «Почемучки» - уникальный низкочастотный ключ страницы:
+       трафик по детским «почему» (2026-12-14). */
+    facts[0].q.toLowerCase().replace(/\?+$/, ''),
   ].filter(Boolean).join(', ');
 
   const paper = [];
@@ -64,6 +71,19 @@ const letterPage = (site, p, idx, poemsMap) => {
   if (hasImage) paper.push(`<li><a href="/raskraski/bukva-${p.slug}/"><b>Раскраска «${p.letter}»</b><span>${esc(p.word)} - раскрасить онлайн или распечатать на А4</span></a></li>`);
   if (lab) paper.push(`<li><a href="${LABIRINTY_BASE}bukva-${p.slug}/"><b>Лабиринт «${p.letter}»</b><span>провести котёнка к звёздочке и собрать слово по буквам</span></a></li>`);
   paper.push(`<li><a href="/poleznoe/stihi-dlya-bukv/"><b>Стихи и загадки для букв</b><span>стих на «${p.letter}» и все остальные буквы</span></a></li>`);
+
+  /* Словарь «Почемучка» (2026-12-14): 3 факта для малыша с озвучкой.
+     Тексты - LETTER_FACTS; вопрос первого факта уходит в keywords,
+     все три - в JSON-LD FAQPage ниже. Эмодзи факта вне текста (e поле) -
+     озвучка читает только вопрос и ответ. */
+  const factsItems = facts.map((f) => `        <li class="fact">
+          <div class="fact__head">
+            <span class="fact__emoji" aria-hidden="true">${f.e}</span>
+            <h3 class="fact__q">${esc(f.q)}</h3>
+            <button class="fact__say js-only" type="button" data-fact-say aria-label="Послушать: ${esc(f.q)}">🔊</button>
+          </div>
+          <p class="fact__a">${esc(f.a)}</p>
+        </li>`).join('\n');
 
   const poemBlock = poem ? `
       <p class="poem">${poem.poems[0]}</p>
@@ -76,11 +96,15 @@ const letterPage = (site, p, idx, poemsMap) => {
         </div>
       </details>` : '';
 
+  /* Сказка на букву (2026-12-14): у сказок теперь есть режимы - «Читаем
+     вдвоём» (только у шести коротких, список DUET_SLUGS) и запись своим
+     голосом (на любой сказке). Ссылка ведёт на полную страницу сказки. */
+  const taleDuet = Boolean(tale) && DUET_SLUGS.includes(tale.slug);
   const taleBlock = tale ? `
 
       <section class="section-card accent-edge--green" aria-labelledby="tale">
         <h2 id="tale">Сказка на букву ${p.letter}</h2>
-        <p>«${esc(tale.title)}» начинается с буквы ${p.letter} - можно прочитать её вслух, а потом вернуться к листу.</p>
+        <p>«${esc(tale.title)}» начинается с буквы ${p.letter} - прочитайте её вслух${taleDuet ? ', а потом включите «Читаем вдвоём»: простые слова там крупно, со слогами и ударением' : ''}. На странице сказки можно и записать её своим голосом.</p>
         <p><a class="btn btn--outline" href="${tale.url}">Читать «${esc(tale.title)}»</a></p>
       </section>` : '';
 
@@ -95,11 +119,24 @@ const letterPage = (site, p, idx, poemsMap) => {
         </div>
       </div>
 
+      <!--AD_SLOT-->
+
       <section class="section-card accent-edge--blue" aria-labelledby="about">
         <h2 id="about">Как выглядит и звучит</h2>
         <p>${notes.focus}</p>
         <p><strong>Слова на букву ${p.letter}:</strong> ${notes.words.map((w) => esc(w.toLowerCase())).join(', ')}.</p>
         <p class="subscribe__note">В игре буква звучит своим звуком, а не названием: так ребёнку проще соединить её со слогом.</p>
+      </section>
+
+      <section class="section-card accent-edge--red" aria-labelledby="facts">
+        <h2 id="facts">Словарь «Почемучка»: 3 факта для малыша</h2>
+        <p>Первая энциклопедия на каждую букву: маленькие «почему» про слова на «${p.letter}» - с большими ответами. Нажмите 🔊 - Буквоша прочитает вопрос и ответ вслух.</p>
+        <ul class="facts-list" data-facts>
+${factsItems}
+        </ul>
+        <div class="facts-actions js-only">
+          <button class="btn btn--outline" type="button" data-facts-all>🔊 Послушать все 3 факта</button>
+        </div>
       </section>
 
       <section class="section-card accent-edge--purple" aria-labelledby="poem">
@@ -142,6 +179,10 @@ const letterPage = (site, p, idx, poemsMap) => {
     ...(tale ? [{ name: `Сказка «${tale.title}»`, url: tale.url }] : []),
   ];
 
+  /* Озвучка «Почемучки»: /js/facts.js только на страницах букв (хабу не нужен).
+     Cache-bust (?v=) добавит сборка через ASSET_SOURCES. */
+  const extraScript = '  <script src="/js/facts.js" defer></script>\n';
+
   return {
     url,
     dist: `${url.slice(1)}index.html`,
@@ -159,9 +200,18 @@ const letterPage = (site, p, idx, poemsMap) => {
             itemListElement: resources.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: r.name, url: site + r.url })),
           },
         },
+        /* «Почемучка»: детские вопросы страницы уходят в FAQPage - шанс на
+           расширенный сниппет в выдаче по запросам «почему ...» (2026-12-14). */
+        {
+          '@context': 'https://schema.org', '@type': 'FAQPage',
+          mainEntity: facts.map((f) => ({
+            '@type': 'Question', name: f.q,
+            acceptedAnswer: { '@type': 'Answer', text: f.a },
+          })),
+        },
         breadcrumbLd(site, items),
       ],
-    }) + '\n' + bodyHtml(inner),
+    }) + '\n' + bodyHtml(inner, extraScript),
   };
 };
 
@@ -169,13 +219,28 @@ const hubPage = (site) => {
   const url = BASE;
   const items = [HOME, HUB_CRUMB];
   const cards = PROPISI.map((p) => `          <li><a href="${BASE}${p.slug}/"><span class="alphabet-grid__letter">${p.letter}</span><span class="alphabet-grid__word">${esc(p.word)}</span></a></li>`).join('\n');
-  const title = 'Буквы русского алфавита: занятия по буквам | Буквоша';
-  const description = '33 буквы русского алфавита: у каждой - стих и загадка, слова, пропись, раскраска, лабиринт и игра. Выберите букву и занимайтесь 5-10 минут.';
+  const title = 'Буквы русского алфавита: 33 буквы, игры и факты | Буквоша';
+  const description = '33 буквы русского алфавита для детей 2–7 лет: стих и загадка, слова, 3 факта «Почемучки» с озвучкой, пропись, раскраска, лабиринт, игра и сказка. Выберите букву.';
+  /* FAQ хаба (2026-12-14): один массив - видимые вопросы и JSON-LD.
+     Запросы «сколько букв в алфавите», «с какого возраста учить буквы»,
+     «что такое почемучка» - массовые детские и родительские. */
+  const faq = [
+    { q: 'Сколько букв в русском алфавите?', a: '33 буквы: 10 гласных, 21 согласная и две буквы без звука - мягкий и твёрдый знаки. На сайте у каждой буквы своя страница.' },
+    { q: 'С какого возраста учить буквы?', a: 'Знакомство с буквами - с 2–3 лет по 5–10 минут в игре, а уверенно читать слоги дети начинают к 5–6 годам. Начинать лучше с А, О, М, К, Т: из них легко складываются первые слоги.' },
+    { q: 'Что такое «Почемучка» на странице буквы?', a: 'Это три детских вопроса с ответами про слова на эту букву - например, «Почему арбуз полосатый?» на букву А. Вопрос и ответ можно послушать: Буквоша прочитает их вслух.' },
+    { q: 'Нужно ли платить или регистрироваться?', a: 'Нет. Все страницы букв, прописи, раскраски и игры - бесплатно, без регистрации. Печатные листы можно скачать и распечатать на А4.' },
+  ];
+  const faqLd = {
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  };
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Буквы русского алфавита</h1>
-        <p class="lead">У каждой буквы своя страница: стих и загадка, слова, пропись, раскраска, лабиринт и игра. Выберите букву, с которой сегодня работаете, - и не нужно искать листы по всему сайту.</p>
+        <p class="lead">У каждой буквы своя страница: стих и загадка, слова, три факта для почемучек с озвучкой, пропись, раскраска, лабиринт, игра и сказка, которая начинается с этой буквы. Выберите букву, с которой сегодня работаете, - и не нужно искать листы по всему сайту.</p>
       </div>
+
+      <!--AD_SLOT-->
 
       <section class="section-card accent-edge--blue" aria-labelledby="letters">
         <h2 id="letters">Выберите букву</h2>
@@ -184,10 +249,28 @@ ${cards}
         </ul>
       </section>
 
+      <section class="section-card accent-edge--red" aria-labelledby="what">
+        <h2 id="what">Что есть на странице каждой буквы</h2>
+        <p><b>Стих и загадка.</b> Короткий стих про букву и загадка с отгадкой - чтобы буква запомнилась на слух.</p>
+        <p><b>Слова на букву.</b> Простые слова, в которых буква слышится в начале: их легко проговорить и найти вокруг.</p>
+        <p><b>«Почемучка»: 3 факта с озвучкой.</b> Маленькие «почему» про эти слова и большие ответы - первая энциклопедия малыша. Нажмите 🔊 - Буквоша прочитает вопрос и ответ вслух.</p>
+        <p><b>Пропись, раскраска, лабиринт.</b> Обвести по контуру, раскрасить, провести по лабиринту - одна буква четырьмя способами «потрогать руками». Всё печатается на А4.</p>
+        <p><b>Игра.</b> Кнопка «Играть с буквой» открывает игру «Буквошу»: буква звучит своим звуком, а не названием - так проще соединить её со слогом.</p>
+        <p><b>Сказка на букву.</b> Если название сказки начинается с этой буквы, со страницы можно сразу перейти к тексту: прочитать вслух, записать своим голосом, а короткую - включить <a href="/skazki/">«Читаем вдвоём»</a>.</p>
+      </section>
+
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">С чего начать</h2>
         <p>Не обязательно идти по алфавиту: сначала буквы, которые легко складываются в слоги, - А, О, М, К, Т. Почему так - в статье <a href="/poleznoe/s-kakih-bukv-nachinat/">«С каких букв начинать»</a>.</p>
         <p>Нужен готовый маршрут на неделю? Откройте <a href="/plan-na-nedelyu/">план занятий</a> или <a href="/zadanie-na-segodnya/">задание на сегодня</a>. Если ребёнок путает похожие буквы, начните с <a href="/chto-delat-esli/">навигатора по трудностям</a>.</p>
+      </section>
+
+      <section class="section-card" aria-labelledby="faq">
+        <h2 id="faq">Частые вопросы</h2>
+${faq.map((f) => `        <details class="disclosure">
+          <summary>${esc(f.q)}</summary>
+          <div class="disclosure__body"><p>${esc(f.a)}</p></div>
+        </details>`).join('\n')}
       </section>
 
       <section class="section-card section-card--dark" aria-labelledby="play">
@@ -202,7 +285,7 @@ ${cards}
     dist: `${url.slice(1)}index.html`,
     html: head({
       site, url, title, description,
-      keywords: 'буквы русского алфавита для детей, буква для дошкольника, прописи и раскраски по буквам, стихи про буквы, игры с буквами',
+      keywords: 'буквы русского алфавита для детей, буква для дошкольника, прописи и раскраски по буквам, стихи про буквы, игры с буквами, факты для детей, почемучка, почему арбуз полосатый, зачем ёжику иголки',
       ogType: 'website',
       jsonld: [
         {
@@ -213,6 +296,7 @@ ${cards}
             itemListElement: PROPISI.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: `Буква ${p.letter}`, url: `${site}${BASE}${p.slug}/` })),
           },
         },
+        faqLd,
         breadcrumbLd(site, items),
       ],
     }) + '\n' + bodyHtml(inner),

@@ -5,7 +5,8 @@
 import { SKAZKI_SECTIONS } from '../src/data/skazki.mjs';
 import { SKAZKI_EN } from '../src/data/skazki.en.mjs';
 import { PROPISI, LABIRINTY } from '../src/data/pechat.mjs';
-import { paragraphSyllHtml } from './syllables.mjs';
+import { paragraphSyllHtml, syllabifyChunk } from './syllables.mjs';
+import { DUET_WORDS } from '../src/data/duet.mjs';
 import fs from 'node:fs';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -14,11 +15,11 @@ const LABELS = {
   ru: {
     lang: 'ru', locale: 'ru_RU', home: '/', base: '/skazki/', siteName: 'Буквоша',
     crumbsNav: 'Навигация по разделу', homeName: 'Главная', sectionName: 'Сказки',
-    indexTitle: 'Сказки для детей: народные и классика русских писателей',
-    indexDescription: 'Сказки для детей 2–7 лет: русские и мировые народные сказки, сказки Пушкина и Толстого. Полные тексты для чтения вслух онлайн.',
-    indexKeywords: 'сказки для детей, народные сказки, русские сказки, сказки Пушкина, сказки Толстого, читать сказки детям, сказки онлайн',
+    indexTitle: 'Сказки для детей: читать вслух, вдвоём и по слогам | Буквоша',
+    indexDescription: 'Сказки для детей 2–7 лет: 44 полных текста народных и классических сказок. Читайте вслух, по слогам и в режиме «Читаем вдвоём» или запишите сказку своим голосом.',
+    indexKeywords: 'сказки для детей, народные сказки, русские сказки, сказки Пушкина, сказки Толстого, читать сказки детям, сказки онлайн, читаем вдвоём, сказка своим голосом, аудиосказка в голосе мамы',
     indexH1: 'Сказки для детей',
-    indexLead: 'Сказки на ночь, на дневной сон и на первое самостоятельное чтение: короткие народные, большие классические и тексты по слогам. Выбирайте раздел - читать будем вслух.',
+    indexLead: 'Сказки на ночь, на дневной сон и на первое самостоятельное чтение: короткие народные, большие классические и тексты по слогам. Включите «Читаем вдвоём» - малыш ждёт свои крупные слова, - или запишите сказку своим голосом: ребёнок услышит вас, даже если вы далеко.',
     indexOpen: 'Открыть раздел', rightsH: 'Откуда тексты',
     rightsBody: 'Народные сказки приведены полностью по публикациям источников: А. Н. Афанасьев; братья Гримм в переводах П. Н. Полевого и С. И. Снессоревой; «Петушок и бобовое зёрнышко» - в пересказе А. Н. Толстого. Классика русских и зарубежных авторов - тексты, перешедшие в общественное достояние (авторы умерли более 70 лет назад); переводы И. С. Тургенева, А. и П. Ганзен, П. Н. Полевого. Тексты из Викитеки публикуются с сохранением условий лицензии CC BY-SA и ссылкой на источник.',
     sectionTitleSuffix: ': сказки для детей - Буквоша',
@@ -116,7 +117,7 @@ const taleTile = ({ href, img, title, desc, meta }) => `            <li class="p
             </li>`;
 const thumb = (slug) => `/img/og-thumbs/${slug}.webp`;
 
-const bodyHtml = (inner) => `<body>
+const bodyHtml = (inner, extraScript = '') => `<body>
   <!--HEADER-->
 
   <main id="main">
@@ -127,7 +128,7 @@ ${inner}
 
   <!--FOOTER-->
 
-  <script src="/js/main.js" defer></script>
+${extraScript}  <script src="/js/main.js" defer></script>
 </body>
 </html>
 `;
@@ -138,12 +139,16 @@ ${inner}
    (народные, русская классика, зарубежная классика, «по слогам» - у тех своя разметка). */
 const DROP_CLASSES = ['drop-1', 'drop-2', 'drop-3', 'drop-4', 'drop-5'];
 
-/* Оборачивает первую букву строки (после кавычек/скобок/дефисов) в цветной span. */
+/* Оборачивает первую букву строки (после кавычек/скобок/дефисов) в цветной span.
+   Буквы внутри HTML-сущностей (&quot;, &amp;, &lt;) пропускаются (2026-12-14):
+   иначе на строке, начинающейся с кавычки, обернулась бы буква «q» из &quot;. */
 const wrapFirstLetter = (line, cls) => {
-  const m = line.match(/[A-Za-z\u0410-\u044F\u0401\u0451]/);
-  if (!m) return line;
-  const i = m.index;
-  return `${line.slice(0, i)}<span class="tale-drop ${cls}">${line[i]}</span>${line.slice(i + 1)}`;
+  for (let i = 0; i < line.length; i += 1) {
+    if (!/[A-Za-z\u0410-\u044F\u0401\u0451]/.test(line[i])) continue;
+    if (line.lastIndexOf('&', i) > line.lastIndexOf(';', i)) continue; /* внутри сущности */
+    return `${line.slice(0, i)}<span class="tale-drop ${cls}">${line[i]}</span>${line.slice(i + 1)}`;
+  }
+  return line;
 };
 
 /* Связка «сказка - буква» (2026-12-10): первая буква названия ведёт на листы
@@ -181,20 +186,100 @@ const taleLetterBlock = (tale) => {
 /* Текст сказки: абзацы и стихи (verse - строки через перенос).
    Горизонтальный баннер ставится в середину текста (2026-12-04): раньше токен
    стоял внизу, сразу под кнопкой «Попробовать в „Буквоше“» - реклама у тап-зоны.
-   В середине текста рядом нет кнопок, а родитель читает сказку дольше. */
-const tellText = (tale) => {
+   В середине текста рядом нет кнопок, а родитель читает сказку дольше.
+   duet=true (2026-12-14): «Читаем вдвоём» на шести коротких сказках - простые
+   слова из лексикона src/data/duet.mjs выделяются крупно (слоги дефисом,
+   ударение). Строка, начинающаяся с крупного слова, не получает tale-drop. */
+const DUET_TOKEN_RE = /[А-Яа-яЁё\u0301]+/g;
+const normToken = (s) => s.toLowerCase().replace(/\u0301/g, '');
+const duetify = (escapedLine) => escapedLine.replace(DUET_TOKEN_RE, (tok) => {
+  const big = DUET_WORDS[normToken(tok)];
+  if (!big) return tok;
+  const syls = syllabifyChunk(big.toLowerCase()).split('-').map((s) => s.toUpperCase());
+  return `<span class="duet__word" aria-label="${normToken(tok)}"><span class="duet__plain">${tok}</span><span class="duet__big">${syls.join('-')}</span></span>`;
+});
+/* Первое слово строки (после тире и кавычек) есть в лексиконе? */
+const duetStartsLine = (escapedLine) => {
+  const m = escapedLine.match(/[А-Яа-яЁё\u0301]+/);
+  return !!m && !!DUET_WORDS[normToken(m[0])];
+};
+/* Порядок важен (2026-12-14): wrapFirstLetter - ДО duetify. Если сделать
+   наоборот, wrapFirstLetter ищет первую букву во всей строке и находит «s»
+   внутри уже вставленного <span class="duet__word"> - тег разваливался
+   («<<span class="tale-drop">s</span>pan class=...» вылезало текстом).
+   Теги дуэт-разметки - только латиница, поэтому после drop-спана duetify
+   безопасен. */
+const duetLine = (escapedLine, cls) => (duetStartsLine(escapedLine)
+  ? duetify(escapedLine)
+  : duetify(wrapFirstLetter(escapedLine, cls)));
+
+/* «Сказка вашим голосом» (2026-12-14): блок записи сказки родительским голосом
+   (/js/voice.js): MediaRecorder, запись хранится локально в IndexedDB и
+   никуда не отправляется. Передача на другое устройство - файлом (скачать /
+   Web Share) или проигрыванием по прямой ссылке на файл в облаке. Блок
+   .js-only: без JS не показывается (кнопки всё равно мертвы). Стили - .voice-*
+   в main.css. */
+const voiceBox = (t) => `
+      <section class="section-card voice-box js-only" data-voice data-slug="${t.slug}" data-title="${esc(t.title)}" aria-labelledby="voice-h">
+        <h2 id="voice-h">🎙 Сказка вашим голосом</h2>
+        <p class="voice-box__note">Запишите сказку своим голосом - например, перед командировкой или для бабушки: малыш включит запись и будет слушать родной голос. Запись хранится только в этом браузере на этом устройстве, никуда не отправляется.</p>
+        <div class="voice-row">
+          <button class="btn" type="button" data-voice-record>🎙 Записать свой голос</button>
+          <button class="btn btn--outline" type="button" data-voice-pause hidden>⏸ Пауза</button>
+          <button class="btn btn--outline" type="button" data-voice-stop hidden>⏹ Закончить</button>
+          <span class="voice-row__status" data-voice-status role="status"></span>
+        </div>
+        <p class="voice-box__note" data-voice-nsupport hidden></p>
+        <div class="voice-review" data-voice-review hidden>
+          <p class="voice-box__note">Проверьте, как получилось:</p>
+          <audio class="voice-preview" controls preload="metadata" data-voice-preview></audio>
+          <div class="voice-row">
+            <button class="btn" type="button" data-voice-save>💾 Сохранить</button>
+            <button class="btn btn--outline" type="button" data-voice-discard>↩ Записать заново</button>
+          </div>
+        </div>
+        <div class="voice-saved" data-voice-saved hidden>
+          <div class="voice-row">
+            <button class="btn" type="button" data-voice-play aria-label="Слушать сказку в голосе родителя">▶ Слушать</button>
+            <button class="btn btn--outline" type="button" data-voice-stop-play hidden>⏹ Стоп</button>
+          </div>
+          <input class="voice-progress" type="range" data-voice-progress min="0" max="0" value="0" step="0.1" aria-label="Позиция в записи" hidden>
+          <p class="voice-row__meta" data-voice-meta></p>
+          <div class="voice-row">
+            <button class="btn btn--outline" type="button" data-voice-export>⬇ Скачать файлом</button>
+            <button class="btn btn--outline" type="button" data-voice-share hidden>📤 Отправить</button>
+            <button class="btn btn--outline" type="button" data-voice-rerecord>🎙 Записать заново</button>
+            <button class="btn btn--outline" type="button" data-voice-delete>🗑 Удалить</button>
+          </div>
+        </div>
+        <details class="voice-alt">
+          <summary>Передать на другое устройство: файлом или по ссылке</summary>
+          <p class="voice-box__note">Записи нет «в интернете» - она живёт в браузере того, кто записал. Передать её можно так: скачать файлом и отправить в мессенджере (получатель откроет эту же сказку и загрузит файл), или слушать по прямой ссылке на файл в облаке (Яндекс.Диск, Google Drive и т.п.).</p>
+          <div class="voice-row">
+            <label class="btn btn--outline voice-import">📂 Загрузить файл записи<input type="file" accept="audio/*,.webm,.m4a,.mp4,.ogg,.mp3,.wav" data-voice-import hidden></label>
+          </div>
+          <div class="voice-row">
+            <input class="voice-link-input" type="url" data-voice-link-input placeholder="https:// - прямая ссылка на аудиофайл" aria-label="Ссылка на аудиофайл записи">
+            <button class="btn btn--outline" type="button" data-voice-link-btn>▶ Слушать по ссылке</button>
+          </div>
+          <p class="voice-box__note">Нужна прямая ссылка на сам файл (заканчивается на .webm, .m4a, .mp3...), а не на страницу просмотра облака.</p>
+        </details>
+      </section>`;
+
+const tellText = (tale, duet = false) => {
   let n = 0; /* один счётчик на абзацы и строки стихов - цвета чередуются по всему тексту */
   const parts = tale.paragraphs
     .map((p) => {
       if (typeof p === 'string') {
         const cls = DROP_CLASSES[n % DROP_CLASSES.length];
         n += 1;
-        return `<p>${wrapFirstLetter(esc(p), cls)}</p>`;
+        const line = duet ? duetLine(esc(p), cls) : wrapFirstLetter(esc(p), cls);
+        return `<p>${line}</p>`;
       }
       const lines = p.text.split('\n').map((ln) => {
         const cls = DROP_CLASSES[n % DROP_CLASSES.length];
         n += 1;
-        return wrapFirstLetter(esc(ln), cls);
+        return duet ? duetLine(esc(ln), cls) : wrapFirstLetter(esc(ln), cls);
       });
       return `<p class="verse">${lines.join('<br>')}</p>`;
     });
@@ -248,6 +333,13 @@ const poSlogamTales = () => {
     .map((t) => ({ ...t }));
 };
 
+/* «Читаем вдвоём» (дуэт-сказки, 2026-12-14) живёт на тех же шести коротких
+   сказках, что и «по слогам», - на их ПОЛНЫХ страницах. Это режим, а не
+   отдельные страницы: текст один, канонические URL не меняются.
+   Список экспортируется: страницы букв (/bukva/) упоминают режим только
+   у тех сказок, где он действительно есть. */
+export const DUET_SLUGS = PO_SLOGAM.slugs;
+
 const tellSyllText = (tale) => {
   const parts = tale.paragraphs.map((p) => `<p>${paragraphSyllHtml(p)}</p>`);
   if (parts.length >= 3) parts.splice(Math.floor(parts.length / 2), 0, '<!--AD_SLOT-->');
@@ -290,6 +382,7 @@ ${cards}
         <h2 id="how">Как читать по слогам</h2>
         <p>Сначала пусть ребёнок прочитает один слог, затем соединит два - «МА-ШУ» прочитал целиком. Длинные слова (ПО-БЕ-ГАЙ-ЧИК) проходите по частям: правильно прочитать слово по слогам - уже победа, скорость придёт сама.</p>
         <p>Гласные выделены цветом: они «прыгают» на глазах, и ребёнок быстро начинает видеть слоги без разметки. Когда сказка прочитана - прочитайте её же в полной версии без слогов: <a href="/skazki/narodnye/">народные сказки</a>.</p>
+        <p class="subscribe__note">У этих шести сказок на полных страницах есть режим <a href="/skazki/narodnye/kolobok/">«Читаем вдвоём»</a> - простые слова крупно, со слогами и ударением - и запись сказки своим голосом.</p>
         <p class="subscribe__note">Первые короткие тексты для чтения по слогам и листы А4 - в статье <a href="/poleznoe/teksty-dlya-chteniya-po-slogam/">«Тексты для чтения по слогам»</a>.</p>
       </section>`;
   return {
@@ -351,7 +444,7 @@ const poSlogamTalePage = (site, t, idx, tales) => {
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как читать эту сказку</h2>
         <p>Читайте в два подхода: первый раз - по слогам, не спеша; второй - предложение целиком. Если слово «не читается», проговорите его слоги сами, а ребёнок повторит: разбор за взрослого - не ошибка.</p>
-        <p>Дальше: <a href="/skazki/narodnye/${t.slug}/">полная версия «${esc(t.title)}» без слогов</a>, <a href="/poleznoe/teksty-dlya-chteniya-po-slogam/">короткие тексты для чтения по слогам</a> и <a href="/pechat/slogi/">слоговые таблицы для печати</a>.</p>
+        <p>Дальше: <a href="/skazki/narodnye/${t.slug}/">полная версия «${esc(t.title)}» без слогов</a> (там же режим «Читаем вдвоём» и запись сказки своим голосом), <a href="/poleznoe/teksty-dlya-chteniya-po-slogam/">короткие тексты для чтения по слогам</a> и <a href="/pechat/slogi/">слоговые таблицы для печати</a>.</p>
         <div class="btn-row">
           <a class="btn btn-cta" href="/skazki/narodnye/${t.slug}/">Полная версия сказки</a>
           <a class="btn btn--outline" href="/bukvosha/">Играть в «Буквошу»</a>
@@ -427,18 +520,39 @@ ${taleTile({
       };
       const chips = isEn
         ? ['Full texts', 'Free, no sign-up']
-        : [`${talesTotal} ${taleWord(talesTotal)}`, 'Полные тексты', 'Бесплатно и без регистрации'];
+        : [`${talesTotal} ${taleWord(talesTotal)}`, 'Полные тексты', 'Читаем вдвоём', 'Свой голос', 'Без регистрации'];
       const chipsHtml = chips.map((c) => `<span>${esc(c)}</span>`).join('\n            ');
-      const faqLd = isEn ? [] : [{
+      /* FAQ хаба: один массив - и видимые вопросы, и JSON-LD (2026-12-14).
+         Так разметка FAQPage совпадает с текстом страницы. */
+      const faq = isEn ? [] : [
+        { q: 'Сколько сказок в разделе?', a: '44 сказки в трёх разделах: русские и мировые народные (22), сказки русских писателей (12), сказки известных авторов разных стран (10). Плюс шесть коротких народных сказок «по слогам».' },
+        { q: 'Для какого возраста сказки?', a: 'Для детей 2–7 лет: малышам сказки читают вслух, а с 4–6 лет можно читать «по слогам» - слова разбиты на части, гласные выделены цветом.' },
+        { q: 'Тексты полные или пересказ?', a: 'Полные тексты: народные сказки приведены по публикациям Афанасьева, братьев Гримм и пересказу А. Н. Толстого, классика - в общественном достоянии.' },
+        { q: 'Что такое режим «Читаем вдвоём»?', a: 'Это вёрстка для шести коротких сказок: текст для взрослого остаётся мелким, а простые слова - «Колобок», «Репка», «Дом», «Лес» - набраны крупно, с делением на слоги и ударением. Малыш не пугается большой страницы, а ждёт свои слова и читает их вместе со взрослым. Режим переключается кнопкой у текста.' },
+        { q: 'Можно ли записать сказку своим голосом?', a: 'Да, на странице любой сказки есть блок «Сказка вашим голосом»: нажмите «Записать», прочитайте текст - браузер запишет голос. Запись хранится только в вашем браузере и никуда не отправляется; её можно скачать файлом и передать близким или открыть по прямой ссылке на файл в облаке.' },
+        { q: 'Нужно ли платить или регистрироваться?', a: 'Нет. Все сказки, «по слогам», запись своим голосом и сказка с именем ребёнка - бесплатно, без регистрации, читать можно прямо в браузере.' },
+      ];
+      const faqLd = faq.length ? [{
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
-        mainEntity: [
-          { '@type': 'Question', name: 'Сколько сказок в разделе?', acceptedAnswer: { '@type': 'Answer', text: '44 сказки в трёх разделах: русские и мировые народные (22), сказки русских писателей (12), сказки известных авторов разных стран (10). Плюс шесть коротких народных сказок «по слогам».' } },
-          { '@type': 'Question', name: 'Для какого возраста сказки?', acceptedAnswer: { '@type': 'Answer', text: 'Для детей 2–7 лет: малышам сказки читают вслух, а с 4–6 лет можно читать «по слогам» - слова разбиты на части, гласные выделены цветом.' } },
-          { '@type': 'Question', name: 'Тексты полные или пересказ?', acceptedAnswer: { '@type': 'Answer', text: 'Полные тексты: народные сказки приведены по публикациям Афанасьева, братьев Гримм и пересказу А. Н. Толстого, классика - в общественном достоянии.' } },
-          { '@type': 'Question', name: 'Нужно ли платить или регистрироваться?', acceptedAnswer: { '@type': 'Answer', text: 'Нет. Все сказки, «по слогам» и сказка с именем ребёнка - бесплатно, без регистрации, читать можно прямо в браузере.' } },
-        ],
-      }];
+        mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+      }] : [];
+      const faqHtml = faq.length ? `
+      <section class="section-card" aria-labelledby="faq">
+        <h2 id="faq">Частые вопросы</h2>
+${faq.map((f) => `        <details class="disclosure">
+          <summary>${esc(f.q)}</summary>
+          <div class="disclosure__body"><p>${esc(f.a)}</p></div>
+        </details>`).join('\n')}
+      </section>` : '';
+      const featuresHtml = isEn ? '' : `
+      <section class="section-card accent-edge--blue" aria-labelledby="features">
+        <h2 id="features">Что умеют страницы сказок</h2>
+        <p><b><span aria-hidden="true">👥</span> «Читаем вдвоём».</b> На шести коротких сказках - «Колобок», «Репка», «Теремок», «Курочка Ряба», «Маша и медведь», «Три поросёнка» - простые слова набраны крупно, со слогами и ударением: взрослый читает историю, а малыш ждёт свои слова. Посмотреть: <a href="/skazki/narodnye/kolobok/">«Колобок»</a>.</p>
+        <p><b><span aria-hidden="true">🎙</span> Сказка вашим голосом.</b> На странице любой сказки можно записать текст своим голосом - например, для ребёнка перед поездкой или для бабушки. Запись хранится в вашем браузере и никуда не отправляется, её можно скачать файлом и передать близким.</p>
+        <p><b><span aria-hidden="true">🔤</span> По слогам.</b> Те же шесть сказок есть отдельным разделом: слова разбиты на слоги, гласные выделены цветом - для первых самостоятельных попыток чтения.</p>
+        <p><b><span aria-hidden="true">🔎</span> Что ещё на странице.</b> Иллюстрация; внизу - блок «Буква этой сказки» с прописью, раскраской и лабиринтом на первую букву названия; под текстом - «Попробовать в „Буквоше“»: слова и буквы закрепляются в игре.</p>
+      </section>${faqHtml}`;
       const inner = `      ${crumbsHtml(L, items)}
       <div class="page-panel hero-panel pechat-hero" aria-labelledby="skazki-title">
         <div class="pechat-hero__text">
@@ -461,6 +575,7 @@ ${taleTile({
       <ul class="pechat-tiles">
 ${tiles}${ruExtraTiles}
       </ul>
+${featuresHtml}
 
       <section class="section-card" aria-labelledby="rights">
         <h2 id="rights">${L.rightsH}</h2>
@@ -504,7 +619,8 @@ ${sec.tales.map((t) => taleTile({
 
       <!--AD_SLOT-->
 
-${list}`;
+${list}
+${isEn ? '' : `      <p class="subscribe__note">На страницах сказок можно записать сказку своим голосом, а у шести коротких включить режим «Читаем вдвоём» - крупные слова со слогами и ударением. <a href="/skazki/">Что умеют страницы сказок</a>.</p>`}`;
       const title = isEn ? `${sec.title}${L.sectionTitleSuffix}` : `${sec.title}${L.sectionTitleSuffix}`;
       pages.push({
         url, dist: `${url.slice(1)}index.html`, lang, ru: isEn ? `/skazki/${ruSec.slug}/` : undefined,
@@ -548,20 +664,38 @@ ${list}`;
         const keywords = t.keywords;
         const sourceNote = t.source ? `\n        <p class="subscribe__note">${esc(t.source)}</p>` : '';
         const yearsPart = t.author ? `, ${esc(t.author.years)}` : '';
+        /* Дуэт-сказка (2026-12-14): «Читаем вдвоём» - текст для взрослого мелким
+           шрифтом, простые слова крупно (слоги + ударение). Переключатель - /js/duet.js. */
+        const isDuet = !isEn && DUET_SLUGS.includes(t.ruSlug);
+        const duetKeywords = isDuet ? `${keywords}, читаем вдвоём, сказка для чтения вслух с малышом` : keywords;
+        const duetHero = isDuet
+          ? `\n        <p class="lead duet-lead"><b>Режим «Читаем вдвоём»:</b> взрослый читает текст, а малыш ждёт в истории свои слова - они выделены крупно, со слогами и ударением. Кнопка у текста возвращает обычную вёрстку.</p>`
+          : '';
+        const duetToggle = isDuet
+          ? `\n        <div class="duet-toggle js-only">
+          <button class="btn btn--outline" type="button" data-duet-toggle aria-pressed="true">📖 Обычный текст</button>
+          <p class="duet-toggle__note">Простые слова крупно - это режим «Читаем вдвоём». Нажмите, чтобы читать обычным текстом.</p>
+        </div>`
+          : '';
+        const duetSection = isDuet ? ' tale-duet' : '';
+        const duetScript = isDuet ? '  <script src="/js/duet.js" defer></script>\n' : '';
+        /* «Сказка вашим голосом» (2026-12-14): блок записи на всех RU-сказках (/js/voice.js) */
+        const voiceBlock = isEn ? '' : voiceBox(t);
+        const voiceScript = isEn ? '' : '  <script src="/js/voice.js" defer></script>\n';
         const inner = `      ${crumbsHtml(L, items)}
       <div class="page-panel hero-panel">
         <h1>${esc(t.title)}</h1>
-        <p class="lead">${esc(t.origin)}${yearsPart}. ${esc(t.description)}</p>
+        <p class="lead">${esc(t.origin)}${yearsPart}. ${esc(t.description)}</p>${duetHero}
       </div>
 
       <figure class="tale-ill">
         <img src="/img/skazki/${t.ruSlug}.webp" alt="${esc(t.title)}" width="1200" height="750" loading="lazy">
       </figure>
 
-      <section class="section-card tale-text" aria-labelledby="text">
-        <h2 id="text" class="visually-hidden">${L.taleTextH}</h2>
-          ${tellText(t)}${sourceNote}
-      </section>${ruSyllLink}
+      <section class="section-card tale-text${duetSection}"${isDuet ? ' data-duet' : ''} aria-labelledby="text">
+        <h2 id="text" class="visually-hidden">${L.taleTextH}</h2>${duetToggle}
+          ${tellText(t, isDuet)}${sourceNote}
+      </section>${voiceBlock}${ruSyllLink}
 
       <nav class="tale-nav" aria-label="${L.otherTales}">
         ${navLinks}
@@ -582,7 +716,7 @@ ${isEn ? '' : taleLetterBlock(t)}
           url: site + url,
           inLanguage: L.lang,
           genre: isEn ? 'fairy tale' : 'сказка',
-          keywords,
+          keywords: duetKeywords,
           isAccessibleForFree: true,
           audience: { '@type': 'PeopleAudience', suggestedMinAge: 2, suggestedMaxAge: 7 },
           author: t.author ? { '@type': 'Person', name: t.author.name } : undefined,
@@ -591,9 +725,9 @@ ${isEn ? '' : taleLetterBlock(t)}
         pages.push({
           url, dist: `${url.slice(1)}index.html`, lang, ru: isEn ? `/skazki/${ruSec.slug}/${ruTale.slug}/` : undefined,
           html: head({
-            L, site, url, title, description, keywords, ogType: 'article',
+            L, site, url, title, description, keywords: duetKeywords, ogType: 'article',
             jsonld: [book, breadcrumbLd(site, items)],
-          }) + '\n' + bodyHtml(inner),
+          }) + '\n' + bodyHtml(inner, duetScript + voiceScript),
         });
       }
     }

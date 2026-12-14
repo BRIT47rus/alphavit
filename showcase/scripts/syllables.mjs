@@ -10,17 +10,30 @@
 
 const VOWELS = new Set(['а', 'е', 'ё', 'и', 'о', 'у', 'ы', 'э', 'ю', 'я']);
 const SIGNS = new Set(['й', 'ь', 'ъ']);
-const WORD_RE = /[а-яё]+(?:-[а-яё]+)*/g;
+const WORD_RE = /[а-яё\u0301]+(?:-[а-яё\u0301]+)*/g;
+
+/* Знак ударения (U+0301) - отдельный код-поинт, но часть НАПИСАНИЯ гласной.
+   Без склейки деление разрезало пару «гласная + ударение»: ЗА́ЯЦ → ЗА-́ЯЦ
+   (знак уезжал в начало второго слога). Теперь единица деления - графема:
+   буква вместе со следующими за ней комбинирующими знаками. */
+const graphemes = (s) => {
+  const out = [];
+  for (const ch of s) {
+    if (/[\u0300-\u036f\u0483-\u0489]/.test(ch) && out.length > 0) out[out.length - 1] += ch;
+    else out.push(ch);
+  }
+  return out;
+};
 
 /* Один кусок без знаков препинания и пробелов (может содержать дефис). */
 export function syllabifyChunk(chunk) {
   return chunk
     .split('-')
     .map((part) => {
-      const w = [...part];
+      const w = graphemes(part);
       const vi = [];
       w.forEach((ch, i) => {
-        if (VOWELS.has(ch)) vi.push(i);
+        if (VOWELS.has(ch[0])) vi.push(i);
       });
       if (vi.length <= 1) return part;
       const bounds = [];
@@ -29,8 +42,8 @@ export function syllabifyChunk(chunk) {
         const b = vi[k + 1];
         const cluster = [];
         for (let i = a + 1; i < b; i++) cluster.push(i);
-        const signs = cluster.filter((i) => SIGNS.has(w[i]));
-        const plain = cluster.filter((i) => !SIGNS.has(w[i]));
+        const signs = cluster.filter((i) => SIGNS.has(w[i][0]));
+        const plain = cluster.filter((i) => !SIGNS.has(w[i][0]));
         let cut;
         if (signs.length > 0) cut = signs[signs.length - 1] + 1;
         else if (plain.length >= 2) cut = plain[0] + 1;
@@ -59,8 +72,8 @@ export function syllableHtml(chunk) {
   return chunk.replace(WORD_RE, (word) => {
     const syl = syllabifyChunk(word.toLowerCase());
     /* регистр не важен для выделения гласных - берём как в тексте */
-    const out = [...syl]
-      .map((ch) => (VOWELS.has(ch) ? `<b class="vow">${ch}</b>` : ch))
+    const out = graphemes(syl)
+      .map((ch) => (VOWELS.has(ch[0]) ? `<b class="vow">${ch}</b>` : ch))
       .join('');
     return out;
   });

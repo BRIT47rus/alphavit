@@ -525,6 +525,9 @@ details[open]::details-content {
 .accent-edge--purple { border-top: 5px solid var(--letter-в); }
 .accent-edge--green { border-top: 5px solid var(--letter-у); }
 .accent-edge--gold { border-top: 5px solid var(--letter-к); }
+/* «Почемучка» на /bukva/ (2026-12-14): тёплый красный - отдельная кромка
+   блока фактов, не пересекается с blue/purple/gold/gold секций страницы. */
+.accent-edge--red { border-top: 5px solid var(--accent-red-dark); }
 
 /* ─── Бейджи ─── */
 .badge {
@@ -991,6 +994,112 @@ details[open]::details-content {
 .vow { color: var(--accent-red-dark); font-weight: 700; }
 .tx-p { font-size: 1.22rem; line-height: 2.0; }
 .tx-emoji { font-size: 1.35em; }
+
+/* ─── «Читаем вдвоём» (дуэт-сказки, 2026-12-14): шесть коротких сказок ──
+   Текст для взрослого остаётся обычным (.tale-text), простые слова из
+   лексикона src/data/duet.mjs - крупно, слоги дефисом, ударение. Слово в
+   DOM в двух вариантах (.duet__plain - исходный, .duet__big - крупный):
+   режим меняется классом tale-duet--plain на контейнере (/js/duet.js);
+   без JS дуэт-режим включён по умолчанию, текст читается целиком. */
+.duet__plain { display: none; }
+
+.duet__big {
+  display: inline;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--accent-blue-dark);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+.tale-duet--plain .duet__plain { display: inline; }
+.tale-duet--plain .duet__big { display: none; }
+
+@media (max-width: 420px) {
+  .duet__big { font-size: 1.42rem; }
+}
+
+/* Переключатель режима у текста сказки */
+.duet-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+}
+
+.duet-toggle .btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 0.95rem;
+  flex: none;
+}
+
+.duet-toggle__note {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.duet-lead { margin-top: 10px; }
+.duet-lead b { color: var(--accent-blue-dark); }
+
+/* ─── «Сказка вашим голосом» (voice.js, 2026-12-14): запись родительским голосом ──
+   MediaRecorder + IndexedDB - запись хранится локально, на другое устройство
+   передаётся файлом (Web Share / скачивание) или играет по прямой ссылке.
+   Токены - ночная тема перекрашивает сама. */
+[data-voice] [hidden] { display: none !important; }
+
+.voice-box__note { margin: 0 0 12px; font-size: 0.93rem; line-height: 1.55; color: var(--text-secondary); }
+
+.voice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 0 0 12px;
+}
+
+.voice-row .btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 0.95rem;
+  flex: none;
+}
+
+.voice-row__status { flex: 1 1 140px; font-weight: 800; color: var(--accent-red-dark); }
+
+.voice-preview { width: 100%; max-width: 560px; margin: 0 0 12px; }
+
+.voice-progress {
+  width: 100%;
+  margin: 0 0 12px;
+  accent-color: var(--accent-blue-dark);
+}
+
+.voice-row__meta { margin: -4px 0 12px; font-size: 0.9rem; color: var(--text-secondary); }
+
+.voice-alt { margin-top: 4px; }
+.voice-alt summary { cursor: pointer; padding: 6px 0; font-weight: 800; color: var(--accent-blue-dark); }
+.voice-alt[open] summary { margin-bottom: 8px; }
+
+.voice-import { cursor: pointer; }
+
+.voice-link-input {
+  flex: 1 1 240px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--accent-blue-dark);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: inherit;
+  font: inherit;
+}
 
 .tale-nav {
   display: flex;
@@ -1565,7 +1674,7 @@ html:not(.js) .riddle-reveal { display: none; }
   color: var(--text-muted);
 }
 @media (min-width: 768px) {
-  .ad-slot { margin: 88px auto; }
+  .ad-slot { margin: 72px auto; }
 }
 
 /* ─── Боковая реклама РСЯ (R-A-20510314-2): статьи и раздел «Полезное».
@@ -2308,6 +2417,11 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 }
 .crumbs a { color: var(--accent-blue-dark); text-decoration: none; }
 .crumbs a:hover { text-decoration: underline; }
+/* Тап-зона навигации ≥ 44 px по высоте (детская аудитория). Вертикальный inline-padding
+   не сдвигает строку, поэтому раскладка хлебных крошек не меняется. */
+.crumbs a { padding: 11px 2px; }
+/* Текстовые ссылки в абзацах (без класса - кнопки .btn не трогаем): то же правило */
+main p > a:not([class]) { padding: 11px 0; }
 
 /* ─── Обратная связь (футер): модалка на всех страницах ─── */
 .feedback {
@@ -3593,4 +3707,100 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
   line-height: 1.2;
   text-align: center;
   color: var(--text-secondary);
+}
+
+/* ── Словарь «Почемучка»: 3 факта для малыша (2026-12-14) ──
+   Карточки-вопросы со словами страницы буквы; кнопка 🔊 озвучивает вопрос
+   и ответ системным синтезом речи (/js/facts.js). Кнопки - .js-only: без JS
+   (и без speechSynthesis - скрипт ставит hidden) факты остаются текстом. */
+.facts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.fact {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.fact__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fact__emoji {
+  font-size: 1.6rem;
+  line-height: 1.2;
+  flex: none;
+}
+
+.fact__q {
+  flex: 1;
+  margin: 2px 0 0;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  color: var(--accent-blue-dark);
+}
+
+/* Кнопка озвучки: крупный тап 44×44 (детская доступность), круглая,
+   та же пара цветов, что у .letter-actions (акцент + заливка при наведении). */
+.fact__say {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--accent-blue-dark);
+  border-radius: var(--radius-round);
+  background: var(--bg-section-alt);
+  color: var(--accent-blue-dark);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fact__say:hover,
+.fact__say:focus-visible {
+  background: var(--accent-blue-dark);
+  color: var(--on-btn);
+}
+
+.fact__say:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.fact__say[hidden] { display: none; }
+
+/* Играет сейчас: нажатая кнопка и карточка подсвечены, повторный тап - стоп. */
+.fact__say--playing {
+  background: var(--accent-blue-dark);
+  color: var(--on-btn);
+}
+
+.fact--playing {
+  box-shadow: var(--shadow-md);
+}
+
+.fact__a {
+  margin: 8px 0 0;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.facts-actions {
+  margin: 16px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.facts-actions .btn {
+  min-height: 48px;
+  padding: 10px 20px;
+  font-size: 1rem;
 }

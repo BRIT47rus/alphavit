@@ -107,6 +107,9 @@ const ASSET_SOURCES = {
   '/js/kvest-naydi-klad.js': 'scripts/kvest-naydi-klad.js',
   '/js/maze-word.js': 'scripts/maze-word.js',
   '/js/kross-svoi.js': 'scripts/kross-svoi.js',
+  '/js/facts.js': 'scripts/facts.js',
+  '/js/duet.js': 'scripts/duet.js',
+  '/js/voice.js': 'scripts/voice.js',
 };
 const ASSET_VER = {};
 for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
