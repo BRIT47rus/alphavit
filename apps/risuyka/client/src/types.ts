@@ -5,6 +5,9 @@
 export interface Point {
   x: number;
   y: number;
+  /** Толщина линии в этой точке (CSS-px). Заполняется движком: кисть «дышит»
+   *  от скорости и нажатия. Отсутствует = толщина штриха по умолчанию. */
+  w?: number;
 }
 
 export type ToolType = 'brush' | 'eraser';

@@ -50,6 +50,10 @@ export class DrawingEngine {
   private raf = 0;
   private drawing = false;
 
+  /** Время прошлой точки (мс) и текущая толщина «живой» кисти. */
+  private lastTime = 0;
+  private liveWidth = 0;
+
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const ctx = canvas.getContext('2d');
@@ -97,26 +101,76 @@ export class DrawingEngine {
 
   // ─── Рисование ────────────────────────────────────────────
 
+  /**
+   * Толщина «живой» кисти.
+   *
+   * Стилус: ширина прямо по нажатию (0 → лёгкое касание, 1 → сильное).
+   * Палец/мышь: быстро ведёшь — линия тоньше, медленно — толще. Так рисуют
+   * настоящие карандаши, и детские « каракули» выглядят живыми, а не
+   * проволокой одной толщины.
+   */
+  private widthAt(base: number, speed: number, pressure?: number): number {
+    if (typeof pressure === 'number' && pressure > 0) {
+      return Math.max(base * 0.3, base * (0.3 + 0.7 * pressure));
+    }
+
+    // speed — CSS-px за миллисекунду. ~0.6 px/мс — аккуратное ведение,
+    // ~7 px/мс — быстрый взмах пальца.
+    const SLOW = 0.6;
+    const FAST = 7;
+    const factor = Math.min(1, Math.max(0.45, 1 - (speed - SLOW) / (FAST - SLOW)));
+    const target = base * factor;
+
+    // Плавный переход толщины, без «дыхания» на каждой точке.
+    this.liveWidth += (target - this.liveWidth) * 0.45;
+    return Math.max(base * 0.3, Math.min(base, this.liveWidth));
+  }
+
   /** Начать штрих. Возвращает false, если рисование запрещено. */
-  begin(x: number, y: number, tool: ToolType, color: string, size: number): boolean {
+  begin(
+    x: number,
+    y: number,
+    tool: ToolType,
+    color: string,
+    size: number,
+    pressure?: number
+  ): boolean {
     if (this.isLocked()) return false;
     this.drawing = true;
     this.redoStack = [];
+
+    // Первая точка — всегда полная толщина (или нажатие стилуса):
+    // «перо касается бумаги», дальше линия дышит от скорости.
+    if (typeof pressure === 'number' && pressure > 0) {
+      this.liveWidth = Math.max(size * 0.3, size * (0.3 + 0.7 * pressure));
+    } else {
+      this.liveWidth = size;
+    }
+    this.lastTime = performance.now();
     this.current = {
       tool,
       color,
       size,
-      points: [{ x, y }],
+      points: [{ x, y, w: this.liveWidth }],
     };
     this.scheduleRender();
     return true;
   }
 
-  move(x: number, y: number): void {
+  move(x: number, y: number, pressure?: number, time?: number): void {
     if (!this.drawing || !this.current) return;
     const last = this.current.points[this.current.points.length - 1];
-    if (last && Math.hypot(x - last.x, y - last.y) < 0.6) return;
-    this.current.points.push({ x, y });
+    if (!last) return;
+
+    const dist = Math.hypot(x - last.x, y - last.y);
+    if (dist < 0.6) return;
+
+    const now = typeof time === 'number' && time > 0 ? time : performance.now();
+    const dt = Math.max(1, now - this.lastTime);
+    this.lastTime = now;
+
+    this.liveWidth = this.widthAt(this.current.size, dist / dt, pressure);
+    this.current.points.push({ x, y, w: this.liveWidth });
     this.scheduleRender();
   }
 
@@ -209,6 +263,7 @@ export class DrawingEngine {
           for (const point of stroke.points) {
             point.x *= ratio;
             point.y *= ratio;
+            if (typeof point.w === 'number') point.w *= ratio;
           }
           // Толщина линии тоже должна расти вместе с рисунком,
           // иначе после поворота штрихи становятся «паутинкой».
@@ -218,6 +273,7 @@ export class DrawingEngine {
           for (const point of this.current.points) {
             point.x *= ratio;
             point.y *= ratio;
+            if (typeof point.w === 'number') point.w *= ratio;
           }
           this.current.size *= ratio;
         }
@@ -344,30 +400,40 @@ export class DrawingEngine {
     ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
     ctx.strokeStyle = stroke.color;
     ctx.fillStyle = stroke.color;
-    ctx.lineWidth = stroke.size;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+
+    const widthOf = (point: Point): number =>
+      typeof point.w === 'number' && point.w > 0 ? point.w : stroke.size;
 
     if (points.length === 1) {
       const point = points[0]!;
       ctx.beginPath();
-      ctx.arc(point.x, point.y, stroke.size / 2, 0, Math.PI * 2);
+      ctx.arc(point.x, point.y, widthOf(point) / 2, 0, Math.PI * 2);
       ctx.fill();
-    } else {
-      const first = points[0]!;
+      ctx.restore();
+      return;
+    }
+
+    // Центральная линия — те же сглаженные квадратичные сегменты (через
+    // середины отрезков), но каждый сегмент рисуется своей толщиной: линия
+    // «дышит» вместе с рукой. Круглые шапки скрывают стыки сегментов.
+    for (let i = 1; i < points.length; i++) {
+      const prev = points[i - 1]!;
+      const point = points[i]!;
+
+      // Сегмент i: от середины (p[i-1], p[i]) до середины (p[i], p[i+1]),
+      // контрольная точка p[i] — кривая проходит через середины, как раньше.
+      const startX = i === 1 ? prev.x : (prev.x + point.x) / 2;
+      const startY = i === 1 ? prev.y : (prev.y + point.y) / 2;
+      const endX = i === points.length - 1 ? point.x : (point.x + points[i + 1]!.x) / 2;
+      const endY = i === points.length - 1 ? point.y : (point.y + points[i + 1]!.y) / 2;
+
+      // Толщина берётся в контрольной точке сегмента — там проходит кривая.
+      ctx.lineWidth = widthOf(point);
       ctx.beginPath();
-      ctx.moveTo(first.x, first.y);
-
-      for (let i = 1; i < points.length - 1; i++) {
-        const point = points[i]!;
-        const next = points[i + 1]!;
-        const midX = (point.x + next.x) / 2;
-        const midY = (point.y + next.y) / 2;
-        ctx.quadraticCurveTo(point.x, point.y, midX, midY);
-      }
-
-      const last = points[points.length - 1]!;
-      ctx.lineTo(last.x, last.y);
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(point.x, point.y, endX, endY);
       ctx.stroke();
     }
 

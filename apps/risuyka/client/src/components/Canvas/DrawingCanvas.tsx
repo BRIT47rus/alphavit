@@ -165,6 +165,11 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
       return { x: event.clientX - rect.left, y: event.clientY - rect.top };
     };
 
+    // Нажатие есть только у стилуса (у пальца/мыши pressure 0 или 0.5 —
+    // заглушка, для них толщиной управляет скорость).
+    const penPressure = (event: { pointerType: string; pressure: number }): number | undefined =>
+      event.pointerType === 'pen' && event.pressure > 0 ? event.pressure : undefined;
+
     const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
       if (disabled) return;
       const engine = engineRef.current;
@@ -177,7 +182,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
 
       event.preventDefault();
       const { x, y } = localPoint(event);
-      const started = engine.begin(x, y, tool, color, size);
+      const started = engine.begin(x, y, tool, color, size, penPressure(event.nativeEvent));
       if (!started) return;
 
       drawingRef.current = true;
@@ -207,13 +212,19 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
 
       // getCoalescedEvents: браузер отдаёт все промежуточные точки, собранные
       // между кадрами — быстрый жест больше не превращается в ломаную.
+      // Каждая точка несёт своё время и нажатие — кисть «дышит» по скорости.
       const samples = event.nativeEvent.getCoalescedEvents?.() ?? [];
       if (samples.length > 0) {
         for (const sample of samples) {
-          engine.move(sample.clientX - rect.left, sample.clientY - rect.top);
+          engine.move(
+            sample.clientX - rect.left,
+            sample.clientY - rect.top,
+            penPressure(sample),
+            sample.timeStamp
+          );
         }
       } else {
-        engine.move(x, y);
+        engine.move(x, y, penPressure(event.nativeEvent), event.timeStamp);
       }
 
       if (pawTrail) addPaw(x, y);
