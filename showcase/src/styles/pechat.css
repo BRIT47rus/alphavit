@@ -816,25 +816,35 @@ html:not(.js) .js-only {
   align-items: center;
   justify-content: center;
   gap: 2mm;
-  min-height: 44mm;
+  min-height: 36mm;
   padding: 3mm;
+  /* min-width: 0 — ключевое для grid: без него ячейка не сжимается и
+     длинные слова (СОБАКА, КУКЛА) выталкивают колонку за пределы листа. */
+  min-width: 0;
+  overflow: hidden;
   border: 0.3mm dashed var(--text-muted);
   border-radius: 2mm;
 }
 
 .kart__emoji {
-  font-size: 2.6em;
+  font-size: 1.8em;
   line-height: 1;
 }
 
-/* Слово: ~0.9em контейнера ≈ 11-13 мм на А4 - читается с другого края стола. */
+/* Слово: должно влезать в одну строку любой колонки. Размер подобран
+   так, чтобы 6 букв («СОБАКА», «КУКЛА») помещались без обрезания. */
 .kart__word {
-  font-size: 3.6em;
+  font-size: 2.2em;
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: 0.02em;
   color: var(--text-primary);
   text-align: center;
+  /* Слово не переносится — тогда переполнение видно, а не ломает вёрстку. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .kart__syl {

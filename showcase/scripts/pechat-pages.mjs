@@ -11,6 +11,7 @@ import {
   WORDS_SHORT, WORDS_SYL2, WORDS_SYL3, LABIRINTY, PROPISI_DECO,
 } from '../src/data/pechat.mjs';
 import { LETTER_NOTES, VOWEL_NOTES } from '../src/data/letterNotes.mjs';
+import { SLOGI_CONSONANT_ORDER, SLOGI_CONSONANT_WORDS } from '../src/data/slogiWords.mjs';
 import { RASKRASKI } from '../src/data/raskraski.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { imyaBody } from '../src/scripts/imya-page.js';
@@ -907,8 +908,7 @@ const sylCardsPage = (site, which) => {
 };
 
 const slogiCatalog = (site) => {
-  const items = [HOME, SECTION, { name: 'Слоги', url: SLOGI_BASE }];
-  const title = 'Слоги: таблицы и карточки для печати А4 | Буквоша';
+  const items = [HOME, SECTION, { name: 'Слоги', url: SLOGI_BASE }];  const title = 'Слоги: таблицы и карточки для печати А4 | Буквоша';
   const description = 'Слоговые таблицы с гласными А, О, У, Ы, Э, Я, Ё, Ю, И, Е, склады по Зайцеву и карточки слов по слогам. Распечатайте лист А4 и учитесь читать без экрана.';
   const link = (href, name, note) => `        <li class="pechat-link"><a href="${href}"><b>${name}</b><span>${note}</span></a></li>`;
   const inner = `      ${crumbsHtml(items)}
@@ -927,6 +927,13 @@ ${link(`${SLOGI_BASE}sklady-zayceva/`, 'Склады по Зайцеву', '20 �
       </section>
         <span class="mascot-sticker mascot-top"><img src="/img/mascot/cat-peek-top-book-glasses-8.webp" width="150" height="180" loading="lazy" decoding="async" alt="" aria-hidden="true"></span>
       </div>
+
+      <section class="section-card accent-edge--gold" aria-labelledby="consonants">
+        <h2 id="consonants">Слоги с согласными и знаками</h2>
+        <p>Отдельная страница на каждую согласную: склады со всеми десятью гласными, слова по позициям звука и кнопка в «Слоговое пианино». А «слоги» с Ь и Ъ - это слова, потому что знаки сами не звучат.</p>
+        <p class="slogi-chips">${SLOGI_CONSONANT_ORDER.map((c) => `<a href="${SLOGI_BASE}slogi-${SLOGI_CONSONANT_WORDS[c].slug}/" title="Слоги с буквой ${c}">${c}</a>`).join('')}</p>
+        <p><a href="${SLOGI_BASE}slogi-myagkij-znak/"><b>Слова с мягким знаком</b></a> и <a href="${SLOGI_BASE}slogi-tvyordyj-znak/"><b>с твёрдым</b></a> - для чтения по слогам.</p>
+      </section>
 
       <section class="section-card accent-edge--gold" aria-labelledby="cards">
         <h2 id="cards">Карточки для вырезания</h2>

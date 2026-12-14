@@ -7,6 +7,17 @@ import {
   esc, HOME, head, bodyHtml, crumbsHtml, breadcrumbLd, audienceLd,
 } from './pechat-pages.mjs';
 import { PROPISI, LABIRINTY, DRAW_LETTERS } from '../src/data/pechat.mjs';
+import { SLOGI_CONSONANT_ORDER, SLOGI_CONSONANT_WORDS } from '../src/data/slogiWords.mjs';
+/* Ссылки на посадочные «Слоги с буквой …»: карта буква -> URL
+   (согласные и знаки - из slogi-pages.mjs; у гласных свои таблицы
+   tablitsa-a и далее по списку). */
+const SLOGI_URLS = Object.fromEntries(
+  SLOGI_CONSONANT_ORDER.map((c) => [c, `/pechat/slogi/slogi-${SLOGI_CONSONANT_WORDS[c].slug}/`]),
+);
+Object.assign(SLOGI_URLS, {
+  'Ь': '/pechat/slogi/slogi-myagkij-znak/',
+  'Ъ': '/pechat/slogi/slogi-tvyordyj-znak/',
+});
 import { LETTER_NOTES } from '../src/data/letterNotes.mjs';
 import { LETTER_FACTS } from '../src/data/letterFacts.mjs';
 import { SKAZKI_SECTIONS } from '../src/data/skazki.mjs';
@@ -70,6 +81,9 @@ const letterPage = (site, p, idx, poemsMap) => {
   paper.push(`<li><a href="${PROPISI_BASE}bukva-${p.slug}/"><b>Пропись «${p.letter}»</b><span>обвести по контуру, потренировать строчки и раскрасить ${esc(p.word.toLowerCase())}</span></a></li>`);
   if (hasImage) paper.push(`<li><a href="/raskraski/bukva-${p.slug}/"><b>Раскраска «${p.letter}»</b><span>${esc(p.word)} - раскрасить онлайн или распечатать на А4</span></a></li>`);
   if (lab) paper.push(`<li><a href="${LABIRINTY_BASE}bukva-${p.slug}/"><b>Лабиринт «${p.letter}»</b><span>провести котёнка к звёздочке и собрать слово по буквам</span></a></li>`);
+  /* Посадочные слогов (2026-12-14): согласные и знаки - отдельная страница
+     со складами и словами; гласные уже ведут на слоговые таблицы. */
+  if (SLOGI_URLS[p.letter]) paper.push(`<li><a href="${SLOGI_URLS[p.letter]}"><b>Слоги с буквой ${p.letter}</b><span>склады со всеми гласными и слова по позициям звука</span></a></li>`);
   paper.push(`<li><a href="/poleznoe/stihi-dlya-bukv/"><b>Стихи и загадки для букв</b><span>стих на «${p.letter}» и все остальные буквы</span></a></li>`);
 
   /* Словарь «Почемучка» (2026-12-14): 3 факта для малыша с озвучкой.

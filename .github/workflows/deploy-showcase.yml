@@ -62,3 +62,16 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./showcase/backend/feedback/
           server-dir: /www/bukwosha.ru/feedback/
+
+      - name: Загружаем бэкенд входа и сохранений в /auth/
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./showcase/backend/auth/
+          server-dir: /www/bukwosha.ru/auth/
+          exclude: |
+            **/config.example.php
+            **/*.sql
+            **/config.php

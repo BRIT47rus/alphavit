@@ -251,4 +251,147 @@ ${krossDemoBody(krossDemo)}
   };
 };
 
-export const genPages = (site) => [mazeWordPage(site), krossSvoiPage(site)];
+/* ── 3. Карточки для чтения из своих слов ────────────────── */
+
+const KARTOCHKI_SLUG = 'kartochki-svoi-slova';
+
+/* Склады по Зайцеву для вшитого примера - тот же алгоритм, что у клиента
+   (kartochki-svoi.js): склад = согласные + гласная, Ь/Ъ/Й прилипают. */
+const VOWELS_RU = 'АОУЫЭЯЁЮИЕ';
+const demoSplit = (word) => {
+  const chars = [...word];
+  const vowels = chars.filter((c) => VOWELS_RU.includes(c)).length;
+  if (vowels <= 1) return [word];
+  const parts = [];
+  let cur = '';
+  let closed = false;
+  for (let i = 0; i < chars.length; i++) {
+    cur += chars[i];
+    if (VOWELS_RU.includes(chars[i])) closed = true;
+    const next = chars[i + 1];
+    if (!next) break;
+    if (closed && (next === 'Ь' || next === 'Ъ' || next === 'Й')) {
+      cur += next; i += 1; parts.push(cur); cur = ''; closed = false; continue;
+    }
+    if (closed && !VOWELS_RU.includes(next)) {
+      if (chars[i + 2] === 'Ь') continue; /* ПАЛЬ-ТО: согласная + Ь вместе */
+      parts.push(cur); cur = ''; closed = false;
+    }
+  }
+  if (cur) {
+    const last = parts.length - 1;
+    if (last >= 0 && !VOWELS_RU.includes(cur[0]) && !/[АОУЫЭЯЁЮИЕ]/.test(cur)) parts[last] += cur;
+    else parts.push(cur);
+  }
+  return parts;
+};
+/* Слова вшитого примера и их эмодзи (совпадают со словарём клиента). */
+const KARTOCHKI_DEMO = [
+  { word: 'МАМА', emoji: '👩' },
+  { word: 'ПАПА', emoji: '👨' },
+  { word: 'КОТ', emoji: '🐱' },
+  { word: 'МЯЧ', emoji: '🏀' },
+  { word: 'СОБАКА', emoji: '🐶' },
+  { word: 'КУКЛА', emoji: '🪆' },
+];
+
+const kartochkiDemoBody = () => {
+  const cards = KARTOCHKI_DEMO.map(({ word, emoji }) => {
+    const parts = demoSplit(word);
+    const html = parts.length === 1
+      ? esc(word)
+      : parts.map((p, i) => `<span class="kart__syl${i % 2 ? ' kart__syl--alt' : ''}">${esc(p)}</span>`).join('');
+    return '        <div class="kart">' +
+      `<span class="kart__emoji" aria-hidden="true">${emoji}</span>` +
+      `<span class="kart__word">${html}</span>` +
+    '</div>';
+  }).join('\n');
+  return `      <p class="sheet__title">Карточки для чтения</p>
+      <p class="sheet__sub">Вырежьте по пунктирным линиям - и читайте слово целиком</p>
+      <div class="kart__grid">
+${cards}
+      </div>`;
+};
+
+const kartochkiSvoiPage = (site) => {
+  const url = `/pechat/${KARTOCHKI_SLUG}/`;
+  const items = [HOME, PECHAT_HUB, { name: 'Карточки со своими словами', url }];
+  const title = 'Карточки для чтения со своими словами — распечатать А4 | Буквоша';
+  const description = 'Генератор карточек Домана: впишите 6-10 своих слов - имена семьи, клички, игрушки - и распечатайте лист А4 с крупными карточками. Склады по Зайцеву и картинки. Бесплатно.';
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Карточки для чтения со своими словами</h1>
+        <p class="lead">Имена близких, кличка собаки, любимые игрушки - ребёнок читает свои слова охотнее любых карточек из магазина. Впишите 6-10 слов - сайт соберёт лист А4 с крупными карточками.</p>
+      </div>
+
+      <section class="section-card" aria-labelledby="kform">
+        <h2 id="kform">Свои слова</h2>
+        <form class="sheet-form" data-kartochki-form novalidate>
+          <label for="kartochki-input">Слова - по одному в строке (2-12 русских букв, до 12 слов)</label>
+          <textarea id="kartochki-input" name="words" data-kartochki-input rows="6" spellcheck="false" autocomplete="off">МАМА
+ПАПА
+КОТ
+МЯЧ
+СОБАКА
+КУКЛА</textarea>
+          <p class="subscribe__note subscribe__note--error" data-kartochki-error hidden></p>
+          <div class="sheet-form__row sheet-form__row--wrap">
+            <button class="btn btn--outline js-only" type="submit">Собрать карточки</button>
+            <button class="btn btn--outline js-only" type="button" data-kartochki-example="МАМА
+ПАПА
+БАБУШКА
+ДЕДУШКА
+КОТ
+ПЁС">Пример: семья</button>
+            <button class="btn btn--outline js-only" type="button" data-kartochki-example="МЯЧ
+КУКЛА
+РОБОТ
+КУБИКИ
+КНИГА
+КРАСКИ">Пример: игрушки</button>
+          </div>
+          <label class="sheet-form__check"><input type="checkbox" data-kartochki-split checked> Делить слова на склады по Зайцеву</label>
+          <label class="sheet-form__check"><input type="checkbox" data-kartochki-emoji checked> Картинки у знакомых слов</label>
+        </form>
+        <p class="subscribe__note">Склады чередуют два цвета - дефисы не нужны. Картинки подставляются у слов из нашего словаря (ДОМ, СОБАКА, МАМА…); своё слово вроде клички выйдет без картинки - карточка всё равно рабочая. Список запоминается: вернётесь и напечатаете ещё раз. Без JS на странице остаётся готовый лист-пример.</p>
+      </section>
+
+      <section class="section-card" data-sheet-holder data-kartochki aria-labelledby="ksheet">
+        <h2 id="ksheet" class="visually-hidden">Лист для печати</h2>
+        <div class="sheet-wrap">
+          <div class="sheet" data-sheet>
+            <div class="sheet__head">
+              <img src="/img/logo-360.webp" width="52" height="52" alt="">
+              <span class="sheet__brand">Буквоша</span>
+              <span class="sheet__tag">Карточки · свои слова</span>
+            </div>
+            <div class="sheet__body" data-kartochki-body>
+${kartochkiDemoBody()}
+            </div>
+          </div>
+        </div>
+        ${printActions(GAME_ROOT, 'Открыть игру «Буквоша»')}
+      </section>
+
+      <section class="section-card" aria-labelledby="kwhy">
+        <h2 id="kwhy">Как заниматься с карточками</h2>
+        <p>Начните со «семьи»: МАМА и ПАПА - часто первые прочитанные слова, ребёнок узнаёт их целиком, как картинку. Покажите карточку и назовите слово, потом пусть ребёнок - через минуту. Карточки Домана - это узнавание целого слова, а не разбор по буквам.</p>
+        <p>Когда слова читаются целиком, включите склады: половинки слова окрашиваются по очереди - «МА» тёмная, «МА» синяя. Так карточки подведут ребёнка к чтению по складам - как в <a href="/pechat/slogi/sklady-zayceva/">таблице Зайцева</a> и в игре «<a href="/uchimsya-chitat-po-slogam/">Слоги</a>».</p>
+        <p class="subscribe__note">Дальше: <a href="/pechat/krossvord-svoi-slova/">кроссворд из своих слов</a>, <a href="/pechat/labirint-svoe-slovo/">лабиринт из своего слова</a> и карточки слов из 3-4 букв - <a href="/pechat/slogi/kartochki-3-4-bukvy/">готовый лист</a>.</p>
+      </section>`;
+  return {
+    url,
+    dist: `pechat/${KARTOCHKI_SLUG}/index.html`,
+    html: head({
+      site, url, title, description,
+      keywords: 'карточки для чтения своими словами, карточки домана распечатать, сделать карточки слов онлайн для детей, карточки для чтения а4 бесплатно, карточки со словами ребенка распечатать',
+      ogType: 'website',
+      jsonld: [
+        creativeLd(site, url, 'Карточки для чтения со своими словами: генератор', description, null),
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/kartochki-emoji.js" defer></script>\n  <script src="/js/kartochki-svoi.js" defer></script>\n  <script src="/js/pechat.js" defer></script>\n'),
+  };
+};
+
+export const genPages = (site) => [mazeWordPage(site), krossSvoiPage(site), kartochkiSvoiPage(site)];

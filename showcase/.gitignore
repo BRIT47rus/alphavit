@@ -1,5 +1,6 @@
 # Секреты оплаты: shopId, секретный ключ, пароль БД. Только config.example.php в git.
 backend/payment/config.php
+backend/auth/config.php
 
 # Логи сервера
 *.log
