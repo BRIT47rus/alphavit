@@ -385,7 +385,15 @@
         saveDone(checkboxes.filter(function (box) { return box.checked; }).map(function (box) { return box.value; }));
         if (total && n === total) goal('dz_done');
       };
-      checkboxes.forEach(function (box) { box.addEventListener('change', update); });
+      checkboxes.forEach(function (box) {
+        box.addEventListener('change', function () {
+          var li = box.closest && box.closest('.dz-task');
+          if (li) li.classList.toggle('dz-task--done', box.checked);
+          update();
+        });
+        var li = box.closest && box.closest('.dz-task');
+        if (li && box.checked) li.classList.add('dz-task--done');
+      });
       update();
     } else {
       progressEl.hidden = true;

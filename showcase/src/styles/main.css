@@ -3834,6 +3834,19 @@ main p > a:not([class]) { padding: 11px 0; }
   color: var(--text-secondary);
 }
 
+/* pechat.css стилизует .sheet-form input как поля ввода (min-height 48px,
+   паддинги) - чекбоксы выбора раздувало и рвало ряды. Возвращаем компактный
+   чекбокс (тот же оверрайд, что у квеста в azbuka.css) в цветах сайта. */
+.dz-form .quiz__opt input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  flex: none;
+  accent-color: var(--btn-blue-bg);
+}
+
 /* Буквы: чипы-плитки 33 алфавита (структура как у .treker, без :has -
    выбранное состояние ставит JS классом dz-chip--on). */
 .dz-chip-grid {
@@ -3889,7 +3902,9 @@ main p > a:not([class]) { padding: 11px 0; }
 }
 
 .dz-chip-grid--wide {
-  display: grid;
+  /* Игры: .dz-chip-grid даёт узкие 56px-колонки для букв - играм нужна
+     одна колонка на всю ширину (строки .quiz__opt не наезжают). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 
@@ -4017,8 +4032,22 @@ main p > a:not([class]) { padding: 11px 0; }
 .dz-task__check input {
   width: 22px;
   height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
   margin: 0;
   accent-color: var(--btn-green-bg);
+}
+
+/* Выполненный пункт - как в календаре: приглушить и зачеркнуть */
+.dz-task--done .dz-task__title,
+.dz-task--done .dz-task__text,
+.dz-task--done .dz-task__links {
+  opacity: 0.55;
+}
+
+.dz-task--done .dz-task__title {
+  text-decoration: line-through;
 }
 
 .dz-task__check:focus-within {
