@@ -805,7 +805,10 @@ html:not(.js) .js-only {
    по Зайцеву чередуют два цвета; эмодзи - у знакомых слов. */
 .kart__grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   gap: 4mm;
   margin: auto 0;
 }
@@ -834,7 +837,7 @@ html:not(.js) .js-only {
 /* Слово: должно влезать в одну строку любой колонки. Размер подобран
    так, чтобы 6 букв («СОБАКА», «КУКЛА») помещались без обрезания. */
 .kart__word {
-  font-size: 2.2em;
+  font-size: min(2.2em, 9cqi);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: 0.02em;
@@ -843,7 +846,6 @@ html:not(.js) .js-only {
   /* Слово не переносится — тогда переполнение видно, а не ломает вёрстку. */
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 100%;
 }
 

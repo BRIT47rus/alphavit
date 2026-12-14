@@ -1477,6 +1477,9 @@ const GENERATED_SOURCES = [
   /* «Головоломки» (2026-12-08): то же - данные внутри модуля. */
   { test: (url) => url.startsWith('/pechat/golovolomki/') || url === '/poleznoe/rebusy-dlya-detey/', file: 'showcase/scripts/golovolomki-pages.mjs' },
   { test: (url) => url === '/pechat/labirint-svoe-slovo/' || url === '/pechat/krossvord-svoi-slova/' || url === '/pechat/kartochki-svoi-slova/', file: 'showcase/scripts/gen-pages.mjs' },
+  /* «Слоги с согласными и знаками» (2026-12-14): данные в slogiWords.mjs -
+     до общего правила /pechat/ (find берёт первое совпадение). */
+  { test: (url) => url.startsWith('/pechat/slogi/slogi-'), file: 'showcase/src/data/slogiWords.mjs' },
   /* «Графические диктанты» (2026-12-08): то же - данные внутри модуля. */
   { test: (url) => url.startsWith('/pechat/diktanty/') || url === '/poleznoe/graficheskie-diktanty/', file: 'showcase/scripts/diktanty-pages.mjs' },
   /* «Логопедия» (2026-12-08): то же - данные внутри модуля. */

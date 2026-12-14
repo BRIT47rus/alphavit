@@ -1,0 +1,36 @@
+# IndexNow: программное SEO - «Слоги с буквой …» (20 согласных + Ь/Ъ),
+# слова для автоматизации Ш/Ж/С/Щ/Ч и генератор карточек со своими словами
+# (2026-12-14). 22 + 5 + 1 = 28 новых URL, 3 обновлённых хаба.
+# Отправлять после деплоя:
+#   cd showcase && node scripts/indexnow.mjs --file ../docs/indexnow-2026-12-14-programmnoe-seo.txt
+https://bukwosha.ru/pechat/slogi/slogi-b/
+https://bukwosha.ru/pechat/slogi/slogi-v/
+https://bukwosha.ru/pechat/slogi/slogi-g/
+https://bukwosha.ru/pechat/slogi/slogi-d/
+https://bukwosha.ru/pechat/slogi/slogi-zh/
+https://bukwosha.ru/pechat/slogi/slogi-z/
+https://bukwosha.ru/pechat/slogi/slogi-k/
+https://bukwosha.ru/pechat/slogi/slogi-l/
+https://bukwosha.ru/pechat/slogi/slogi-m/
+https://bukwosha.ru/pechat/slogi/slogi-n/
+https://bukwosha.ru/pechat/slogi/slogi-p/
+https://bukwosha.ru/pechat/slogi/slogi-r/
+https://bukwosha.ru/pechat/slogi/slogi-s/
+https://bukwosha.ru/pechat/slogi/slogi-t/
+https://bukwosha.ru/pechat/slogi/slogi-f/
+https://bukwosha.ru/pechat/slogi/slogi-kh/
+https://bukwosha.ru/pechat/slogi/slogi-ts/
+https://bukwosha.ru/pechat/slogi/slogi-ch/
+https://bukwosha.ru/pechat/slogi/slogi-sh/
+https://bukwosha.ru/pechat/slogi/slogi-shch/
+https://bukwosha.ru/pechat/slogi/slogi-myagkij-znak/
+https://bukwosha.ru/pechat/slogi/slogi-tvyordyj-znak/
+https://bukwosha.ru/pechat/logopediya/slova-zvuk-sh/
+https://bukwosha.ru/pechat/logopediya/slova-zvuk-zh/
+https://bukwosha.ru/pechat/logopediya/slova-zvuk-s/
+https://bukwosha.ru/pechat/logopediya/slova-zvuk-shch/
+https://bukwosha.ru/pechat/logopediya/slova-zvuk-ch/
+https://bukwosha.ru/pechat/kartochki-svoi-slova/
+https://bukwosha.ru/pechat/slogi/
+https://bukwosha.ru/pechat/logopediya/
+https://bukwosha.ru/pechat/
