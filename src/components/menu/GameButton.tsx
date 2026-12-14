@@ -114,12 +114,14 @@ export function GameButton({
     transform: [{ scale: videoPulse.value }],
   }));
 
-  // Размеры иконки видео: 0.30 от меньшей стороны карточки (диапазон 0.28–0.34
-  // задачи); на мелких карточках (плитки горизонтальной ленты 112×56, малые
-  // экраны - аналог isSmall) - 0.24. Подложка - 1.6 × иконки.
+  // Размеры иконки видео (2026-12-14, просьба владельца): значок меньше и в
+  // правом верхнем углу, тёмного затенения нет - карточку «читаешь» как
+  // обычную, а значок лишь подсказывает «откроется за видео».
   const videoMinSide = Math.min(width, height);
-  const videoIconSize = Math.round(videoMinSide * (videoMinSide < 100 ? 0.24 : 0.3));
-  const videoBadgeSize = Math.round(videoIconSize * 1.6);
+  const videoIconSize = Math.round(videoMinSide * (videoMinSide < 100 ? 0.14 : 0.17));
+  const videoBadgeSize = Math.round(videoIconSize * 1.35);
+  /* Отступ значка от угла: четверть его подложки, но не меньше 4 px. */
+  const videoBadgeInset = Math.max(4, Math.round(videoBadgeSize * 0.28));
 
   // ─── Idle-«дыхание» (сигнал нажимаемости) ────────────
   // Отдельный RN-Animated-слой СНАРУЖИ пружинного нажатия (Reanimated);
@@ -242,11 +244,10 @@ export function GameButton({
                 transition={reduceMotion ? 0 : 200}
                 priority="high"
               />
-              {/* Locked-карточка (2026-11-18): не «закрыто», а «посмотри видео -
-                  откроется». Лёгкое тёплое затенение (APP_THEME.lockedCardWarm,
-                  не серый) + иконка видео по центру на белой круглой подложке
-                  с лёгким пульсом. Декоративный слой - вне a11y-дерева:
-                  фокус одна карточка с её accessibilityLabel. */}
+              {/* Locked-карточка (2026-12-14, просьба владельца): картинка видна
+                  целиком - затенения нет; значок видео маленький, в правом
+                  верхнем углу на белой круглой подложке с лёгким пульсом.
+                  Декоративный слой - вне a11y-дерева: фокус одна карточка. */}
               {isLocked && (
                 <View
                   pointerEvents="none"
@@ -257,17 +258,12 @@ export function GameButton({
                     {
                       borderRadius,
                       overflow: 'hidden',
-                      alignItems: 'center',
-                      justifyContent: 'center',
+                      alignItems: 'flex-end',
+                      justifyContent: 'flex-start',
+                      padding: videoBadgeInset,
                     },
                   ]}
                 >
-                  <View
-                    style={[
-                      StyleSheet.absoluteFill,
-                      { backgroundColor: APP_THEME.lockedCardWarm },
-                    ]}
-                  />
                   <Reanimated.View
                     style={[
                       styles.videoBadge,
@@ -331,11 +327,10 @@ export function GameButton({
             </>
           ) : (
             <>
-              {/* Locked-карточка (2026-11-18): не «закрыто», а «посмотри видео -
-                  откроется». Лёгкое тёплое затенение (APP_THEME.lockedCardWarm,
-                  не серый) + иконка видео по центру на белой круглой подложке
-                  с лёгким пульсом. Декоративный слой - вне a11y-дерева:
-                  фокус одна карточка с её accessibilityLabel. */}
+              {/* Locked-карточка (2026-12-14, просьба владельца): картинка видна
+                  целиком - затенения нет; значок видео маленький, в правом
+                  верхнем углу на белой круглой подложке с лёгким пульсом.
+                  Декоративный слой - вне a11y-дерева: фокус одна карточка. */}
               {isLocked && (
                 <View
                   pointerEvents="none"
@@ -346,17 +341,12 @@ export function GameButton({
                     {
                       borderRadius,
                       overflow: 'hidden',
-                      alignItems: 'center',
-                      justifyContent: 'center',
+                      alignItems: 'flex-end',
+                      justifyContent: 'flex-start',
+                      padding: videoBadgeInset,
                     },
                   ]}
                 >
-                  <View
-                    style={[
-                      StyleSheet.absoluteFill,
-                      { backgroundColor: APP_THEME.lockedCardWarm },
-                    ]}
-                  />
                   <Reanimated.View
                     style={[
                       styles.videoBadge,

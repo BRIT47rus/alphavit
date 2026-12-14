@@ -310,15 +310,15 @@ export function CategoryButton({
                 {
                   borderRadius: SIZES.radiusXl,
                   overflow: 'hidden',
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  alignItems: 'flex-end',
+                  justifyContent: 'flex-start',
+                  padding: Math.max(4, Math.round(emojiSize * 0.16)),
                   pointerEvents: 'none',
                 },
               ]}
             >
-              <View style={[StyleSheet.absoluteFill, { backgroundColor: APP_THEME.lockedCardWarm }]} />
               <View style={styles.lockBadge}>
-                <Text style={{ fontSize: Math.round(emojiSize * 0.5) }}>🎬</Text>
+                <Text style={{ fontSize: Math.round(emojiSize * 0.34) }}>🎬</Text>
               </View>
             </View>
           )}
@@ -373,9 +373,9 @@ const styles = StyleSheet.create({
     marginTop: 'auto',
   },
   lockBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: APP_THEME.surface,
     alignItems: 'center',
     justifyContent: 'center',

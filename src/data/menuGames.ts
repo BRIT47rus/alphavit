@@ -3,6 +3,7 @@
 // локальную копию списков логотипов (комментарии ссылаются на GAMES только текстом),
 // src/utils/premium.ts - свой список PREMIUM_GAMES. Имена и состав данных сохранены.
 import type { Lang } from '../i18n/language';
+import { Platform } from 'react-native';
 import { CATEGORY_ICONS } from '../utils/categoryIcons';
 import type { BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
@@ -302,6 +303,9 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 // 2026-12-11 (QA-3, RuStore): 4 игры остаются в меню как пустышки с замком,
 // при нажатии показываем «Скоро». Вернуть в рабочий режим: убрать из списка
 // и исправить раскладку.
+// 2026-12-14 (просьба владельца): код игр вернули в веб-сборку (маршруты
+// <route>.web.tsx импортируют экраны из src/archive), поэтому на web доступ
+// открыт полностью. В нативном APK игр нет - там по-прежнему заглушка.
 export const RU_WIP_GAME_IDS: string[] = ['build-word', 'build-sentence', 'zaitsev-cubes', 'word-train'];
 
 const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', ...RU_WIP_GAME_IDS];
@@ -323,8 +327,10 @@ export function getGameCategories(lang: Lang): CategoryDef[] {
 }
 
 // 2026-12-11 (QA-3, RuStore): игры-пустышки в RU-меню.
-// Пользователь видит карточку с замком, при нажатии — «Скоро».
+// 2026-12-14: на web игры снова доступны (код в src/app/*.web.tsx), поэтому
+// «Скоро» показываем только в нативной сборке, где экраны - заглушки.
 export function isWipGame(id: string): boolean {
+  if (Platform.OS === 'web') return false;
   return RU_WIP_GAME_IDS.includes(id);
 }
 
