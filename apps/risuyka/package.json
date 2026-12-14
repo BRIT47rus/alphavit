@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "npm run dev -w client",
+    "dev:api": "php -S 127.0.0.1:8099 -t api",
     "build": "npm run build -w client",
     "build:deploy": "npm run build && node scripts/prepare-deploy.js",
     "typecheck": "npm run typecheck -w client",
