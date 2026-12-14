@@ -40,6 +40,14 @@ jobs:
           node scripts/copy-canvaskit.mjs
           npx expo export -p web
 
+      # «Рисуй-ка» (game.bukwosha.ru/risuika/): статика + PHP-API комнат
+      # ложатся в dist/risuika и уезжают общим FTP-шагом ниже.
+      - name: Собираем «Рисуй-ку» в dist/risuika
+        run: |
+          cd apps/risuyka
+          npm install
+          npm run build:deploy
+
       - name: Загружаем игру на Рег.ру
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -51,7 +59,6 @@ jobs:
           exclude: |
             **/.git*
             **/.git*/**
-            **/*.php
             # Комнаты «Играть с друзьями» (JSON) живут на сервере:
             # деплой игры не должен их удалять.
             risuika/api/data/**
