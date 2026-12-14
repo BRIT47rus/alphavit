@@ -14,31 +14,7 @@
  */
 
 import { useEffect } from 'react';
-
-/** Блок РСЯ. Если владелец заведёт отдельный горизонтальный блок для игры —
- *  поменять ID в этом одном месте. */
-const RTB_BLOCK_ID = 'R-A-20510314-1';
-
-/** Домен, на котором разрешена реклама (game.bukwosha.ru и сам bukwosha.ru). */
-const ADS_HOST = /(^|\.)bukwosha\.ru$/i;
-
-declare global {
-  interface Window {
-    yaContextCb?: Array<() => void>;
-    Ya?: {
-      Context?: {
-        AdvManager?: {
-          render: (options: { blockId: string; renderTo: string }) => void;
-        };
-      };
-    };
-  }
-}
-
-/** Разрешена ли реклама на этом хосте. */
-export function isAdsHost(): boolean {
-  return ADS_HOST.test(window.location.hostname);
-}
+import { isAdsHost, RTB_BLOCK_ID } from '../../utils/ads';
 
 export default function AdBanner() {
   const containerId = `yandex_rtb_${RTB_BLOCK_ID}`;
