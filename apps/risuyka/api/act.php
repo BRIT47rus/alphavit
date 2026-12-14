@@ -29,7 +29,7 @@ if (!rs_valid_code($code) || $playerId === '' || $secret === '' || $action === '
     rs_json(400, ['ok' => false, 'error' => 'bad_request']);
 }
 
-$result = rs_room_mutate($code, static function (array &$room) use ($input, $playerId, $secret, $action): array {
+$result = rs_room_mutate($code, static function (array &$room) use ($input, $playerId, $secret, $action, $code): array {
     $player = rs_player_find($room, $playerId, $secret);
     if ($player === null) {
         return ['status' => 'forbidden'];
@@ -210,8 +210,47 @@ $result = rs_room_mutate($code, static function (array &$room) use ($input, $pla
             return ['status' => 'ok'];
         }
 
-        case 'lock': {
-            if (!$isHost) {
+        case 'profile': {
+            $nextName = rs_clean_name((string)($input['name'] ?? ''));
+            if ($nextName === '') {
+                $nextName = (string)$player['name'];
+            }
+
+            $avatar = (string)($player['avatar'] ?? '');
+            $rawAvatar = (string)($input['avatar'] ?? '');
+            if ($rawAvatar !== '') {
+                if (str_starts_with($rawAvatar, 'data:image/')) {
+                    $saved = rs_save_avatar_image($code, $playerId, $rawAvatar);
+                    if ($saved !== '') {
+                        $avatar = $saved;
+                    }
+                } else {
+                    $emoji = rs_clean_avatar($rawAvatar);
+                    if ($emoji !== '') {
+                        $avatar = $emoji;
+                    }
+                }
+            }
+
+            foreach ($room['players'] as &$item) {
+                if ($item['id'] === $playerId) {
+                    $item['name'] = $nextName;
+                    $item['avatar'] = $avatar;
+                    break;
+                }
+            }
+            unset($item);
+
+            rs_push_event($room, [
+                'type' => 'profile',
+                'player' => $playerId,
+                'name' => $nextName,
+                'avatar' => $avatar,
+            ]);
+            return ['status' => 'ok'];
+        }
+
+        case 'lock': {            if (!$isHost) {
                 return ['status' => 'forbidden'];
             }
             $room['locked'] = !empty($input['locked']);

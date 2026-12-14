@@ -52,7 +52,14 @@ export interface JoinResult {
   ok: true;
   code: string;
   mode: RoomMode;
-  you: { id: string; secret: string; name: string; color: string; isHost: boolean };
+  you: {
+    id: string;
+    secret: string;
+    name: string;
+    color: string;
+    avatar: string;
+    isHost: boolean;
+  };
 }
 
 export function createRoom(name: string, mode: RoomMode): Promise<JoinResult> {
@@ -90,7 +97,7 @@ export function pollRoom(
 }
 
 export interface ActPayload {
-  action: 'stroke' | 'clear' | 'chat' | 'start' | 'next' | 'lock' | 'leave';
+  action: 'stroke' | 'clear' | 'chat' | 'start' | 'next' | 'lock' | 'leave' | 'profile';
   [key: string]: unknown;
 }
 

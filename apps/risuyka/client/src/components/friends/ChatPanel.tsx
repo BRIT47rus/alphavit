@@ -4,11 +4,15 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import type { ChatMessage } from '../../friends/types';
+import Avatar from './Avatar';
+import type { ChatMessage, PublicPlayer } from '../../friends/types';
 
 interface ChatPanelProps {
   messages: ChatMessage[];
   myId: string;
+  /** Игроки комнаты — чтобы показать аватар автора сообщения. */
+  players: PublicPlayer[];
+  code: string;
   onSend: (text: string) => void;
   /** Подсказка поля: в «Крокодиле» — «Твоя догадка…». */
   placeholder: string;
@@ -20,6 +24,8 @@ interface ChatPanelProps {
 export default function ChatPanel({
   messages,
   myId,
+  players,
+  code,
   onSend,
   placeholder,
   quick = ['Привет! 👋', 'Молодец! 👏', 'Ха-ха 😄', 'Ещё раз! 🔄'],
@@ -41,6 +47,11 @@ export default function ChatPanel({
     setText('');
   };
 
+  const avatarOf = (playerId: string): { avatar: string; color: string } => {
+    const player = players.find((item) => item.id === playerId);
+    return { avatar: player?.avatar ?? '', color: player?.color ?? '#7D6B52' };
+  };
+
   return (
     <section className={`flex min-h-0 flex-col rounded-2xl border-[3px] border-border-warm bg-white ${className}`}>
       <div
@@ -56,23 +67,35 @@ export default function ChatPanel({
         )}
         {messages.map((message) => {
           const mine = message.player === myId;
+          const author = avatarOf(message.player);
           return (
             <div
               key={message.id}
-              className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}
+              className={`flex items-end gap-1.5 ${mine ? 'flex-row-reverse' : ''}`}
             >
               {!mine && (
-                <span className="px-1 text-[11px] font-bold" style={{ color: message.color }}>
-                  {message.name}
-                </span>
+                <Avatar
+                  code={code}
+                  playerId={message.player}
+                  avatar={author.avatar}
+                  color={author.color}
+                  size={24}
+                />
               )}
-              <span
-                className={`max-w-[85%] break-words rounded-2xl px-3 py-1.5 text-sm font-semibold leading-snug ${
-                  mine ? 'bg-accent-blue text-white' : 'bg-bg-mid text-text-primary'
-                }`}
-              >
-                {message.text}
-              </span>
+              <div className={`flex min-w-0 flex-1 flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                {!mine && (
+                  <span className="px-1 text-[11px] font-bold" style={{ color: message.color }}>
+                    {message.name}
+                  </span>
+                )}
+                <span
+                  className={`max-w-full break-words rounded-2xl px-3 py-1.5 text-sm font-semibold leading-snug ${
+                    mine ? 'bg-accent-blue text-white' : 'bg-bg-mid text-text-primary'
+                  }`}
+                >
+                  {message.text}
+                </span>
+              </div>
             </div>
           );
         })}

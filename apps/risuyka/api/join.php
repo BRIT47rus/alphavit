@@ -55,6 +55,7 @@ $result = rs_room_mutate($code, static function (array &$room) use ($name, $play
         'secret' => rs_secret(),
         'name' => $name,
         'color' => rs_player_color($room),
+        'avatar' => RS_AVATARS[count($room['players']) % count(RS_AVATARS)],
         'score' => 0,
         'joinedAt' => $now,
         'lastSeen' => $now,
@@ -94,6 +95,7 @@ rs_json(200, [
         'secret' => $player['secret'],
         'name' => $player['name'],
         'color' => $player['color'],
+        'avatar' => (string)($player['avatar'] ?? ''),
         'isHost' => ($room['hostId'] ?? '') === $player['id'],
     ],
 ]);

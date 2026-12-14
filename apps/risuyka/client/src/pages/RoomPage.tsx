@@ -4,13 +4,16 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Avatar from '../components/friends/Avatar';
 import ChatPanel from '../components/friends/ChatPanel';
 import PlayerChips from '../components/friends/PlayerChips';
+import ProfileSheet from '../components/friends/ProfileSheet';
 import SharedCanvas from '../components/friends/SharedCanvas';
 import type { SharedCanvasHandle, SharedTool } from '../components/friends/SharedCanvas';
 import { useRoom } from '../friends/useRoom';
+import { loadProfile, saveProfile } from '../friends/profile';
 import type { RoomCreds } from '../friends/types';
-import { BRUSH_PRESETS } from '../constants';
+import { BRUSH_PRESETS, DRAW_COLORS } from '../constants';
 import { THEME } from '../utils/theme';
 
 interface RoomPageProps {
@@ -48,6 +51,11 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
   const [size, setSize] = useState(8);
   const [copied, setCopied] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [profile, setProfile] = useState(() => loadProfile());
+  const [brushColor, setBrushColor] = useState(() => loadProfile().color);
+  const avatarPushed = useRef(false);
 
   const myId = creds.playerId;
   const isHost = view?.hostId === myId;
@@ -57,8 +65,20 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
   const isDrawer = !!round && round.drawer === myId;
 
   const myColor = view?.you.color ?? THEME.blue;
-  const inkColor = mode === 'croc' ? THEME.textPrimary : myColor;
+  // Кисть: выбранный цвет, иначе «свой» цвет в комнате (в «Крокодиле» — тёмный).
+  const inkColor = brushColor || (mode === 'croc' ? THEME.textPrimary : myColor);
   const canDraw = mode === 'draw' ? true : phase === 'playing' && isDrawer;
+
+  // Один раз за сессию досылаем свой аватар из профиля (если он отличается).
+  useEffect(() => {
+    if (!view || avatarPushed.current || !profile.avatar) return;
+    if (profile.avatar === view.you.avatar) {
+      avatarPushed.current = true;
+      return;
+    }
+    avatarPushed.current = true;
+    void session?.send({ action: 'profile', name: profile.name, avatar: profile.avatar });
+  }, [view, profile.avatar, profile.name, session]);
 
   // События холста (чужие штрихи/очистка).
   useEffect(() => {
@@ -92,6 +112,17 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
   const handleLeave = () => {
     void session?.send({ action: 'leave' });
     onLeave();
+  };
+
+  const handleProfileSave = (next: { name: string; avatar: string }) => {
+    setProfile(saveProfile({ name: next.name, avatar: next.avatar }));
+    setSheetOpen(false);
+    void session?.send({ action: 'profile', name: next.name, avatar: next.avatar });
+  };
+
+  const pickColor = (color: string) => {
+    setBrushColor(color);
+    saveProfile({ color });
   };
 
   if (fatal) {
@@ -142,6 +173,22 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
 
         <button
           type="button"
+          onClick={() => setSheetOpen(true)}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-2 border-transparent bg-bg-mid p-0.5 transition-colors hover:bg-white"
+          aria-label="Мой профиль: имя и аватар"
+          title="Мой профиль"
+        >
+          <Avatar
+            code={creds.code}
+            playerId={myId}
+            avatar={view.you.avatar}
+            color={view.you.color}
+            size={34}
+          />
+        </button>
+
+        <button
+          type="button"
           onClick={() => void handleShare()}
           className="btn-tool-idle !h-11 !w-11 shrink-0 text-xl"
           aria-label="Скопировать ссылку для друзей"
@@ -174,6 +221,7 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
         <PlayerChips
           players={view.players}
           myId={myId}
+          code={creds.code}
           showScore={mode === 'croc'}
           drawerId={mode === 'croc' && phase === 'playing' ? round?.drawer : null}
           className="flex-nowrap"
@@ -285,6 +333,23 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
           </div>
         )}
 
+        {/* Цвет — в углу холста: панель инструментов остаётся в одну строку */}
+        <button
+          type="button"
+          onClick={() => setPaletteOpen((open) => !open)}
+          className={`absolute left-2 top-2 flex h-11 w-11 items-center justify-center rounded-full border-2 bg-white/90 shadow-sm active:scale-95 ${
+            paletteOpen ? 'border-accent-blue' : 'border-border-warm'
+          }`}
+          aria-label="Выбрать цвет"
+          aria-expanded={paletteOpen}
+          title="Цвет"
+        >
+          <span
+            className="h-6 w-6 rounded-full border border-black/10"
+            style={{ backgroundColor: inkColor }}
+          />
+        </button>
+
         {(mode === 'draw' ? isHost : isDrawer) && (
           <button
             type="button"
@@ -346,20 +411,61 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
           );
         })}
 
-        <span className="ml-auto hidden shrink-0 items-center gap-1 text-[11px] font-bold text-text-muted sm:flex">
-          <span
-            className="h-3 w-3 rounded-full border border-black/10"
-            style={{ backgroundColor: myColor }}
-            aria-hidden="true"
-          />
-          мой цвет
-        </span>
+        <span className="ml-auto flex shrink-0 items-center" aria-hidden="true" />
       </div>
+
+      {/* Палитра: все цвета + свой (скрыта, чтобы не занимать место) */}
+      {paletteOpen && (
+        <div className="flex shrink-0 items-center gap-1 overflow-x-auto rounded-2xl border-[3px] border-border-warm bg-white p-1.5 scrollbar-hide">
+          {DRAW_COLORS.map((swatch) => {
+            const active = inkColor.toUpperCase() === swatch.toUpperCase();
+            return (
+              <button
+                key={swatch}
+                type="button"
+                onClick={() => pickColor(swatch)}
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-transform ${
+                  active
+                    ? 'scale-110 border-accent-blue ring-2 ring-accent-blue ring-offset-1'
+                    : 'border-transparent hover:border-border-warm'
+                }`}
+                aria-label={`Цвет ${swatch}`}
+                aria-pressed={active}
+              >
+                <span
+                  className="h-7 w-7 rounded-full border border-black/10"
+                  style={{ backgroundColor: swatch }}
+                />
+              </button>
+            );
+          })}
+
+          <label className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-border-warm">
+            <span
+              className="pointer-events-none absolute inset-1.5 rounded-full"
+              style={{ backgroundColor: inkColor }}
+              aria-hidden="true"
+            />
+            <span className="pointer-events-none relative text-sm font-bold text-white drop-shadow-[0_1px_2px_rgba(61,43,31,0.9)]">
+              ＋
+            </span>
+            <input
+              type="color"
+              value={/^#[0-9a-f]{6}$/i.test(inkColor) ? inkColor : '#3D2B1F'}
+              onChange={(event) => pickColor(event.target.value)}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              aria-label="Свой цвет"
+            />
+          </label>
+        </div>
+      )}
 
       {/* Чат */}
       <ChatPanel
         messages={messages}
         myId={myId}
+        players={view.players}
+        code={creds.code}
         onSend={(text) => void session?.send({ action: 'chat', text })}
         placeholder={
           mode === 'croc' && phase === 'playing' && !isDrawer
@@ -368,6 +474,18 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
         }
         className="h-[34%] max-h-[220px] min-h-[118px] shrink-0"
       />
+
+      {sheetOpen && (
+        <ProfileSheet
+          code={creds.code}
+          playerId={myId}
+          color={view.you.color}
+          name={view.you.name}
+          avatar={view.you.avatar}
+          onSave={handleProfileSave}
+          onClose={() => setSheetOpen(false)}
+        />
+      )}
     </div>
   );
 }

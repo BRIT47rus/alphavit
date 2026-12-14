@@ -221,12 +221,79 @@ function rs_gc(): void
             @unlink($file);
         }
     }
+
+    // Аватары живут не дольше своих комнат.
+    $avatars = @glob(rs_avatar_dir() . '/*.*');
+    if (is_array($avatars)) {
+        foreach ($avatars as $file) {
+            $mtime = @filemtime($file);
+            if ($mtime !== false && $mtime < $deadline) {
+                @unlink($file);
+            }
+        }
+    }
 }
 
 // ─── Игроки ─────────────────────────────────────────────────
 
 /** Палитра игроков (по порядку входа). */
 const RS_COLORS = ['#4D96FF', '#FFA726', '#6BCB77', '#A66DD4'];
+
+/** Аватарки по умолчанию — по порядку входа. */
+const RS_AVATARS = ['🐱', '🐶', '🦊', '🐼'];
+
+/** Каталог загруженных аватаров (файлы, не JSON). */
+function rs_avatar_dir(): string
+{
+    return __DIR__ . '/data/avatars';
+}
+
+/** Аватар-эмодзи: без тегов/управляющих, ≤16 байт, не «img:». */
+function rs_clean_avatar(string $avatar): string
+{
+    $avatar = strip_tags($avatar);
+    $avatar = preg_replace('/[\x00-\x1F\x7F]+/u', '', $avatar) ?? '';
+    $avatar = trim($avatar);
+    if ($avatar === '' || str_starts_with($avatar, 'img:')) {
+        return '';
+    }
+    if (strlen($avatar) > 16) {
+        $avatar = mb_substr($avatar, 0, 2);
+    }
+    return $avatar;
+}
+
+/** Картинка-аватар: сохранить data URL в файл, вернуть 'img:<версия>'. */
+function rs_save_avatar_image(string $code, string $playerId, string $dataUrl): string
+{
+    if (!preg_match('#^data:image/(jpeg|png|webp);base64,#', $dataUrl, $match)) {
+        return '';
+    }
+    $raw = base64_decode(substr($dataUrl, strlen($match[0])), true);
+    if ($raw === false || strlen($raw) > 40000) {
+        return '';
+    }
+    // Совсем крошечные/битые файлы не принимаем.
+    if (strlen($raw) < 64) {
+        return '';
+    }
+
+    $ext = $match[1] === 'png' ? 'png' : ($match[1] === 'webp' ? 'webp' : 'jpg');
+    $dir = rs_avatar_dir();
+    if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+        return '';
+    }
+    // Старые версии (другое расширение) убираем.
+    foreach (['jpg', 'png', 'webp'] as $oldExt) {
+        @unlink($dir . '/' . $code . '-' . $playerId . '.' . $oldExt);
+    }
+    $file = $dir . '/' . $code . '-' . $playerId . '.' . $ext;
+    if (@file_put_contents($file, $raw) === false) {
+        return '';
+    }
+    @chmod($file, 0664);
+    return 'img:' . rs_now_ms();
+}
 
 function rs_player_color(array $room): string
 {
@@ -270,6 +337,7 @@ function rs_public_player(array $player, string $hostId): array
         'id' => $player['id'],
         'name' => $player['name'],
         'color' => $player['color'],
+        'avatar' => (string)($player['avatar'] ?? ''),
         'score' => (int)($player['score'] ?? 0),
         'connected' => (rs_now() - (int)$player['lastSeen']) <= RS_HEARTBEAT,
         'isHost' => $player['id'] === $hostId,

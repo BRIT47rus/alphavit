@@ -56,6 +56,7 @@ $room = [
         'secret' => $secret,
         'name' => $name,
         'color' => RS_COLORS[0],
+        'avatar' => RS_AVATARS[0],
         'score' => 0,
         'joinedAt' => $now,
         'lastSeen' => $now,
@@ -85,6 +86,7 @@ rs_json(200, [
         'secret' => $secret,
         'name' => $name,
         'color' => RS_COLORS[0],
+        'avatar' => RS_AVATARS[0],
         'isHost' => true,
     ],
 ]);

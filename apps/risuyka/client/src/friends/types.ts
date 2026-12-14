@@ -9,6 +9,8 @@ export interface PublicPlayer {
   id: string;
   name: string;
   color: string;
+  /** Эмодзи-аватар или «img:<версия>» (картинку тянем с api/avatar.php). */
+  avatar: string;
   score: number;
   connected: boolean;
   isHost: boolean;
@@ -78,6 +80,7 @@ export type RoomEvent =
   | { id: number; type: 'leave'; player: string }
   | { id: number; type: 'presence'; player: string; connected: boolean }
   | { id: number; type: 'host'; player: string }
+  | { id: number; type: 'profile'; player: string; name: string; avatar: string }
   | { id: number; type: 'lock'; locked: boolean }
   | { id: number; type: 'start' };
 

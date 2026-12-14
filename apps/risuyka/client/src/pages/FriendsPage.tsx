@@ -12,10 +12,10 @@ import KittenMascot from '../components/UI/KittenMascot';
 import Logo from '../components/UI/Logo';
 import RoomPage from './RoomPage';
 import { createRoom, joinErrorMessage, joinRoom } from '../friends/api';
+import { loadProfile, saveProfile } from '../friends/profile';
 import type { RoomCreds, RoomMode } from '../friends/types';
 
 const STORAGE_KEY = '@risuyka_friends';
-const NAME_KEY = '@risuyka_friends_name';
 
 const NAME_IDEAS = ['Котёнок', 'Зайчик', 'Лисёнок', 'Мишка', 'Пингвин', 'Ёжик'];
 
@@ -41,19 +41,11 @@ function saveCreds(creds: RoomCreds | null): void {
 }
 
 function loadName(): string {
-  try {
-    return localStorage.getItem(NAME_KEY) ?? '';
-  } catch {
-    return '';
-  }
+  return loadProfile().name || NAME_IDEAS[0]!;
 }
 
 function saveName(name: string): void {
-  try {
-    localStorage.setItem(NAME_KEY, name);
-  } catch {
-    // Не критично.
-  }
+  saveProfile({ name });
 }
 
 export default function FriendsPage() {

@@ -1,12 +1,14 @@
 /**
- * Игроки комнаты: цвет, имя, счёт, «в сети», корона хозяина.
+ * Игроки комнаты: аватар, имя, счёт, «в сети», корона хозяина.
  */
 
+import Avatar from './Avatar';
 import type { PublicPlayer } from '../../friends/types';
 
 interface PlayerChipsProps {
   players: PublicPlayer[];
   myId: string;
+  code: string;
   /** Показывать счёт (в «Крокодиле»). */
   showScore?: boolean;
   /** Кто сейчас рисует (в «Крокодиле»). */
@@ -17,6 +19,7 @@ interface PlayerChipsProps {
 export default function PlayerChips({
   players,
   myId,
+  code,
   showScore = false,
   drawerId = null,
   className = '',
@@ -29,7 +32,7 @@ export default function PlayerChips({
         return (
           <span
             key={player.id}
-            className={`inline-flex max-w-full items-center gap-1.5 rounded-full border-2 px-2.5 py-1 text-xs font-bold ${
+            className={`inline-flex max-w-full items-center gap-1.5 rounded-full border-2 py-0.5 pl-0.5 pr-2.5 text-xs font-bold ${
               mine ? 'border-accent-blue bg-white' : 'border-border-warm bg-white/80'
             } ${player.connected ? 'opacity-100' : 'opacity-50'} ${
               isDrawer ? 'ring-2 ring-accent-orange' : ''
@@ -40,10 +43,12 @@ export default function PlayerChips({
               (isDrawer ? '. Рисует' : '')
             }
           >
-            <span
-              className="h-3 w-3 shrink-0 rounded-full border border-black/10"
-              style={{ backgroundColor: player.color }}
-              aria-hidden="true"
+            <Avatar
+              code={code}
+              playerId={player.id}
+              avatar={player.avatar}
+              color={player.color}
+              size={22}
             />
             <span className="truncate text-text-primary">
               {player.isHost && <span aria-hidden="true">👑 </span>}
