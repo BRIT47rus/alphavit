@@ -14,6 +14,7 @@ import {
 import { DrawingEngine } from '../../canvas/DrawingEngine';
 import { useCanvasStore } from '../../store/useCanvasStore';
 import type { NormalizedStroke } from '../../types';
+import { stampDiameter } from '../../constants';
 import { THEME } from '../../utils/theme';
 
 export interface DrawingCanvasHandle {
@@ -68,16 +69,18 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
     const pawTimers = useRef<number[]>([]);
     const drawingRef = useRef(false);
 
-    const { tool, color, size } = useCanvasStore();
+    const { tool, color, size, stamp } = useCanvasStore();
 
     // Курсор-«кисть»: кружок текущего цвета и толщины, чтобы ребёнок видел,
-    // каким пятном будет рисовать (у ластика — белый кружок с обводкой).
-    // Только для мыши/стилуса: на тач-экране курсор не виден, ущерба нет.
+    // каким пятном будет рисовать (у ластика — белый кружок с обводкой;
+    // у штампа — пятно размером со штамп). Только для мыши/стилуса: на
+    // тач-экране курсор не виден, ущерба нет.
     const cursor = useMemo(() => {
       if (disabled) return 'not-allowed';
       if (pawTrail) return 'none';
 
-      const radius = Math.max(size / 2, 4);
+      const shownSize = tool === 'stamp' ? stampDiameter(size) : size;
+      const radius = Math.max(shownSize / 2, 4);
       const diameter = Math.round(radius * 2 + 6);
       const center = diameter / 2;
       const fill = tool === 'eraser' ? THEME.surface : color;
@@ -182,7 +185,15 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
 
       event.preventDefault();
       const { x, y } = localPoint(event);
-      const started = engine.begin(x, y, tool, color, size, penPressure(event.nativeEvent));
+      const started = engine.begin(
+        x,
+        y,
+        tool,
+        color,
+        size,
+        penPressure(event.nativeEvent),
+        stamp
+      );
       if (!started) return;
 
       drawingRef.current = true;

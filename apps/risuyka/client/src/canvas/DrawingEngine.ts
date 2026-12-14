@@ -14,6 +14,7 @@
  */
 
 import type { NormalizedStroke, Point, StrokeData, ToolType } from '../types';
+import { stampDiameter } from '../constants';
 import { THEME } from '../utils/theme';
 
 export interface EngineOptions {
@@ -32,6 +33,17 @@ export class DrawingEngine {
   private layer: HTMLCanvasElement;
   private layerCtx: CanvasRenderingContext2D;
   private layerDirty = true;
+
+  /**
+   * Служебные канвы для заливки:
+   *  - scratch — «что видит ребёнок» (бумага + заготовка + слой) на момент
+   *    каждого fill-штриха при пересборе;
+   *  - fillMask — область заливки, нарисованная цветом, перед наложением на слой.
+   */
+  private scratch: HTMLCanvasElement;
+  private scratchCtx: CanvasRenderingContext2D;
+  private fillMask: HTMLCanvasElement;
+  private fillMaskCtx: CanvasRenderingContext2D;
 
   /** Размер холста в CSS-пикселях на прошлом resize — для пересчёта штрихов. */
   private lastSize: { width: number; height: number } | null = null;
@@ -64,6 +76,16 @@ export class DrawingEngine {
     const layerCtx = this.layer.getContext('2d');
     if (!layerCtx) throw new Error('Canvas 2D недоступен');
     this.layerCtx = layerCtx;
+
+    this.scratch = document.createElement('canvas');
+    const scratchCtx = this.scratch.getContext('2d', { willReadFrequently: true });
+    if (!scratchCtx) throw new Error('Canvas 2D недоступен');
+    this.scratchCtx = scratchCtx;
+
+    this.fillMask = document.createElement('canvas');
+    const fillMaskCtx = this.fillMask.getContext('2d');
+    if (!fillMaskCtx) throw new Error('Canvas 2D недоступен');
+    this.fillMaskCtx = fillMaskCtx;
 
     this.resize();
   }
@@ -133,11 +155,28 @@ export class DrawingEngine {
     tool: ToolType,
     color: string,
     size: number,
-    pressure?: number
+    pressure?: number,
+    stamp?: string
   ): boolean {
     if (this.isLocked()) return false;
     this.drawing = true;
     this.redoStack = [];
+    this.lastTime = performance.now();
+
+    if (tool === 'fill') {
+      // Заливка — один тап: область посчитается при пересборе слоя.
+      this.current = { tool, color, size: 0, points: [{ x, y }] };
+      this.scheduleRender();
+      return true;
+    }
+
+    if (tool === 'stamp') {
+      // Толщина-пресет задаёт диаметр штампа.
+      const diameter = stampDiameter(size);
+      this.current = { tool, color, size: diameter, stamp, points: [{ x, y }] };
+      this.scheduleRender();
+      return true;
+    }
 
     // Первая точка — всегда полная толщина (или нажатие стилуса):
     // «перо касается бумаги», дальше линия дышит от скорости.
@@ -146,7 +185,6 @@ export class DrawingEngine {
     } else {
       this.liveWidth = size;
     }
-    this.lastTime = performance.now();
     this.current = {
       tool,
       color,
@@ -163,6 +201,18 @@ export class DrawingEngine {
     if (!last) return;
 
     const dist = Math.hypot(x - last.x, y - last.y);
+
+    // Заливка не тянется: один тап — одна область.
+    if (this.current.tool === 'fill') return;
+
+    // Штампы идут цепочкой с зазором почти в диаметр — весёлый звёздный след.
+    if (this.current.tool === 'stamp') {
+      if (dist < this.current.size * 0.9) return;
+      this.current.points.push({ x, y });
+      this.scheduleRender();
+      return;
+    }
+
     if (dist < 0.6) return;
 
     const now = typeof time === 'number' && time > 0 ? time : performance.now();
@@ -299,6 +349,14 @@ export class DrawingEngine {
       this.layer.width = pixelWidth;
       this.layer.height = pixelHeight;
     }
+    if (this.scratch.width !== pixelWidth || this.scratch.height !== pixelHeight) {
+      this.scratch.width = pixelWidth;
+      this.scratch.height = pixelHeight;
+    }
+    if (this.fillMask.width !== pixelWidth || this.fillMask.height !== pixelHeight) {
+      this.fillMask.width = pixelWidth;
+      this.fillMask.height = pixelHeight;
+    }
     this.layerDirty = true;
 
     this.render();
@@ -324,7 +382,7 @@ export class DrawingEngine {
     ctx.fillStyle = THEME.surface;
     ctx.fillRect(0, 0, width, height);
 
-    this.drawBase(width, height);
+    this.drawBase(ctx, width, height);
 
     // Кэш детских штрихов пересобираем только после их изменения
     // (commit/undo/redo/clear/resize) — не на каждое движение пальца.
@@ -345,18 +403,84 @@ export class DrawingEngine {
     ctx.clearRect(0, 0, this.layer.width, this.layer.height);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-    for (const stroke of this.strokes) this.drawStroke(ctx, stroke);
+    const hasFills = this.strokes.some((stroke) => stroke.tool === 'fill');
+    const { width, height } = this.getSize();
+
+    for (const stroke of this.strokes) {
+      if (stroke.tool === 'fill') {
+        if (!hasFills) continue;
+        this.paintFill(stroke, width, height);
+        continue;
+      }
+      this.drawStroke(ctx, stroke);
+    }
 
     this.layerDirty = false;
   }
 
-  private drawBase(width: number, height: number): void {
+  /**
+   * Заливка «как в детском фоторедакторе»: тап заливает видимую область
+   * до контуров — до штрихов ребёнка И заготовки Котёнка.
+   *
+   * Штрих хранит только точку тапа и цвет: область пересчитывается по
+   * композиту «бумага + заготовка + уже нарисованные штрихи». Поэтому
+   * заливка честно живёт в undo/redo и переживает поворот экрана —
+   * тяжёлую маску региона носить с собой не нужно.
+   */
+  private paintFill(stroke: StrokeData, cssWidth: number, cssHeight: number): void {
+    const seed = stroke.points[0];
+    if (!seed) return;
+
+    const pw = this.layer.width;
+    const ph = this.layer.height;
+    if (pw < 1 || ph < 1) return;
+
+    // Композит «что видит ребёнок» на момент этого fill-штриха.
+    const sc = this.scratchCtx;
+    sc.setTransform(1, 0, 0, 1, 0, 0);
+    sc.clearRect(0, 0, pw, ph);
+    sc.fillStyle = THEME.surface;
+    sc.fillRect(0, 0, pw, ph);
+    sc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.drawBase(sc, cssWidth, cssHeight);
+    sc.setTransform(1, 0, 0, 1, 0, 0);
+    sc.drawImage(this.layer, 0, 0);
+
+    const sx = Math.min(pw - 1, Math.max(0, Math.round(seed.x * this.dpr)));
+    const sy = Math.min(ph - 1, Math.max(0, Math.round(seed.y * this.dpr)));
+
+    const image = sc.getImageData(0, 0, pw, ph);
+    const mask = floodFillMask(image.data, pw, ph, sx, sy, FILL_TOLERANCE);
+    if (!mask) return;
+
+    // Маска региона → цвет штриха → на слой (в пикселях устройства).
+    const region = this.fillMaskCtx.createImageData(pw, ph);
+    const color = hexToRgb(stroke.color);
+    const out = region.data;
+    for (let i = 0; i < mask.length; i++) {
+      if (!mask[i]) continue;
+      const j = i * 4;
+      out[j] = color[0];
+      out[j + 1] = color[1];
+      out[j + 2] = color[2];
+      out[j + 3] = 255;
+    }
+    this.fillMaskCtx.putImageData(region, 0, 0);
+
+    const ctx = this.layerCtx;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(this.fillMask, 0, 0);
+    ctx.restore();
+  }
+
+  /** Заготовка Котёнка. ctx передаётся: рисуем и на холсте, и в композите заливки. */
+  private drawBase(ctx: CanvasRenderingContext2D, width: number, height: number): void {
     if (this.base.length === 0) return;
     const scale = Math.min(width, height) * 0.84;
     const offX = (width - scale) / 2;
     const offY = (height - scale) / 2;
 
-    const ctx = this.ctx;
     ctx.save();
     ctx.strokeStyle = this.baseColor;
     ctx.fillStyle = this.baseColor;
@@ -395,6 +519,22 @@ export class DrawingEngine {
   private drawStroke(ctx: CanvasRenderingContext2D, stroke: StrokeData): void {
     const points = stroke.points;
     if (points.length === 0) return;
+
+    // Область заливки рисует paintFill() при пересборе слоя — здесь нечего.
+    if (stroke.tool === 'fill') return;
+
+    // Штампы: эмодзи цветным шрифтом, точка — центр.
+    if (stroke.tool === 'stamp') {
+      ctx.save();
+      ctx.font = `${stroke.size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const point of points) {
+        ctx.fillText(stroke.stamp ?? '⭐', point.x, point.y + stroke.size * 0.06);
+      }
+      ctx.restore();
+      return;
+    }
 
     ctx.save();
     ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
@@ -448,3 +588,85 @@ export class DrawingEngine {
 
 /** Точки для курсора-лапки. */
 export type { Point };
+
+// ─── Заливка: flood fill по композиту ────────────────────────
+
+/**
+ * Допуск «похожести» цвета (0–255 на канал). 60 хватает, чтобы зальётся
+ * «подъедать» мягкий край линии, но не пробивает сам контур и заготовку.
+ */
+const FILL_TOLERANCE = 60;
+
+/**
+ * Классический scanline flood fill. Возвращает маску (1 = залить) или null,
+ * если стартовая точка за пределами. По пикселям устройства.
+ */
+function floodFillMask(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  sx: number,
+  sy: number,
+  tolerance: number
+): Uint8Array | null {
+  if (sx < 0 || sy < 0 || sx >= width || sy >= height) return null;
+
+  const start = (sy * width + sx) * 4;
+  const sr = data[start]!;
+  const sg = data[start + 1]!;
+  const sb = data[start + 2]!;
+  const sa = data[start + 3]!;
+
+  const matches = (i: number): boolean =>
+    Math.abs(data[i]! - sr) <= tolerance &&
+    Math.abs(data[i + 1]! - sg) <= tolerance &&
+    Math.abs(data[i + 2]! - sb) <= tolerance &&
+    Math.abs(data[i + 3]! - sa) <= tolerance;
+
+  const mask = new Uint8Array(width * height);
+  const stack: number[] = [sy * width + sx];
+
+  while (stack.length > 0) {
+    const p = stack.pop()!;
+    if (mask[p]) continue;
+    if (!matches(p * 4)) continue;
+
+    const y = Math.floor(p / width);
+    let xl = p - y * width;
+    let xr = xl;
+
+    // Раскатываем строку влево и вправо.
+    while (xl > 0 && !mask[y * width + xl - 1] && matches((y * width + xl - 1) * 4)) xl--;
+    while (xr < width - 1 && !mask[y * width + xr + 1] && matches((y * width + xr + 1) * 4)) xr++;
+
+    for (let x = xl; x <= xr; x++) mask[y * width + x] = 1;
+
+    // Смотрим строки сверху и снизу — туда, где цвет ещё «наш».
+    for (let x = xl; x <= xr; x++) {
+      if (y > 0) {
+        const up = (y - 1) * width + x;
+        if (!mask[up] && matches(up * 4)) stack.push(up);
+      }
+      if (y < height - 1) {
+        const down = (y + 1) * width + x;
+        if (!mask[down] && matches(down * 4)) stack.push(down);
+      }
+    }
+  }
+
+  return mask;
+}
+
+/** '#RRGGBB' → [r, g, b]. */
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  const value = Number.parseInt(full, 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}

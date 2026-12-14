@@ -10,7 +10,7 @@ export interface Point {
   w?: number;
 }
 
-export type ToolType = 'brush' | 'eraser';
+export type ToolType = 'brush' | 'eraser' | 'fill' | 'stamp';
 
 /** Штрих на холсте. Координаты — в CSS-пикселях холста. */
 export interface StrokeData {
@@ -18,6 +18,8 @@ export interface StrokeData {
   color: string;
   size: number;
   points: Point[];
+  /** Эмодзи для инструмента «штампы». */
+  stamp?: string;
 }
 
 /** Нормализованный штрих (0..1) — для рисунков Котёнка и заготовок. */

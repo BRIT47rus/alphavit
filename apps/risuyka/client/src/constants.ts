@@ -39,6 +39,18 @@ export const DRAW_COLORS: string[] = [
 
 export const BRUSH_PRESETS = [4, 8, 14, 22];
 
+/** Штампы для самых маленьких: тап — и на листе звезда или след лапки. */
+export const STAMPS = ['⭐', '❤️', '🌸', '🐾', '🌈', '☀️'] as const;
+export const DEFAULT_STAMP: string = STAMPS[0];
+
+/** Диаметр штампа для выбранной «толщины» (пресеты — числа кисти). */
+export function stampDiameter(brushSize: number): number {
+  if (brushSize <= 4) return 22;
+  if (brushSize <= 8) return 32;
+  if (brushSize <= 14) return 48;
+  return 68;
+}
+
 export const GAME_MODE_TITLES: Record<GameModeId, string> = {
   kitten: 'Котёнок рисует',
   crocodile: 'Семейный Крокодил',
