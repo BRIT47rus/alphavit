@@ -9,11 +9,11 @@ const STATIC = 'bukvosha-static-v1-' + BUILD;
 const PAGES = 'bukvosha-pages-v1-' + BUILD;
 const PRECACHE = ['/', '/bukvosha/', '/cifry/', '/laberint/', '/about/', '/subscription/', '/privacy/', '/offline.html',
   '/poisk/', '/podbor/',
-  '/trenazher-chteniya/', '/treker-bukv/', '/zadanie-na-segodnya/', '/otchet/',
+  '/trenazher-chteniya/', '/trenazher-sliyaniya/', '/treker-bukv/', '/zadanie-na-segodnya/', '/otchet/',
   '/roditelyam/', '/chto-delat-esli/', '/pechat/kvest-naydi-klad/', '/dz/',
   '/manifest.webmanifest', '/css/theme.css', '/css/main.css', '/js/main.js', '/img/logo-360.webp',
   '/js/search.js', '/js/search-index.js', '/js/podbor.js',
-  '/js/trenazher.js', '/js/treker.js', '/js/daily.js', '/js/otchet.js', '/js/parent-navigator.js', '/js/kvest-naydi-klad.js', '/js/dz.js',
+  '/js/trenazher.js', '/js/sliyanie.js', '/js/treker.js', '/js/daily.js', '/js/otchet.js', '/js/parent-navigator.js', '/js/kvest-naydi-klad.js', '/js/dz.js',
   '/img/favicon.png', '/img/icons/icon-192.png', '/img/icons/icon-512.png'];
 const OFFLINE = '/offline.html';
 const isHtml = (p) => p === '/' || p.endsWith('/') || p.endsWith('.html');

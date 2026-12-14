@@ -93,6 +93,7 @@ const ASSET_SOURCES = {
   '/css/raskraski.css': 'styles/raskraski.css',
   '/js/share.js': 'scripts/share.js',
   '/js/trenazher.js': 'scripts/trenazher.js',
+  '/js/sliyanie.js': 'scripts/sliyanie.js',
   '/js/trenazhor-bukvy.js': 'scripts/trenazhor-bukvy.js',
   '/js/treker.js': 'scripts/treker.js',
   '/js/daily.js': 'scripts/daily.js',
@@ -282,6 +283,11 @@ const PAGES = [
   /* Тренажёр чтения (2026-12-08): онлайн-инструмент под вечнозелёный запрос
      «тренажёр чтения по слогам онлайн» - слова трёх уровней, озвучка, 3-5 минут. */
   { file: 'trenazher-chteniya.html', dist: 'trenazher-chteniya/index.html', url: '/trenazher-chteniya/' },
+  /* Слияние слогов (2026-12-14): «Тянем дорожку» - котёнка ведут от согласной
+     к гласной, пока едет - тянется звук, у гласной слог звучит записью.
+     Закрывает переход «знаю буквы -> читаю слог», ведётся со статьи
+     /poleznoe/rebenok-znaet-bukvy-no-ne-chitaet/ и с тренажёра чтения. */
+  { file: 'trenazher-sliyaniya.html', dist: 'trenazher-sliyaniya/index.html', url: '/trenazher-sliyaniya/' },
   /* Трекер букв (2026-12-08): возвраты на сайт - отмечайте выученные буквы,
      сайт подсказывает следующую и даёт пропись с ней. */
   { file: 'treker-bukv.html', dist: 'treker-bukv/index.html', url: '/treker-bukv/' },
@@ -655,6 +661,7 @@ const AD_SIDE_ARTICLES = [
   '/kubiki-zayceva/',
   '/dz/',
   '/trenazher-chteniya/',
+  '/trenazher-sliyaniya/',
   '/treker-bukv/',
   '/zadanie-na-segodnya/',
   '/otchet/',
@@ -835,6 +842,7 @@ const SEARCH_SECTIONS = {
   skazki: 'Сказки',
   igry: 'Игры',
   'trenazher-chteniya': 'Тренажёр чтения',
+  'trenazher-sliyaniya': 'Тренажёр слияния',
   'treker-bukv': 'Трекер букв',
   'bukva': 'Буквы',
   'zadanie-na-segodnya': 'Задание на сегодня',

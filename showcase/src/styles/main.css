@@ -4281,3 +4281,297 @@ main p > a:not([class]) { padding: 11px 0; }
     font-size: 15px;
   }
 }
+/* ═══ «Тянем дорожку»: тренажёр слияния слогов (2026-12-14) ═══
+   Дорожка от согласной к гласной: котёнка ведут пальцем, у гласной
+   слог «склеивается». Цвета - только токены темы; полоса прогресса и
+   звёзды - декор, поэтому прячутся при prefers-reduced-motion. */
+.sliyanie { margin: 4px 0 0; }
+.sliyanie__hint { margin: 0 0 12px; color: var(--text-secondary); }
+.sliyanie__consonants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 0 0 16px;
+}
+.sliyanie__consonant {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--accent-blue) 40%, var(--bg-card));
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform .15s ease, background .15s ease, color .15s ease;
+}
+.sliyanie__consonant:hover { transform: translateY(-2px); }
+.sliyanie__consonant:active { transform: scale(.95); }
+.sliyanie__consonant.is-active {
+  background: var(--btn-blue-bg);
+  border-color: var(--btn-blue-bg);
+  color: var(--on-btn);
+}
+.sliyanie__consonant:focus-visible {
+  outline: 3px solid var(--accent-orange-dark);
+  outline-offset: 3px;
+}
+
+.sliyanie__stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sliyanie__lane {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Цвет дорожки - по гласной (только определённые в тренажёре). */
+.sliyanie__lane[data-vowel="А"] { --lane: var(--accent-blue-dark); --lane-soft: color-mix(in srgb, var(--accent-blue) 14%, var(--bg-card)); }
+.sliyanie__lane[data-vowel="О"] { --lane: var(--accent-green-dark); --lane-soft: color-mix(in srgb, var(--accent-green) 14%, var(--bg-card)); }
+.sliyanie__lane[data-vowel="У"] { --lane: var(--accent-purple-dark); --lane-soft: color-mix(in srgb, var(--accent-purple) 14%, var(--bg-card)); }
+.sliyanie__lane[data-vowel="Ы"] { --lane: var(--accent-orange-dark); --lane-soft: color-mix(in srgb, var(--accent-orange) 16%, var(--bg-card)); }
+.sliyanie__lane[data-vowel="И"] { --lane: var(--accent-red-dark); --lane-soft: color-mix(in srgb, var(--accent-coral) 16%, var(--bg-card)); }
+
+.sliyanie__letter {
+  width: clamp(44px, 12vw, 56px);
+  height: clamp(44px, 12vw, 56px);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-round);
+  font: inherit;
+  font-size: clamp(1.45rem, 6vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1;
+  user-select: none;
+}
+.sliyanie__letter--start {
+  background: color-mix(in srgb, var(--accent-green) 16%, var(--bg-card));
+  border: 3px solid var(--accent-green-dark);
+  color: var(--accent-green-dark);
+}
+.sliyanie__letter--end {
+  padding: 0;
+  background: var(--lane-soft);
+  border: 3px solid var(--lane);
+  color: var(--lane);
+  cursor: pointer;
+  transition: transform .15s ease, background .15s ease, color .15s ease;
+}
+.sliyanie__letter--end:hover { transform: scale(1.05); }
+.sliyanie__letter--end:active { transform: scale(.95); }
+.sliyanie__letter--end:focus-visible {
+  outline: 3px solid var(--accent-orange-dark);
+  outline-offset: 3px;
+}
+
+.sliyanie__road {
+  position: relative;
+  height: 64px;
+  min-width: 0;
+  border: 2px solid color-mix(in srgb, var(--lane) 30%, var(--bg-card));
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--lane) 9%, var(--bg-card)),
+    color-mix(in srgb, var(--lane) 3%, var(--bg-card)));
+  touch-action: none;
+  user-select: none;
+  overflow: visible;
+}
+.sliyanie__road::before {
+  content: '';
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: repeating-linear-gradient(90deg,
+    color-mix(in srgb, var(--lane) 42%, transparent) 0 12px,
+    transparent 12px 22px);
+  pointer-events: none;
+}
+.sliyanie__lane.is-moving .sliyanie__road::before {
+  animation: sliyanie-flow .5s linear infinite;
+}
+@keyframes sliyanie-flow {
+  from { background-position: 0 0; }
+  to { background-position: 22px 0; }
+}
+.sliyanie__lane.is-moving .sliyanie__runner {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--lane) 22%, transparent), var(--shadow-md);
+}
+
+.sliyanie__finish {
+  margin: 14px auto 0;
+  padding: 14px 16px;
+  max-width: 360px;
+  text-align: center;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent-yellow) 28%, var(--bg-card));
+  border: 2px solid var(--accent-gold);
+}
+.sliyanie__finish-text {
+  margin: 0 0 10px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+.sliyanie .sliyanie__next {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 10px 18px;
+  font-size: 1rem;
+  border-radius: var(--radius-round);
+  white-space: nowrap;
+}
+.sliyanie__next:focus-visible {
+  outline: 3px solid var(--accent-orange-dark);
+  outline-offset: 3px;
+}
+.sliyanie__road-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--lane) 14%, transparent);
+  pointer-events: none;
+}
+
+.sliyanie__runner {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--accent-orange);
+  border-radius: var(--radius-round);
+  background: var(--bg-card);
+  font-size: 1.45rem;
+  line-height: 1;
+  cursor: grab;
+  box-shadow: var(--shadow-md);
+  transform: translateY(-50%);
+  transition: left .3s cubic-bezier(.22, .9, .32, 1), box-shadow .15s ease;
+  touch-action: none;
+  user-select: none;
+  z-index: 3;
+}
+.sliyanie__runner:active { cursor: grabbing; box-shadow: var(--shadow-lg); }
+.sliyanie__runner:focus-visible {
+  outline: 3px solid var(--accent-orange-dark);
+  outline-offset: 3px;
+}
+
+.sliyanie__result {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  padding: 3px 12px;
+  border-radius: var(--radius-round);
+  background: var(--lane);
+  color: var(--on-btn);
+  font-size: .95rem;
+  font-weight: 900;
+  letter-spacing: .04em;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.7);
+  transition: opacity .18s ease, transform .28s cubic-bezier(.2, 1.4, .4, 1);
+  pointer-events: none;
+  z-index: 4;
+}
+.sliyanie__lane.is-done .sliyanie__result {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.sliyanie__lane.is-done .sliyanie__letter--end {
+  background: var(--lane);
+  color: var(--on-btn);
+  animation: sliyanie-pop .45s ease-out;
+}
+.sliyanie__lane.is-done .sliyanie__road {
+  border-color: var(--lane);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lane) 18%, transparent);
+}
+.sliyanie__lane.is-done .sliyanie__runner {
+  animation: sliyanie-bounce .45s ease-out;
+}
+
+@keyframes sliyanie-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+@keyframes sliyanie-bounce {
+  0%, 100% { transform: translateY(-50%); }
+  45% { transform: translateY(-64%); }
+}
+
+.sliyanie__star {
+  position: absolute;
+  top: 10%;
+  z-index: 2;
+  font-size: 1.1rem;
+  pointer-events: none;
+  animation: sliyanie-star .9s ease-out forwards;
+}
+@keyframes sliyanie-star {
+  0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 0), -64px) scale(1.1); }
+}
+
+.sliyanie__score {
+  margin: 14px 0 0;
+  font-weight: 800;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.sliyanie__tip {
+  margin: 6px 0 0;
+  font-size: .9rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+.sliyanie__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+@media (max-width: 420px) {
+  .sliyanie__consonant { width: 46px; height: 46px; font-size: 1.25rem; }
+  .sliyanie__stage { gap: 8px; }
+  .sliyanie__lane { gap: 6px; }
+  .sliyanie__road { height: 58px; }
+  .sliyanie__runner { width: 44px; height: 44px; font-size: 1.3rem; }
+  .sliyanie__letter { width: 44px; height: 44px; font-size: 1.35rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sliyanie__runner,
+  .sliyanie__consonant,
+  .sliyanie__letter--end,
+  .sliyanie__result { transition: none; }
+  .sliyanie__lane.is-moving .sliyanie__road::before { animation: none; }
+  .sliyanie__lane.is-done .sliyanie__letter--end,
+  .sliyanie__lane.is-done .sliyanie__runner { animation: none; }
+  .sliyanie__star { display: none; }
+}
