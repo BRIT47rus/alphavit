@@ -93,6 +93,7 @@ const ASSET_SOURCES = {
   '/css/raskraski.css': 'styles/raskraski.css',
   '/js/share.js': 'scripts/share.js',
   '/js/trenazher.js': 'scripts/trenazher.js',
+  '/js/trenazhor-bukvy.js': 'scripts/trenazhor-bukvy.js',
   '/js/treker.js': 'scripts/treker.js',
   '/js/daily.js': 'scripts/daily.js',
   '/js/otchet.js': 'scripts/otchet.js',
@@ -113,6 +114,7 @@ const ASSET_SOURCES = {
   '/js/facts.js': 'scripts/facts.js',
   '/js/duet.js': 'scripts/duet.js',
   '/js/voice.js': 'scripts/voice.js',
+  '/js/knizhka-imya.js': 'scripts/knizhka-imya.js',
 };
 const ASSET_VER = {};
 for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
@@ -309,6 +311,9 @@ const PAGES = [
   { file: 'chto-dolzhen-umet-rebenok-4-5-6-let.html', dist: 'chto-dolzhen-umet-rebenok-4-5-6-let/index.html', url: '/chto-dolzhen-umet-rebenok-4-5-6-let/' },
   { file: 'tverdye-myagkie-soglasnye-glasnye-zvuki.html', dist: 'tverdye-myagkie-soglasnye-glasnye-zvuki/index.html', url: '/tverdye-myagkie-soglasnye-glasnye-zvuki/' },
   { file: 'rebenok-putaet-bukvy-b-d-z-e-i-y.html', dist: 'rebenok-putaet-bukvy-b-d-z-e-i-y/index.html', url: '/rebenok-putaet-bukvy-b-d-z-e-i-y/' },
+  /* Тренажёр для путаемых пар букв (2026-12-14): интерактивный выбор буквы по картинке
+     и слову, 7 слов за раунд, озвучка, ссылка на пакет листов по этим буквам. */
+  { file: 'trenazhor-b-i-d.html', dist: 'trenazhor-b-i-d/index.html', url: '/trenazhor-b-i-d/' },
   { file: 'zagadki-pro-bukvy-i-alfavit-4-7-let.html', dist: 'zagadki-pro-bukvy-i-alfavit-4-7-let/index.html', url: '/zagadki-pro-bukvy-i-alfavit-4-7-let/' },
   { file: 'chistogovorki-i-skorogovorki-r-l-sh-s.html', dist: 'chistogovorki-i-skorogovorki-r-l-sh-s/index.html', url: '/chistogovorki-i-skorogovorki-r-l-sh-s/' },
   { file: 'slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam.html', dist: 'slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam/index.html', url: '/slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam/' },
