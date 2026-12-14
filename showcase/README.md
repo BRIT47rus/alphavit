@@ -57,10 +57,22 @@ showcase/
 cd showcase
 npm run build      # node scripts/build.mjs → dist/, проверки, exit 1 при ошибке
 npm run serve      # http://localhost:4321/
+npm run previews   # (опционально) превью листов печати: Chrome + ffmpeg
 ```
 
 Сборка не требует установки зависимостей (`package.json` без dependencies).
 Node ≥ 18.
+
+**Превью листов печати** (каталог `/pechat/katalog/`): `npm run build`,
+затем `npm run previews` — скрипт снимает каждый лист (`.sheet`) через
+headless Chrome в `src/assets/pechat/preview/<тип>-<slug>.webp` и после
+следующего `npm run build` каталог показывает обложки. Нужны Chrome/Edge
+и `ffmpeg` в PATH (или `CHROME_PATH`). Без превью каталог собирается
+как раньше — только буква и слово.
+
+**404 на хостинге:** `src/root/.htaccess` (копируется в `dist/`) задаёт
+`ErrorDocument 404 /404.html`. Если на сервере уже есть свой `.htaccess`
+с кэшем/редиректами, перенесите эту строку в него, а не заменяйте файл.
 
 ## Где что менять
 
