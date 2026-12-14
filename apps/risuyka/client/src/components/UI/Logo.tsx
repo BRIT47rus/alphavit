@@ -1,6 +1,8 @@
 /**
- * Логотип «БУКВОША - рисуй-ка!».
- * Буквы «БУКВОША» — каждая своего цвета, как на сайте bukwosha.ru.
+ * Логотип «Буквоша - рисуй-ка!» — как в шапке сайта bukwosha.ru:
+ * слева картинка-персонаж (public/logo-360.webp), справа цветные буквы.
+ * «Буквоша» набрана Nunito 900 — та же жирность, что на сайте
+ * (.logo-word { font-weight: 900 }).
  */
 
 import { LETTER_COLORS, THEME } from '../../utils/theme';
@@ -10,7 +12,7 @@ interface LogoProps {
   className?: string;
 }
 
-const LETTERS = 'БУКВОША'.split('');
+const LETTERS = 'Буквоша'.split('');
 
 const TITLE_SIZES = {
   sm: 'text-lg sm:text-xl',
@@ -24,29 +26,47 @@ const SUBTITLE_SIZES = {
   lg: 'text-base sm:text-lg md:text-2xl',
 };
 
+const IMAGE_SIZES = {
+  sm: 36,
+  md: 52,
+  lg: 84,
+} as const;
+
 export default function Logo({ size = 'md', className = '' }: LogoProps) {
   return (
     <div
-      className={`flex flex-wrap items-baseline justify-center gap-x-1 ${className}`}
+      className={`flex items-center justify-center gap-2 sm:gap-3 ${className}`}
       aria-label="Буквоша - рисуй-ка"
     >
-      <span className={`font-display font-bold leading-none ${TITLE_SIZES[size]}`} aria-hidden="true">
-        {LETTERS.map((letter, index) => (
-          <span
-            key={`${letter}-${index}`}
-            style={{ color: LETTER_COLORS[index] ?? THEME.blue }}
-          >
-            {letter}
-          </span>
-        ))}
-      </span>
-
-      <span
-        className={`font-display font-bold leading-none ${SUBTITLE_SIZES[size]}`}
-        style={{ color: THEME.textPrimary }}
+      <img
+        src="/risuika/logo-360.webp"
+        width={IMAGE_SIZES[size]}
+        height={IMAGE_SIZES[size]}
+        alt=""
         aria-hidden="true"
-      >
-        - рисуй-ка!
+        className="shrink-0 rounded-xl"
+        style={{ width: IMAGE_SIZES[size], height: IMAGE_SIZES[size] }}
+      />
+
+      <span className={`flex flex-wrap items-baseline justify-center gap-x-1 ${TITLE_SIZES[size]}`}>
+        <span className="font-black leading-none" aria-hidden="true">
+          {LETTERS.map((letter, index) => (
+            <span
+              key={`${letter}-${index}`}
+              style={{ color: LETTER_COLORS[index] ?? THEME.blue }}
+            >
+              {letter}
+            </span>
+          ))}
+        </span>
+
+        <span
+          className={`font-black leading-none ${SUBTITLE_SIZES[size]}`}
+          style={{ color: THEME.textPrimary }}
+          aria-hidden="true"
+        >
+          - рисуй-ка!
+        </span>
       </span>
     </div>
   );

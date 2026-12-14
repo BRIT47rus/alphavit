@@ -8,12 +8,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import AdSlot from '../components/UI/AdSlot';
 import KittenMascot from '../components/UI/KittenMascot';
 import Logo from '../components/UI/Logo';
 import RoomPage from './RoomPage';
 import { createRoom, joinErrorMessage, joinRoom } from '../friends/api';
 import { loadProfile, saveProfile } from '../friends/profile';
 import type { RoomCreds, RoomMode } from '../friends/types';
+import { RTB_BLOCK_BOTTOM, RTB_BLOCK_LEFT, RTB_BLOCK_RIGHT } from '../utils/ads';
 
 const STORAGE_KEY = '@risuyka_friends';
 
@@ -143,9 +145,8 @@ export default function FriendsPage() {
   }
 
   // Друг открыл ссылку: показываем только вход, без «создать игру».
-  if (roomFromLink) {
-    return (
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center overflow-y-auto px-3 pb-4 pt-3">
+  const joinView = (
+    <div className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center px-1 pb-4 pt-2">
         <div className="mb-3 flex items-center gap-2">
           <Link to="/friends" className="btn-tool-idle shrink-0 text-xl no-underline" aria-label="Назад">
             ←
@@ -191,12 +192,11 @@ export default function FriendsPage() {
             В комнате максимум 4 человека. Ссылку знаете только вы с друзьями.
           </p>
         </form>
-      </div>
-    );
-  }
+    </div>
+  );
 
-  return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col overflow-y-auto px-3 pb-4 pt-3">
+  const menuView = (
+    <div className="mx-auto flex w-full max-w-3xl flex-col px-1 pb-4 pt-2">
       <div className="mb-2 flex items-center gap-2">
         <Link to="/" className="btn-tool-idle shrink-0 text-xl no-underline" aria-label="Вернуться в меню">
           ←
@@ -292,6 +292,30 @@ export default function FriendsPage() {
       <p className="mt-4 text-center text-sm font-medium text-text-muted">
         🛡️ В комнату попадут только те, кому вы отправили ссылку. Максимум 4 человека.
       </p>
+    </div>
+  );
+
+  // Боковые баннеры + нижний: как в игровых экранах (на узких экранах
+  // боковые слоты скрываются, нижний остаётся всегда).
+  return (
+    <div className="flex h-[100dvh] flex-col overflow-hidden">
+      <main className="relative mx-auto flex min-h-0 w-full max-w-[1700px] flex-1 gap-2 px-2 py-2 sm:px-3">
+        <AdSlot blockId={RTB_BLOCK_LEFT} variant="skyscraper" className="hidden xl:block" />
+
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+          {roomFromLink ? joinView : menuView}
+        </div>
+
+        <AdSlot blockId={RTB_BLOCK_RIGHT} variant="skyscraper" className="hidden xl:block" />
+      </main>
+
+      <footer className="relative shrink-0 px-2 pb-1.5">
+        <AdSlot
+          blockId={RTB_BLOCK_BOTTOM}
+          variant="horizontal"
+          className="mx-auto w-full max-w-[760px]"
+        />
+      </footer>
     </div>
   );
 }

@@ -4,12 +4,12 @@
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import AdBanner from '../components/UI/AdBanner';
-import KittenMascot from '../components/UI/KittenMascot';
+import AdSlot from '../components/UI/AdSlot';
 import Logo from '../components/UI/Logo';
 import type { GameModeId } from '../types';
 import { loadProgress, resetProgress } from '../utils/storage';
 import type { Progress } from '../utils/storage';
+import { RTB_BLOCK_LEFT, RTB_BLOCK_RIGHT } from '../utils/ads';
 
 interface ModeInfo {
   id: GameModeId;
@@ -81,16 +81,21 @@ export default function HomePage() {
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col">
-      <main className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col items-center px-3 pb-4 pt-6 sm:pt-10">
-        <Logo size="lg" className="mb-4" />
+    <div className="flex h-[100dvh] flex-col overflow-hidden">
+      {/* Боковые баннеры РСЯ — как на сайте и в игровых экранах; на узких
+          экранах слот скрывается, контент занимает всю ширину */}
+      <main className="relative mx-auto flex min-h-0 w-full max-w-[1700px] flex-1 gap-2 px-2 py-2 sm:px-3">
+        <AdSlot blockId={RTB_BLOCK_LEFT} variant="skyscraper" className="hidden xl:block" />
 
-        <KittenMascot
-          mood="cheer"
-          size="md"
-          message="Рисуй, угадывай и фантазируй!"
-          className="mb-5"
-        />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+          <div className="mx-auto flex w-full max-w-5xl flex-col items-center px-1 pb-4 pt-2 sm:pt-4">
+            {/* Шапка: логотип + фраза справа от него (без кота) */}
+            <header className="mb-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+              <Logo size="lg" />
+              <p className="max-w-[260px] rounded-2xl border-[3px] border-border-warm bg-white px-4 py-2 text-center text-sm font-bold text-text-primary shadow-sm sm:text-base">
+                Рисуй, угадывай и фантазируй!
+              </p>
+            </header>
 
         {/* Статистика */}
         <div className="mb-6 grid w-full max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4">
@@ -178,6 +183,10 @@ export default function HomePage() {
         >
           🧹 Сбросить прогресс
         </button>
+          </div>
+        </div>
+
+        <AdSlot blockId={RTB_BLOCK_RIGHT} variant="skyscraper" className="hidden xl:block" />
       </main>
 
       {askReset && (
@@ -208,8 +217,6 @@ export default function HomePage() {
           </div>
         </div>
       )}
-
-      <AdBanner />
     </div>
   );
 }

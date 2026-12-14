@@ -20,7 +20,7 @@ import { useRoom } from '../friends/useRoom';
 import { loadProfile, saveProfile } from '../friends/profile';
 import type { RoomCreds } from '../friends/types';
 import { BRUSH_PRESETS, DRAW_COLORS } from '../constants';
-import { RTB_BLOCK_BOTTOM, RTB_BLOCK_LEFT } from '../utils/ads';
+import { RTB_BLOCK_BOTTOM, RTB_BLOCK_LEFT, RTB_BLOCK_RIGHT } from '../utils/ads';
 import { THEME } from '../utils/theme';
 
 interface RoomPageProps {
@@ -549,6 +549,8 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
           }
           className="h-[30%] max-h-[240px] min-h-[118px] shrink-0 md:h-auto md:max-h-none md:w-[300px] md:shrink-0 lg:w-[340px]"
         />
+
+        <AdSlot blockId={RTB_BLOCK_RIGHT} variant="skyscraper" className="hidden xl:block" />
       </main>
 
       {/* Нижний баннер: пустой слот не занимает места, пока РСЯ не отдаст креатив */}
