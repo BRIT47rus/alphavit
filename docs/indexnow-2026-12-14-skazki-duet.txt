@@ -1,0 +1,10 @@
+# IndexNow: «Читаем вдвоём» (дуэт-сказки) 2026-12-14 - режим на шести коротких
+# сказках /skazki/narodnye/ (текст один, URL не менялись - обновлён контент).
+# Отправлять после деплоя:
+#   cd showcase && node scripts/indexnow.mjs --file ../docs/indexnow-2026-12-14-skazki-duet.txt
+https://bukwosha.ru/skazki/narodnye/kurochka-ryaba/
+https://bukwosha.ru/skazki/narodnye/repka/
+https://bukwosha.ru/skazki/narodnye/teremok/
+https://bukwosha.ru/skazki/narodnye/kolobok/
+https://bukwosha.ru/skazki/narodnye/masha-i-medved/
+https://bukwosha.ru/skazki/narodnye/tri-porosenka/

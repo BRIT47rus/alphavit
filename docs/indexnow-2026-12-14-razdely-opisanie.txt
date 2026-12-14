@@ -1,0 +1,33 @@
+# IndexNow: описания возможностей разделов (2026-12-14) - хабы сказок и букв
+# получили блоки «Что умеют страницы сказок» / «Что есть на странице каждой буквы»,
+# FAQ (видимый + FAQPage JSON-LD), обновлены title/description/keywords, на
+# страницах букв упомянуты режимы сказок («Читаем вдвоём», запись голосом).
+# Отправлять после деплоя:
+#   cd showcase && node scripts/indexnow.mjs --file ../docs/indexnow-2026-12-14-razdely-opisanie.txt
+https://bukwosha.ru/bukva/
+https://bukwosha.ru/bukva/a/
+https://bukwosha.ru/bukva/b/
+https://bukwosha.ru/bukva/d/
+https://bukwosha.ru/bukva/g/
+https://bukwosha.ru/bukva/k/
+https://bukwosha.ru/bukva/kh/
+https://bukwosha.ru/bukva/l/
+https://bukwosha.ru/bukva/m/
+https://bukwosha.ru/bukva/p/
+https://bukwosha.ru/bukva/r/
+https://bukwosha.ru/bukva/s/
+https://bukwosha.ru/bukva/t/
+https://bukwosha.ru/bukva/u/
+https://bukwosha.ru/bukva/v/
+https://bukwosha.ru/bukva/z/
+https://bukwosha.ru/skazki/
+https://bukwosha.ru/skazki/avtorskie/
+https://bukwosha.ru/skazki/narodnye/
+https://bukwosha.ru/skazki/po-slogam/
+https://bukwosha.ru/skazki/po-slogam/kolobok/
+https://bukwosha.ru/skazki/po-slogam/kurochka-ryaba/
+https://bukwosha.ru/skazki/po-slogam/masha-i-medved/
+https://bukwosha.ru/skazki/po-slogam/repka/
+https://bukwosha.ru/skazki/po-slogam/teremok/
+https://bukwosha.ru/skazki/po-slogam/tri-porosenka/
+https://bukwosha.ru/skazki/zarubezh/
