@@ -1,0 +1,826 @@
+/**
+ * «Паровозик звуков» (/parovozik-zvukov): мини-игра на фонематический слух -
+ * где звук спрятался в слове: в начале, в середине или в конце.
+ * Адаптация bukwosha.ru/parovozik-zvukov/, проход расширен: 12 грузов
+ * вместо 8 (4 на каждое положение), пул 41 слово (data/parovozik.ts).
+ *
+ * Задание: звук-буква → слово → вопрос (запись владельца). Ребёнок тащит груз-картинку
+ * в вагон и отпускает; или тапает груз, потом вагон. Верный вагон принимает
+ * груз, звучит похвала и слово целиком, «Дальше» ведёт к новому грузу.
+ *
+ * Ошибки мягкие: 1-я - тряска вагона и «Не тот вагон»; 2-я - пульс верного
+ * вагона и повтор звука; 4-я - груз кладёт сам паровоз (автопоказа до этого нет).
+ *
+ * Озвучка - ТОЛЬКО playVoiceSequence (гейт «первый тап» встроен, prefetch-
+ * монтаж молчит); эффекты - playSfx; фразы задания и похвалы - записи
+ * владельца (frazy/, шаг 'action'; TTS - только запасным текстом).
+ * Рекорд: incrementBestScore('parovozikWords') за каждый верный груз;
+ * звезда - за полный проход (addStars(1)).
+ */
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Stack, useFocusEffect } from 'expo-router';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Modal,
+  PanResponder,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+
+import AdBanner from '../components/AdBanner';
+import BackButton from '../components/BackButton';
+import { Image } from 'expo-image';
+import ColoredWord from '../components/ColoredWord';
+import FlowButton from '../components/common/FlowButton';
+import MusicButton from '../components/MusicButton';
+import RsyPlaceholder from '../components/ads/RsyPlaceholder';
+import ScreenBackground from '../components/ScreenBackground';
+import { SkiaConfettiOnDemand as Confetti, SkiaStarBurstOnDemand as SkiaStarBurst } from '../components/skia/SkiaEffects';
+
+import {
+  PAROVOZIK_AUTO_AFTER,
+  PAROVOZIK_HINT_AFTER,
+  PAROVOZIK_POS_NAMES,
+  PAROVOZIK_POS_SHORT,
+  PAROVOZIK_RUN_SIZE,
+  parovozikSessionOrder,
+  type ParovozikPos,
+  type ParovozikRound,
+} from '../data/parovozik';
+import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
+import { addStars, incrementBestScore } from '../utils/storage';
+import { isYandexPlatform } from '../utils/yandex';
+import { useSubscriptionActive } from '../utils/subscription';
+import { APP_THEME } from '../utils/theme';
+import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { LETTER_COLORS } from '../utils/studyColors';
+import { useReduceMotion } from '../utils/motion';
+import { useResponsive } from '../utils/responsive';
+import { preloadForRoute } from '../utils/mediaPreloader';
+import { playSfx, refreshSoundSettings, stopActionSound, stopLetterSound, stopSyllableSound, stopWordSound } from '../utils/sounds';
+import { Speech } from '../utils/speech';
+import { playVoiceSequence, type VoiceSequenceHandle, type VoiceStep } from '../utils/voiceSequence';
+import { shuffle } from '../utils/randomize';
+import { getBuildWordImage } from '../data/buildWordImages';
+
+type Phase = 'intro' | 'play' | 'done';
+
+const POS_LIST: ParovozikPos[] = [1, 2, 3];
+/** Цвет вагона по положению звука (синий / фиолетовый / зелёный, как на сайте). */
+const POS_COLOR: Record<ParovozikPos, string> = {
+  1: APP_THEME.accentBlue,
+  2: APP_THEME.accentViolet,
+  3: APP_THEME.accentGreen,
+};
+const TASK_QUESTION = 'Где спрятался этот звук: в начале, в середине или в конце?';
+/** Пауза между шагами голоса: записи не слипаются. */
+const VOICE_GAP_MS = 200;
+
+/** Задание раунда: звук → слово → вопрос. */
+function roundSteps(round: ParovozikRound): VoiceStep[] {
+  return [
+    { kind: 'letter', letter: round.sound },
+    { kind: 'word', word: round.word.toLowerCase() },
+    { kind: 'action', key: 'gde-spryatalsya-zvuk', fallback: TASK_QUESTION },
+  ];
+}
+
+const POS_PRAISE_KEY: Record<ParovozikPos, string> = {
+  1: 'verno-gruz-v-nachale',
+  2: 'verno-gruz-v-seredine',
+  3: 'verno-gruz-v-konce',
+};
+
+type WagonAnim = { shake: Animated.Value; shakeX: Animated.AnimatedInterpolation<number>; pulse: Animated.Value };
+
+function makeWagonAnim(): Record<ParovozikPos, WagonAnim> {
+  const make = (): WagonAnim => {
+    const shake = new Animated.Value(0);
+    return {
+      shake,
+      shakeX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] }),
+      pulse: new Animated.Value(1),
+    };
+  };
+  return { 1: make(), 2: make(), 3: make() };
+}
+
+export default function ParovozikScreen() {
+  const r = useResponsive();
+  const reduceMotion = useReduceMotion();
+  const subscriptionActive = useSubscriptionActive();
+
+  const [phase, setPhase] = useState<Phase>('intro');
+  const [order, setOrder] = useState<ParovozikRound[]>([]);
+  const [index, setIndex] = useState(0);
+  // Поколение прохода: новый старт озвучивает первое задание заново
+  const [runId, setRunId] = useState(0);
+  // Эмодзи в уже занятых вагонах текущего раунда
+  const [placed, setPlaced] = useState<Partial<Record<ParovozikPos, string>>>({});
+  const [selected, setSelected] = useState(false);
+  const [misses, setMisses] = useState(0);
+  const [solved, setSolved] = useState(false);
+  const [hintPos, setHintPos] = useState<ParovozikPos | null>(null);
+  const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
+  const [confettiTrigger, setConfettiTrigger] = useState(0);
+  const [skiaBurst, setSkiaBurst] = useState({ tick: 0, x: 0, y: 0 });
+
+  const lockRef = useRef(false);
+  const roundVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const wagonRefs = useRef<Partial<Record<ParovozikPos, View | null>>>({});
+  const wagonRects = useRef<Partial<Record<ParovozikPos, { x: number; y: number; w: number; h: number }>>>({});
+  const wagonAnim = useRef(makeWagonAnim()).current;
+  const trainY = useRef(new Animated.Value(0)).current;
+  const cargoPan = useRef(new Animated.ValueXY()).current;
+
+  const round = order[index];
+  const isLast = index >= order.length - 1;
+
+  // ─── Раскладка ───────────────────────────────────────────
+  const paddingH = r.padding;
+  const isPhone = r.isSmall || r.isMobilePhone;
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+  const tabletViewport =
+    r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
+  const tightGroup = portraitPhone || tabletViewport;
+
+  const topBarPadTop = r.s(isPhone ? 6 : 10);
+  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
+  const headerIconEmoji = Math.round(topBarBtnH * 0.45);
+
+  const availW = r.width - paddingH * 2;
+  const locoW = r.s(isPhone ? 44 : 56);
+  const wagonGap = r.s(6);
+  const wagonW = Math.max(84, Math.min(r.s(isPhone ? 110 : 140), Math.floor((availW - locoW - wagonGap * 3) / 3)));
+  const wagonH = r.s(isPhone ? 80 : 100);
+  const cargoSize = Math.max(88, Math.min(Math.floor(r.height * 0.26), Math.floor(r.width * 0.4), 180));
+  const cargoRadius = Math.max(14, Math.round(cargoSize * 0.2));
+  const soundBadge = r.s(isPhone ? 44 : 52);
+  const nextRowH = r.s(56);
+
+  // Баннеры: та же схема, что у «Ребусов» (веб; РСЯ-заглушка - портрет и планшеты)
+  const desktopRsy = r.isWeb && !r.isMobilePhone && !tabletViewport && r.width >= 1400 && !isYandexPlatform();
+  const bannerHeight =
+    r.isWeb && !r.isMobilePhone && !subscriptionActive && !tabletViewport && !desktopRsy ? 56 : 0;
+  const rsyShown = isRsySurfaceEnabled() && (tightGroup || desktopRsy);
+  const rsySize = adaptiveRsySize(r, portraitPhone);
+
+  // ─── Фокус: прогрев + cleanup голоса ────────────────────
+  useFocusEffect(
+    useCallback(() => {
+      preloadForRoute('parovozik-zvukov');
+      refreshSoundSettings();
+
+      return () => {
+        roundVoiceRef.current?.cancel();
+        roundVoiceRef.current = null;
+        Speech.stop();
+        stopWordSound();
+        stopLetterSound();
+        stopSyllableSound();
+        stopActionSound();
+      };
+    }, []),
+  );
+
+  // ─── Анимации ────────────────────────────────────────────
+  const shakeWagon = useCallback(
+    (pos: ParovozikPos) => {
+      if (reduceMotion) return;
+      const a = wagonAnim[pos].shake;
+      a.setValue(0);
+      Animated.sequence([
+        Animated.timing(a, { toValue: 1, duration: 60, useNativeDriver: true }),
+        Animated.timing(a, { toValue: -1, duration: 60, useNativeDriver: true }),
+        Animated.timing(a, { toValue: 1, duration: 60, useNativeDriver: true }),
+        Animated.timing(a, { toValue: 0, duration: 60, useNativeDriver: true }),
+      ]).start();
+    },
+    [reduceMotion, wagonAnim],
+  );
+
+  const pulseWagon = useCallback(
+    (pos: ParovozikPos) => {
+      if (reduceMotion) return;
+      const a = wagonAnim[pos].pulse;
+      a.setValue(1);
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(a, { toValue: 1.1, duration: 300, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+          Animated.timing(a, { toValue: 1, duration: 300, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        ]),
+        { iterations: 3 },
+      ).start();
+    },
+    [reduceMotion, wagonAnim],
+  );
+
+  const stopPulses = useCallback(() => {
+    POS_LIST.forEach((pos) => {
+      wagonAnim[pos].pulse.stopAnimation(() => wagonAnim[pos].pulse.setValue(1));
+    });
+  }, [wagonAnim]);
+
+  /** Удачная сцепка: состав подпрыгивает, от вагона разлетается звёздный салют. */
+  const celebrate = useCallback(
+    (pos: ParovozikPos) => {
+      if (!reduceMotion) {
+        trainY.setValue(0);
+        Animated.sequence([
+          Animated.timing(trainY, { toValue: -8, duration: 110, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+          Animated.timing(trainY, { toValue: 0, duration: 160, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        ]).start();
+      }
+      const node = wagonRefs.current[pos];
+      const reveal = (x: number, y: number) => setSkiaBurst((prev) => ({ tick: prev.tick + 1, x, y }));
+      if (node?.measureInWindow && !reduceMotion) {
+        node.measureInWindow((x, y, w, h) => reveal(x + w / 2, y + h / 2));
+      }
+    },
+    [reduceMotion, trainY],
+  );
+
+  // ─── Озвучка раунда: при старте и при каждом новом грузе ───
+  useEffect(() => {
+    if (phase !== 'play' || !round) return;
+    roundVoiceRef.current?.cancel();
+    roundVoiceRef.current = playVoiceSequence(roundSteps(round), { gapMs: VOICE_GAP_MS });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runId, index, phase]);
+
+  // ─── Старт и переходы ────────────────────────────────────
+  const startRun = useCallback(() => {
+    playSfx('click');
+    stopPulses();
+    setOrder(parovozikSessionOrder(shuffle));
+    setIndex(0);
+    setRunId((n) => n + 1);
+    setPlaced({});
+    setSelected(false);
+    setMisses(0);
+    setSolved(false);
+    setHintPos(null);
+    lockRef.current = false;
+    cargoPan.setValue({ x: 0, y: 0 });
+    setPhase('play');
+  }, [cargoPan, stopPulses]);
+
+  const finishRun = useCallback(() => {
+    setPhase('done');
+    setConfettiTrigger((c) => c + 1);
+    roundVoiceRef.current?.cancel();
+    roundVoiceRef.current = playVoiceSequence(
+      [
+        { kind: 'action', key: 'molodets-vse-gruzy-v-vagonah', fallback: 'Молодец! Все грузы в вагонах!' },
+      ],
+      { gapMs: 250 },
+    );
+    void addStars(1).catch(() => {});
+  }, []);
+
+  const handleNext = useCallback(() => {
+    if (!solved || phase !== 'play') return;
+    playSfx('click');
+    if (isLast) {
+      finishRun();
+      return;
+    }
+    stopPulses();
+    lockRef.current = false;
+    setIndex((i) => i + 1);
+    setPlaced({});
+    setSelected(false);
+    setMisses(0);
+    setSolved(false);
+    setHintPos(null);
+    cargoPan.setValue({ x: 0, y: 0 });
+  }, [solved, phase, isLast, finishRun, stopPulses, cargoPan]);
+
+  // ─── Приём груза ─────────────────────────────────────────
+  /** Верный вагон: груз встаёт на место, похвала и слово целиком. */
+  const placeCorrect = useCallback(
+    (cur: ParovozikRound, auto: boolean) => {
+      lockRef.current = true;
+      setSolved(true);
+      setSelected(false);
+      setHintPos(null);
+      setPlaced((p) => ({ ...p, [cur.pos]: cur.emoji }));
+      playSfx('correct');
+      void incrementBestScore('parovozikWords').catch(() => {});
+      celebrate(cur.pos);
+
+      const text = auto
+        ? `Кладём груз в вагон «${PAROVOZIK_POS_SHORT[cur.pos]}». Верно!`
+        : `Верно! Звук ${cur.sound} — ${PAROVOZIK_POS_NAMES[cur.pos]}.`;
+      setLiveMsg((m) => ({ n: m.n + 1, text }));
+      AccessibilityInfo.announceForAccessibility(`${text} ${cur.word}`);
+
+      roundVoiceRef.current = playVoiceSequence(
+        [
+          auto
+            ? { kind: 'action', key: 'kladem-gruz-v-vagon-verno', fallback: text }
+            : { kind: 'action', key: POS_PRAISE_KEY[cur.pos], fallback: text },
+          { kind: 'word', word: cur.word.toLowerCase() },
+        ],
+        { gapMs: 250 },
+      );
+    },
+    [celebrate],
+  );
+
+  const deliver = useCallback(
+    (pos: ParovozikPos, auto: boolean) => {
+      if (!round || solved || lockRef.current || phase !== 'play') return;
+      roundVoiceRef.current?.cancel();
+
+      if (pos === round.pos) {
+        placeCorrect(round, auto);
+        return;
+      }
+
+      playSfx('wrong');
+      shakeWagon(pos);
+      const nextMiss = misses + 1;
+      setMisses(nextMiss);
+      setSelected(false);
+
+      if (nextMiss >= PAROVOZIK_AUTO_AFTER) {
+        // Не наказываем: правильный вагон находим сами
+        placeCorrect(round, true);
+        return;
+      }
+
+      const steps: VoiceStep[] = [
+        { kind: 'action', key: 'ne-tot-vagon-popytay-eshchyo', fallback: 'Не тот вагон! Попробуй ещё.' },
+      ];
+      if (nextMiss >= PAROVOZIK_HINT_AFTER) {
+        setHintPos(round.pos);
+        pulseWagon(round.pos);
+        steps.push({ kind: 'letter', letter: round.sound });
+      }
+      setLiveMsg((m) => ({ n: m.n + 1, text: 'Попробуй ещё' }));
+      roundVoiceRef.current = playVoiceSequence(steps, { gapMs: VOICE_GAP_MS });
+    },
+    [round, solved, phase, misses, placeCorrect, shakeWagon, pulseWagon],
+  );
+
+  /** Тап по вагону без выбранного груза - голосом называем его место. */
+  const tapWagonInfo = useCallback((pos: ParovozikPos) => {
+    playSfx('click');
+    roundVoiceRef.current = playVoiceSequence([{ kind: 'tts', text: `Звук ${PAROVOZIK_POS_NAMES[pos]}` }], { gapMs: 0 });
+  }, []);
+
+  // Тап по грузу: «взять» (потом тап по вагону) - звучит его звук
+  const toggleSelect = useCallback(() => {
+    if (!round || solved || phase !== 'play') return;
+    const next = !selected;
+    setSelected(next);
+    if (next) {
+      roundVoiceRef.current = playVoiceSequence([{ kind: 'letter', letter: round.sound }], { gapMs: 0 });
+    }
+  }, [round, solved, phase, selected]);
+
+  const measureWagons = useCallback(() => {
+    POS_LIST.forEach((pos) => {
+      wagonRefs.current[pos]?.measureInWindow((x, y, w, h) => {
+        wagonRects.current[pos] = { x, y, w, h };
+      });
+    });
+  }, []);
+
+  const wagonAt = useCallback((px: number, py: number): ParovozikPos | null => {
+    for (const pos of POS_LIST) {
+      const rect = wagonRects.current[pos];
+      if (rect && px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h) return pos;
+    }
+    return null;
+  }, []);
+
+  // Актуальные значения для PanResponder (он создаётся один раз)
+  const latest = useRef({
+    canPlay: false,
+    deliver: (_pos: ParovozikPos) => {},
+    toggle: () => {},
+  });
+  useEffect(() => {
+    latest.current = {
+      canPlay: phase === 'play' && !solved && !!round,
+      deliver: (pos) => deliver(pos, false),
+      toggle: toggleSelect,
+    };
+  });
+
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => latest.current.canPlay,
+        onPanResponderGrant: () => measureWagons(),
+        onPanResponderMove: Animated.event([null, { dx: cargoPan.x, dy: cargoPan.y }], { useNativeDriver: false }),
+        onPanResponderRelease: (e, g) => {
+          const back = () =>
+            Animated.spring(cargoPan, { toValue: { x: 0, y: 0 }, friction: 7, useNativeDriver: false }).start();
+          if (Math.abs(g.dx) + Math.abs(g.dy) < 10) {
+            cargoPan.setValue({ x: 0, y: 0 });
+            latest.current.toggle();
+            return;
+          }
+          const pos = wagonAt(e.nativeEvent.pageX, e.nativeEvent.pageY);
+          back();
+          if (pos) latest.current.deliver(pos);
+        },
+        onPanResponderTerminate: () => {
+          Animated.spring(cargoPan, { toValue: { x: 0, y: 0 }, friction: 7, useNativeDriver: false }).start();
+        },
+      }),
+    [cargoPan, measureWagons, wagonAt],
+  );
+
+  // ─── Кнопки ──────────────────────────────────────────────
+  const handleRepeat = useCallback(() => {
+    if (!round || phase !== 'play') return;
+    playSfx('click');
+    roundVoiceRef.current = playVoiceSequence(roundSteps(round), { gapMs: VOICE_GAP_MS });
+  }, [round, phase]);
+
+  const handleSoundTap = useCallback(() => {
+    if (!round || phase !== 'play') return;
+    playSfx('click');
+    roundVoiceRef.current = playVoiceSequence([{ kind: 'letter', letter: round.sound }], { gapMs: 0 });
+  }, [round, phase]);
+
+  const handleWordTap = useCallback(() => {
+    if (!round || phase !== 'play') return;
+    playSfx('click');
+    roundVoiceRef.current = playVoiceSequence([{ kind: 'word', word: round.word.toLowerCase() }], { gapMs: 0 });
+  }, [round, phase]);
+
+  const handleWagonTap = useCallback(
+    (pos: ParovozikPos) => {
+      if (!round || solved || phase !== 'play') return;
+      if (selected) deliver(pos, false);
+      else tapWagonInfo(pos);
+    },
+    [round, solved, phase, selected, deliver, tapWagonInfo],
+  );
+
+  // ─── Рендер ──────────────────────────────────────────────
+  const counterText = phase === 'play' && round ? `Груз ${index + 1} из ${order.length || PAROVOZIK_RUN_SIZE}` : '';
+  // Картинка-груз: webp алфавита, если есть; иначе эмодзи (как на сайте)
+  const cargoArt = round ? getBuildWordImage(round.word) : null;
+  // Слово после победы не должно рваться: кегль по длине слова и ширине ряда
+  const wordFont = round
+    ? Math.max(18, Math.min(r.s(isPhone ? 34 : 44), Math.floor(availW / (round.word.length * 0.8))))
+    : 20;
+  const badgeColor = round ? LETTER_COLORS[round.sound] ?? APP_THEME.accentBlue : APP_THEME.accentBlue;
+
+  const renderWagon = (pos: ParovozikPos) => {
+    const anim = wagonAnim[pos];
+    const isHint = hintPos === pos && !solved;
+    const filled = placed[pos];
+    return (
+      <TouchableOpacity
+        key={pos}
+        onPress={() => handleWagonTap(pos)}
+        disabled={phase !== 'play'}
+        accessibilityRole="button"
+        accessibilityLabel={`Вагон ${PAROVOZIK_POS_SHORT[pos]}: ${PAROVOZIK_POS_NAMES[pos]}`}
+        activeOpacity={0.85}
+      >
+        <Animated.View
+          ref={(node) => {
+            wagonRefs.current[pos] = node as unknown as View;
+          }}
+          style={{
+            transform: [{ translateX: anim.shakeX }, { scale: anim.pulse }],
+          }}
+        >
+          <View
+            style={[
+              styles.wagon,
+              {
+                width: wagonW,
+                height: wagonH,
+                borderRadius: SIZES.radiusLg,
+                borderColor: isHint ? APP_THEME.accentAmber : POS_COLOR[pos],
+                borderWidth: isHint ? 4 : 3,
+                backgroundColor: filled ? APP_THEME.surfaceLight : APP_THEME.surface,
+              },
+              SIZES.shadowSm,
+            ]}
+          >
+            <Text style={[styles.wagonLabel, { color: POS_COLOR[pos] }]}>
+              {PAROVOZIK_POS_SHORT[pos].toUpperCase()}
+            </Text>
+            <View style={[styles.slot, { width: wagonH * 0.42, height: wagonH * 0.42 }]}>
+              {filled ? <Text style={{ fontSize: wagonH * 0.3 }}>{filled}</Text> : null}
+            </View>
+          </View>
+          <View style={styles.wheels}>
+            <View style={[styles.wheel, { backgroundColor: POS_COLOR[pos] }]} />
+            <View style={[styles.wheel, { backgroundColor: POS_COLOR[pos] }]} />
+          </View>
+        </Animated.View>
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <ScreenBackground preset="parovozik">
+      <SafeAreaView style={SCREEN_STYLES.safeArea}>
+        <Stack.Screen options={{ title: 'Паровозик звуков' }} />
+
+        {/* Шапка: «Назад» · счётчик грузов · 🔁 повтор задания · «Музыка» */}
+        <View
+          style={[
+            SCREEN_STYLES.topBar,
+            { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH },
+          ]}
+        >
+          <View style={styles.topZone}>
+            <BackButton />
+          </View>
+          <View style={styles.topZoneCenter}>
+            {counterText ? (
+              <View style={[styles.counterPill, { paddingVertical: r.s(6) }]}>
+                <Text style={styles.counterText}>{counterText}</Text>
+              </View>
+            ) : null}
+          </View>
+          <View style={[styles.topZoneRight, styles.topRight]}>
+            {phase === 'play' ? (
+              <TouchableOpacity
+                onPress={handleRepeat}
+                accessibilityRole="button"
+                accessibilityLabel="Повторить задание"
+                style={[styles.iconButton, { width: topBarBtnH, height: topBarBtnH, borderRadius: SIZES.radiusRound }]}
+              >
+                <Text style={{ fontSize: headerIconEmoji, lineHeight: headerIconEmoji * 1.1 }}>🔁</Text>
+              </TouchableOpacity>
+            ) : null}
+            <MusicButton hideOnPhone />
+          </View>
+        </View>
+
+        {phase === 'intro' ? (
+          <View style={styles.introZone}>
+            <View style={[styles.introCard, SIZES.shadowMd]}>
+              <Text style={styles.introEmoji}>🚂</Text>
+              <Text style={styles.introTitle}>Паровоз привёз грузы</Text>
+              <Text style={styles.introText}>
+                В каждом грузе спрятался звук. Слушай задание и положи груз в нужный вагон: начало, середина или конец.
+              </Text>
+              <Text style={styles.introHint}>Включите звук: задание произносится вслух, читать не нужно.</Text>
+              <FlowButton
+                title="Начать 🚂"
+                onPress={startRun}
+                reduceMotion={reduceMotion}
+                accessibilityLabel="Начать игру"
+                pillStyle={{ paddingHorizontal: 28 }}
+                textStyle={{ fontSize: 19 }}
+              />
+            </View>
+          </View>
+        ) : (
+          <>
+            {/* Паровоз и три вагона: цвет и подпись - по положению звука */}
+            <Animated.View style={[styles.trainRow, { transform: [{ translateY: trainY }] }]}>
+              <Text style={[styles.loco, { fontSize: locoW * 0.8, width: locoW }]}>🚂</Text>
+              {POS_LIST.map((pos, i) => (
+                <React.Fragment key={pos}>
+                  {i > 0 ? <View style={{ width: wagonGap }} /> : null}
+                  {renderWagon(pos)}
+                </React.Fragment>
+              ))}
+            </Animated.View>
+
+            {/* Груз сверху (его перетаскивают или тапают), под ним - звук и слово */}
+            <View style={styles.cargoZone}>
+              {solved && round ? (
+                <View style={[styles.solvedRow, { width: availW, height: cargoSize }]}>
+                  <ColoredWord
+                    text={round.word}
+                    withShadow
+                    style={{ fontSize: wordFont, lineHeight: Math.round(wordFont * 1.25), fontWeight: '800' }}
+                  />
+                </View>
+              ) : round ? (
+                <Animated.View
+                  {...pan.panHandlers}
+                  accessible
+                  accessibilityRole="button"
+                  accessibilityLabel={`Груз: ${round.word.toLowerCase()}. Перетащи в вагон или тапни и выбери вагон`}
+                  onAccessibilityTap={() => latest.current.toggle()}
+                  style={[
+                    styles.cargo,
+                    {
+                      width: cargoSize,
+                      height: cargoSize,
+                      borderRadius: cargoRadius,
+                      borderColor: selected ? APP_THEME.accentAmber : APP_THEME.hairline,
+                      borderWidth: selected ? 4 : 3,
+                      transform: [{ translateX: cargoPan.x }, { translateY: cargoPan.y }],
+                    },
+                    SIZES.shadowMd,
+                  ]}
+                >
+                  {cargoArt ? (
+                    <Image source={cargoArt} style={{ width: cargoSize - 16, height: cargoSize - 16 }} contentFit="contain" />
+                  ) : (
+                    <Text style={{ fontSize: cargoSize * 0.5, lineHeight: cargoSize * 0.6 }}>{round.emoji}</Text>
+                  )}
+                </Animated.View>
+              ) : null}
+              <View style={styles.soundRow}>
+                <TouchableOpacity
+                  onPress={handleSoundTap}
+                  accessibilityRole="button"
+                  accessibilityLabel={round ? `Звук ${round.sound}, послушать` : 'Звук'}
+                  style={[styles.soundPill, { paddingHorizontal: r.s(10), paddingVertical: r.s(6) }]}
+                >
+                  <View style={[styles.soundBadge, { width: soundBadge, height: soundBadge, borderRadius: soundBadge / 2, backgroundColor: badgeColor }]}>
+                    <Text style={[styles.soundLetter, { fontSize: soundBadge * 0.55 }]}>{round?.sound ?? ''}</Text>
+                  </View>
+                  <Text style={styles.soundPillText}>🔊 звук</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={handleWordTap}
+                  accessibilityRole="button"
+                  accessibilityLabel="Послушать слово"
+                  style={[styles.soundPill, { paddingHorizontal: r.s(12), paddingVertical: r.s(6) }]}
+                >
+                  <Text style={styles.soundPillText}>🔊 слово</Text>
+                </TouchableOpacity>
+              </View>
+
+            </View>
+
+            {/* Ряд «Дальше»: кнопка появляется после верного груза */}
+            <View style={[styles.nextRow, { height: nextRowH, paddingHorizontal: paddingH }]}>
+              {solved ? (
+                <FlowButton
+                  title={isLast ? 'Финиш 🚂' : 'Дальше →'}
+                  onPress={handleNext}
+                  reduceMotion={reduceMotion}
+                  accessibilityLabel={isLast ? 'Завершить проход' : 'Дальше, следующий груз'}
+                  pillStyle={{ paddingHorizontal: 22 }}
+                  textStyle={{ fontSize: 18 }}
+                />
+              ) : null}
+            </View>
+          </>
+        )}
+
+        {/* РСЯ-заглушка (портрет телефона + планшеты) - схема «Ребусов» */}
+        {rsyShown && (
+          <View style={[styles.rsyArea, { paddingTop: BANNER_SAFE_GAP }]}>
+            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+          </View>
+        )}
+        {/* Баннер Яндекс Игр - только веб, кроме планшетов */}
+        {r.isWeb && !r.isMobilePhone && !tabletViewport && !desktopRsy && <AdBanner height={bannerHeight} />}
+
+        {/* Скрытый живой регион скринридера */}
+        <Text style={styles.srLive} aria-live="polite">
+          {liveMsg.n > 0 ? `${liveMsg.n}:${liveMsg.text}` : ''}
+        </Text>
+
+        <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
+        <SkiaStarBurst trigger={skiaBurst.tick} x={skiaBurst.x} y={skiaBurst.y} reduceMotion={reduceMotion} />
+
+        {/* Финальная модалка: проход пройден */}
+        <Modal visible={phase === 'done'} transparent animationType="fade" onRequestClose={startRun}>
+          <View style={styles.modalBackdrop}>
+            <View style={[styles.modalCard, SIZES.shadowXl]}>
+              <Text style={styles.modalEmoji}>🚂🎉</Text>
+              <Text style={styles.modalTitle}>Все грузы в вагонах!</Text>
+              <Text style={styles.modalText}>
+                Ты разложил {PAROVOZIK_RUN_SIZE} грузов по вагонам. Отправимся в новый рейс?
+              </Text>
+              <FlowButton
+                title="Ещё рейс 🚂"
+                onPress={startRun}
+                reduceMotion={reduceMotion}
+                accessibilityLabel="Играть ещё раз"
+                pillStyle={{ paddingHorizontal: 28 }}
+                textStyle={{ fontSize: 19 }}
+              />
+            </View>
+          </View>
+        </Modal>
+      </SafeAreaView>
+    </ScreenBackground>
+  );
+}
+
+const styles = StyleSheet.create({
+  topZone: { flex: 1, alignItems: 'flex-start' },
+  topZoneCenter: { flex: 1, alignItems: 'center' },
+  topZoneRight: { flex: 1, alignItems: 'flex-end' },
+  topRight: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
+  iconButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.surface,
+    ...SIZES.shadowSm,
+  },
+  counterPill: {
+    paddingHorizontal: 16,
+    borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.surface,
+    ...SIZES.shadowSm,
+  },
+  counterText: { fontSize: 16, fontWeight: '800', color: APP_THEME.textPrimary },
+
+  introZone: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  introCard: {
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusXl,
+    paddingVertical: 24,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    gap: 12,
+    maxWidth: 380,
+  },
+  introEmoji: { fontSize: 52, lineHeight: 60 },
+  introTitle: { fontSize: 22, fontWeight: '800', color: APP_THEME.textPrimary, textAlign: 'center' },
+  introText: { fontSize: 16, lineHeight: 22, color: APP_THEME.textSecondary, textAlign: 'center' },
+  introHint: { fontSize: 14, lineHeight: 19, color: APP_THEME.textSecondary, textAlign: 'center' },
+
+  trainRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  loco: { textAlign: 'center' },
+  wagon: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    paddingVertical: 4,
+  },
+  wagonLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.5 },
+  slot: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: APP_THEME.hairline,
+  },
+  wheels: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 18, marginTop: -6 },
+  wheel: { width: 14, height: 14, borderRadius: 7 },
+
+  cargoZone: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  soundRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  soundPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.surface,
+    ...SIZES.shadowSm,
+  },
+  soundBadge: { alignItems: 'center', justifyContent: 'center' },
+  soundLetter: { color: APP_THEME.textPrimary, fontWeight: '800' },
+  soundPillText: { fontSize: 15, fontWeight: '700', color: APP_THEME.textPrimary },
+  cargo: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: APP_THEME.surface,
+    borderColor: APP_THEME.hairline,
+  },
+  solvedRow: { alignItems: 'center', justifyContent: 'center' },
+
+  nextRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+
+  rsyArea: { alignItems: 'center' },
+
+  srLive: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
+  },
+
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: APP_THEME.overlayLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    backgroundColor: APP_THEME.surface,
+    borderRadius: SIZES.radiusXl,
+    paddingVertical: 24,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    gap: 12,
+    maxWidth: 360,
+  },
+  modalEmoji: { fontSize: 44, lineHeight: 52 },
+  modalTitle: { fontSize: 22, fontWeight: '800', color: APP_THEME.textPrimary, textAlign: 'center' },
+  modalText: { fontSize: 16, lineHeight: 22, color: APP_THEME.textSecondary, textAlign: 'center' },
+});
