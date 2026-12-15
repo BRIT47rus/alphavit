@@ -438,6 +438,11 @@ html:not(.js) .js-only {
   background: var(--paper-alt);
 }
 
+/* Квадратный логотип игры целиком (не обрезаем буквы по краям плитки) */
+.pechat-tile__cover--logo {
+  object-fit: contain;
+}
+
 .pechat-tile__cover--emoji {
   display: flex;
   align-items: center;
