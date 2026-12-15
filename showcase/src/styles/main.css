@@ -4745,3 +4745,377 @@ main p > a:not([class]) { padding: 11px 0; }
     display: none;
   }
 }
+
+/* ═══ Сказки с дорогами (/skazki/s-dorogami/, 2026-12-15) ═══
+   Граф эпизодов с развилками: конструктор с чипами букв вместо select,
+   поток блоков, мини-вопросы про букву, озвучка (кнопки .fact__say).
+   Цвета - только токены темы; чип каждой буквы красится токеном --letter-х. */
+
+/* Карточки сказок на хабе: эмодзи-сцена вместо обложки (персонализированные
+   страницы хаба «Печати» сделаны так же - готовых og-thumbs нет). */
+.dorogi-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.dorogi-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-section-alt);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dorogi-card:hover,
+.dorogi-card:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.dorogi-card:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.dorogi-card__emoji {
+  flex: none;
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.dorogi-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dorogi-card__title {
+  font-weight: 800;
+}
+
+.dorogi-card__desc {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.dorogi-card__go {
+  margin-left: auto;
+  flex: none;
+  color: var(--accent-blue-dark);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Конструктор: пол - две крупные кнопки вместо select (44px+ тап). */
+.dorogi-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 14px 0 0;
+}
+
+.dorogi-fieldset legend {
+  font-weight: 700;
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.dorogi-hint {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  margin: 0 0 8px;
+}
+
+.dorogi-gender {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dorogi-gender__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 18px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dorogi-gender__btn:hover {
+  background: var(--bg-section-alt);
+}
+
+.dorogi-gender__btn:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.dorogi-gender__btn--on {
+  border-color: var(--accent-green-dark);
+  background: var(--accent-green-dark);
+  color: var(--white);
+}
+
+/* Чипы букв: плитки алфавита (как у .dz-chip), буква в цвете своего
+   токена, выбранная плитка заливается тем же цветом. */
+.dorogi-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 8px;
+}
+
+.dorogi-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 4px 2px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  cursor: pointer;
+}
+
+.dorogi-chip:hover {
+  background: var(--bg-section-alt);
+}
+
+.dorogi-chip:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.dorogi-chip__letter {
+  font-size: 1.45rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.dorogi-chip--on {
+  /* Выбранная плитка остаётся светлой: буквы-токены светлых оттенков (Ж, Э)
+     с белым текстом не проходили контраст 3:1 - рамка + двойная обводка
+     в цвете буквы читаются не хуже заливки. */
+  border-color: var(--chip-color, var(--accent-green-dark));
+  box-shadow: inset 0 0 0 2px var(--chip-color, var(--accent-green-dark));
+  background: var(--bg-section-alt);
+}
+
+/* Поток сказки: блоки эпизодов с кнопкой озвучки в заголовке блока. */
+.dorogi-static[hidden] {
+  display: none;
+}
+
+.dorogi__block {
+  padding: 0 0 6px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.dorogi__block:last-of-type {
+  border-bottom: 0;
+}
+
+.dorogi__block-head {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 40px;
+}
+
+.dorogi__say {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  font-size: 1rem;
+}
+
+.dorogi__block > p {
+  margin: 0 0 0.9em;
+}
+
+/* Развилка: две большие дороги (≥44px тап), выбранная подсвечена. */
+.dorogi__choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 4px 0 16px;
+}
+
+.dorogi__choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 88px;
+  padding: 14px 12px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dorogi__choice:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  background: var(--bg-section-alt);
+}
+
+.dorogi__choice:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.dorogi__choice-emoji {
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.dorogi__choice--picked {
+  border-color: var(--accent-green-dark);
+  background: var(--accent-green-dark);
+  color: var(--white);
+}
+
+.dorogi__choice--picked:hover {
+  background: var(--accent-green-dark);
+}
+
+/* Мини-вопрос про букву: врезка с цветом текущей буквы. */
+.dorogi__ask {
+  margin: 4px 0 16px;
+  padding: 14px 16px;
+  border-left: 5px solid var(--chip-color, var(--accent-purple));
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+}
+
+.dorogi__ask-q {
+  margin: 0 0 10px;
+  font-weight: 700;
+}
+
+.dorogi__ask-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.dorogi__reveal {
+  min-height: 48px;
+}
+
+.dorogi__answer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0 0;
+  padding-top: 10px;
+}
+
+.dorogi__answer[hidden] {
+  display: none;
+}
+
+.dorogi__answer-letter {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-lg);
+  color: var(--white);
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.dorogi__answer p {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Финал и служебные подписи. */
+.dorogi__finale {
+  font-weight: 800;
+  font-size: 1.15rem;
+  margin: 12px 0 4px;
+}
+
+.dorogi-static__note {
+  margin-top: 1em;
+  padding-top: 0.9em;
+  border-top: 1px dashed var(--line);
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 520px) {
+  .dorogi-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .dorogi-card__go {
+    display: none;
+  }
+
+  .dorogi-chips {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 6px;
+  }
+
+  .dorogi-chip {
+    min-height: 44px;
+  }
+
+  .dorogi-chip__letter {
+    font-size: 1.25rem;
+  }
+
+  .dorogi__choices {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Печать построенной сказки (.azbuka-out из azbuka.css ставит лист абсолютом):
+   интерактив уходит - остаётся только текст пути. */
+@media print {
+  .azbuka-out .dorogi__actions,
+  .azbuka-out .dorogi__choices,
+  .azbuka-out .dorogi__ask,
+  .azbuka-out .dorogi__say,
+  .azbuka-out .dorogi__finale {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dorogi-card,
+  .dorogi__choice {
+    transition: none;
+  }
+
+  .dorogi-card:hover,
+  .dorogi__choice:hover {
+    transform: none;
+  }
+}

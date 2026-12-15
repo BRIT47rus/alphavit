@@ -20,6 +20,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { skazkiPages } from './skazki-pages.mjs';
+import { dorogiPages } from './dorogi-pages.mjs';
 import { igryPages } from './igry-pages.mjs';
 import { ekranyPages } from './ekrany-pages.mjs';
 import { raskraskiPages } from './raskraski-pages.mjs';
@@ -105,6 +106,7 @@ const ASSET_SOURCES = {
   '/js/paket-po-bukvam.js': 'scripts/paket-po-bukvam.js',
   '/js/diplomy.js': 'scripts/diplomy.js',
   '/js/skazka-s-imenem.js': 'scripts/skazka-s-imenem.js',
+  '/js/skazki-dorogi.js': 'scripts/skazki-dorogi.js',
   '/js/plan-na-nedelyu.js': 'scripts/plan-na-nedelyu.js',
   '/js/parent-navigator.js': 'scripts/parent-navigator.js',
   '/js/account.js': 'scripts/account.js',
@@ -363,6 +365,11 @@ const PAGES = [
 /* Раздел «Сказки»: страницы генерируются из src/data/skazki.mjs; с главной и из шапки не ссылаются. */
 const SKAZKI_PAGES = skazkiPages(URL_PLACEHOLDER);
 PAGES.push(...SKAZKI_PAGES.filter((p) => p.lang !== 'en').map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+
+/* Сказки с дорогами (2026-12-15): /skazki/s-dorogami/ - хаб + 2 сказки
+   с развилками; сказка собирается на клиенте (имя, пол, буква чипами),
+   данные вшиваются inline JSON, без JS печатается статический путь. */
+PAGES.push(...dorogiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* Раздел «Раскраски» (решение владельца 2026-11-27): /raskraski/ и 30 страниц /raskraski/bukva-*\/.
    Генерируется из src/data/raskraski.mjs; ссылка - с /poleznoe/, в sitemap попадает. */

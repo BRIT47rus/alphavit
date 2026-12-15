@@ -44,8 +44,8 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" as="image" href="/img/logo-360.webp" fetchpriority="high">
   <link rel="stylesheet" href="/css/theme.css?v=da5e3aa8">
-  <link rel="stylesheet" href="/css/main.css?v=336f0ae2">
-  <link rel="stylesheet" href="/css/pechat.css?v=60aa0736">
+  <link rel="stylesheet" href="/css/main.css?v=93d8e4ae">
+  <link rel="stylesheet" href="/css/pechat.css?v=381daecd">
 
   
   <script type="application/ld+json">
@@ -197,18 +197,18 @@
 
   <main id="main">
     <div class="page">
-      <div class="page-panel hero-panel">
+      <div class="page-panel hero-panel hero-panel--art">
+      <div class="hero-panel__body">
       <h1 class="hero-title">
         <span class="logo-word logo-word--hero"><span class="logo-letter" style="color: var(--letter-б)">Б</span><span class="logo-letter" style="color: var(--letter-у)">у</span><span class="logo-letter" style="color: var(--letter-к)">к</span><span class="logo-letter" style="color: var(--letter-в)">в</span><span class="logo-letter" style="color: var(--letter-о)">о</span><span class="logo-letter" style="color: var(--letter-ш)">ш</span><span class="logo-letter" style="color: var(--letter-а)">а</span></span>
         <span class="hero-title__text">- детские развивающие игры для обучения чтению и счёту</span>
       </h1>
 
-      <details class="disclosure hero-disclosure" open>
+      <details class="disclosure hero-disclosure">
         <summary>
           <span class="disclosure__line"></span>
-          <span class="disclosure__chevron" aria-hidden="true">▾</span>
+          <span class="hero-disclosure__label">О проекте «Буквоша» <span class="disclosure__chevron" aria-hidden="true">▾</span></span>
           <span class="disclosure__line"></span>
-          <span class="visually-hidden">О проекте «Буквоша»</span>
         </summary>
         <div class="disclosure__body">
           <p class="lead">
@@ -236,6 +236,10 @@
         <div class="hero-cta hero-cta--center">
           <a class="btn btn-cta" href="/bukvosha/">▶ Играть бесплатно</a>
         </div>
+      </div>
+      <img class="hero-art" src="/img/hero/hero-home.webp" srcset="/img/hero/hero-home-640.webp 640w, /img/hero/hero-home.webp 1000w" sizes="(min-width: 900px) 300px, 320px" width="1000" height="1000"
+        alt="Котёнок и девочка собирают башню из разноцветных кубиков"
+        loading="eager" fetchpriority="high" decoding="async">
       </div>
 
       
@@ -454,7 +458,7 @@
               <span class="pechat-tile__body">
                 <h3 class="pechat-tile__title">Слоговые таблицы и карточки</h3>
                 <span class="pechat-tile__desc">Слоги с гласными, складовая таблица Зайцева и карточки слов для разрезания.</span>
-                <span class="pechat-tile__meta">печать</span>
+                <span class="pechat-tile__meta">Листы А4</span>
               </span>
             </a>
           </li>
@@ -492,7 +496,7 @@
               <span class="pechat-tile__body">
                 <h3 class="pechat-tile__title">Сказки по слогам</h3>
                 <span class="pechat-tile__desc">«Репка», «Колобок», «Теремок» - первые тексты для самостоятельного чтения.</span>
-                <span class="pechat-tile__meta">для читающих сам</span>
+                <span class="pechat-tile__meta">Для читающих самостоятельно</span>
               </span>
             </a>
           </li>
@@ -503,23 +507,24 @@
       
       <section class="section-card accent-edge--gold" aria-labelledby="fresh" data-more>
         <h2 id="fresh">Новое на сайте</h2>
-        <ul class="article-list" data-more-list>
-          <li><a href="/dz/">Домашнее задание от логопеда</a><span>одна ссылка для родителей: звуки, слоги и игры по шагам, с печатью</span></li>
-          <li><a href="/bukva/">Буквы по одной: игра, пропись и раскраска</a><span>33 страницы: стих, слова, листы и игра для каждой буквы</span></li>
-          <li><a href="/poleznoe/trenazher-scheta/">Тренажёр счёта и умножения</a><span>примеры до 10, 20 и 100 и таблица умножения по одной цифре - 10 примеров за раунд</span></li>
-          <li><a href="/pechat/kvest-naydi-klad/">Домашний квест «Найди клад»</a><span>4–5 мест, три уровня подсказок и карточки для печати на одном листе</span></li>
-          <li><a href="/roditelyam/">Родителям: маршрут занятий и прогресс</a><span>подобрать → позаниматься → отметить свои наблюдения → посмотреть сводку</span></li>
-          <li><a href="/chto-delat-esli/">Навигатор «Что делать, если…»</a><span>одна трудность — один спокойный шаг и материалы к нему</span></li>
-          <li><a href="/zadanie-na-segodnya/">Задание на сегодня</a><span>пять минут, одно задание и повод вернуться завтра</span></li>
-          <li><a href="/otchet/">Отчёт для родителей</a><span>отметки за неделю и листы с выбранными буквами для печати</span></li>
-          <li><a href="/pechat/novogodnie/">Новогодние листы и раскраски</a><span>прописи зимних слов, лабиринты, письмо Деду Морозу и восемь раскрасок - всё для тихих декабрьских вечеров</span></li>
-          <li><a href="/poisk/">Поиск по сайту</a><span>645 страниц в одном запросе: не листайте меню, просто напишите «ёжик»</span></li>
-          <li><a href="/podbor/">Подборка занятий за минуту</a><span>три вопроса - и набор занятий, без гаданий «с чего начать»</span></li>
-          <li><a href="/vozrast/">Занятия по возрасту</a><span>готовые подборки для 3-4, 5-6 и 6-7 лет - игры, листы, статьи</span></li>
-          <li><a href="/trenazher-chteniya/">Тренажёр чтения по слогам</a><span>24 слова трёх уровней с озвучкой - короткая гимнастика для чтения</span></li>
-          <li><a href="/treker-bukv/">Трекер букв</a><span>галочки за буквы: сайт сам подскажет, какую учить следующей</span></li>
-          <li><a href="/poleznoe/rebenok-znaet-bukvy-no-ne-chitaet/">Ребёнок знает буквы, но не читает</a><span>честный план на 3-4 недели: от «знает буквы» до первого слова</span></li>
-          <li><a href="/poleznoe/fonematicheskiy-sluh-igry/">Фонематический слух: 15 игр</a><span>домашние игры на слух - без них чтение буксует</span></li>
+        <ul class="article-list article-list--thumbs" data-more-list>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og-thumbs/skazki.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/skazki/s-dorogami/">Сказки с дорогами</a><span>ребёнок сам выбирает, куда пойдёт герой, а буква подставляется в текст</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/mascot/cat-peek-top-book-glasses-8.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/dz/">Домашнее задание от логопеда</a><span>одна ссылка для родителей: звуки, слоги и игры по шагам, с печатью</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/mascot/cat-peek-top-letter-a-12.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/bukva/">Буквы по одной: игра, пропись и раскраска</a><span>33 страницы: стих, слова, листы и игра для каждой буквы</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og-thumbs/trenazher-scheta.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/poleznoe/trenazher-scheta/">Тренажёр счёта и умножения</a><span>примеры до 10, 20 и 100 и таблица умножения по одной цифре - 10 примеров за раунд</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og-thumbs/kvest-naydi-klad.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/pechat/kvest-naydi-klad/">Домашний квест «Найди клад»</a><span>4–5 мест, три уровня подсказок и карточки для печати на одном листе</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og-thumbs/roditelyam.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/roditelyam/">Родителям: маршрут занятий и прогресс</a><span>подобрать → позаниматься → отметить свои наблюдения → посмотреть сводку</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og-thumbs/chto-delat-esli.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/chto-delat-esli/">Навигатор «Что делать, если…»</a><span>одна трудность — один спокойный шаг и материалы к нему</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og-thumbs/zadanie-na-segodnya.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/zadanie-na-segodnya/">Задание на сегодня</a><span>пять минут, одно задание и повод вернуться завтра</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og-thumbs/otchet.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/otchet/">Отчёт для родителей</a><span>отметки за неделю и листы с выбранными буквами для печати</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og-thumbs/novogodnie.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/pechat/novogodnie/">Новогодние листы и раскраски</a><span>прописи зимних слов, лабиринты, письмо Деду Морозу и восемь раскрасок - всё для тихих декабрьских вечеров</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/mascot/cat-peek-top-wink-c2.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/poisk/">Поиск по сайту</a><span>645 страниц в одном запросе: не листайте меню, просто напишите «ёжик»</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og-thumbs/podbor.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/podbor/">Подборка занятий за минуту</a><span>три вопроса - и набор занятий, без гаданий «с чего начать»</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og-thumbs/vozrast.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/vozrast/">Занятия по возрасту</a><span>готовые подборки для 3-4, 5-6 и 6-7 лет - игры, листы, статьи</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og-thumbs/trenazher-chteniya.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/trenazher-chteniya/">Тренажёр чтения по слогам</a><span>24 слова трёх уровней с озвучкой - короткая гимнастика для чтения</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og-thumbs/treker-bukv.webp" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/treker-bukv/">Трекер букв</a><span>галочки за буквы: сайт сам подскажет, какую учить следующей</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og/og-rebenok-znaet-bukvy-no-ne-chitaet.jpg" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/poleznoe/rebenok-znaet-bukvy-no-ne-chitaet/">Ребёнок знает буквы, но не читает</a><span>честный план на 3-4 недели: от «знает буквы» до первого слова</span></div></li>
+          <li class="article-list__item"><img class="article-list__thumb" src="/img/og/og-fonematicheskiy-sluh-igry.jpg" width="56" height="56" loading="lazy" decoding="async" alt=""><div class="article-list__body"><a href="/poleznoe/fonematicheskiy-sluh-igry/">Фонематический слух: 15 игр</a><span>домашние игры на слух - без них чтение буксует</span></div></li>
         </ul>
         <p class="devlog-more-row">
           <button class="devlog-more" type="button" data-more-btn hidden>Ещё</button>
@@ -689,6 +694,14 @@
             <span class="disclosure__line"></span>
           </summary>
           <div class="disclosure__body faq" data-more-list>
+            <details>
+              <summary><time datetime="2026-12-15">15.12.2026</time> - Сказки с дорогами: выбираешь путь - получаешь свою сказку</summary>
+              <p>Новый <a href="/skazki/s-dorogami/">раздел сказок-дорог</a>: после каждой остановки ребёнок выбирает большую кнопку - «к речке» или «в лес», «мостик» или «камушки» - и история идёт именно туда. Имя героя и изучаемая буква (из трекера) подставляются в текст, а на остановках буква задаёт вопросы про свои слова. Две сказки на старте, каждую можно проходить заново по другой дороге; собранную сказку можно распечатать.</p>
+            </details>
+            <details>
+              <summary><time datetime="2026-12-14">14.12.2026</time> - «Тянем дорожку»: тренажёр слияния слогов</summary>
+              <p>Новый <a href="/trenazher-sliyaniya/">тренажёр слияния слогов</a>: ребёнок ведёт котёнка от согласной к гласной, пока звучит протяжное «м-м-м», а на финише слог склеивается в «МА». Слоги озвучены записями из игры, согласные - только «поющиеся» М, Н, Л и С. Помогает, когда ребёнок знает буквы, но читает по отдельности.</p>
+            </details>
             <details>
               <summary><time datetime="2026-12-14">14.12.2026</time> - Домашнее задание от логопеда</summary>
               <p>Новый конструктор <a href="/dz/">«Домашнее задание»</a>: специалист отмечает звуки, слоги и игры - сайт собирает ссылку для родителей. По ссылке открывается список занятий по шагам: страницы букв, листы логопедии и игры, с отметками «выполнено» и печатью на А4. Задание целиком живёт в самой ссылке - ничего не отправляется на сервер.</p>

@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://bukwosha.ru/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://bukwosha.ru/bukvosha/</loc><lastmod>2026-12-11</lastmod></url>
-  <url><loc>https://bukwosha.ru/cifry/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bukwosha.ru/cifry/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://bukwosha.ru/laberint/</loc><lastmod>2026-12-10</lastmod></url>
   <url><loc>https://bukwosha.ru/about/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://bukwosha.ru/subscription/</loc><lastmod>2026-12-11</lastmod></url>
@@ -61,7 +61,7 @@
   <url><loc>https://bukwosha.ru/poleznoe/mechanicheskoe-chtenie/</loc><lastmod>2026-12-04</lastmod></url>
   <url><loc>https://bukwosha.ru/poleznoe/schitat-do-10/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://bukwosha.ru/poleznoe/anglijskie-pesenki/</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://bukwosha.ru/poleznoe/rebenok-znaet-bukvy-no-ne-chitaet/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://bukwosha.ru/poleznoe/rebenok-znaet-bukvy-no-ne-chitaet/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://bukwosha.ru/poleznoe/kak-nauchit-pisat-pechatnye-bukvy/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://bukwosha.ru/poleznoe/kak-vybrat-pervuyu-propis/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://bukwosha.ru/poleznoe/propisi-dlya-levshej/</loc><lastmod>2026-12-08</lastmod></url>
@@ -77,7 +77,8 @@
   <url><loc>https://bukwosha.ru/oferta/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://bukwosha.ru/vozvrat/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://bukwosha.ru/alfavit-online/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://bukwosha.ru/trenazher-chteniya/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://bukwosha.ru/trenazher-chteniya/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://bukwosha.ru/trenazher-sliyaniya/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://bukwosha.ru/treker-bukv/</loc><lastmod>2026-12-10</lastmod></url>
   <url><loc>https://bukwosha.ru/zadanie-na-segodnya/</loc><lastmod>2026-12-10</lastmod></url>
   <url><loc>https://bukwosha.ru/otchet/</loc><lastmod>2026-12-10</lastmod></url>
@@ -91,7 +92,7 @@
   <url><loc>https://bukwosha.ru/roditelyam/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://bukwosha.ru/chto-delat-esli/</loc><lastmod>2026-12-10</lastmod></url>
   <url><loc>https://bukwosha.ru/kubiki-zayceva/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://bukwosha.ru/uchimsya-chitat-po-slogam/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://bukwosha.ru/uchimsya-chitat-po-slogam/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://bukwosha.ru/chto-dolzhen-umet-rebenok-4-5-6-let/</loc><lastmod>2026-11-26</lastmod></url>
   <url><loc>https://bukwosha.ru/trenazhor-b-i-d/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://bukwosha.ru/trenazhor-p-i-t/</loc><lastmod>2026-12-14</lastmod></url>
@@ -170,6 +171,9 @@
   <url><loc>https://bukwosha.ru/skazki/po-slogam/kolobok/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://bukwosha.ru/skazki/po-slogam/masha-i-medved/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://bukwosha.ru/skazki/po-slogam/tri-porosenka/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://bukwosha.ru/skazki/s-dorogami/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://bukwosha.ru/skazki/s-dorogami/progulka-s-bukvoj/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://bukwosha.ru/skazki/s-dorogami/kak-bukva-dom-iskala/</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://bukwosha.ru/raskraski/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://bukwosha.ru/raskraski/bukva-a/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://bukwosha.ru/raskraski/bukva-b/</loc><lastmod>2026-12-08</lastmod></url>
@@ -315,8 +319,8 @@
   <url><loc>https://bukwosha.ru/pechat/slogi/slogi-shch/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://bukwosha.ru/pechat/slogi/slogi-myagkij-znak/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://bukwosha.ru/pechat/slogi/slogi-tvyordyj-znak/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/novogodniy-advent/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/pismo-dedu-morozu/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://bukwosha.ru/novogodniy-advent/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/pismo-dedu-morozu/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://bukwosha.ru/pechat/novogodnie/</loc><lastmod>2026-12-04</lastmod></url>
   <url><loc>https://bukwosha.ru/pechat/novogodnie/propisi/</loc><lastmod>2026-12-04</lastmod></url>
   <url><loc>https://bukwosha.ru/pechat/novogodnie/labirint/</loc><lastmod>2026-12-04</lastmod></url>
@@ -575,13 +579,13 @@
   <url><loc>https://bukwosha.ru/poleznoe/novogodnie-trafarety/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://bukwosha.ru/poleznoe/trafarety-k-23-fevralya/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://bukwosha.ru/poleznoe/trafarety-k-8-marta/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://bukwosha.ru/poleznoe/trafarety-na-maslenitsu/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/poleznoe/trafarety-k-dnyu-kosmonavtiki/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/poleznoe/trafarety-na-paskhu/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/poleznoe/trafarety-k-9-maya/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/poleznoe/trafarety-na-den-rozhdeniya/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/poleznoe/trafarety-k-dnyu-znaniy/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/poleznoe/trafarety-osenyu/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://bukwosha.ru/poleznoe/trafarety-na-maslenitsu/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/poleznoe/trafarety-k-dnyu-kosmonavtiki/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/poleznoe/trafarety-na-paskhu/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/poleznoe/trafarety-k-9-maya/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/poleznoe/trafarety-na-den-rozhdeniya/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/poleznoe/trafarety-k-dnyu-znaniy/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/poleznoe/trafarety-osenyu/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://bukwosha.ru/poleznoe/trafarety-zhivotnye/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://bukwosha.ru/pechat/labirint-svoe-slovo/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://bukwosha.ru/pechat/krossvord-svoi-slova/</loc><lastmod>2026-12-14</lastmod></url>
@@ -623,41 +627,41 @@
   <url><loc>https://bukwosha.ru/poleznoe/uchim-cifry/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://bukwosha.ru/poleznoe/sostav-chisla/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://bukwosha.ru/poleznoe/primery-do-10-i-20/</loc><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://bukwosha.ru/poleznoe/trenazher-scheta/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/a/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/b/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/v/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/g/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/d/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/e/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/yo/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/zh/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/z/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/i/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/j/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/k/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/l/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/m/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/n/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/o/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/p/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/r/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/s/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/t/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/u/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/f/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/kh/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/ts/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/ch/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/sh/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/shch/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/eh/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/yu/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/ya/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/tvyordyj-znak/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/y/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://bukwosha.ru/bukva/myagkij-znak/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://bukwosha.ru/poleznoe/trenazher-scheta/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/a/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/b/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/v/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/g/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/d/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/e/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/yo/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/zh/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/z/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/i/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/j/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/k/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/l/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/m/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/n/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/o/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/p/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/r/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/s/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/t/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/u/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/f/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/kh/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/ts/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/ch/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/sh/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/shch/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/eh/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/yu/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/ya/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/tvyordyj-znak/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/y/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://bukwosha.ru/bukva/myagkij-znak/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://bukwosha.ru/pechat/teksty/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://bukwosha.ru/pechat/teksty/teksty-kratkie/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://bukwosha.ru/pechat/teksty/teksty-istorii/</loc><lastmod>2026-12-11</lastmod></url>
@@ -738,7 +742,7 @@
   <url><loc>https://bukwosha.ru/pechat/knizhki/knizhka-osen/</loc><lastmod>2026-12-04</lastmod></url>
   <url><loc>https://bukwosha.ru/pechat/knizhki/knizhka-kosmos/</loc><lastmod>2026-12-04</lastmod></url>
   <url><loc>https://bukwosha.ru/pechat/knizhki/knizhka-zima/</loc><lastmod>2026-12-04</lastmod></url>
-  <url><loc>https://bukwosha.ru/word-album/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://bukwosha.ru/word-album/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://bukwosha.ru/en/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://bukwosha.ru/en/about/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://bukwosha.ru/en/bukvosha/</loc><lastmod>2026-12-11</lastmod></url>
