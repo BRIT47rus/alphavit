@@ -300,6 +300,10 @@ const hubPage = (site) => {
         <p class="subscribe__note">Буква подставляется из <a href="/treker-bukv/">трекера букв</a> - или выберите любую. Всё собирается в браузере, без регистрации.</p>
       </div>
 
+      <figure class="article-ill">
+        <img src="/img/skazki/skazki-dorogami-hero.webp" alt="Развилка трёх дорог в сказочном лесу: к замку, к морю и к пещере дракона" width="1200" height="892" loading="lazy">
+      </figure>
+
       <section class="section-card accent-edge--gold" aria-labelledby="tales">
         <h2 id="tales">Две сказки-дороги</h2>
         <div class="dorogi-cards">
