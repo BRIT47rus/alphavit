@@ -24,6 +24,10 @@ export const BUILD_WORD_IMAGES: Record<string, WordImage> = {
   МАШИНА: require('../../assets/images/words/mashina.webp'),
   КУРИЦА: require('../../assets/images/words/kurica.webp'),
   КАРТИНА: require('../../assets/images/words/kartina.webp'),
+  // «Ребусы» (2026-12-15): элементы без картинки в алфавите (KIT/ЁЖ от
+  // владельца, webp 1024×1024, ~22/32 КБ); до этого были эмодзи 🐳/🦔
+  КИТ: require('../../assets/images/words/kit.webp'),
+  ЁЖ: require('../../assets/images/words/ezh.webp'),
 };
 
 /**

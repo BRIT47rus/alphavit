@@ -268,6 +268,9 @@ export type BestScores = {
   wordsRounds?: number; // Слова с картинками - раундов сыграно
   drawLetters?: number; // Нарисуй букву - букв оживлено
   labyrinthLevels?: number; // Лабиринт - уровней пройдено
+  rebusWords?: number; // Ребусы - слов разгадано
+  dorozhkaSyllables?: number; // Тянем дорожку - слогов прочитано
+  parovozikWords?: number; // Паровозик звуков - грузов разложено
 };
 
 /** Синхронный кэш рекордов: стартовый уровень «Собери предложение» выбирается

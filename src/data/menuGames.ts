@@ -99,6 +99,28 @@ export const GAMES: GameEntry[] = [
     route: '/missing-letter',
   },
   {
+    // «Тянем дорожку» (2026-12-15): тренажёр слияния слогов (адаптация
+    // bukwosha.ru/trenazher-sliyaniya). Логотип - квадрат 1024 из картинки владельца
+    id: 'dorozhka',
+    title: 'Тянем дорожку',
+    emoji: '🐱',
+    logo: require('../../assets/images/logos/dorozhka.webp'),
+    color: APP_THEME.accentBlue,
+    route: '/dorozhka',
+  },
+  {
+    // «Паровозик звуков» (2026-12-15): где звук в слове - начало, середина,
+    // конец (адаптация bukwosha.ru/parovozik-zvukov, проход 12 грузов).
+    // Логотип - poez2 из temp/2 (WebP 1024×1024, 36 КБ). Премиум как
+    // «Тянем дорожку» (PREMIUM_GAMES); RU-игра: EN-меню прячет.
+    id: 'parovozik-zvukov',
+    title: 'Паровозик звуков',
+    emoji: '🚂',
+    logo: require('../../assets/images/logos/parovozik-zvukov.webp'),
+    color: APP_THEME.accentTangerine,
+    route: '/parovozik-zvukov',
+  },
+  {
     id: 'memory',
     title: 'Мемори',
     emoji: '🎴',
@@ -213,6 +235,21 @@ export const GAMES: GameEntry[] = [
     route: '/word-train',
   },
   {
+    // «Ребусы» (2026-12-15): картинка-слово + буква + слог-чип = слово
+    // (КОТ + Ё + НОК = КОТЁНОК) - «шифр» тренирует слияние. Пул волны 1 -
+    // только существующие ассеты (записи WORD_AUDIO + webp алфавита),
+    // ответы без записи озвучивает TTS. RU-игра: в EN-меню прячем
+    // (EN_HIDDEN_GAME_IDS ниже), как «Поезд слов».
+    // Премиум (решение владельца 2026-12-15): видео, звёзды или подписка -
+    // PREMIUM_GAMES. Логотип от владельца (rebus.webp, 2026-12-15).
+    id: 'rebus',
+    title: 'Ребусы',
+    emoji: '🔐',
+    logo: require('../../assets/images/logos/rebus.webp'),
+    color: APP_THEME.accentAmber,
+    route: '/rebus',
+  },
+  {
     // «Разбуди букву» (2026-12-07): шаг ТРЕНАЖЁРА (решение владельца:
     // будим именно тренируемую букву; BASE_STEPS в utils/trainer.ts).
     // Карточки в меню нет; прямой заход /wake-letter - свободная игра
@@ -286,12 +323,14 @@ export const GAME_CATEGORIES: CategoryDef[] = [
   // игра будет дорабатываться) и ПЕРЕВЕДЕНА В «ЧИТАЕМ»: карточки в меню
   // нет, вход - прямой ссылкой /typewriter. Вернуть: добавить 'typewriter'
   // в gameIds «Читаем» (данные и маршрут остаются).
-  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'spot-it', 'draw-letter', 'coloring'] },
+  { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'dorozhka', 'parovozik-zvukov', 'spot-it', 'draw-letter', 'coloring'] },
   { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter' /* + 'labyrinth' когда вернём в меню, см. комментарий в «Учимся» */] },
   // «Пианино» перенесено в «Читаем» (решение владельца, 2026-11-13 - слоги
   // читаем, не играем); ранее была в «Учимся», в «Играем» никогда не была
   // «Поезд слов» (2026-12-08) пришла сюда же сразу: слова из слогов читаем
-  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'word-train', 'typewriter', 'build-sentence', 'zaitsev-cubes', 'letter-piano'] },
+  // «Ребусы» (2026-12-15) после «Поезда слов»: шифр из картинок - следующий
+  // шаг после сборки слогов (собираем → расшифровываем → печатаем)
+  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'word-train', 'rebus', 'typewriter', 'build-sentence', 'zaitsev-cubes', 'letter-piano'] },
 ];
 
 // Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем - карта рядом)
@@ -308,7 +347,7 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 // открыт полностью. В нативном APK игр нет - там по-прежнему заглушка.
 export const RU_WIP_GAME_IDS: string[] = ['build-word', 'build-sentence', 'zaitsev-cubes', 'word-train'];
 
-const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', ...RU_WIP_GAME_IDS];
+const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', 'rebus', 'dorozhka', 'parovozik-zvukov', ...RU_WIP_GAME_IDS];
 
 export function getGames(lang: Lang): GameEntry[] {
   if (lang === 'ru') return GAMES;
@@ -402,6 +441,8 @@ export const BEST_SCORE_KEY: Record<string, keyof BestScores> = {
   'zaitsev-cubes': 'zaitsevWords',
   'spot-it': 'spotItRounds',
   'draw-letter': 'drawLetters',
+  rebus: 'rebusWords',
+  'parovozik-zvukov': 'parovozikWords',
 };
 
 // ─── Подсказки доступности ──────────────────────────────
@@ -426,6 +467,8 @@ export const GAME_HINTS: Record<string, string> = {
   'wake-letter': 'Буква спит - нажми три раза, чтобы её разбудить',
   typewriter: 'Печатай слово по буквам - как на машинке',
   'word-train': 'Прицепляй вагоны-слоги по порядку - получится слово',
+  rebus: 'Картинка плюс буква - разгадай секретное слово',
+  'parovozik-zvukov': 'Где спрятался звук - в начале, в середине или в конце слова',
   trainer: 'Учи буквы по одной: раунд из пяти заданий',
   journey: '33 остановки по три задания: карта, звёзды и скины маскота',
 };

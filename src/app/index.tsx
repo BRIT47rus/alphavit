@@ -56,6 +56,7 @@ import { getActionAudioDuration } from '../utils/actionAudio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hasAnyGesture, hasMenuGesture } from '../utils/firstGesture';
 import { useResponsive, isPhoneRole } from '../utils/responsive';
+import MenuScroller from '../components/MenuScroller';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import { RSY_PHONE_ID } from '../utils/rsyConfig';
 import { pickColumns } from '../utils/gameGrid';
@@ -205,6 +206,17 @@ const CATEGORY_TARGET_ASPECT = 1.4;
 /** Детские минимумы карточки категории (ширина × высота) - как у сетки игр. */
 const CATEGORY_MIN_W = 64;
 const CATEGORY_MIN_H = 56;
+/** Игры на телефоне, px (не r.s: тот на узком экране уменьшает плитки до нечитаемых).
+ *  Меньше порога сетки - прокрутка: ландшафт - одна строка, портрет - одна колонка. */
+const GAME_TILE_PHONE_MIN_W = 130;
+const GAME_TILE_PHONE_MIN_H = 100;
+const GAME_TILE_PHONE_MAX_W = 240;
+const GAME_TILE_PHONE_MAX_H = 170;
+const GAME_TILE_PHONE_COL_MAX_W = 260;
+const GAME_TILE_PHONE_COL_MAX_H = 150;
+/** Потолок размера карточки категории на телефоне (большие карточки «гигантят»). */
+const CATEGORY_PHONE_MAX_W = 320;
+const CATEGORY_PHONE_MAX_H = 260;
 
 /**
  * Цвета букв названия «Буквоша» - по одному <Text> на букву (решение владельца
@@ -401,8 +413,9 @@ export default function HomeScreen() {
   // компактием правой группы кнопок шапки (блок B) и раскладками уровней
   // (categorySizing/gamesSizing ниже используют тот же предикат).
   const phoneRole = isPhoneRole(r.width, r.height, r.isTablet);
-  // Телефон в портрете: кнопки шапки убраны в окно шестерни (HeaderSheet)
-  const headerCompact = phoneRole && r.height > r.width;
+  // Телефон (портрет и ландшафт): кнопки шапки убраны в окно шестерни (HeaderSheet),
+  // верхний правый угол свободен - карточки категорий и игр получают место.
+  const headerCompact = phoneRole;
   const { enabled: musicOn, setEnabled: setMusicOn } = useMusic();
   const [headerSheetOpen, setHeaderSheetOpen] = useState(false);
 
@@ -1222,14 +1235,16 @@ export default function HomeScreen() {
     // детские минимумы; иначе - прежний лучший кандидат.
     const twoRows = passing.find((c) => Math.ceil(count / c.cols) === 2);
     const best = twoRows ?? passing.reduce((a, b) => (b.score > a.score ? b : a));
+    const cardW = Math.min(Math.round(best.bw), r.s(CATEGORY_PHONE_MAX_W));
+    const cardH = Math.min(Math.round(best.bh), r.s(CATEGORY_PHONE_MAX_H));
     return {
       cols: best.cols,
-      buttonW: Math.round(best.bw),
-      buttonH: Math.round(best.bh),
+      buttonW: cardW,
+      buttonH: cardH,
       /** Подпись по ширине карточки (не по роли экрана): «Учимся» без переноса. */
-      labelSize: Math.round(Math.min(26, Math.max(13, best.bw * 0.16))),
+      labelSize: Math.round(Math.min(26, Math.max(13, cardW * 0.16))),
     };
-  }, [menuEntries, catArea, r.width, r.height, r.isTablet]);
+  }, [menuEntries, catArea, r]);
 
   // Строки уровня «категории»: телефонная роль - число колонок из categorySizing;
   // до первого замера и на планшете/десктопе - по две (2×2), на очень узком
@@ -1268,23 +1283,43 @@ export default function HomeScreen() {
       isMobile: isPhoneRole(r.width, r.height, r.isTablet),
     });
     if (!pick) return null;
+    // Телефон: плитки не растягиваем сверх комфортного размера (гигантские карточки)
+    if (phoneRole) {
+      return {
+        buttonW: Math.min(pick.buttonW, GAME_TILE_PHONE_MAX_W),
+        buttonH: Math.min(pick.buttonH, GAME_TILE_PHONE_MAX_H),
+        fits: pick.fits,
+      };
+    }
     return { buttonW: pick.buttonW, buttonH: pick.buttonH, fits: pick.fits };
-  }, [activeCategoryGames, gamesArea, buttonMargin, r.width, r.height, r.isTablet]);
+  }, [activeCategoryGames, gamesArea, buttonMargin, r.width, r.height, r.isTablet, phoneRole, r]);
 
-  // Горизонтальный скролл - запасной расклад игр на мобильных (просьба
-  // владельца 2026-11-11): если ни один кандидат не проходит по детским
-  // минимумам (bw ≥ 64 / bh ≥ 56), плитки фиксированного размера едут
-  // горизонтальной лентой вместо обрезки. Планшет/десктоп - как раньше.
-  // phoneRole - общий предикат, объявлен рядом с webScale (используется
-  // и в headerMarginBottom, и в размерах правой группы кнопок шапки).
-  const gamesScrollMode =
-    phoneRole && gamesArea.w > 0 && gamesSizing != null && gamesSizing.fits === false;
-  // Плитка ленты: высота - по доступной высоте сетки (clamp 56..160),
-  // ширина - комфортная детская 112.
-  const gamesScrollTile = {
-    w: 112,
-    h: Math.round(Math.max(56, Math.min(160, gamesArea.h - buttonMargin * 2 - 4))),
-  };
+  // Прокрутка игр на телефоне (запрос владельца 2026-12-16: игр в категории
+  // стало много, плитки сплющивались). Если сетка даёт плитки меньше
+  // детского размера (GAME_TILE_PHONE_MIN_W/H), не сжимаем, а прокручиваем:
+  // ландшафт - горизонтальная лента колонок по две плитки, портрет -
+  // вертикальная сетка. Плитки ограничены сверху (не гигантские).
+  // Планшет/десктоп - как раньше. phoneRole - общий предикат (responsive.ts).
+  const phoneLandscape = phoneRole && r.width > r.height;
+  // На телефоне игры всегда в прокручиваемой ленте (как «Учимся»): плитки крупные,
+  // стрелки показывают, куда листать.
+  const gamesScrollMode = phoneRole && gamesArea.w > 0 && gamesArea.h > 0;
+  const gamesScrollTile = phoneLandscape
+    ? (() => {
+        // одна строка на всю высоту области: плитка крупная, ширина по пропорции
+        const h = Math.min(GAME_TILE_PHONE_MAX_H, Math.max(GAME_TILE_PHONE_MIN_H, gamesArea.h - buttonMargin * 2 - 4));
+        const w = Math.min(GAME_TILE_PHONE_MAX_W, Math.max(GAME_TILE_PHONE_MIN_W, Math.round(h * 1.5)));
+        return { w, h };
+      })()
+    : (() => {
+        // одна колонка на всю ширину области (с потолком - не гигантская)
+        const w = Math.min(
+          GAME_TILE_PHONE_COL_MAX_W,
+          Math.max(GAME_TILE_PHONE_MIN_W, gamesArea.w - buttonMargin * 2 - 8),
+        );
+        const h = Math.min(GAME_TILE_PHONE_COL_MAX_H, Math.max(GAME_TILE_PHONE_MIN_H, Math.round(w * 0.6)));
+        return { w, h };
+      })();
 
   /** Тот же рендер кнопки игры, что был в плоском списке; размеры - из gamesSizing
       (или из ленты горизонтального скролла). index - номер в волне дыхания. */
@@ -1304,8 +1339,8 @@ export default function HomeScreen() {
         isLocked={unlockedLoading ? false : isLocked}
         bestScore={bestScore}
         onPress={() => handleGamePress(game)}
-        width={gamesScrollMode ? gamesScrollTile.w : gamesSizing.buttonW}
-        height={gamesScrollMode ? gamesScrollTile.h : gamesSizing.buttonH}
+        width={gamesScrollMode || !gamesSizing ? gamesScrollTile.w : gamesSizing.buttonW}
+        height={gamesScrollMode || !gamesSizing ? gamesScrollTile.h : gamesSizing.buttonH}
         margin={buttonMargin}
         borderRadius={buttonBorderRadius}
         emojiSize={buttonEmojiSize}
@@ -1699,7 +1734,7 @@ export default function HomeScreen() {
               <View
                 ref={categoriesFillRef}
                 collapsable={false}
-                style={styles.categoriesFill}
+                style={[styles.categoriesFill, categorySizing && { justifyContent: 'center' }]}
                 onLayout={onCatAreaLayout}
               >
                 {categoryRows.map((row, rowIndex) => (
@@ -1710,10 +1745,6 @@ export default function HomeScreen() {
                       categorySizing && {
                         flex: undefined,
                         height: categorySizing.buttonH,
-                      },
-                      // Неполный ряд (3+1 при cols=3): карточки фиксированной
-                      // ширины - без центрирования «хвост» прилипал к левому краю
-                      categorySizing && row.length < categoryPerRow && {
                         justifyContent: 'center',
                       },
                       // Одиночная карточка в неполном ряду гибкой раскладки:
@@ -1786,10 +1817,12 @@ export default function HomeScreen() {
                       // контенту - «Учимся» была полоской ~30 px на всех экранах
                       // (регрессия 1.3, коммит 7c06e7f). В фикс-раскладке обёртка
                       // тоже держит размер карточки.
-                      return isFirstCard ? (
+                      // Обёртка одинаковая у всех карточек (раньше фикс-размер был
+                      // только у первой - остальные съезжали, см. раскладку 2×2)
+                      return (
                         <View
-                          key={`hint-${entry.label}`}
-                          ref={firstCardRef}
+                          key={`cat-${entry.label}`}
+                          ref={isFirstCard ? firstCardRef : undefined}
                           collapsable={false}
                           style={[
                             { flex: 1 },
@@ -1802,8 +1835,6 @@ export default function HomeScreen() {
                         >
                           {button}
                         </View>
-                      ) : (
-                        button
                       );
                     })}
                   </View>
@@ -1848,16 +1879,26 @@ export default function HomeScreen() {
                     кнопки растягиваются ровно на неё → ничего не обрезается */}
                 <View ref={gamesGridRef} style={styles.gamesGrid} onLayout={onGamesAreaLayout}>
                   {gamesScrollMode ? (
-                    /* Мобильные, тесный экран: горизонтальная лента плиток
-                       (нельзя уменьшить до детских минимумов - не обрезаем) */
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      style={{ width: '100%' }}
-                      contentContainerStyle={styles.gamesScrollRow}
-                    >
-                      {activeCategoryGames.map(renderGameButton)}
-                    </ScrollView>
+                    phoneLandscape ? (
+                      /* Телефон в ландшафте: одна строка плиток с горизонтальной прокруткой
+                         (крупные плитки, не сжимаем до нечитаемых) */
+                      <MenuScroller
+                        axis="x"
+                        style={{ width: '100%', height: gamesArea.h }}
+                        contentContainerStyle={styles.gamesScrollRow}
+                      >
+                        {activeCategoryGames.map(renderGameButton)}
+                      </MenuScroller>
+                    ) : (
+                      /* Телефон в портрете: одна колонка плиток с вертикальной прокруткой */
+                      <MenuScroller
+                        axis="y"
+                        style={{ width: '100%', height: gamesArea.h }}
+                        contentContainerStyle={styles.gamesScrollGrid}
+                      >
+                        {activeCategoryGames.map(renderGameButton)}
+                      </MenuScroller>
+                    )
                   ) : (
                     gamesSizing && (
                       <View style={styles.buttonsRow}>
@@ -2286,6 +2327,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: SIZES.paddingSm,
+  },
+  gamesScrollGrid: {
+    flexDirection: 'column',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: SIZES.paddingSm,
   },
 
   // ─── Двухуровневое меню ─────────────────────────────────

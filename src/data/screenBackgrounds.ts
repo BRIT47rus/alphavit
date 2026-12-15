@@ -62,7 +62,10 @@ export type ScreenPresetKey =
   | 'letterPiano'
   | 'coloring'
   | 'coloringCanvas'
-  | 'slovarnyeSlova';
+  | 'slovarnyeSlova'
+  | 'rebus'
+  | 'dorozhka'
+  | 'parovozik';
 
 export type ScreenPreset = {
   items: DecorSpec[];
@@ -228,6 +231,33 @@ export const BACKGROUND_PRESETS: Record<ScreenPresetKey, ScreenPreset> = {
     items: [
       { kind: 'cloud', left: -0.04, top: 0.08, size: 0.2, opacity: 0.09 },
       { kind: 'stars', right: 0.03, bottom: 0.06, size: 0.12, opacity: 0.08 },
+    ],
+  },
+
+  // «Ребусы»: звёзды (шифр-секрет) + солнце
+  rebus: {
+    variantSwitchMs: 45000,
+    items: [
+      { kind: 'stars', left: -0.02, top: 0.08, size: 0.13, opacity: 0.09 },
+      { kind: 'sun', right: -0.02, top: 0.06, size: 0.13, opacity: 0.08 },
+    ],
+  },
+
+  // «Тянем дорожку»: радуга (дорожка!) + облачко - как drawLetter
+  dorozhka: {
+    variantSwitchMs: 45000,
+    items: [
+      { kind: 'rainbow', left: 0.02, top: 0.07, size: 0.13, opacity: 0.1 },
+      { kind: 'cloud', right: -0.04, bottom: 0.08, size: 0.18, opacity: 0.09 },
+    ],
+  },
+
+  // «Паровозик звуков»: облачко + солнце - дорожное небо для паровоза
+  parovozik: {
+    variantSwitchMs: 45000,
+    items: [
+      { kind: 'cloud', left: -0.04, top: 0.08, size: 0.2, opacity: 0.1 },
+      { kind: 'sun', right: -0.02, top: 0.06, size: 0.13, opacity: 0.09 },
     ],
   },
 

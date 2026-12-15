@@ -22,6 +22,9 @@ import { PUZZLES as PUZZLES_EN } from './missingLetterPuzzlesEn';
 import { EMOJI_POOL as EMOJI_POOL_EN } from './memoryPoolsEn';
 import { TASKS as TASKS_EN } from './traceLetterEn';
 import { BUILD_WORDS, BUILD_WORDS_EASY } from './buildWords';
+import { DOROZHKA_WARM_SYLLABLES } from './dorozhka';
+import { PAROVOZIK_WARM_SOUNDS, PAROVOZIK_WARM_WORDS } from './parovozik';
+import { REBUS_WARM_SYLLABLES, REBUS_WARM_WORDS } from './rebuses';
 import { BASE_SENTENCE_WORDS, SENTENCES } from './buildSentences';
 import { SENTENCE_VIDEOS } from './sentenceVideos';
 import { DISTRACTOR_SYLLABLES, ZAITSEV_WORDS, ZAITSEV_WORDS_EASY } from './zaitsevData';
@@ -207,6 +210,23 @@ export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
   'build-word': [{ channel: 'syllable', sources: syllableSources(buildWordSounds()) }],
   // «Поезд слов»: тот же пул слогов, что у «Собери слово» (скин).
   'word-train': [{ channel: 'syllable', sources: syllableSources(buildWordSounds()) }],
+  // «Ребусы»: элементы-картинки и ВСЕ ответы (записи у всех, кроме
+  // СЫРНИК - TTS до записи) + слоги-чипы шифра; буквы уже в Tier 1.
+  rebus: [
+    { channel: 'word', sources: wordSources(REBUS_WARM_WORDS) },
+    { channel: 'syllable', sources: syllableSources(REBUS_WARM_SYLLABLES) },
+  ],
+  // «Тянем дорожку»: слоги сетки (17 согласных × записанные гласные);
+  // лупы согласных не греются (их файлов пока нет, DOROZHKA_HUM_AUDIO)
+  dorozhka: [{ channel: 'syllable', sources: syllableSources(DOROZHKA_WARM_SYLLABLES) }],
+  // «Паровозик звуков»: слова всех грузов и звуки-буквы задания (записи карты)
+  'parovozik-zvukov': [
+    { channel: 'word', sources: wordSources(PAROVOZIK_WARM_WORDS) },
+    {
+      channel: 'letter',
+      sources: PAROVOZIK_WARM_SOUNDS.flatMap((s) => (LETTER_AUDIO[s] !== undefined ? [LETTER_AUDIO[s]] : [])),
+    },
+  ],
   'build-sentence': [
     { channel: 'word', sources: wordSources(buildSentenceWords()) },
     { channel: 'sentence', sources: Object.values(SENTENCE_AUDIO) },
@@ -298,6 +318,9 @@ export const ROUTE_LOGOS: Record<string, number> = {
   'trace-letter': require('../../assets/images/logos/trace-letter.webp'),
   'build-word': require('../../assets/images/logos/build-word.webp'),
   'word-train': require('../../assets/images/logos/word-train.webp'),
+  'parovozik-zvukov': require('../../assets/images/logos/parovozik-zvukov.webp'),
+  'rebus': require('../../assets/images/logos/rebus.webp'),
+  'dorozhka': require('../../assets/images/logos/dorozhka.webp'),
   'build-sentence': require('../../assets/images/logos/build-sentence.webp'),
   'zaitsev-cubes': require('../../assets/images/logos/zaitsev.webp'),
   'spot-it': require('../../assets/images/logos/spot.webp'),
