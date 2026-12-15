@@ -96,6 +96,8 @@ const ASSET_SOURCES = {
   '/js/share.js': 'scripts/share.js',
   '/js/trenazher.js': 'scripts/trenazher.js',
   '/js/sliyanie.js': 'scripts/sliyanie.js',
+  '/css/parovozik.css': 'styles/parovozik.css',
+  '/js/parovozik-zvukov.js': 'scripts/parovozik-zvukov.js',
   '/js/trenazhor-bukvy.js': 'scripts/trenazhor-bukvy.js',
   '/js/treker.js': 'scripts/treker.js',
   '/js/daily.js': 'scripts/daily.js',
@@ -291,6 +293,12 @@ const PAGES = [
      Закрывает переход «знаю буквы -> читаю слог», ведётся со статьи
      /poleznoe/rebenok-znaet-bukvy-no-ne-chitaet/ и с тренажёра чтения. */
   { file: 'trenazher-sliyaniya.html', dist: 'trenazher-sliyaniya/index.html', url: '/trenazher-sliyaniya/' },
+  /* Паровозик звуков (2026-12-15): мини-игра на фонематический анализ -
+     где звук в слове (начало/середина/конец). Паровоз и три вагона, груз -
+     картинка из слова, озвучка записями из игры (/audio/zvuki, /audio/words).
+     Ведётся со статьи /poleznoe/fonematicheskiy-sluh-igry/, кнопка «Дальше» -
+     на «Словесный поезд» (game.bukwosha.ru/word-train, там слоги-вагоны). */
+  { file: 'parovozik-zvukov.html', dist: 'parovozik-zvukov/index.html', url: '/parovozik-zvukov/' },
   /* Трекер букв (2026-12-08): возвраты на сайт - отмечайте выученные буквы,
      сайт подсказывает следующую и даёт пропись с ней. */
   { file: 'treker-bukv.html', dist: 'treker-bukv/index.html', url: '/treker-bukv/' },
@@ -670,6 +678,7 @@ const AD_SIDE_ARTICLES = [
   '/dz/',
   '/trenazher-chteniya/',
   '/trenazher-sliyaniya/',
+  '/parovozik-zvukov/',
   '/treker-bukv/',
   '/zadanie-na-segodnya/',
   '/otchet/',
@@ -851,6 +860,7 @@ const SEARCH_SECTIONS = {
   igry: 'Игры',
   'trenazher-chteniya': 'Тренажёр чтения',
   'trenazher-sliyaniya': 'Тренажёр слияния',
+  'parovozik-zvukov': 'Тренажёр звуков',
   'treker-bukv': 'Трекер букв',
   'bukva': 'Буквы',
   'zadanie-na-segodnya': 'Задание на сегодня',

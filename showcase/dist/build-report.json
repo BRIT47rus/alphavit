@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-15T06:22:37.682Z",
+  "built": "2026-12-15T07:37:52.343Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -862,6 +862,17 @@
       "noPlaceholder": true
     },
     "/trenazher-sliyaniya/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/parovozik-zvukov/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -8663,9 +8674,9 @@
   },
   "jsGzipKB": 3.65,
   "subscriptionJsGzipKB": 3.84,
-  "swGzipKB": 1.71,
+  "swGzipKB": 1.75,
   "pwa": {
-    "build": "fd4449b9"
+    "build": "76f40012"
   },
   "errors": [],
   "warnings": [

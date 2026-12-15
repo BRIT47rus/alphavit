@@ -11,6 +11,7 @@ const PRECACHE = ['/', '/bukvosha/', '/cifry/', '/laberint/', '/about/', '/subsc
   '/poisk/', '/podbor/',
   '/trenazher-chteniya/', '/trenazher-sliyaniya/', '/treker-bukv/', '/zadanie-na-segodnya/', '/otchet/',
   '/roditelyam/', '/chto-delat-esli/', '/pechat/kvest-naydi-klad/', '/dz/',
+  '/parovozik-zvukov/', '/css/parovozik.css', '/js/parovozik-zvukov.js',
   '/manifest.webmanifest', '/css/theme.css', '/css/main.css', '/js/main.js', '/img/logo-360.webp',
   '/js/search.js', '/js/search-index.js', '/js/podbor.js',
   '/js/trenazher.js', '/js/sliyanie.js', '/js/treker.js', '/js/daily.js', '/js/otchet.js', '/js/parent-navigator.js', '/js/kvest-naydi-klad.js', '/js/dz.js',
