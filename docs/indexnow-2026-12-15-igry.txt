@@ -1,0 +1,15 @@
+# IndexNow: хаб игр + кнопки «Играть» на тренажёрах (2026-12-15)
+# Хаб «Все мини-игры» получил «Тянем дорожку», «Паровозик звуков», «Ребусы»;
+# тренажёры получили кнопки «Играть»; «Паровозик» ведёт на свою игру.
+# Отправка после деплоя:
+#   cd showcase && node scripts/indexnow.mjs --file ../docs/indexnow-2026-12-15-igry.txt
+https://bukwosha.ru/igry/
+https://bukwosha.ru/trenazhor-b-i-d/
+https://bukwosha.ru/trenazhor-e-i-yo/
+https://bukwosha.ru/trenazhor-i-i-y/
+https://bukwosha.ru/trenazhor-p-i-t/
+https://bukwosha.ru/trenazhor-sh-i-shch/
+https://bukwosha.ru/trenazhor-z-i-v/
+https://bukwosha.ru/trenazher-sliyaniya/
+https://bukwosha.ru/trenazher-chteniya/
+https://bukwosha.ru/parovozik-zvukov/
