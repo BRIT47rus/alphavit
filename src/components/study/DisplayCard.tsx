@@ -9,6 +9,7 @@ import type { LetterVariant } from '../../data/alphabet';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
 import { hexToRgba } from '../../utils/studyColors';
+import PemuchkaButton from '../PemuchkaButton';
 
 export type DisplayCardHandle = {
   flash: () => void;
@@ -330,6 +331,8 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
           </>
         ) : null}
       </Pressable>
+
+      {data && activeLetter && <PemuchkaButton key={variantIdx} word={data.word} accent={activeColor} />}
     </Animated.View>
   );
 });

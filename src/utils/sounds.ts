@@ -9,6 +9,7 @@ import { getVerseAudio } from './verseAudio';
 import { getSentenceAudio } from './sentenceAudio';
 import { getVerseZaitsevAudio } from './verseZaitsevAudio';
 import { VOWELS } from '../data/alphabet';
+import { pemuchkaFor } from '../data/pemuchka';
 import { checkVoiceGesture } from './phantomAudioGuard';
 import { Speech } from './speech';
 import { getRuTranslation } from './ruWordAudio';
@@ -425,6 +426,20 @@ export async function playSentenceSound(sentenceId: string): Promise<boolean> {
 /** Остановить играющее предложение (уход с экрана, «Далее», новый раунд). */
 export function stopSentenceSound(): void {
   stopSentenceSources();
+}
+
+/**
+ * «Почемучка»: записанный факт про слово картинки (data/pemuchka.ts). Канал
+ * предложений (отдельный от букв и слов). Нет записи - false, TTS-подмены нет.
+ * Тумблер «Включить озвучку» действует. Остановка - stopSentenceSound().
+ */
+export async function playPemuchkaSound(word: string): Promise<boolean> {
+  if (!soundLoaded) await loadSoundSettings();
+  if (!soundEnabledCache) return false;
+  const fact = pemuchkaFor(word);
+  if (!fact) return false;
+  checkVoiceGesture('sentence', word);
+  return playSentenceAsset(fact.source);
 }
 
 /**

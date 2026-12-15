@@ -14,6 +14,7 @@ import { useSubscriptionActive } from '../utils/subscription';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import AttachedCat from '../components/mascot/AttachedCat';
+import PemuchkaButton from '../components/PemuchkaButton';
 import { isYandexPlatform } from '../utils/yandex';
 import { reportLetterAnswer } from '../utils/letterStats';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
@@ -1445,6 +1446,7 @@ export default function MissingLetterScreen() {
               showMs={2600}
               style={{ width: frameSize, height: frameSize }}
             >
+            <View style={{ width: frameSize, height: frameSize }}>
             <Animated.View
               // Карточка стала интерактивной (тап → слово), поэтому это кнопка:
               // label/hint озвучивают действие, accessibilityActions - активация
@@ -1493,6 +1495,10 @@ export default function MissingLetterScreen() {
                 />
               )}
             </Animated.View>
+            {typeof puzzle.emoji !== 'string' && (
+              <PemuchkaButton word={puzzle.word} accent={frameColor} />
+            )}
+            </View>
             </AttachedCat>
           </Reanimated.View>
           {!isPhone && !tightGroup && <View pointerEvents="none" style={styles.emojiSpacerBottom} />}
