@@ -1,13 +1,16 @@
 import { ACTION_DURATIONS_MS } from './actionAudio';
 import { getLetterDuration, getWordDuration } from './letterAudio';
+import { getSyllableDuration } from './syllableAudio';
 import {
   playActionSound,
   playLetterSound,
   playRuWordSound,
   playWordSound,
+  playSyllableSound,
   stopActionSound,
   stopLetterSound,
   stopWordSound,
+  stopSyllableSound,
 } from './sounds';
 import { getRuTranslation, getRuTranslationDuration } from './ruWordAudio';
 import { Speech } from './speech';
@@ -48,6 +51,10 @@ export type VoiceStep =
    *  RU_TRANSLATION_AUDIO; нет записи - TTS ru-RU по тексту перевода;
    *  нет слова в карте - молчание, см. ruWordAudio.ts). */
   | { kind: 'ru'; word: string }
+  /** Слог-чип («ребусы», 2026-12-15): запись SYLLABLE_AUDIO ('ик','нок',
+   *  'ник', ...); нет записи и не одинарная гласная - TTS ru-RU (шаг
+   *  'tts' по тексту, playSyllableSound сам). */
+  | { kind: 'syllable'; text: string }
   | { kind: 'tts'; text: string; pitch?: number; rate?: number };
 
 export type VoiceSequenceHandle = {
@@ -107,6 +114,8 @@ export function stepDuration(step: VoiceStep): number {
       // Нет слова в карте - 0: шаг всё равно промолчит, но нулевая пауза
       // не сдвигает соседние шаги (перевод «не занимает слот»).
       return getRuTranslationDuration(step.word);
+    case 'syllable':
+      return getSyllableDuration(step.text);
     case 'tts':
       return Math.max(TTS_MIN_MS, step.text.length * TTS_MS_PER_CHAR);
   }
@@ -119,6 +128,7 @@ function stopChannelsAndTimers(): void {
   stopActionSound();
   stopLetterSound();
   stopWordSound();
+  stopSyllableSound();
 }
 
 /**
@@ -149,6 +159,7 @@ async function runStep(step: VoiceStep, token: number): Promise<void> {
     if (step.kind === 'action') played = await playActionSound(step.key);
     else if (step.kind === 'letter') played = await playLetterSound(step.letter);
     else if (step.kind === 'ru') played = await playRuWordSound(step.word);
+    else if (step.kind === 'syllable') played = await playSyllableSound(step.text);
     else played = await playWordSound(step.word);
   } catch {
     played = false;
@@ -160,6 +171,7 @@ async function runStep(step: VoiceStep, token: number): Promise<void> {
 
   if (step.kind === 'letter') Speech.speak(step.letter, SPEECH_OPTS);
   else if (step.kind === 'word') Speech.speak(step.word, SPEECH_OPTS);
+  else if (step.kind === 'syllable') Speech.speak(step.text, SPEECH_OPTS);
   else if (step.kind === 'ru') {
     // Страховка (playRuWordSound делает TTS сам): слово в карте без записи.
     // Гейт «EN: кириллица молчит» обходим через speakRussian.
@@ -172,7 +184,7 @@ async function runStep(step: VoiceStep, token: number): Promise<void> {
 }
 
 /**
- * Играет шаги последовательно: action → letter → word → tts.
+ * Играет шаги последовательно: action → letter → word → syllable → tts.
  * Новый вызов отменяет предыдущий (один голосовой поток).
  * TTS-фолбэк: если mp3 для шага нет - Speech.speak.
  * Гейт «Включить озвучку» - внутри play*Sound/Speech.

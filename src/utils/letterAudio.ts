@@ -297,6 +297,26 @@ export const WORD_AUDIO: Record<string, number> = {
   кролик: require('../../assets/audio/bukvi/words/krolik.mp3'),
   лягушка: require('../../assets/audio/bukvi/words/lyagushka.mp3'),
   подарок: require('../../assets/audio/bukvi/words/podarok.mp3'),
+
+  // Набор 2026-12-15 (волна «Ребусы»): слова-элементы и ответы пула
+  // data/rebuses.ts, которых не было в карте. Файлы владельца пришли в
+  // temp/, пережаты в 96 кбит/с mono (как весь набор) и положены в words/.
+  // Питч/громкость не трогаем (правило 5: записи играют volume 1 / rate 1).
+  ёж: require('../../assets/audio/bukvi/words/ezh.mp3'),
+  котик: require('../../assets/audio/bukvi/words/kotik.mp3'),
+  тортик: require('../../assets/audio/bukvi/words/tortik.mp3'),
+  мячик: require('../../assets/audio/bukvi/words/myachik.mp3'),
+  сырок: require('../../assets/audio/bukvi/words/syrok.mp3'),
+  грибок: require('../../assets/audio/bukvi/words/gribok.mp3'),
+  китёнок: require('../../assets/audio/bukvi/words/kitenok.mp3'),
+  котёнок: require('../../assets/audio/bukvi/words/kotenok.mp3'),
+  слонёнок: require('../../assets/audio/bukvi/words/slonenok.mp3'),
+  тигрёнок: require('../../assets/audio/bukvi/words/tigrenok.mp3'),
+  жуки: require('../../assets/audio/bukvi/words/juki.mp3'),
+  грибы: require('../../assets/audio/bukvi/words/griby.mp3'),
+  рыбак: require('../../assets/audio/bukvi/words/rybak.mp3'),
+  домик: require('../../assets/audio/bukvi/words/domik.mp3'),
+  сырник: require('../../assets/audio/bukvi/words/syrnik.mp3'),
 };
 
 /** Есть ли для буквы записанный аудиофайл (иначе - TTS fallback). */
@@ -597,6 +617,23 @@ export const WORD_DURATIONS_MS: Record<string, number> = {
   кролик: 800, // krolik.mp3 0.758
   лягушка: 1000, // lyagushka.mp3 0.960
   подарок: 950, // podarok.mp3 0.914
+
+  // Набор 2026-12-15 (волна «Ребусы», ffprobe, округление до 50 мс)
+  ёж: 750, // ezh.mp3
+  котик: 900, // kotik.mp3
+  тортик: 800, // tortik.mp3
+  мячик: 800, // myachik.mp3
+  сырок: 1000, // syrok.mp3
+  грибок: 900, // gribok.mp3
+  китёнок: 900, // kitenok.mp3
+  котёнок: 900, // kotenok.mp3
+  слонёнок: 1050, // slonenok.mp3
+  тигрёнок: 1000, // tigrenok.mp3
+  жуки: 800, // juki.mp3
+  грибы: 800, // griby.mp3
+  рыбак: 800, // rybak.mp3
+  домик: 750, // domik.mp3
+  сырник: 1000, // syrnik.mp3 (владелец 2026-12-15)
 };
 
 /** Длительность записи слова в мс или null - записи нет, caller говорит TTS.

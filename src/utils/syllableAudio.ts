@@ -55,6 +55,9 @@ export const SYLLABLE_AUDIO: Record<string, number> = {
   'гвин': require('../../assets/audio/slogi/gvin.mp3'),
   'го': require('../../assets/audio/slogi/go.mp3'),
   'град': require('../../assets/audio/slogi/grad.mp3'),
+  // «Ребусы» (2026-12-15, владелец): чип-слог «-ИК» (КОТИК/ТОРТИК/МЯЧИК/
+  // ДОМИК/ШАРИК/ЁЖИК). «ник»/«нок» уже были в наборе build-word (ниже).
+  'ик': require('../../assets/audio/slogi/ik.mp3'),
   'гру': require('../../assets/audio/slogi/gru.mp3'),
   'гурт': require('../../assets/audio/slogi/gurt.mp3'),
   'гуш': require('../../assets/audio/slogi/gush.mp3'),
@@ -272,6 +275,7 @@ export const SYLLABLE_DURATIONS_MS: Record<string, number> = {
   'боч': 1100, // boch.mp3 1.071
   'буз': 1000, // buz.mp3 0.96
   'ва': 800, // va.mp3 0.758
+  'ик': 500, // ik.mp3 («Ребусы», перезапись владельца 2026-12-15)
   'ведь': 700, // ved.mp3 0.679
   'вер': 650, // ver.mp3 0.601
   'ви': 950, // vii.mp3 0.914
@@ -337,8 +341,7 @@ export const SYLLABLE_DURATIONS_MS: Record<string, number> = {
   'нарь': 700, // nar.mp3 0.679
   'нас': 700, // nas.mp3 0.679
   'ни': 700, // ni.mp3 0.679
-  'ник': 550, // nik.mp3 0.522
-  'но': 950, // no.mp3 0.914
+  'ник': 550, // nik.mp3 0.522  'но': 950, // no.mp3 0.914
   'ног': 800, // nog.mp3 0.758
   'нож': 1000, // noj.mp3 0.96
   'нок': 700, // nok.mp3 0.679

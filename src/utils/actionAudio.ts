@@ -194,6 +194,14 @@ export const ACTION_AUDIO: Record<string, number> = {
   'zdorovopoluchilos': require('../../assets/audio/actions/zdorovopoluchilos.mp3'),
   'zima': require('../../assets/audio/actions/zima.mp3'),
   'zmeyka': require('../../assets/audio/actions/zmeyka.mp3'), // название игры «Змейка»
+  // «Паровозик звуков» (2026-12-15): фразы задания и похвалы - записи владельца (frazy/)
+  'gde-spryatalsya-zvuk': require('../../assets/audio/frazy/gde-spryatalsya-zvuk.mp3'),
+  'ne-tot-vagon-popytay-eshchyo': require('../../assets/audio/frazy/ne-tot-vagon-popytay-eshchyo.mp3'),
+  'kladem-gruz-v-vagon-verno': require('../../assets/audio/frazy/kladem-gruz-v-vagon-verno.mp3'),
+  'verno-gruz-v-nachale': require('../../assets/audio/frazy/verno-gruz-v-nachale.mp3'),
+  'verno-gruz-v-seredine': require('../../assets/audio/frazy/verno-gruz-v-seredine.mp3'),
+  'verno-gruz-v-konce': require('../../assets/audio/frazy/verno-gruz-v-konce.mp3'),
+  'molodets-vse-gruzy-v-vagonah': require('../../assets/audio/frazy/molodets-vse-gruzy-v-vagonah.mp3'),
 };
 
 /**
@@ -344,6 +352,13 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'zdorovopoluchilos': 1600, // zdorovopoluchilos.mp3 1.567
   'zima': 950, // zima.mp3 0.914
   'zmeyka': 1000, // 0.960
+  'gde-spryatalsya-zvuk': 4640, // frazy 4.640
+  'ne-tot-vagon-popytay-eshchyo': 2320, // frazy 2.320
+  'kladem-gruz-v-vagon-verno': 2640, // frazy 2.640
+  'verno-gruz-v-nachale': 2640, // frazy 2.640
+  'verno-gruz-v-seredine': 2080, // frazy 2.080
+  'verno-gruz-v-konce': 2240, // frazy 2.240
+  'molodets-vse-gruzy-v-vagonah': 2560, // frazy 2.560
 };
 
 /** Длительность записи фразы в мс или null - ключа нет (TTS-фраза).
