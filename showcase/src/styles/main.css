@@ -1021,8 +1021,9 @@ details[open]::details-content {
   .duet__big { font-size: 1.42rem; }
 }
 
-/* Переключатель режима у текста сказки */
-.duet-toggle {
+/* Переключатель режима у текста сказки (общий у «Читаем вдвоём» и фонарика) */
+.duet-toggle,
+.flash-toggle {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1033,7 +1034,8 @@ details[open]::details-content {
   background: var(--bg-section-alt);
 }
 
-.duet-toggle .btn {
+.duet-toggle .btn,
+.flash-toggle .btn {
   min-height: 44px;
   padding: 8px 16px;
   font-size: 0.95rem;
@@ -1050,6 +1052,106 @@ details[open]::details-content {
 
 .duet-lead { margin-top: 10px; }
 .duet-lead b { color: var(--accent-blue-dark); }
+
+/* ─── «Волшебный фонарик» (flashlight.js, 2026-12-16): сказки по слогам ──
+   Экран слегка затемнён (.flash-dim - слой с лучом из radial-gradient,
+   координаты луча пишутся скриптом в --flash-x/--flash-y на <html>),
+   палец или курсор - источник света: светится только слог под ним
+   (.syl--lit), долгое нажатие озвучивает слог. Ночная тема включается
+   классом .theme-flash на <html> - те же токены, что у .theme-night
+   (см. theme.css). Слой выше шапки (60), модалок (50) и рекламы (39),
+   ниже мобильного меню (100). Класс спана - .fsyl, а не .syl: «клетки-слоги»
+   печатных листов в pechat.css уже заняли короткое имя. */
+.tale-syll .fsyl {
+  display: inline-block; /* слог не рвётся переносом, на нём можно подсветить фон */
+  border-radius: 6px;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+.tale-syll .fsyl--lit {
+  background: rgba(255, 236, 170, 0.97); /* «тёплый свет фонаря» на бумаге */
+  box-shadow: 0 0 22px rgba(255, 219, 118, 0.65);
+  color: var(--on-warm);
+}
+
+/* гласная на тёплой подсветке: ночные токены перекрасили бы её в светлое -
+   на жёлтом пятне читается только тёмно-красный (как днём) */
+.tale-syll .fsyl--lit .vow { color: #b0392b; }
+
+.tale-syll .fsyl--speak {
+  transform: scale(1.12);
+  box-shadow: 0 0 30px rgba(255, 219, 118, 0.9);
+}
+
+/* слово под лучом: мягкая полоса, слог внутри него - яркое пятно */
+.tale-syll .fword {
+  border-radius: 8px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-color 0.2s ease;
+}
+
+.tale-syll .fword--cur {
+  background: rgba(255, 236, 170, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash-dim,
+  .flash-exit,
+  .tale-syll .fsyl,
+  .tale-syll .fword { transition: none; }
+  .tale-syll .fsyl--speak { transform: none; }
+}
+
+.flash-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none; /* скролл и тапы проходят к странице */
+  --flash-r: clamp(72px, 13vw, 116px);
+  background: radial-gradient(
+    circle var(--flash-r) at var(--flash-x, -300px) var(--flash-y, -300px),
+    rgba(255, 233, 168, 0.14) 0%,
+    rgba(255, 233, 168, 0.07) 42%,
+    rgba(9, 6, 36, 0.88) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.flash-on .flash-dim { opacity: 1; }
+
+/* курсор = луч; вертикальный скролл - браузеру, движение пальца - лучу */
+.flash-on .tale-syll {
+  cursor: none;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* плавающая кнопка выхода: видна только в режиме, поверх затемнения */
+.flash-exit {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: none;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 1rem;
+  white-space: nowrap;
+  box-shadow: var(--shadow-lg);
+}
+
+.flash-on .flash-exit { display: inline-flex; align-items: center; }
+
+@media print {
+  .flash-dim,
+  .flash-exit { display: none !important; }
+}
 
 /* ─── «Сказка вашим голосом» (voice.js, 2026-12-14): запись родительским голосом ──
    MediaRecorder + IndexedDB - запись хранится локально, на другое устройство

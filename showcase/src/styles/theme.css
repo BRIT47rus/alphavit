@@ -197,14 +197,16 @@
    Ночная тема: включается кнопкой или автоматически с 21:00 до 08:00
    (если пользователь ещё не выбрал тему вручную). Класс .theme-night ставится
    на <html> до первого кадра - см. THEME_INIT в scripts/build.mjs.
-
+   Тот же набор токенов у .theme-flash - класс режима «Волшебный фонарик»
+   сказок «по слогам» (/js/flashlight.js): фонарик всегда читается ночью.
    Контраст (WCAG, на --bg-page #1b1a33): --text-primary 14.6:1,
    --text-secondary 10.4:1, --text-muted 8.2:1, --accent-blue-dark 10.4:1,
    --accent-green-dark 11.7:1, --accent-purple-dark 9.6:1,
    --accent-red-dark 8.3:1. Текст на кнопках - --on-btn #17162e на светлых
    --btn-*-bg (10.9–12.2:1). «Бумага» /pechat/ остаётся светлой: --paper-*.
    ============================================================================ */
-.theme-night {
+.theme-night,
+.theme-flash {
   color-scheme: dark;
   --bg-grad-top: #1b1a33;
   --bg-grad-mid: #23214a;
@@ -246,7 +248,8 @@
    здесь - все остальные страницы: без сброса они уходили в печать
    светлым текстом на белом листе. ─── */
 @media print {
-  .theme-night {
+  .theme-night,
+  .theme-flash {
     color-scheme: light;
     --bg-page: #fff8f0;
     --bg-section-alt: #fff1e0;
@@ -261,11 +264,15 @@
     --accent-red-dark: #b8443a;
   }
   .theme-night,
-  .theme-night body {
+  .theme-flash,
+  .theme-night body,
+  .theme-flash body {
     background: #fff8f0;
   }
 }
 
 /* Солнце и радуга днём - декор; ночью почти не видны. */
 .theme-night .decor--sun,
-.theme-night .decor--rainbow { opacity: 0.12; }
+.theme-night .decor--rainbow,
+.theme-flash .decor--sun,
+.theme-flash .decor--rainbow { opacity: 0.12; }

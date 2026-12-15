@@ -5,7 +5,7 @@
 import { SKAZKI_SECTIONS } from '../src/data/skazki.mjs';
 import { SKAZKI_EN } from '../src/data/skazki.en.mjs';
 import { PROPISI, LABIRINTY } from '../src/data/pechat.mjs';
-import { paragraphSyllHtml, syllabifyChunk } from './syllables.mjs';
+import { paragraphSyllSpansHtml, syllabifyChunk } from './syllables.mjs';
 import { DUET_WORDS } from '../src/data/duet.mjs';
 import fs from 'node:fs';
 
@@ -340,8 +340,11 @@ const poSlogamTales = () => {
    у тех сказок, где он действительно есть. */
 export const DUET_SLUGS = PO_SLOGAM.slugs;
 
+/* Текст по слогам - каждый слог в спане .syl (2026-12-16): спаны инертны,
+   пока не включён «Волшебный фонарик» (/js/flashlight.js) - тот цепляется
+   за них лучом света и озвучивает долгим нажатием. */
 const tellSyllText = (tale) => {
-  const parts = tale.paragraphs.map((p) => `<p>${paragraphSyllHtml(p)}</p>`);
+  const parts = tale.paragraphs.map((p) => `<p>${paragraphSyllSpansHtml(p)}</p>`);
   if (parts.length >= 3) parts.splice(Math.floor(parts.length / 2), 0, '<!--AD_SLOT-->');
   return parts.join('\n          ');
 };
@@ -382,6 +385,7 @@ ${cards}
         <h2 id="how">Как читать по слогам</h2>
         <p>Сначала пусть ребёнок прочитает один слог, затем соединит два - «МА-ШУ» прочитал целиком. Длинные слова (ПО-БЕ-ГАЙ-ЧИК) проходите по частям: правильно прочитать слово по слогам - уже победа, скорость придёт сама.</p>
         <p>Гласные выделены цветом: они «прыгают» на глазах, и ребёнок быстро начинает видеть слоги без разметки. Когда сказка прочитана - прочитайте её же в полной версии без слогов: <a href="/skazki/narodnye/">народные сказки</a>.</p>
+        <p>Если сплошной текст пугает, включите у текста сказки 🔦 «Волшебный фонарик»: экран затемнится, как ночью, и светиться будет только слог под пальцем или курсором - долгое нажатие озвучит его.</p>
         <p class="subscribe__note">У этих шести сказок на полных страницах есть режим <a href="/skazki/narodnye/kolobok/">«Читаем вдвоём»</a> - простые слова крупно, со слогами и ударением - и запись сказки своим голосом.</p>
         <p class="subscribe__note">Первые короткие тексты для чтения по слогам и листы А4 - в статье <a href="/poleznoe/teksty-dlya-chteniya-po-slogam/">«Тексты для чтения по слогам»</a>.</p>
       </section>`;
@@ -422,6 +426,9 @@ const poSlogamTalePage = (site, t, idx, tales) => {
   ].join('\n        ');
   const title = `${t.title} по слогам: читать самому | Буквоша`;
   const description = `Сказка «${t.title}» по слогам для детей 4-6 лет: слова разбиты на слоги, гласные выделены цветом. Читай сам, потом - полная версия без разметки.`;
+  /* «Волшебный фонарик» (2026-12-16): экран затемняется, луч света следует за
+     пальцем/курсором и подсвечивает слог, долгое нажатие озвучивает слог.
+     Переключатель - /js/flashlight.js; режим включает ночную тему (.theme-flash). */
   const inner = `      ${crumbsHtml(LABELS.ru, items)}
       <div class="page-panel hero-panel">
         <h1>${esc(t.title)} - по слогам</h1>
@@ -432,8 +439,12 @@ const poSlogamTalePage = (site, t, idx, tales) => {
         <img src="${syllCover(t.slug)}" alt="${esc(t.title)}" width="1200" height="630" loading="lazy" decoding="async">
       </figure>
 
-      <section class="section-card tale-text tale-syll" aria-labelledby="text">
+      <section class="section-card tale-text tale-syll" data-flash aria-labelledby="text">
         <h2 id="text" class="visually-hidden">Сказка по слогам</h2>
+        <div class="flash-toggle js-only">
+          <button class="btn btn--outline" type="button" data-flash-toggle aria-pressed="false">🔦 Волшебный фонарик</button>
+          <p class="duet-toggle__note">Экран станет тёмным, как ночью, а палец или курсор превратится в луч света: светится только слог под ним. Долгое нажатие - и фонарик прочитает слог вслух. С клавиатуры: стрелки ← → ведут по слогам, Enter - прочитать.</p>
+        </div>
           ${tellSyllText(t)}
       </section>
 
@@ -444,6 +455,7 @@ const poSlogamTalePage = (site, t, idx, tales) => {
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как читать эту сказку</h2>
         <p>Читайте в два подхода: первый раз - по слогам, не спеша; второй - предложение целиком. Если слово «не читается», проговорите его слоги сами, а ребёнок повторит: разбор за взрослого - не ошибка.</p>
+        <p>Если сплошной текст пугает или глазки устают - включите 🔦 <b>«Волшебный фонарик»</b> над текстом: экран затемнится, и светиться будет только слог под пальцем, а долгое нажатие озвучит его.</p>
         <p>Дальше: <a href="/skazki/narodnye/${t.slug}/">полная версия «${esc(t.title)}» без слогов</a> (там же режим «Читаем вдвоём» и запись сказки своим голосом), <a href="/poleznoe/teksty-dlya-chteniya-po-slogam/">короткие тексты для чтения по слогам</a> и <a href="/pechat/slogi/">слоговые таблицы для печати</a>.</p>
         <div class="btn-row">
           <a class="btn btn-cta" href="/skazki/narodnye/${t.slug}/">Полная версия сказки</a>
@@ -464,7 +476,7 @@ const poSlogamTalePage = (site, t, idx, tales) => {
         },
         breadcrumbLd(site, items),
       ],
-    }) + '\n' + bodyHtml(inner),
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/flashlight.js" defer></script>\n'),
   };
 };
 

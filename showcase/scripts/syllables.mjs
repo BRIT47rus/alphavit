@@ -84,4 +84,27 @@ export function paragraphSyllHtml(text) {
   return syllableHtml(esc(text));
 }
 
+/* Слоги в спанах (2026-12-16): то же деление, но каждый слог обёрнут
+   <span class="syl"> - за них цепляется режим «Волшебный фонарик»
+   (/js/flashlight.js на /skazki/po-slogam/): луч света подсвечивает слог
+   под пальцем и озвучивает его долгим нажатием. Дефис между спанами -
+   обычный текст, переносы строк работают как раньше. */
+export function syllableSpansHtml(chunk) {
+  return chunk.replace(WORD_RE, (word) => {
+    const syl = syllabifyChunk(word.toLowerCase());
+    const inner = syl.split('-').map((part) => {
+      const out = graphemes(part)
+        .map((ch) => (VOWELS.has(ch[0]) ? `<b class="vow">${ch}</b>` : ch))
+        .join('');
+      return `<span class="fsyl">${out}</span>`;
+    }).join('-');
+    return `<span class="fword">${inner}</span>`;
+  });
+}
+
+/* Весь абзац в спанах слогов: экранирование + разметка. */
+export function paragraphSyllSpansHtml(text) {
+  return syllableSpansHtml(esc(text));
+}
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

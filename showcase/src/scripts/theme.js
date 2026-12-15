@@ -42,7 +42,8 @@
   });
 
   setInterval(function () {
-    if (stored) return;
+    /* фонарик сказок (flashlight.js) держит ночную тему сам, пока включён */
+    if (stored || root.classList.contains('flash-on')) return;
     apply(isNight() ? 'dark' : 'light', false);
   }, 30000);
 })();
