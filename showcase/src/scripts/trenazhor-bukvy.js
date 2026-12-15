@@ -173,7 +173,30 @@
     return shuffle(items);
   };
 
-  /* ── Озвучка: системный синтез речи. ── */
+  /* ── Озвучка: записи из игры (/audio/words, /audio/bukvi, /audio/frazy),
+     при ошибке загрузки - системный синтез речи (ru-RU). ── */
+  var WORD_FILE = {
+    'Бабочка': 'babochka', 'Банан': 'banan', 'Барабан': 'baraban', 'Белка': 'belka',
+    'Дом': 'dom', 'Дельфин': 'delfin', 'Девочка': 'devochka', 'Динозавр': 'dinozavr',
+    'Пингвин': 'pingvin', 'Петух': 'petuh', 'Помидор': 'pomidor', 'Паровоз': 'paravoz',
+    'Тигр': 'tigr', 'Торт': 'tort', 'Телефон': 'telefon', 'Туча': 'tucha',
+    'Шарики': 'shariki', 'Шапка': 'shapka', 'Шкаф': 'shkaf', 'Шум': 'shum',
+    'Щенок': 'shenok', 'Щётка': 'shetka', 'Щипцы': 'shchiptsy', 'Щука': 'shuka',
+    'Енот': 'enot', 'Ель': 'el', 'Ежевика': 'ejevika', 'Еда': 'eda',
+    'Ёжик': 'ejik', 'Ёлка': 'elka', 'Ёмкость': 'emkost', 'Ёлочка': 'elochka',
+    'Индюк': 'induk', 'Игла': 'igla', 'Ива': 'iva', 'Игрушка': 'igrushka',
+    'Йогурт': 'yogurt', 'Йод': 'yod', 'Йорж': 'yorzh', 'Йо-йо': 'yoyo',
+    'Заяц': 'zayaz', 'Зонт': 'zont', 'Звезда': 'zvezda', 'Зебра': 'zebra',
+    'Воробей': 'vorobey', 'Велосипед': 'velosiped', 'Вода': 'voda', 'Ваза': 'vaza'
+  };
+  var LETTER_FILE = {
+    'Б': 'b', 'Д': 'd', 'П': 'pe', 'Т': 't', 'Ш': 'sha', 'Щ': 'sh',
+    'Е': 'e', 'Ё': 'yo', 'И': 'i', 'Й': 'iii', 'З': 'ze', 'В': 'v'
+  };
+  var wordStep = function (word) { return ['/audio/words/' + WORD_FILE[word] + '.mp3', word.toLowerCase()]; };
+  var letterStep = function (letter) { return ['/audio/bukvi/' + LETTER_FILE[letter] + '.mp3', letter]; };
+  var phraseStep = function (file, text) { return ['/audio/frazy/' + file + '.mp3', text]; };
+
   var speak = function (text) {
     try {
       if (!window.speechSynthesis) return;
@@ -184,6 +207,43 @@
       window.speechSynthesis.speak(u);
     } catch (e) { /* синтез недоступен — тренажёр работает без звука */ }
   };
+
+  var clipEl = null;
+  var voiceSeq = 0;
+  var stopVoice = function () {
+    voiceSeq += 1;
+    if (clipEl) { clipEl.pause(); clipEl = null; }
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* молча */ }
+  };
+  /* Одна запись; ошибка загрузки - синтез тем же текстом, и цепочка идёт дальше. */
+  var clip = function (src, text, onDone) {
+    var done = false;
+    var fin = function () { if (!done) { done = true; onDone(); } };
+    var a;
+    try { a = new Audio(src); } catch (e) { speak(text); fin(); return; }
+    clipEl = a;
+    a.onended = fin;
+    a.onerror = function () { speak(text); fin(); };
+    var p = a.play();
+    if (p && p.catch) p.catch(function () { speak(text); fin(); });
+  };
+  /* Цепочка записей («Это» → слово → «буква» → название буквы). Новая цепочка гасит старую. */
+  var playSeq = function (steps, onDone) {
+    stopVoice();
+    var my = voiceSeq;
+    var i = 0;
+    var next = function () {
+      if (my !== voiceSeq) return;
+      if (i >= steps.length) { if (onDone) onDone(); return; }
+      var s = steps[i];
+      i += 1;
+      clip(s[0], s[1], next);
+    };
+    next();
+  };
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopVoice();
+  });
 
   /* ── Показать текущее слово. ── */
   var showCurrent = function () {
@@ -196,7 +256,7 @@
     els.feedback.className = 'trainer-bukvy__feedback';
     locked = false;
     /* Авто-озвучка при показе нового слова (небольшая задержка после смены). */
-    setTimeout(function () { speak(item.word); }, 150);
+    setTimeout(function () { playSeq([wordStep(item.word)]); }, 150);
   };
 
   /* ── Финальный экран. ── */
@@ -211,7 +271,9 @@
     } else {
       els.result.querySelector('h3').textContent = 'Хорошая попытка!';
     }
-    speak('Молодец! Ты ответил правильно на ' + score + ' из ' + sequence.length);
+    var praise = score === sequence.length ? ['otlichno', 'Отлично!']
+      : (score >= Math.ceil(sequence.length * 0.7) ? ['molodec', 'Молодец!'] : ['horoshaya-popytka', 'Хорошая попытка!']);
+    playSeq([phraseStep(praise[0], praise[1])]);
   };
 
   /* ── Обработка выбора. ── */
@@ -236,20 +298,25 @@
       : 'Это ' + item.word + ' — на букву ' + item.letter + '. ' + (data.hint || '');
     els.feedback.className = 'trainer-bukvy__feedback trainer-bukvy__feedback--' + (correct ? 'ok' : 'miss');
 
+    /* Следующее слово - когда договорила фраза про ответ (запасной таймер на случай тишины). */
+    var advanced = false;
+    var advance = function () {
+      if (advanced) return;
+      advanced = true;
+      setTimeout(function () {
+        choices.forEach(function (b) {
+          b.classList.remove('trainer-bukvy__choice--correct', 'trainer-bukvy__choice--wrong');
+        });
+        idx++;
+        showCurrent();
+      }, 600);
+    };
     if (correct) {
-      speak('Верно! ' + item.word);
+      playSeq([phraseStep('verno', 'Верно!'), wordStep(item.word)], advance);
     } else {
-      speak('Это ' + item.word + ', буква ' + item.letter);
+      playSeq([phraseStep('eto', 'Это'), wordStep(item.word), phraseStep('bukva', 'буква'), letterStep(item.letter)], advance);
     }
-
-    /* Переход к следующему слову через паузу. */
-    setTimeout(function () {
-      choices.forEach(function (b) {
-        b.classList.remove('trainer-bukvy__choice--correct', 'trainer-bukvy__choice--wrong');
-      });
-      idx++;
-      showCurrent();
-    }, 1600);
+    setTimeout(advance, 6000);
   };
 
   /* ── Старт / рестарт. ── */
@@ -274,6 +341,6 @@
   });
 
   els.listen.addEventListener('click', function () {
-    if (idx < sequence.length) speak(sequence[idx].word);
+    if (idx < sequence.length) playSeq([wordStep(sequence[idx].word)]);
   });
 })();

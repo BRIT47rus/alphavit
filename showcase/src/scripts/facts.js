@@ -15,9 +15,10 @@
   var items = Array.prototype.slice.call(list.children);
   var synth = window.speechSynthesis;
 
-  /* Нет синтеза речи (старый браузер/сборка без голосов) - кнопки вводили бы
-     в заблуждение: прячем, факты остаются обычным текстом. */
-  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+  /* Нет ни записей, ни синтеза речи - кнопки вводили бы в заблуждение:
+     прячем, факты остаются обычным текстом. */
+  var hasSynth = !!synth && typeof SpeechSynthesisUtterance !== 'undefined';
+  if (!hasSynth && typeof Audio === 'undefined') {
     sayBtns.forEach(function (b) { b.hidden = true; });
     if (allBtn) allBtn.hidden = true;
     return;
@@ -32,10 +33,15 @@
       }
     } catch (e) { /* список голосов недоступен - скажем с дефолтным */ }
   };
-  pickVoice();
-  if (typeof synth.onvoiceschanged !== 'undefined') {
-    synth.onvoiceschanged = pickVoice; /* Chrome/Safari наполняют список позже */
+  if (hasSynth) {
+    pickVoice();
+    if (typeof synth.onvoiceschanged !== 'undefined') {
+      synth.onvoiceschanged = pickVoice; /* Chrome/Safari наполняют список позже */
+    }
   }
+  /* Текущая запись факта (2026-12-16): у фактов с озвучкой играет mp3 из /audio/fakty/,
+     без записи - синтез. */
+  var audio = null;
 
   /* Поколение запуска: новый клик перебивает старую цепочку. */
   var token = 0;
@@ -66,6 +72,7 @@
   var stopAll = function () {
     token += 1;
     stopBeat();
+    if (audio) { audio.pause(); audio = null; }
     try { synth.cancel(); } catch (e) { /* молча */ }
     clearPlaying();
   };
@@ -96,6 +103,25 @@
     return (q ? q.textContent.trim() : '') + ' ' + (a ? a.textContent.trim() : '');
   };
 
+  /* Факт: запись из /audio/fakty/<data-audio>.mp3, без записи или при ошибке - синтез. */
+  var sayFact = function (li, my, onend) {
+    var name = li.getAttribute('data-audio');
+    if (!name || typeof Audio === 'undefined') return say(factText(li), my, onend);
+    var fallback = function () {
+      if (my !== token) return;
+      audio = null;
+      say(factText(li), my, onend);
+    };
+    var a = new Audio('/audio/fakty/' + name + '.mp3');
+    audio = a;
+    a.onended = function () {
+      if (my === token) { audio = null; if (onend) onend(); }
+    };
+    a.onerror = fallback;
+    var p = a.play();
+    if (p && p.catch) p.catch(fallback);
+  };
+
   /* Нажатие на ▶ у факта: играть или остановить, если это уже играет. */
   sayBtns.forEach(function (btn) {
     var li = btn.closest('.fact');
@@ -110,7 +136,7 @@
       btn.setAttribute('aria-label', 'Остановить');
       li.classList.add('fact--playing');
       startBeat();
-      say(factText(li), my, function () {
+      sayFact(li, my, function () {
         if (my === token) { stopBeat(); clearPlaying(); }
       });
     });
@@ -132,7 +158,7 @@
         var li = items[i];
         i += 1;
         li.classList.add('fact--playing');
-        say(factText(li), my, function () {
+        sayFact(li, my, function () {
           li.classList.remove('fact--playing');
           if (my === token) window.setTimeout(step, 350);
         });

@@ -8,6 +8,15 @@ import {
 } from './pechat-pages.mjs';
 import { PROPISI, LABIRINTY, DRAW_LETTERS } from '../src/data/pechat.mjs';
 import { SLOGI_CONSONANT_ORDER, SLOGI_CONSONANT_WORDS } from '../src/data/slogiWords.mjs';
+/* Имена файлов озвучки фактов (/audio/fakty/<slug><n>.mp3): уникальные на каждую букву.
+   Й и Ы, Е и Э не должны совпадать; Ъ и Ь получают свои имена, иначе вышло бы «1.mp3». */
+const FACT_AUDIO_SLUG = {
+  'А': 'a', 'Б': 'b', 'В': 'v', 'Г': 'g', 'Д': 'd', 'Е': 'e', 'Ё': 'yo', 'Ж': 'zh',
+  'З': 'z', 'И': 'i', 'Й': 'ij', 'К': 'k', 'Л': 'l', 'М': 'm', 'Н': 'n', 'О': 'o',
+  'П': 'p', 'Р': 'r', 'С': 's', 'Т': 't', 'У': 'u', 'Ф': 'f', 'Х': 'kh', 'Ц': 'ts',
+  'Ч': 'ch', 'Ш': 'sh', 'Щ': 'shch', 'Ъ': 'tz', 'Ы': 'yy', 'Ь': 'mz', 'Э': 'eh',
+  'Ю': 'yu', 'Я': 'ya',
+};
 /* Ссылки на посадочные «Слоги с буквой …»: карта буква -> URL
    (согласные и знаки - из slogi-pages.mjs; у гласных свои таблицы
    tablitsa-a и далее по списку). */
@@ -90,7 +99,7 @@ const letterPage = (site, p, idx, poemsMap) => {
      Тексты - LETTER_FACTS; вопрос первого факта уходит в keywords,
      все три - в JSON-LD FAQPage ниже. Эмодзи факта вне текста (e поле) -
      озвучка читает только вопрос и ответ. */
-  const factsItems = facts.map((f) => `        <li class="fact">
+  const factsItems = facts.map((f, i) => `        <li class="fact" data-audio="${FACT_AUDIO_SLUG[p.letter]}${i + 1}">
           <div class="fact__head">
             <span class="fact__emoji" aria-hidden="true">${f.e}</span>
             <h3 class="fact__q">${esc(f.q)}</h3>

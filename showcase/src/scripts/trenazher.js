@@ -202,7 +202,12 @@
       doneEl.hidden = false;
       restartRow.hidden = false;
       countEl.textContent = 'Уровень «' + LEVEL_NAMES[level] + '» пройден';
-      speakFallback('Молодец! Уровень пройден.');
+      var praiseText = 'Молодец! Уровень пройден.';
+      var praise = new Audio('/audio/frazy/molodets-uroven-proyden.mp3');
+      praise.onerror = function () { speakFallback(praiseText); };
+      var praiseP = praise.play();
+      if (praiseP && praiseP.catch) praiseP.catch(function () { speakFallback(praiseText); });
+      currentAudio = praise;
     }
   };
 

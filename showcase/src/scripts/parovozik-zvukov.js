@@ -42,6 +42,8 @@
   ];
   var WORDS_BASE = '/audio/words/';
   var SOUNDS_BASE = '/audio/zvuki/';
+  var PHRASES_BASE = '/audio/frazy/';
+  var POS_FILE = { 1: 'nachale', 2: 'seredine', 3: 'konce' };
   var RUN_LEN = 8;
   var POS_NAMES = { 1: 'в начале слова', 2: 'в середине слова', 3: 'в конце слова' };
   var POS_SHORT = { 1: 'начало', 2: 'середина', 3: 'конец' };
@@ -183,7 +185,7 @@
           if (token !== taskToken) return;
           window.setTimeout(function () {
             if (token !== taskToken) return;
-            speak('Где спрятался этот звук: в начале, в середине или в конце?');
+            playFile(PHRASES_BASE, 'gde-spryatalsya-zvuk', 'Где спрятался этот звук: в начале, в середине или в конце?', null);
           }, 160);
         });
       }, 160);
@@ -265,7 +267,8 @@
     els.game.hidden = true;
     els.result.hidden = false;
     els.score.textContent = 'Разложено грузов: ' + done + ' из ' + run.length + '.';
-    speak('Молодец! Все грузы в вагонах!');
+    stopAudio();
+    playFile(PHRASES_BASE, 'molodets-vse-gruzy-v-vagonah', 'Молодец! Все грузы в вагонах!', null);
     goal('parovozik_run');
   };
 
@@ -301,10 +304,15 @@
       els.feedback.className = 'parovozik__feedback parovozik__feedback--ok';
       els.next.hidden = false;
       stopAudio();
-      speak(auto ? 'Кладём груз в этот вагон. Верно!' : 'Верно! Груз ' + POS_NAMES[pos] + '.');
-      window.setTimeout(function () {
-        playFile(WORDS_BASE, round.f, round.w.toLowerCase(), null);
-      }, 700);
+      var myTask = taskToken;
+      var praiseFile = auto ? 'kladem-gruz-v-vagon-verno' : 'verno-gruz-v-' + POS_FILE[pos];
+      var praiseText = auto ? 'Кладём груз в этот вагон. Верно!' : 'Верно! Груз ' + POS_NAMES[pos] + '.';
+      playFile(PHRASES_BASE, praiseFile, praiseText, function () {
+        window.setTimeout(function () {
+          if (myTask !== taskToken) return;
+          playFile(WORDS_BASE, round.f, round.w.toLowerCase(), null);
+        }, 300);
+      });
     } else {
       misses += 1;
       wagon.classList.add('is-shake');
@@ -320,7 +328,7 @@
       els.task.textContent = 'Это вагон «' + POS_SHORT[pos] + '». Слушай задание ещё раз!';
       els.feedback.textContent = '❌ Не тот вагон. Попробуй ещё!';
       els.feedback.className = 'parovozik__feedback parovozik__feedback--miss';
-      speak('Не тот вагон! Попробуй ещё.');
+      playFile(PHRASES_BASE, 'ne-tot-vagon-popytay-eshchyo', 'Не тот вагон! Попробуй ещё.', null);
       if (misses >= HINT_AFTER) {
         var rightWagon = wagons.filter(function (w) {
           return Number(w.getAttribute('data-pos')) === round.pos;
@@ -426,7 +434,8 @@
       if (selected) { deliver(w, false); return; }
       var pos = Number(w.getAttribute('data-pos'));
       els.task.textContent = 'Вагон «' + POS_SHORT[pos] + '»: звук ' + POS_NAMES[pos] + '.';
-      speak(POS_NAMES[pos]);
+      stopAllVoice();
+      playFile(PHRASES_BASE, 'v-' + POS_FILE[pos] + '-slova', POS_NAMES[pos], null);
     });
   });
 
