@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var doc = document, KEY = 'bukvosha_subscription', UNTIL_KEY = 'bukvosha_subscription_until', NONCE_KEY = 'bukvosha_payment_nonce', DEVICE_ID_KEY = 'bukvosha_device_id';
-  /* Срок «навсегда» приходит из check.php как дата-заглушка 2099 года (SUBSCRIPTION_UNTIL в lib.php) */
+  /* Срок «навсегда» (старые оплаты до перехода на 30 дней) приходит из check.php как дата 2099 года */
   var LIFETIME_FROM = Date.UTC(2090, 0, 1);
 
   /* device_id — UUID для привязки подписки к устройству. Генерируется один раз,

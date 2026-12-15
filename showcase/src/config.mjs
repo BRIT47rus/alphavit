@@ -20,11 +20,11 @@ export const SITE_NAME = 'Буквоша';
 export const SLOGAN = 'От буквы к слову - играя!';
 
 /**
- * Цена подписки «Буквоша+» в рублях: разовая оплата, доступ навсегда (решение владельца).
+ * Цена подписки «Буквоша+» в рублях: 199 ₽ за 30 дней от оплаты, без автосписания (решение владельца).
  * Синхронизировать с price в backend/payment/config.php.
  * null → на /subscription/ «Цена скоро», форма оплаты скрыта.
  */
-export const SUBSCRIPTION_PRICE = 249;
+export const SUBSCRIPTION_PRICE = 199;
 
 /**
  * Оплата подписки через ЮKassa: PHP-бэкенд в showcase/backend/payment/ (на хостинге - /payment/).

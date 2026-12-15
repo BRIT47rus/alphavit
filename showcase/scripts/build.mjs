@@ -1405,7 +1405,7 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   // Подписка: цена и кнопка оплаты из конфига
   html = html.replace(
     '<!--PRICE-->',
-    SUBSCRIPTION_PRICE ? `${SUBSCRIPTION_PRICE} ₽ - навсегда` : 'Цена скоро'
+    SUBSCRIPTION_PRICE ? `${SUBSCRIPTION_PRICE} ₽ - на 30 дней` : 'Цена скоро'
   );
   html = html.replace('<!--PAY_FORM-->', payBlock);
   html = html.replace('<!--CHECK_URL-->', PAYMENT_CHECK_URL);
