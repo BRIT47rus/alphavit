@@ -1,0 +1,5 @@
+# IndexNow 2026-12-15 — «Сказки с дорогами» (новый RU-кластер, 3 URL)
+# Отправлено 2026-12-15 после деплоя (HTTP 200): node scripts/indexnow.mjs --file ../docs/indexnow-2026-12-15-skazki-dorogi.txt
+https://bukwosha.ru/skazki/s-dorogami/
+https://bukwosha.ru/skazki/s-dorogami/progulka-s-bukvoj/
+https://bukwosha.ru/skazki/s-dorogami/kak-bukva-dom-iskala/
