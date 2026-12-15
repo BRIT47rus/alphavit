@@ -1115,7 +1115,11 @@ export async function playVerseZaitsevAsset(source: number): Promise<boolean> {
  * Зацикленное воспроизведение произвольного asset-модуля
  * (фоновая музыка / погодный фон). Буфер декодируется один раз и кэшируется.
  */
-export async function playLoop(source: number, volume = 0.4): Promise<LoopHandle | null> {
+export async function playLoop(
+  source: number,
+  volume = 0.4,
+  segmentMs?: number,
+): Promise<LoopHandle | null> {
   if (loopsMuted) return null; // тумблер «Включить озвучку» выключен - тишина
   if (!audioContext || failed) return null;
   if (pauseReasons.size > 0) return null; // реклама / вкладка в фоне
@@ -1143,6 +1147,12 @@ export async function playLoop(source: number, volume = 0.4): Promise<LoopHandle
     const node = context.createBufferSource();
     node.buffer = buffer;
     node.loop = true;
+    // segmentMs - зациклить только начало записи (протяжный согласный из
+    // слога: «м-м-м» до гласной, приём как в тренажёре сайта)
+    if (segmentMs !== undefined) {
+      node.loopStart = 0;
+      node.loopEnd = Math.min(buffer.duration, segmentMs / 1000);
+    }
 
     const gain = context.createGain();
     gain.gain.value = volume;
