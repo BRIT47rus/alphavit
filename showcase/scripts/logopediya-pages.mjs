@@ -475,6 +475,7 @@ const soundPages = (site) => {
       rel: [
         ['/pechat/logopediya/slova-zvuk-r/', 'Слова со звуком Р', 'автоматизация каждого звука по отдельности'],
         ['/pechat/logopediya/slova-zvuk-l/', 'Слова со звуком Л', 'второй из пары - тоже отдельно'],
+        ['/parovozik-zvukov/', 'Паровозик звуков', 'игра на слух: где звук Р или Л в слове - в начале, середине или конце'],
         ['/poleznoe/rebenok-putaet-bukvy/', 'Ребёнок путает буквы', 'если путаница уже в буквах, а не звуках'],
       ],
     }),
@@ -494,6 +495,7 @@ const soundPages = (site) => {
         ['/pechat/logopediya/chistogovorki-s/', 'Чистоговорки на звук С', 'отработка каждого звука по отдельности'],
         ['/pechat/logopediya/chistogovorki-sh/', 'Чистоговорки на звук Ш', 'шипящая половина пары'],
         ['/poleznoe/fonematicheskiy-sluh-igry/', 'Фонематический слух: 15 игр', 'большая подборка игр на различение звуков'],
+        ['/parovozik-zvukov/', 'Паровозик звуков', 'в слове есть С или Ш - где он: начало, середина или конец'],
       ],
     }),
   ];
@@ -614,6 +616,14 @@ const hubPage = (site) => {
         </div>
       </section>
 
+      <section class="section-card accent-edge--gold" aria-labelledby="l-game">
+        <h2 id="l-game">Игра на слух: где спрятался звук</h2>
+        <p>Логопеды часто начинают с вопроса «слышит ли ребёнок место звука». В «Паровозике звуков» паровоз с тремя вагонами - начало, середина, конец - и грузы-картинки: ребёнок кладёт груз в вагон с местом звука Р, Л, С или Ш. Задание озвучено, читать не нужно.</p>
+        <div class="btn-row">
+          <a class="btn btn-cta" href="/parovozik-zvukov/">▶ Играть в «Паровозик звуков»</a>
+        </div>
+      </section>
+
       <section class="section-card accent-edge--purple" aria-labelledby="l-dz">
         <h2 id="l-dz">Домашнее задание на дом</h2>
         <p>Соберите задание за минуту: отметьте звуки, слоги и игры - сайт упакует их в ссылку для родителей. По ссылке открывается список занятий по шагам и лист для печати.</p>
@@ -628,6 +638,7 @@ const hubPage = (site) => {
           <li><a href="/poleznoe/artikulyacionnaya-gimnastika/">Артикуляционная гимнастика: правила, 16 упражнений, как выбрать под звук</a></li>
           <li><a href="/poleznoe/postanovka-zvuka-r/">Звук Р дома: этапы от «моторчика» до чистоговорок - и когда к логопеду</a></li>
           <li><a href="/poleznoe/chistogovorki-i-skorogovorki/">Чистоговорки и скороговорки на звуки Р, Л, Ш, С</a></li>
+          <li><a href="/poleznoe/fonematicheskiy-sluh-igry/">Фонематический слух: 15 игр без карточек</a></li>
         </ul>
       </section>
 
@@ -758,6 +769,7 @@ ${faq.map((f) => `        <h3>${esc(f.q)}</h3>\n        <p>${esc(f.a)}</p>`).joi
         <ul>
           <li><a href="/poleznoe/postanovka-zvuka-r/">Звук Р: упражнения для занятий дома</a></li>
           <li><a href="/poleznoe/palcikovye-igry/">Пальчиковые игры для детей 2-5 лет</a></li>
+          <li><a href="/poleznoe/fonematicheskiy-sluh-igry/">Фонематический слух: 15 игр без карточек</a></li>
           <li><a href="/poleznoe/multiki-i-rech-rebenka/">Мультики и речь ребёнка 3-5 лет</a></li>
         </ul>
       </section>`;
@@ -870,7 +882,7 @@ const rArticle = (site) => {
 
       <section class="section-card" aria-labelledby="in-game">
         <h2 id="in-game">Звуки в игре</h2>
-        <p>В <a href="/bukvosha/">«Буквоше»</a> слова и слоги озвучены записями, а «Пианино слогов» и <a href="/kubiki-zayceva/">склады Зайцева</a> тренируют то, на чём держится звук Р - слоговую работу. Плюс <a href="/poleznoe/chistogovorki-i-skorogovorki/">скороговорки на Р, Л, Ш, С</a>.</p>
+        <p>В <a href="/bukvosha/">«Буквоше»</a> слова и слоги озвучены записями, а «Пианино слогов» и <a href="/kubiki-zayceva/">склады Зайцева</a> тренируют то, на чём держится звук Р - слоговую работу. Плюс <a href="/poleznoe/chistogovorki-i-skorogovorki/">скороговорки на Р, Л, Ш, С</a>. Прежде чем ставить звук, полезно проверить слух: в <a href="/parovozik-zvukov/">«Паровозике звуков»</a> ребёнок находит Р в слове - в начале, середине или конце.</p>
         <div class="btn-row">
           <a class="btn btn-cta" href="${BASE}">Материалы по логопедии</a>
           <a class="btn btn--outline" href="/bukvosha/">Играть в «Буквошу»</a>
@@ -887,6 +899,7 @@ ${faq.map((f) => `        <h3>${esc(f.q)}</h3>\n        <p>${esc(f.a)}</p>`).joi
         <ul>
           <li><a href="/poleznoe/artikulyacionnaya-gimnastika/">Артикуляционная гимнастика: правила и 16 упражнений</a></li>
           <li><a href="/poleznoe/chistogovorki-i-skorogovorki/">Чистоговорки и скороговорки на звуки Р, Л, Ш, С</a></li>
+          <li><a href="/poleznoe/fonematicheskiy-sluh-igry/">Фонематический слух: 15 игр без карточек</a></li>
           <li><a href="/poleznoe/multiki-i-rech-rebenka/">Мультики и речь ребёнка 3-5 лет</a></li>
         </ul>
       </section>`;
