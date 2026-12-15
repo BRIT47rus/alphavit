@@ -9,8 +9,8 @@ return [
     'secret_key' => 'ВАШ_СЕКРЕТНЫЙ_КЛЮЧ',
 
     // Должна совпадать с SUBSCRIPTION_PRICE в showcase/src/config.mjs (рубли, целое).
-    // Разовая оплата, доступ навсегда (SUBSCRIPTION_UNTIL в lib.php).
-    'price' => 249,
+    // Оплата на 30 дней от момента платежа (SUBSCRIPTION_DAYS в lib.php), без автосписания.
+    'price' => 199,
 
     // Чек 54-ФЗ: включать только если магазин в ЮKassa подключён к фискализации
     'fiscal' => false,

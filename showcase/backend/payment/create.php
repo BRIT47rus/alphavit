@@ -69,7 +69,7 @@ try {
         $payload['receipt'] = [
             'customer' => ['email' => $email],
             'items' => [[
-                'description' => 'Подписка Буквоша+ (навсегда)',
+                'description' => 'Подписка Буквоша+ (' . SUBSCRIPTION_DAYS . ' дней)',
                 'quantity' => '1.00',
                 'amount' => ['value' => price_value(), 'currency' => 'RUB'],
                 'vat_code' => (int) $cfg['vat_code'],
