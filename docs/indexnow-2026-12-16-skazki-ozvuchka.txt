@@ -1,0 +1,28 @@
+# IndexNow: «Читаем вместе» на записях, «Прочесть всё», современные сказки по слогам (2026-12-16)
+# Обновлены: главная (девлог), тренажёр чтения, хаб сказок, хаб «по слогам»,
+# 6 сказок «по слогам» (современный пересказ + озвучка), 6 их полных версий,
+# 6 полных сказок с чисткой невидимых символов и опечатки.
+# Отправить после деплоя:
+#   cd showcase && node scripts/indexnow.mjs --file ../docs/indexnow-2026-12-16-skazki-ozvuchka.txt
+https://bukwosha.ru/
+https://bukwosha.ru/trenazher-chteniya/
+https://bukwosha.ru/skazki/
+https://bukwosha.ru/skazki/po-slogam/
+https://bukwosha.ru/skazki/po-slogam/kurochka-ryaba/
+https://bukwosha.ru/skazki/po-slogam/repka/
+https://bukwosha.ru/skazki/po-slogam/teremok/
+https://bukwosha.ru/skazki/po-slogam/kolobok/
+https://bukwosha.ru/skazki/po-slogam/masha-i-medved/
+https://bukwosha.ru/skazki/po-slogam/tri-porosenka/
+https://bukwosha.ru/skazki/narodnye/kurochka-ryaba/
+https://bukwosha.ru/skazki/narodnye/repka/
+https://bukwosha.ru/skazki/narodnye/teremok/
+https://bukwosha.ru/skazki/narodnye/kolobok/
+https://bukwosha.ru/skazki/narodnye/masha-i-medved/
+https://bukwosha.ru/skazki/narodnye/tri-porosenka/
+https://bukwosha.ru/skazki/narodnye/gusi-lebedi/
+https://bukwosha.ru/skazki/narodnye/sestrica-alyonushka-i-bratec-ivanushka/
+https://bukwosha.ru/skazki/narodnye/morozko/
+https://bukwosha.ru/skazki/narodnye/sivka-burka/
+https://bukwosha.ru/skazki/narodnye/po-schuchemu-velenyu/
+https://bukwosha.ru/skazki/narodnye/lisichka-i-seryy-volk/
