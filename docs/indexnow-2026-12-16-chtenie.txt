@@ -1,0 +1,23 @@
+# IndexNow: четыре тренажёра осознанного чтения + печать пирамидок (2026-12-16)
+# Новые страницы: «Оживи картинку словом», «Четвёртый лишний», «Зашумлённые буквы»,
+# «Слоговые пирамидки», генератор «/pechat/piramidki-slov/».
+# Обновлены: парные тренажёры (посадочный текст + баннер РСЯ), «Тренажёр чтения»,
+# «Тянем дорожку», «Учимся читать по слогам» (ссылки), хаб «Печать» (карточка), главная (девлог).
+# Отправить после деплоя:
+#   cd showcase && node scripts/indexnow.mjs --file ../docs/indexnow-2026-12-16-chtenie.txt
+https://bukwosha.ru/ozhivi-kartinku-slovom/
+https://bukwosha.ru/chetvertyi-lishnii/
+https://bukwosha.ru/zashumlennye-bukvy/
+https://bukwosha.ru/slogovye-piramidki/
+https://bukwosha.ru/pechat/piramidki-slov/
+https://bukwosha.ru/trenazhor-b-i-d/
+https://bukwosha.ru/trenazhor-p-i-t/
+https://bukwosha.ru/trenazhor-sh-i-shch/
+https://bukwosha.ru/trenazhor-e-i-yo/
+https://bukwosha.ru/trenazhor-i-i-y/
+https://bukwosha.ru/trenazhor-z-i-v/
+https://bukwosha.ru/trenazher-chteniya/
+https://bukwosha.ru/trenazher-sliyaniya/
+https://bukwosha.ru/uchimsya-chitat-po-slogam/
+https://bukwosha.ru/pechat/
+https://bukwosha.ru/
