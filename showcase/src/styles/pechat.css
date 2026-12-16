@@ -2559,3 +2559,32 @@ html:not(.js) .js-only {
 .pechat-card--cover .katalog-card__type {
   text-align: center;
 }
+
+/* ── Слоговые пирамидки (2026-12-16): /pechat/piramidki-slov/ ──
+   Слово растёт по одной букве, последний рядок - по слогам.
+   Печать ч/б: серые слоги вместо цветных. */
+.pir__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6mm 10mm;
+}
+.pir__word {
+  margin: 0 0 1mm;
+  font-weight: 700;
+  font-size: 4.4mm;
+  color: var(--paper-muted);
+}
+.pir__rows { display: flex; flex-direction: column; gap: 1.2mm; }
+.pir__row {
+  font-size: 6.5mm;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--paper-text);
+  letter-spacing: 0.03em;
+}
+.pir__row--full { font-weight: 800; border-top: 0.4mm dashed var(--paper-muted); padding-top: 1.2mm; }
+.pir__syl { color: var(--paper-text); }
+.pir__syl--alt { color: var(--paper-muted); }
+@media print {
+  .pir__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

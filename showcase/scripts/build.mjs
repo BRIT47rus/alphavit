@@ -97,6 +97,7 @@ const ASSET_SOURCES = {
   '/js/trenazher.js': 'scripts/trenazher.js',
   '/js/sliyanie.js': 'scripts/sliyanie.js',
   '/css/parovozik.css': 'styles/parovozik.css',
+  '/css/chtenie.css': 'styles/chtenie.css',
   '/js/parovozik-zvukov.js': 'scripts/parovozik-zvukov.js',
   '/js/trenazhor-bukvy.js': 'scripts/trenazhor-bukvy.js',
   '/js/treker.js': 'scripts/treker.js',
@@ -123,6 +124,11 @@ const ASSET_SOURCES = {
   '/js/flashlight.js': 'scripts/flashlight.js',
   '/js/voice.js': 'scripts/voice.js',
   '/js/knizhka-imya.js': 'scripts/knizhka-imya.js',
+  '/js/ozhivi.js': 'scripts/ozhivi.js',
+  '/js/lishnii.js': 'scripts/lishnii.js',
+  '/js/shum.js': 'scripts/shum.js',
+  '/js/piramidki.js': 'scripts/piramidki.js',
+  '/js/piramidki-slov.js': 'scripts/piramidki-slov.js',
 };
 const ASSET_VER = {};
 for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
@@ -341,6 +347,14 @@ const PAGES = [
   { file: 'trenazhor-e-i-yo.html', dist: 'trenazhor-e-i-yo/index.html', url: '/trenazhor-e-i-yo/' },
   { file: 'trenazhor-i-i-y.html', dist: 'trenazhor-i-i-y/index.html', url: '/trenazhor-i-i-y/' },
   { file: 'trenazhor-z-i-v.html', dist: 'trenazhor-z-i-v/index.html', url: '/trenazhor-z-i-v/' },
+  /* Тренажёры осознанного чтения (2026-12-16): «Оживи картинку словом»,
+     «Четвёртый лишний», «Зашумлённые буквы», «Слоговые пирамидки».
+     Слова озвучены записями из игры (/audio/words), пирамидки имеют
+     печатную версию /pechat/piramidki-slov/ (генератор). */
+  { file: 'ozhivi-kartinku-slovom.html', dist: 'ozhivi-kartinku-slovom/index.html', url: '/ozhivi-kartinku-slovom/' },
+  { file: 'chetvertyi-lishnii.html', dist: 'chetvertyi-lishnii/index.html', url: '/chetvertyi-lishnii/' },
+  { file: 'zashumlennye-bukvy.html', dist: 'zashumlennye-bukvy/index.html', url: '/zashumlennye-bukvy/' },
+  { file: 'slogovye-piramidki.html', dist: 'slogovye-piramidki/index.html', url: '/slogovye-piramidki/' },
   { file: 'zagadki-pro-bukvy-i-alfavit-4-7-let.html', dist: 'zagadki-pro-bukvy-i-alfavit-4-7-let/index.html', url: '/zagadki-pro-bukvy-i-alfavit-4-7-let/' },
   { file: 'chistogovorki-i-skorogovorki-r-l-sh-s.html', dist: 'chistogovorki-i-skorogovorki-r-l-sh-s/index.html', url: '/chistogovorki-i-skorogovorki-r-l-sh-s/' },
   { file: 'slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam.html', dist: 'slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam/index.html', url: '/slova-iz-3-i-4-bukv-dlya-chteniya-po-slogam/' },
@@ -1566,7 +1580,7 @@ const GENERATED_SOURCES = [
   { test: (url) => url.startsWith('/pechat/teksty/') || url === '/poleznoe/teksty-dlya-chteniya-po-slogam/', file: 'showcase/scripts/teksty-pages.mjs' },
   /* «Головоломки» (2026-12-08): то же - данные внутри модуля. */
   { test: (url) => url.startsWith('/pechat/golovolomki/') || url === '/poleznoe/rebusy-dlya-detey/', file: 'showcase/scripts/golovolomki-pages.mjs' },
-  { test: (url) => url === '/pechat/labirint-svoe-slovo/' || url === '/pechat/krossvord-svoi-slova/' || url === '/pechat/kartochki-svoi-slova/', file: 'showcase/scripts/gen-pages.mjs' },
+  { test: (url) => url === '/pechat/labirint-svoe-slovo/' || url === '/pechat/krossvord-svoi-slova/' || url === '/pechat/kartochki-svoi-slova/' || url === '/pechat/piramidki-slov/', file: 'showcase/scripts/gen-pages.mjs' },
   /* «Слоги с согласными и знаками» (2026-12-14): данные в slogiWords.mjs -
      до общего правила /pechat/ (find берёт первое совпадение). */
   { test: (url) => url.startsWith('/pechat/slogi/slogi-'), file: 'showcase/src/data/slogiWords.mjs' },

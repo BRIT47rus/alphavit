@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-15T14:44:33.172Z",
+  "built": "2026-12-16T11:07:06.151Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -1104,6 +1104,50 @@
       "noPlaceholder": true
     },
     "/trenazhor-z-i-v/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/ozhivi-kartinku-slovom/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/chetvertyi-lishnii/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/zashumlennye-bukvy/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/slogovye-piramidki/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -6504,6 +6548,17 @@
       "h1Count": 1,
       "noPlaceholder": true
     },
+    "/pechat/piramidki-slov/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
     "/pechat/hodilki/": {
       "title": true,
       "description": true,
@@ -8674,9 +8729,9 @@
   },
   "jsGzipKB": 3.65,
   "subscriptionJsGzipKB": 3.84,
-  "swGzipKB": 1.76,
+  "swGzipKB": 1.75,
   "pwa": {
-    "build": "853c00c5"
+    "build": "fdbdfeae"
   },
   "errors": [],
   "warnings": [

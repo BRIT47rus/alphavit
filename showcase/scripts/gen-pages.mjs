@@ -394,4 +394,133 @@ ${kartochkiDemoBody()}
   };
 };
 
-export const genPages = (site) => [mazeWordPage(site), krossSvoiPage(site), kartochkiSvoiPage(site)];
+/* ── 4. Слоговые пирамидки (2026-12-16) ──────────────────── */
+
+const PIR_SLUG = 'piramidki-slov';
+const PIR_MAX = 6;
+const PIR_MIN = 3;
+const PIR_MAXLEN = 8;
+const VOWELS_RU_PIR = 'АОУЫЭЯЁЮИЕ';
+
+/* Слоги (упрощённый склад) - та же схема, что у клиента piramidki-slov.js
+   и у карточек своих слов: согласные + гласная, Ь/Ъ/Й прилипают. */
+const pirSplit = (word) => {
+  const chars = [...word];
+  const vowels = chars.filter((c) => VOWELS_RU_PIR.includes(c)).length;
+  if (vowels <= 1) return [word];
+  const parts = [];
+  let cur = '';
+  let closed = false;
+  for (let i = 0; i < chars.length; i++) {
+    cur += chars[i];
+    if (VOWELS_RU_PIR.includes(chars[i])) closed = true;
+    const next = chars[i + 1];
+    if (!next) break;
+    if (closed && (next === 'Ь' || next === 'Ъ' || next === 'Й')) {
+      cur += next; i += 1; parts.push(cur); cur = ''; closed = false; continue;
+    }
+    if (closed && !VOWELS_RU_PIR.includes(next)) {
+      if (chars[i + 2] === 'Ь') continue;
+      parts.push(cur); cur = ''; closed = false;
+    }
+  }
+  if (cur) {
+    const last = parts.length - 1;
+    if (last >= 0 && !VOWELS_RU_PIR.includes(cur[0]) && !/[АОУЫЭЯЁЮИЕ]/.test(cur)) parts[last] += cur;
+    else parts.push(cur);
+  }
+  return parts;
+};
+
+const pirSylHtml = (parts) => parts
+  .map((p, i) => `<span class="pir__syl${i % 2 ? ' pir__syl--alt' : ''}">${esc(p)}</span>`)
+  .join('');
+
+const pirPyramidHtml = (word) => {
+  const rows = Array.from({ length: word.length }, (_, i) => word.slice(0, i + 1));
+  const rowsHtml = rows.map((row, i) => {
+    const content = i === rows.length - 1 ? pirSylHtml(pirSplit(word)) : esc(row);
+    const cls = i === rows.length - 1 ? ' pir__row--full' : '';
+    return `<div class="pir__row${cls}">${content}</div>`;
+  }).join('\n');
+  return `<div class="pir">
+          <p class="pir__word">${esc(word)}</p>
+          <div class="pir__rows">
+${rowsHtml}
+          </div>
+        </div>`;
+};
+
+/* Вшитый пример (без JS): КОТИК, РЫБА, ЛИСА, СЛОН. */
+const PIR_DEMO = ['КОТИК', 'РЫБА', 'ЛИСА', 'СЛОН'];
+const pirDemoBody = () => `      <p class="sheet__title">Слоговые пирамидки</p>
+      <p class="sheet__sub">Читай рядки сверху вниз: слово растёт по одной букве</p>
+      <div class="pir__grid">
+${PIR_DEMO.map(pirPyramidHtml).join('\n')}
+      </div>`;
+
+const piramidkiSlovPage = (site) => {
+  const url = `/pechat/${PIR_SLUG}/`;
+  const items = [HOME, PECHAT_HUB, { name: 'Слоговые пирамидки', url }];
+  const title = 'Слоговые пирамидки — распечатать лист А4 | Буквоша';
+  const description = 'Генератор слоговых пирамидок: выберите слова или впишите свои - и получите лист А4. Слово растёт по одной букве: К, КО, КОТ, КОТИК. Для плавного чтения. Бесплатно.';
+  const inner = `      ${crumbsHtml(items)}
+      <div class="page-panel hero-panel">
+        <h1>Слоговые пирамидки</h1>
+        <p class="lead">Пирамидка - слово, которое растёт по одной букве: К, КО, КОТ, КОТИК. Ребёнок читает рядки сверху вниз, и слово как бы само складывается. Впишите свои слова - и получите лист А4 для занятия без экрана.</p>
+      </div>
+
+      <section class="section-card" aria-labelledby="pirform">
+        <h2 id="pirform">Слова для пирамидок</h2>
+        <form class="sheet-form" data-pir-form novalidate>
+          <label for="pir-input">Слова - по одному в строке (3-8 букв, до 6 слов). Подойдёт слово из книжки или имя питомца.</label>
+          <textarea id="pir-input" name="words" data-pir-input rows="5" spellcheck="false">КОТИК
+РЫБА
+ЛИСА
+СЛОН</textarea>
+          <p class="subscribe__note subscribe__note--error" data-pir-error hidden></p>
+          <div class="sheet-form__row">
+            <button class="btn btn--outline js-only" type="submit">Собрать пирамидки</button>
+          </div>
+        </form>
+        <p class="subscribe__note">Последний рядок пирамидки показан по слогам - КО-ТИК. Без JS на странице остаётся готовый лист с четырьмя пирамидками.</p>
+      </section>
+
+      <section class="section-card" data-sheet-holder data-pir-list aria-labelledby="pirsheet">
+        <h2 id="pirsheet" class="visually-hidden">Лист для печати</h2>
+        <div class="sheet-wrap">
+          <div class="sheet" data-sheet>
+            <div class="sheet__head">
+              <img src="/img/logo-360.webp" width="52" height="52" alt="">
+              <span class="sheet__brand">Буквоша</span>
+              <span class="sheet__tag">Пирамидки · чтение</span>
+            </div>
+            <div class="sheet__body" data-pir-body>
+${pirDemoBody()}
+            </div>
+          </div>
+        </div>
+        ${printActions(GAME_ROOT, 'Открыть игру «Буквоша»')}
+      </section>
+
+      <section class="section-card" aria-labelledby="pirwhy">
+        <h2 id="pirwhy">Как заниматься</h2>
+        <p>Возьмите две-три пирамидки за раз. Ребёнок читает рядки вслух сверху вниз: каждый следующий на одну букву длиннее, поэтому страх «большого слова» не успевает включиться. Дочитал - назови слово целиком из головы.</p>
+        <p>Онлайн-версия с озвучкой рядков - на странице <a href="/slogovye-piramidki/">«Слоговые пирамидки»</a>: нажми на рядок и услышишь его. Про слияние слогов подробнее - в статье <a href="/poleznoe/zvuki-ili-nazvaniya-bukv/">«Звуки или названия букв»</a>.</p>
+      </section>`;
+  return {
+    url,
+    dist: `pechat/${PIR_SLUG}/index.html`,
+    html: head({
+      site, url, title, description,
+      keywords: 'слоговые пирамидки распечатать, пирамидки слов а4, тренажер плавного чтения распечатать, лесенки слов для чтения, пирамидки чтения для детей',
+      ogType: 'website',
+      jsonld: [
+        creativeLd(site, url, 'Слоговые пирамидки: генератор', description, null),
+        breadcrumbLd(site, items),
+      ],
+    }) + '\n' + bodyHtml(inner, '  <script src="/js/piramidki-slov.js" defer></script>\n  <script src="/js/pechat.js" defer></script>\n'),
+  };
+};
+
+export const genPages = (site) => [mazeWordPage(site), krossSvoiPage(site), kartochkiSvoiPage(site), piramidkiSlovPage(site)];
