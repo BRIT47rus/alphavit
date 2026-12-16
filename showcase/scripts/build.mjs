@@ -121,6 +121,7 @@ const ASSET_SOURCES = {
   '/js/kartochki-emoji.js': 'scripts/kartochki-emoji.js',
   '/js/facts.js': 'scripts/facts.js',
   '/js/duet.js': 'scripts/duet.js',
+  '/js/karaoke.js': 'scripts/karaoke.js',
   '/js/flashlight.js': 'scripts/flashlight.js',
   '/js/voice.js': 'scripts/voice.js',
   '/js/knizhka-imya.js': 'scripts/knizhka-imya.js',

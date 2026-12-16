@@ -21,7 +21,7 @@ const LABELS = {
     indexH1: 'Сказки для детей',
     indexLead: 'Сказки на ночь, на дневной сон и на первое самостоятельное чтение: короткие народные, большие классические и тексты по слогам. Включите «Читаем вдвоём» - малыш ждёт свои крупные слова, - или запишите сказку своим голосом: ребёнок услышит вас, даже если вы далеко.',
     indexOpen: 'Открыть раздел', rightsH: 'Откуда тексты',
-    rightsBody: 'Народные сказки приведены полностью по публикациям источников: А. Н. Афанасьев; братья Гримм в переводах П. Н. Полевого и С. И. Снессоревой; «Петушок и бобовое зёрнышко» - в пересказе А. Н. Толстого. Классика русских и зарубежных авторов - тексты, перешедшие в общественное достояние (авторы умерли более 70 лет назад); переводы И. С. Тургенева, А. и П. Ганзен, П. Н. Полевого. Тексты из Викитеки публикуются с сохранением условий лицензии CC BY-SA и ссылкой на источник.',
+    rightsBody: 'Народные сказки приведены полностью по публикациям источников: А. Н. Афанасьев; братья Гримм в переводах П. Н. Полевого и С. И. Снессоревой; «Петушок и бобовое зёрнышко» - в пересказе А. Н. Толстого. Шесть коротких сказок для чтения по слогам - «Курочка Ряба», «Репка», «Теремок», «Колобок», «Маша и медведь» и «Три поросёнка» - даны в современном литературном пересказе для детей. Классика русских и зарубежных авторов - тексты, перешедшие в общественное достояние (авторы умерли более 70 лет назад); переводы И. С. Тургенева, А. и П. Ганзен, П. Н. Полевого. Тексты из Викитеки публикуются с сохранением условий лицензии CC BY-SA и ссылкой на источник.',
     sectionTitleSuffix: ': сказки для детей - Буквоша',
     readTale: 'Читать сказку', originBy: '',
     taleTextH: 'Текст сказки', otherTales: 'Другие сказки раздела', allTales: 'Все сказки раздела',
@@ -266,20 +266,66 @@ const voiceBox = (t) => `
         </details>
       </section>`;
 
+/* «Читаем вместе» (2026-12-16): сказка разбита на предложения-спаны .fsent
+   с чистым текстом в data-say (без дефисов слогов) - /js/karaoke.js играет
+   записи по предложениям и подсвечивает текущее предложение и слог.
+   Записи - showcase/src/assets/audio/skazki/<slug>/NN.mp3; режим выводим
+   только у сказок, где есть все файлы (TTS-фолбэка нет). Пробелы между
+   предложениями сохраняем как есть, чтобы textContent не менялся. */
+const SENT_END_RE = /[.!?…]+(?:[»"”')\]]+)?(?=\s+(?:[А-ЯЁA-Z0-9«"„—–-])|\s*$)/g;
+export const splitSentences = (text) => {
+  const out = [];
+  let start = 0;
+  SENT_END_RE.lastIndex = 0;
+  let m;
+  while ((m = SENT_END_RE.exec(text))) {
+    const end = m.index + m[0].length;
+    const ws = (text.slice(end).match(/^\s+/) || [''])[0];
+    out.push({ s: text.slice(start, end), gap: ws });
+    start = end + ws.length;
+    SENT_END_RE.lastIndex = start;
+  }
+  if (start < text.length) out.push({ s: text.slice(start), gap: '' });
+  return out.filter((x) => x.s.length > 0);
+};
+const fsent = (plain, html) => `<span class="fsent" data-say="${esc(plain)}"><span class="fsent__text">${html}</span></span>`;
+const countTaleSentences = (tale) => {
+  let n = 0;
+  for (const p of tale.paragraphs) {
+    const lines = typeof p === 'string' ? [p] : p.text.split('\n');
+    for (const line of lines) n += splitSentences(line).filter((x) => x.s.trim()).length;
+  }
+  return n;
+};
+const hasKaraokeAudio = (slug, tale) => {
+  const total = countTaleSentences(tale);
+  if (!total) return false;
+  const base = new URL(`../src/assets/audio/skazki/${slug}/`, import.meta.url);
+  for (let i = 1; i <= total; i += 1) {
+    if (!fs.existsSync(new URL(`${String(i).padStart(2, '0')}.mp3`, base))) return false;
+  }
+  return true;
+};
+
 const tellText = (tale, duet = false) => {
   let n = 0; /* один счётчик на абзацы и строки стихов - цвета чередуются по всему тексту */
+  const renderLine = (raw, cls) => splitSentences(raw).map((tok, i) => {
+    const html = duet
+      ? (i === 0 ? duetLine(esc(tok.s), cls) : duetify(esc(tok.s)))
+      : (i === 0 ? wrapFirstLetter(esc(tok.s), cls) : esc(tok.s));
+    return fsent(tok.s, html) + tok.gap;
+  }).join('');
   const parts = tale.paragraphs
     .map((p) => {
       if (typeof p === 'string') {
         const cls = DROP_CLASSES[n % DROP_CLASSES.length];
         n += 1;
-        const line = duet ? duetLine(esc(p), cls) : wrapFirstLetter(esc(p), cls);
-        return `<p>${line}</p>`;
+        return `<p>${renderLine(p, cls)}</p>`;
       }
       const lines = p.text.split('\n').map((ln) => {
         const cls = DROP_CLASSES[n % DROP_CLASSES.length];
         n += 1;
-        return duet ? duetLine(esc(ln), cls) : wrapFirstLetter(esc(ln), cls);
+        return renderLine(ln, cls);
       });
       return `<p class="verse">${lines.join('<br>')}</p>`;
     });
@@ -320,7 +366,7 @@ const PO_SLOGAM = {
   base: '/skazki/po-slogam/',
   name: 'По слогам',
   h1: 'Сказки по слогам для начинающих читать',
-  lead: 'Те же сказки, что и в полных версиях, только слова разбиты на слоги, а гласные выделены цветом: ребёнок читает сам, а не пересказывает по памяти.',
+  lead: 'Знакомые сказки в современном пересказе для детей: слова разбиты на слоги, а гласные выделены цветом - ребёнок читает сам, а не пересказывает по памяти.',
   description: 'Сказки для чтения по слогам: Репка, Колобок, Теремок, Курочка Ряба, Маша и медведь, Три поросёнка. Слова разбиты на слоги, гласные выделены - ребёнок читает сам.',
   keywords: 'сказки по слогам, чтение по слогам сказки, сказки для читающих по слогам, репка по слогам, колобок по слогам, тексты для чтения по слогам',
   slugs: ['kurochka-ryaba', 'repka', 'teremok', 'kolobok', 'masha-i-medved', 'tri-porosenka'],
@@ -344,7 +390,11 @@ export const DUET_SLUGS = PO_SLOGAM.slugs;
    пока не включён «Волшебный фонарик» (/js/flashlight.js) - тот цепляется
    за них лучом света и озвучивает долгим нажатием. */
 const tellSyllText = (tale) => {
-  const parts = tale.paragraphs.map((p) => `<p>${paragraphSyllSpansHtml(p)}</p>`);
+  const parts = tale.paragraphs.map((p) => {
+    const line = splitSentences(p).map((tok) =>
+      fsent(tok.s, paragraphSyllSpansHtml(tok.s)) + tok.gap).join('');
+    return `<p>${line}</p>`;
+  });
   if (parts.length >= 3) parts.splice(Math.floor(parts.length / 2), 0, '<!--AD_SLOT-->');
   return parts.join('\n          ');
 };
@@ -383,9 +433,10 @@ ${cards}
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как читать по слогам</h2>
-        <p>Сначала пусть ребёнок прочитает один слог, затем соединит два - «МА-ШУ» прочитал целиком. Длинные слова (ПО-БЕ-ГАЙ-ЧИК) проходите по частям: правильно прочитать слово по слогам - уже победа, скорость придёт сама.</p>
+        <p>Тексты сказок даны в современном литературном пересказе для детей: короткие предложения и простые слова. Сначала пусть ребёнок прочитает один слог, затем соединит два - «МА-ШУ» прочитал целиком. Длинные слова (ПО-БЕ-ГАЙ-ЧИК) проходите по частям: правильно прочитать слово по слогам - уже победа, скорость придёт сама.</p>
         <p>Гласные выделены цветом: они «прыгают» на глазах, и ребёнок быстро начинает видеть слоги без разметки. Когда сказка прочитана - прочитайте её же в полной версии без слогов: <a href="/skazki/narodnye/">народные сказки</a>.</p>
         <p>Если сплошной текст пугает, включите у текста сказки 🔦 «Волшебный фонарик»: экран затемнится, как ночью, и светиться будет только слог под пальцем или курсором - долгое нажатие озвучит его.</p>
+        <p>У всех шести сказок есть озвучка <b>«Читаем вместе»</b>: нажмите кнопку у текста - первое предложение зазвучит сразу, а для следующих нажмите ▶ справа от предложения; на странице подсветятся предложение и звучащий слог. Кнопка <b>«Прочесть всё»</b> читает сказку целиком без остановки.</p>
         <p class="subscribe__note">У этих шести сказок на полных страницах есть режим <a href="/skazki/narodnye/kolobok/">«Читаем вдвоём»</a> - простые слова крупно, со слогами и ударением - и запись сказки своим голосом.</p>
         <p class="subscribe__note">Первые короткие тексты для чтения по слогам и листы А4 - в статье <a href="/poleznoe/teksty-dlya-chteniya-po-slogam/">«Тексты для чтения по слогам»</a>.</p>
       </section>`;
@@ -426,6 +477,7 @@ const poSlogamTalePage = (site, t, idx, tales) => {
   ].join('\n        ');
   const title = `${t.title} по слогам: читать самому | Буквоша`;
   const description = `Сказка «${t.title}» по слогам для детей 4-6 лет: слова разбиты на слоги, гласные выделены цветом. Читай сам, потом - полная версия без разметки.`;
+  const karaokeOn = hasKaraokeAudio(t.slug, t);
   /* «Волшебный фонарик» (2026-12-16): экран затемняется, луч света следует за
      пальцем/курсором и подсвечивает слог, долгое нажатие озвучивает слог.
      Переключатель - /js/flashlight.js; режим включает ночную тему (.theme-flash). */
@@ -439,11 +491,13 @@ const poSlogamTalePage = (site, t, idx, tales) => {
         <img src="${syllCover(t.slug)}" alt="${esc(t.title)}" width="1200" height="630" loading="lazy" decoding="async">
       </figure>
 
-      <section class="section-card tale-text tale-syll" data-flash aria-labelledby="text">
+      <section class="section-card tale-text tale-syll" data-flash${karaokeOn ? ` data-karaoke data-karaoke-audio="/audio/skazki/${t.slug}/"` : ''} aria-labelledby="text">
         <h2 id="text" class="visually-hidden">Сказка по слогам</h2>
-        <div class="flash-toggle js-only">
-          <button class="btn btn--outline" type="button" data-flash-toggle aria-pressed="false">🔦 Волшебный фонарик</button>
-          <p class="duet-toggle__note">Экран станет тёмным, как ночью, а палец или курсор превратится в луч света: светится только слог под ним. Долгое нажатие - и фонарик прочитает слог вслух. С клавиатуры: стрелки ← → ведут по слогам, Enter - прочитать.</p>
+        <div class="tale-tools js-only">
+          <div class="tale-tools__buttons">
+            ${karaokeOn ? '<button class="btn btn--outline" type="button" data-karaoke-toggle aria-pressed="false">▶ Читаем вместе</button>\n            <button class="btn btn--outline" type="button" data-karaoke-all aria-pressed="false">▶ Прочесть всё</button>\n            ' : ''}<button class="btn btn--outline" type="button" data-flash-toggle aria-pressed="false">🔦 Волшебный фонарик</button>
+          </div>
+          <p class="duet-toggle__note">${karaokeOn ? '«Читаем вместе» - первая строка сразу, следующая - по ▶ справа от неё. «Прочесть всё» - вся сказка без остановки. ' : ''}«Волшебный фонарик» - в темноте светится слог под лучом (на телефоне - строкой выше пальца), долгое нажатие озвучит слог.</p>
         </div>
           ${tellSyllText(t)}
       </section>
@@ -455,7 +509,7 @@ const poSlogamTalePage = (site, t, idx, tales) => {
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как читать эту сказку</h2>
         <p>Читайте в два подхода: первый раз - по слогам, не спеша; второй - предложение целиком. Если слово «не читается», проговорите его слоги сами, а ребёнок повторит: разбор за взрослого - не ошибка.</p>
-        <p>Если сплошной текст пугает или глазки устают - включите 🔦 <b>«Волшебный фонарик»</b> над текстом: экран затемнится, и светиться будет только слог под пальцем, а долгое нажатие озвучит его.</p>
+        <p>Если сплошной текст пугает или глазки устают - включите 🔦 <b>«Волшебный фонарик»</b> над текстом: экран затемнится, и светиться будет только слог под пальцем (на телефоне и планшете - на строчку выше пальца, чтобы он не закрывал слово), а долгое нажатие озвучит его.${karaokeOn ? ' Кнопка <b>«Читаем вместе»</b> включает запись: первое предложение звучит сразу, а для следующих нажмите ▶ справа от предложения - голос прочитает его, подсветив предложение и звучащий слог. Кнопка <b>«Прочесть всё»</b> читает сказку целиком без остановки. С клавиатуры фонарика: ← → по слогам, Enter - прочитать.' : ''}</p>
         <p>Дальше: <a href="/skazki/narodnye/${t.slug}/">полная версия «${esc(t.title)}» без слогов</a> (там же режим «Читаем вдвоём» и запись сказки своим голосом), <a href="/poleznoe/teksty-dlya-chteniya-po-slogam/">короткие тексты для чтения по слогам</a> и <a href="/pechat/slogi/">слоговые таблицы для печати</a>.</p>
         <div class="btn-row">
           <a class="btn btn-cta" href="/skazki/narodnye/${t.slug}/">Полная версия сказки</a>
@@ -476,7 +530,7 @@ const poSlogamTalePage = (site, t, idx, tales) => {
         },
         breadcrumbLd(site, items),
       ],
-    }) + '\n' + bodyHtml(inner, '  <script src="/js/flashlight.js" defer></script>\n'),
+    }) + '\n' + bodyHtml(inner, (karaokeOn ? '  <script src="/js/karaoke.js" defer></script>\n' : '') + '  <script src="/js/flashlight.js" defer></script>\n'),
   };
 };
 

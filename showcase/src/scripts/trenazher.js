@@ -63,6 +63,10 @@
   var playToken = 0;
   var audioCache = {};
   var currentAudio = null;
+  /* «Читаем вместе» (2026-12-16): части большого слова и кнопки-склады,
+     которые подсвечиваются, пока звучит их запись. */
+  var partEls = [];
+  var sylBtns = [];
 
   var getAudio = function (file) {
     if (!audioCache[file]) {
@@ -74,14 +78,39 @@
   };
 
   /* Фолбэк: системный синтез речи. Записи играют как есть (rate 1),
-     питч и громкость кодом не меняются. */
-  var speakFallback = function (text) {
+     питч и громкость кодом не меняются. onDone - когда речь закончилась
+     (подсветка склада живёт, пока звучит голос). */
+  var speakFallback = function (text, onDone) {
     try {
       var u = new SpeechSynthesisUtterance(text);
       u.lang = 'ru-RU';
       window.speechSynthesis.cancel();
+      var done = false;
+      var finish = function () { if (done) return; done = true; if (onDone) onDone(); };
+      u.onend = finish;
+      u.onerror = finish;
       window.speechSynthesis.speak(u);
-    } catch (e) { /* без синтеза и без записей тренажёр остаётся текстовым */ }
+    } catch (e) {
+      /* без синтеза и без записей тренажёр остаётся текстовым */
+      if (onDone) onDone();
+    }
+  };
+
+  var clearPlaying = function () {
+    partEls.forEach(function (el) { el.classList.remove('trainer__part--playing'); });
+    sylBtns.forEach(function (el) {
+      el.classList.remove('trainer__syl-btn--playing');
+      el.removeAttribute('aria-current');
+    });
+  };
+
+  var setPlaying = function (i) {
+    clearPlaying();
+    if (partEls[i]) partEls[i].classList.add('trainer__part--playing');
+    if (sylBtns[i]) {
+      sylBtns[i].classList.add('trainer__syl-btn--playing');
+      sylBtns[i].setAttribute('aria-current', 'true');
+    }
   };
 
   var stopAll = function () {
@@ -90,6 +119,8 @@
       currentAudio.pause();
       currentAudio = null;
     }
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ок */ }
+    clearPlaying();
   };
 
   /* Один склад: запись, при ошибке загрузки - синтез. */
@@ -98,8 +129,7 @@
     try {
       a = getAudio(file);
     } catch (e) {
-      speakFallback(text);
-      if (onDone) onDone();
+      speakFallback(text, onDone);
       return;
     }
     var done = false;
@@ -111,8 +141,7 @@
     a.onended = finish;
     a.onerror = function () {
       audioCache[file] = null; /* битый кэш: в следующий раз снова new Audio */
-      speakFallback(text);
-      finish();
+      speakFallback(text, finish);
     };
     try {
       a.currentTime = 0;
@@ -120,25 +149,26 @@
       if (p && p.catch) {
         p.catch(function () {
           audioCache[file] = null;
-          speakFallback(text);
-          finish();
+          speakFallback(text, finish);
         });
       }
       currentAudio = a;
     } catch (e) {
-      speakFallback(text);
-      finish();
+      speakFallback(text, finish);
     }
   };
 
-  /* Цепочка складов: слово по складам, пауза между складами ~120 мс. */
+  /* Цепочка складов: слово по складам, пауза между складами ~120 мс.
+     Пока звучит склад - подсвечивается его часть в слове и кнопка-склад. */
   var playChain = function (parts, token) {
     var i = 0;
     var step = function () {
       if (token !== playToken) return; /* перебито новым нажатием */
-      if (i >= parts.length) return;
+      if (i >= parts.length) { clearPlaying(); return; }
       var part = parts[i];
+      var partIndex = i;
       i += 1;
+      setPlaying(partIndex);
       playFile(part[1], part[0].toLowerCase(), function () {
         setTimeout(function () { step(); }, 120);
       });
@@ -173,19 +203,36 @@
   var render = function () {
     var list = WORDS[level];
     var word = list[idx];
-    wordEl.textContent = word.map(function (p) { return p[0]; }).join('');
+    /* Слово разбито на части-склады: при чтении подсвечивается звучащая. */
+    wordEl.textContent = '';
+    partEls = [];
+    word.forEach(function (part) {
+      var span = document.createElement('span');
+      span.className = 'trainer__part';
+      span.textContent = part[0];
+      wordEl.appendChild(span);
+      partEls.push(span);
+    });
+    wordEl.setAttribute('aria-label', 'Слово для чтения: ' + word.map(function (p) { return p[0]; }).join(''));
     /* Склады - крупные кнопки-«клавиши»: по нажатию склад звучит записью. */
     sylEl.innerHTML = '';
-    word.forEach(function (part) {
+    sylBtns = [];
+    word.forEach(function (part, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'trainer__syl-btn';
       b.textContent = part[0];
+      b.setAttribute('aria-label', 'Слог ' + part[0]);
       b.addEventListener('click', function () {
         stopAll();
-        playFile(part[1], part[0].toLowerCase(), null);
+        var token = playToken;
+        setPlaying(i);
+        playFile(part[1], part[0].toLowerCase(), function () {
+          if (token === playToken) clearPlaying();
+        });
       });
       sylEl.appendChild(b);
+      sylBtns.push(b);
     });
     countEl.textContent = 'Уровень «' + LEVEL_NAMES[level] + '»: слово ' + (idx + 1) + ' из ' + list.length;
     Array.prototype.forEach.call(tabs, function (t) {
@@ -230,6 +277,7 @@
     next();
   });
   root.querySelector('[data-trainer-restart-btn]').addEventListener('click', function () {
+    stopAll();
     idx = 0;
     saidWords = 0;
     render();

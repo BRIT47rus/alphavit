@@ -1022,9 +1022,10 @@ details[open]::details-content {
   .duet__big { font-size: 1.42rem; }
 }
 
-/* Переключатель режима у текста сказки (общий у «Читаем вдвоём» и фонарика) */
+/* Переключатели у текста сказки (общие у «Читаем вдвоём», «Читаем вместе» и фонарика) */
 .duet-toggle,
-.flash-toggle {
+.flash-toggle,
+.karaoke-toggle {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1035,8 +1036,40 @@ details[open]::details-content {
   background: var(--bg-section-alt);
 }
 
+.karaoke-toggle[hidden] { display: none !important; }
+
+/* Панель кнопок у сказки «по слогам»: «Читаем вместе» и «Волшебный фонарик» */
+.tale-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+}
+
+.tale-tools[hidden] { display: none !important; }
+
+.tale-tools__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.tale-tools .btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 0.95rem;
+  flex: none;
+}
+
+.tale-tools .duet-toggle__note { flex: 1 1 240px; }
+
 .duet-toggle .btn,
-.flash-toggle .btn {
+.flash-toggle .btn,
+.karaoke-toggle .btn {
   min-height: 44px;
   padding: 8px 16px;
   font-size: 0.95rem;
@@ -1097,12 +1130,125 @@ details[open]::details-content {
   background: rgba(255, 236, 170, 0.16);
 }
 
+/* «Читаем вместе» (karaoke.js, 2026-12-16): предложение-спан .fsent с
+   внутренней обёрткой .fsent__text; в обычном режиме это обычный инлайн-текст. */
+.tale-text .fsent { display: inline; }
+
+.tale-text .fsent__text {
+  border-radius: 6px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tale-text .fsent--cur .fsent__text {
+  background: rgba(255, 213, 79, 0.42);
+  box-shadow: 0 0 0 2px rgba(255, 213, 79, 0.22);
+}
+
+/* В ночной теме/фонарике тёплое пятно темнеет под светлым текстом -
+   подсвечиваем мягким синим, как акцент темы. */
+.theme-night .tale-text .fsent--cur .fsent__text,
+.theme-flash .tale-text .fsent--cur .fsent__text {
+  background: rgba(159, 208, 255, 0.26);
+  box-shadow: 0 0 0 2px rgba(159, 208, 255, 0.2);
+}
+
+/* Звучащий сейчас слог записи «Читаем вместе» - яркое пятно поверх
+   подсвеченного предложения. */
+.tale-text .fsent--cur .fsyl--karaoke {
+  background: var(--accent-yellow);
+  color: var(--on-warm);
+  box-shadow: 0 0 0 3px var(--accent-yellow), 0 0 16px rgba(255, 213, 79, 0.55);
+}
+
+.tale-text .fsent--cur .fsyl--karaoke .vow { color: #b0392b; }
+
+.theme-night .tale-text .fsent--cur .fsyl--karaoke,
+.theme-flash .tale-text .fsent--cur .fsyl--karaoke {
+  background: #ffe9a8;
+  color: #3d2b1f;
+  box-shadow: 0 0 0 3px #ffe9a8, 0 0 16px rgba(255, 233, 168, 0.5);
+}
+
+/* Сказка с записями: строка «текст + место под кнопку ▶ справа» есть в
+   разметке сразу (вторая колонка 44px зарезервирована всегда), поэтому при
+   включении режима и появлении кнопок текст не перестраивается и не прыгает.
+   На страницах без записей (без data-karaoke) .fsent остаётся инлайном. */
+.tale-text[data-karaoke] .fsent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+}
+
+.tale-text[data-karaoke] .fsent__text {
+  justify-self: start;
+  max-width: 100%;
+}
+
+.tale-text .fsent__play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border: 2px solid var(--accent-blue);
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--accent-blue-dark);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+}
+
+.tale-text.karaoke-on .fsent__play {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tale-text .fsent__play:hover { background: var(--bg-section-alt); }
+.tale-text .fsent__play:active { transform: scale(0.94); }
+.tale-text .fsent__play:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+
+.tale-text .fsent__play--playing {
+  background: var(--accent-yellow);
+  border-color: var(--accent-blue-dark);
+  color: var(--on-warm);
+}
+
+/* Подписи кнопок режима меняются («Читаем вместе» ↔ «Выключить»,
+   «Прочесть всё» ↔ «Остановить») - фиксированная минимальная ширина не даёт
+   панели перестроиться и сдвинуть контент при нажатии. */
+.tale-tools [data-karaoke-toggle],
+.tale-tools [data-karaoke-all] {
+  min-width: 190px;
+  justify-content: center;
+}
+
+@media (max-width: 360px) {
+  .tale-tools [data-karaoke-toggle],
+  .tale-tools [data-karaoke-all] { min-width: 176px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .flash-dim,
   .flash-exit,
   .tale-syll .fsyl,
-  .tale-syll .fword { transition: none; }
+  .tale-syll .fword,
+  .tale-text .fsent__text,
+  .tale-text .fsent__play { transition: none; }
   .tale-syll .fsyl--speak { transform: none; }
+  .tale-text .fsent__play:active { transform: none; }
 }
 
 .flash-dim {
@@ -3166,6 +3312,8 @@ main p > a:not([class]) { padding: 11px 0; }
 }
 
 /* ─── Тренажёр чтения (2026-12-08) ─── */
+.trainer [hidden] { display: none !important; }
+
 .trainer__tabs {
   display: flex;
   gap: 10px;
@@ -3188,6 +3336,20 @@ main p > a:not([class]) { padding: 11px 0; }
   margin: 8px 0;
 }
 
+/* «Читаем вместе»: слог/часть слова подсвечивается, пока звучит запись. */
+.trainer__part {
+  display: inline-block;
+  padding: 0 0.02em;
+  border-radius: 10px;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.trainer__part--playing {
+  background: var(--accent-yellow);
+  color: var(--on-warm);
+  box-shadow: 0 0 0 5px var(--accent-yellow);
+}
+
 .trainer__syl {
   display: flex;
   gap: 10px;
@@ -3205,10 +3367,24 @@ main p > a:not([class]) { padding: 11px 0; }
   border-radius: var(--radius-md);
   color: var(--text-primary);
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
 .trainer__syl-btn:active {
   transform: scale(0.96);
+}
+
+.trainer__syl-btn--playing {
+  background: var(--accent-yellow);
+  border-color: var(--accent-blue-dark);
+  color: var(--on-warm);
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trainer__part,
+  .trainer__syl-btn { transition: none; }
+  .trainer__syl-btn--playing { transform: none; }
 }
 
 .trainer__done {

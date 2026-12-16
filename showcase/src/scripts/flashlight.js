@@ -12,7 +12,9 @@
    .fsyl - см. scripts/syllables.mjs (syllableSpansHtml; короткое имя .syl
    занято клетками печатных листов в pechat.css). На тач-экране
    вертикальный скролл остаётся браузеру (touch-action: pan-y в main.css),
-   луч следует за движением пальца. Без зависимостей. */
+   луч следует за движением пальца. На тач-экране луч и подсветка подняты
+   на строчку выше пальца (touchMode/lineLift), чтобы палец не закрывал
+   читаемый слог. Без зависимостей. */
 (function () {
   'use strict';
   var section = document.querySelector('[data-flash]');
@@ -34,10 +36,30 @@
   var lit = null;   /* светящийся сейчас слог */
   var rects = [];   /* кэш координат спанов (page-координаты) */
   var raf = 0;
-  var lastX = 0, lastY = 0;
+  var lastX = 0, lastY = 0, lastRaw = false;
   var holdTimer = 0, holdPt = null;
   var sentGoal = false;
   var cacheTimer = 0;
+
+  /* На телефоне и планшете палец закрывает строку под собой: луч и
+     подсветка целятся на строчку выше пальца (1,2 межстрочного интервала),
+     чтобы светился слог, который палец не перекрывает. Мышью и с клавиатуры
+     смещение не нужно. */
+  var touchMode = false;
+  var lineLift = 0;
+  try {
+    touchMode = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  } catch (e) { /* ок */ }
+  var measureLift = function () {
+    var lh = parseFloat(window.getComputedStyle(section).lineHeight);
+    if (!lh || isNaN(lh)) lh = 43;
+    lineLift = Math.max(46, Math.min(96, lh * 1.2));
+  };
+  var targetY = function (y, raw) {
+    if (raw || !touchMode) return y;
+    if (!lineLift) measureLift();
+    return y - lineLift;
+  };
 
   var goal = function () {
     if (sentGoal) return;
@@ -116,24 +138,28 @@
     if (cy - window.pageYOffset < 120 || cy - window.pageYOffset > window.innerHeight - 120) {
       window.scrollTo(0, cy - window.innerHeight / 2);
     }
-    beam((r.x1 + r.x2) / 2 - (window.pageXOffset || 0), cy - (window.pageYOffset || 0));
+    beam((r.x1 + r.x2) / 2 - (window.pageXOffset || 0), cy - (window.pageYOffset || 0), true);
   };
 
-  /* ── Луч: координаты читает .flash-dim (radial-gradient) ── */
-  var beam = function (x, y) {
+  /* ── Луч: координаты читает .flash-dim (radial-gradient) ──
+     raw=true - координаты уже готовы (клавиатура, центр при включении). */
+  var beam = function (x, y, raw) {
     lastX = x;
     lastY = y;
+    lastRaw = !!raw;
+    var ty = targetY(y, lastRaw);
     html.style.setProperty('--flash-x', x + 'px');
-    html.style.setProperty('--flash-y', y + 'px');
-    setLit(litAt(x, y));
+    html.style.setProperty('--flash-y', ty + 'px');
+    setLit(litAt(x, ty));
   };
-  var beamSoon = function (x, y) {
+  var beamSoon = function (x, y, raw) {
     lastX = x;
     lastY = y;
+    lastRaw = !!raw;
     if (raf) return;
     raf = window.requestAnimationFrame(function () {
       raf = 0;
-      beam(lastX, lastY);
+      beam(lastX, lastY, lastRaw);
     });
   };
 
@@ -174,7 +200,7 @@
     holdTimer = setTimeout(function () {
       holdTimer = 0;
       if (!on) return;
-      var el = lit || litAt(x, y);
+      var el = lit || litAt(x, targetY(y));
       if (el) {
         pulse(el);
         vibrate();
@@ -203,7 +229,7 @@
       html.classList.add('theme-flash', 'flash-on');
       if (meta) meta.setAttribute('content', DARK_META);
       cache();
-      beam(Math.round(window.innerWidth / 2), Math.round(window.innerHeight / 2));
+      beam(Math.round(window.innerWidth / 2), Math.round(window.innerHeight / 2), true);
       goal();
     } else {
       speakStop();
@@ -218,11 +244,13 @@
 
   window.addEventListener('pointerdown', function (e) {
     if (!on || btn.contains(e.target) || (exit && exit.contains(e.target))) return;
+    touchMode = e.pointerType === 'touch';
     beamSoon(e.clientX, e.clientY);
     if (section.contains(e.target)) holdStart(e.clientX, e.clientY);
   });
   window.addEventListener('pointermove', function (e) {
     if (!on) return;
+    if (e.pointerType) touchMode = e.pointerType === 'touch';
     beamSoon(e.clientX, e.clientY);
     if (holdPt) {
       var dx = e.clientX - holdPt.x;
@@ -241,13 +269,14 @@
   /* при скролле луч остаётся под пальцем, а абзацы сдвигаются */
   window.addEventListener('scroll', function () {
     if (!on) return;
-    beamSoon(lastX, lastY);
+    beamSoon(lastX, lastY, lastRaw);
     cacheSoon();
   }, { passive: true });
   window.addEventListener('resize', function () {
     if (!on) return;
+    lineLift = 0;
     cache();
-    beam(lastX, lastY);
+    beam(lastX, lastY, lastRaw);
   });
   window.addEventListener('keydown', function (e) {
     if (!on) return;
