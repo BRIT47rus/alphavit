@@ -530,7 +530,7 @@ const poSlogamTalePage = (site, t, idx, tales) => {
         },
         breadcrumbLd(site, items),
       ],
-    }) + '\n' + bodyHtml(inner, (karaokeOn ? '  <script src="/js/karaoke.js" defer></script>\n' : '') + '  <script src="/js/flashlight.js" defer></script>\n'),
+    }) + '\n' + bodyHtml(inner, (karaokeOn ? '  <script src="/js/tropa.js" defer></script>\n  <script src="/js/karaoke.js" defer></script>\n' : '') + '  <script src="/js/flashlight.js" defer></script>\n'),
   };
 };
 

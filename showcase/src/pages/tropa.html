@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тропа Буквоши - карта прогресса и комната котёнка | Буквоша</title>
+  <meta name="description" content="Тропа Буквоши: поиграйте и прочитайте строчку в сказке - котёнок перейдёт по кочкам и получит вещи для комнаты. 7 шагов, прогресс в браузере.">
+  <link rel="canonical" href="https://bukvosha.example/tropa/">
+  <!--HREFLANG-->
+  <meta name="theme-color" content="#a8d8ff">
+
+  <meta property="og:title" content="Тропа Буквоши - карта прогресса и комната котёнка">
+  <meta property="og:description" content="Поиграйте и прочитайте строчку в сказке - котёнок Буквоши перейдёт на следующую кочку и получит вещь для комнаты. 7 шагов, без регистрации.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bukvosha.example/tropa/">
+  <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Логотип игры Буквоша на фоне фирменного градиента">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Буквоша">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Тропа Буквоши - карта прогресса и комната котёнка">
+  <meta name="twitter:description" content="Поиграйте и прочитайте строчку в сказке - котёнок Буквоши перейдёт на следующую кочку и получит вещь для комнаты. 7 шагов, без регистрации.">
+  <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
+
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Тропа Буквоши",
+    "url": "https://bukvosha.example/tropa/",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Любой браузер",
+    "description": "Игровая карта прогресса ребёнка: поиграть и почитать одну строчку в день, перевести котёнка по семи кочкам и собрать вещи для комнаты. Прогресс хранится в браузере.",
+    "inLanguage": "ru",
+    "isAccessibleForFree": true,
+    "isFamilyFriendly": true,
+    "audience": { "@type": "PeopleAudience", "suggestedMinAge": 2, "suggestedMaxAge": 7 }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://bukvosha.example/" },
+      { "@type": "ListItem", "position": 2, "name": "Тропа Буквоши", "item": "https://bukvosha.example/tropa/" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <!--HEADER-->
+
+  <main id="main">
+    <div class="page page--narrow">
+      <nav class="crumbs" aria-label="Навигация по разделу">
+        <a href="/">Главная</a><span aria-hidden="true">›</span><span>Тропа Буквоши</span>
+      </nav>
+      <div class="page-panel hero-panel">
+        <h1>Тропа Буквоши</h1>
+        <p class="lead">Семь кочек, котёнок и два маленьких дела в день: поиграть и почитать. Выполнил оба - котёнок прыгает дальше и приносит в комнату новую вещь.</p>
+        <p class="subscribe__note">Тропа хранится в этом браузере: никакой регистрации, данные не уходят с устройства.</p>
+      </div>
+
+      <section class="section-card tropa-card" aria-labelledby="tropa-map-title">
+        <h2 id="tropa-map-title" class="visually-hidden">Карта тропы</h2>
+        <noscript><p class="form-status">Шаги и кочки считаются в браузере - включите JavaScript, и тропа оживёт. Ссылки ниже работают и без него.</p></noscript>
+
+        <div data-tropa>
+          <div class="tropa-head">
+            <p class="tropa-head__title" data-tropa-title>Кочка 1 из 7</p>
+            <p class="tropa-head__sub" data-tropa-sub>Сегодня два шага: поиграть и почитать.</p>
+            <p class="tropa-head__season" data-tropa-season aria-live="polite"></p>
+            <div class="tropa-progress" aria-label="Прогресс тропы">
+              <span data-tropa-progress-today>Сегодня: 0 из 2 шагов</span>
+              <span data-tropa-progress-items>Подарки: 0 из 7</span>
+              <span data-tropa-progress-streak>Серия: 0 дней</span>
+            </div>
+          </div>
+
+          <div class="tropa-next-reward" data-tropa-next-reward>
+            <img class="tropa-next-reward__gift" src="/img/tropa/tropa-gift-closed.webp" width="52" height="51" alt="" loading="lazy" decoding="async">
+            <p class="tropa-next-reward__text">Награда за кочку: <b data-tropa-next-reward-name>Миска с молоком</b></p>
+          </div>
+
+          <div class="tropa-scene">
+            <picture class="tropa-scene__bg" aria-hidden="true">
+              <source media="(max-width: 600px)" srcset="/img/tropa/tropa-bg-tall.webp">
+              <img src="/img/tropa/tropa-bg-wide.webp" width="1600" height="870" alt="" loading="eager" decoding="async">
+            </picture>
+            <div class="tropa-scene__secrets" aria-label="Секреты на карте">
+              <button class="tropa-secret tropa-secret--cloud" type="button" data-tropa-secret="cloud" aria-label="Поиграть с облаком">☁️</button>
+              <button class="tropa-secret tropa-secret--bush" type="button" data-tropa-secret="bush" aria-label="Посмотреть за кустом">🌿</button>
+              <span class="tropa-secret__surprise" data-tropa-surprise aria-live="polite"></span>
+            </div>
+            <ol class="tropa-map" aria-label="Тропа из семи кочек">
+              <li class="tropa-bump is-current" data-tropa-bump aria-current="step" aria-label="Кочка 1, сейчас">
+                <span class="tropa-bump__dot" aria-hidden="true">1</span>
+                <span class="tropa-map__cat" data-tropa-cat aria-hidden="true"><img src="/img/tropa/tropa-cat-labyrinth.webp" width="70" height="70" alt="" loading="eager" decoding="async"></span>
+              </li>
+              <li class="tropa-bump" data-tropa-bump aria-label="Кочка 2, впереди"><span class="tropa-bump__dot" aria-hidden="true">2</span></li>
+              <li class="tropa-bump" data-tropa-bump aria-label="Кочка 3, впереди"><span class="tropa-bump__dot" aria-hidden="true">3</span></li>
+              <li class="tropa-bump" data-tropa-bump aria-label="Кочка 4, впереди"><span class="tropa-bump__dot" aria-hidden="true">4</span></li>
+              <li class="tropa-bump" data-tropa-bump aria-label="Кочка 5, впереди"><span class="tropa-bump__dot" aria-hidden="true">5</span></li>
+              <li class="tropa-bump" data-tropa-bump aria-label="Кочка 6, впереди"><span class="tropa-bump__dot" aria-hidden="true">6</span></li>
+              <li class="tropa-bump" data-tropa-bump aria-label="Кочка 7, впереди"><span class="tropa-bump__dot" aria-hidden="true">7</span></li>
+            </ol>
+          </div>
+
+          <div class="tropa-reward" data-tropa-reward hidden aria-live="polite">
+            <img class="tropa-reward__img" data-tropa-reward-img src="/img/tropa/tropa-gift-open.webp" width="64" height="84" alt="" loading="lazy" decoding="async">
+            <p class="tropa-reward__text" data-tropa-reward-text>Миска с молоком теперь в комнате!</p>
+            <button class="btn btn--outline" type="button" data-tropa-reward-ok>Здорово!</button>
+          </div>
+
+          <div class="tropa-steps" data-tropa-steps>
+            <article class="tropa-step" data-tropa-step="play" aria-labelledby="tropa-play-title">
+              <div class="tropa-step__icon" aria-hidden="true">🎮</div>
+              <h3 class="tropa-step__title" id="tropa-play-title">Поиграть</h3>
+              <p class="tropa-step__text">Одна игра или один раунд тренажёра - и шаг готов.</p>
+              <div class="tropa-step__actions">
+                <a class="btn btn-cta" href="https://game.bukwosha.ru/" target="_blank" rel="noopener" data-game-link>▶ В игру «Буквоша»</a>
+                <button class="btn btn--outline" type="button" data-tropa-mark="play">✓ Я поиграл</button>
+              </div>
+              <p class="tropa-step__done" data-tropa-step-done hidden>✓ Шаг выполнен!</p>
+            </article>
+
+            <article class="tropa-step" data-tropa-step="read" aria-labelledby="tropa-read-title">
+              <div class="tropa-step__icon" aria-hidden="true">📖</div>
+              <h3 class="tropa-step__title" id="tropa-read-title">Почитать</h3>
+              <p class="tropa-step__text" data-tropa-read-text>Послушай одну строчку в сказке «Курочка Ряба» - «Читаем вместе».</p>
+              <div class="tropa-step__actions">
+                <a class="btn btn-cta" href="/skazki/po-slogam/kurochka-ryaba/" data-tropa-read-link>▶ Открыть сказку</a>
+                <button class="btn btn--outline" type="button" data-tropa-mark="read">✓ Я прочитал</button>
+              </div>
+              <p class="tropa-step__done" data-tropa-step-done hidden>✓ Шаг выполнен!</p>
+            </article>
+          </div>
+
+          <div class="tropa-complete" data-tropa-complete hidden>
+            <img class="tropa-complete__art" src="/img/tropa/tropa-week-done.webp" width="260" height="286" alt="Котёнок Буквоши в золотой короне на подушке" loading="lazy" decoding="async">
+            <p class="tropa-complete__title">🎉 Неделя пройдена!</p>
+            <p class="tropa-complete__text" data-tropa-rounds>Ты прошёл все 7 кочек - ты большой молодец!</p>
+            <button class="btn btn-cta" type="button" data-tropa-next-round>Пройти тропу ещё раз</button>
+          </div>
+        </div>
+
+        <p class="tropa-reset-row"><button class="btn btn--outline" type="button" data-tropa-reset hidden>Сбросить прогресс тропы</button></p>
+      </section>
+
+      <section class="section-card accent-edge--green tropa-room-card" aria-labelledby="tropa-room-title">
+        <h2 id="tropa-room-title">Комната Буквоши</h2>
+        <p class="tropa-room__lead" data-tropa-room-lead>Здесь появляются вещи, которые котёнок получает на тропе.</p>
+        <p class="tropa-room__streak" data-tropa-streak aria-live="polite"></p>
+        <div class="tropa-achievements" data-tropa-achievements aria-label="Достижения">
+          <span data-achievement="first">🌟 Первый шаг</span>
+          <span data-achievement="streak">🔥 Три дня</span>
+          <span data-achievement="week">🏆 Неделя пройдена</span>
+          <span data-achievement="room">🏠 Комната готова</span>
+        </div>
+        <ul class="tropa-room" data-tropa-room>
+          <li class="tropa-item" data-tropa-item="bowl"><span class="tropa-item__pic"><img class="tropa-item__img" src="/img/tropa/tropa-prop-bowl.webp" width="120" height="79" alt="" loading="lazy" decoding="async"></span><span class="tropa-item__name">Миска с молоком</span></li>
+          <li class="tropa-item" data-tropa-item="yarn"><span class="tropa-item__pic"><img class="tropa-item__img" src="/img/tropa/tropa-prop-yarn.webp" width="108" height="112" alt="" loading="lazy" decoding="async"></span><span class="tropa-item__name">Клубок ниток</span></li>
+          <li class="tropa-item" data-tropa-item="book"><span class="tropa-item__pic"><img class="tropa-item__img" src="/img/tropa/tropa-prop-book.webp" width="140" height="84" alt="" loading="lazy" decoding="async"></span><span class="tropa-item__name">Книжка с картинками</span></li>
+          <li class="tropa-item" data-tropa-item="glasses"><span class="tropa-item__pic"><img class="tropa-item__img" src="/img/tropa/tropa-prop-glasses.webp" width="140" height="50" alt="" loading="lazy" decoding="async"></span><span class="tropa-item__name">Умные очки</span></li>
+          <li class="tropa-item" data-tropa-item="fish"><span class="tropa-item__pic"><img class="tropa-item__img" src="/img/tropa/tropa-prop-fish.webp" width="130" height="62" alt="" loading="lazy" decoding="async"></span><span class="tropa-item__name">Рыбка-игрушка</span></li>
+          <li class="tropa-item" data-tropa-item="flashlight"><span class="tropa-item__pic"><img class="tropa-item__img" src="/img/tropa/tropa-prop-flashlight.webp" width="130" height="39" alt="" loading="lazy" decoding="async"></span><span class="tropa-item__name">Волшебный фонарик</span></li>
+          <li class="tropa-item" data-tropa-item="house"><span class="tropa-item__pic"><img class="tropa-item__img" src="/img/tropa/tropa-prop-house.webp" width="118" height="108" alt="" loading="lazy" decoding="async"></span><span class="tropa-item__name">Уютный домик</span></li>
+        </ul>
+      </section>
+
+      <section class="section-card accent-edge--blue" aria-labelledby="tropa-how">
+        <h2 id="tropa-how">Как это работает</h2>
+        <ol>
+          <li><strong>Один день - одна кочка.</strong> На ней два шага: поиграть (игра, задание дня или тренажёр) и почитать (строчка в сказке «Читаем вместе» или раунд тренажёра чтения).</li>
+          <li><strong>Оба шага - котёнок идёт дальше.</strong> Он прыгает на следующую кочку и приносит в комнату одну вещь: миску, клубок, очки и другие.</li>
+          <li><strong>Пропустили день - ничего страшного.</strong> Котёнок просто ждёт на своей кочке, а вещи из комнаты никуда не исчезают. Семь кочек - и неделя пройдена!</li>
+        </ol>
+        <p class="callout"><strong>Родителям:</strong> шаги засчитываются сами, когда ребёнок дочитывает строчку в сказке или проходит раунд тренажёра. Для игры «Буквоша» нажмите «✓ Я поиграл» после возвращения - или отметьте <a href="/zadanie-na-segodnya/">задание на сегодня</a>.</p>
+      </section>
+
+      <section class="section-card" aria-labelledby="tropa-next">
+        <h2 id="tropa-next">Что рядом</h2>
+        <ul class="related-list">
+          <li><a href="/zadanie-na-segodnya/"><b>Задание на сегодня</b><span>одно короткое занятие в день и серия дней</span></a></li>
+          <li><a href="/skazki/po-slogam/"><b>Сказки по слогам</b><span>шесть сказок с озвучкой «Читаем вместе»</span></a></li>
+          <li><a href="/trenazher-chteniya/"><b>Тренажёр чтения</b><span>слова по складам с озвучкой</span></a></li>
+          <li><a href="/bukvosha/"><b>Играть в «Буквошу»</b><span>16 мини-игр: буквы, слоги, слова и предложения</span></a></li>
+        </ul>
+      </section>
+
+      <!--AD_SLOT-->
+    </div>
+  </main>
+
+  <!--FOOTER-->
+
+  <script src="/js/tropa.js" defer></script>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>

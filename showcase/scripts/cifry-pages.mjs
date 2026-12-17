@@ -1079,7 +1079,7 @@ const countTrainerArticle = (site) => {
     keywords: 'тренажёр счёта онлайн, таблица умножения онлайн для детей, тренажёр таблицы умножения по одной цифре, примеры с окошками, сложение и вычитание до 100',
     headline: 'Тренажёр счёта онлайн для детей', date: '2026-12-10', inner,
     section: { name: 'Родителям', url: '/roditelyam/' },
-    scripts: '  <script src="/js/trenazher-scheta.js" defer></script>\n',
+    scripts: '  <script src="/js/tropa.js" defer></script>\n  <script src="/js/trenazher-scheta.js" defer></script>\n',
   });
 };
 

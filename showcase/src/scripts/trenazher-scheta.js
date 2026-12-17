@@ -229,6 +229,9 @@
     recommendationText.textContent = '';
     recommendationExamples.textContent = '';
     result.querySelector('[data-result-title]').focus({ preventScroll: true });
+    if (window.BukwoshaTropa) {
+      try { window.BukwoshaTropa.step('play'); } catch (e) { /* ок */ }
+    }
   }
 
   function nextTask() {

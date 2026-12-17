@@ -5398,3 +5398,593 @@ main p > a:not([class]) { padding: 11px 0; }
     transform: none;
   }
 }
+
+/* ─── «Тропа Буквоши» (2026-12-17): лента на главной + страница /tropa/ ─── */
+.tropa-teaser {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(100%, 470px);
+  margin: 14px auto 0;
+  padding: 10px 14px 6px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.93), rgba(250,246,225,0.94));
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 8px 20px rgba(86, 116, 101, 0.14);
+  color: var(--text-primary);
+  text-decoration: none;
+  text-align: left;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tropa-teaser:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.tropa-teaser::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.48) 45%, rgba(245,239,204,0.2) 100%), url('/img/tropa/tropa-bg-wide.webp') center 62% / cover no-repeat;
+  opacity: 0.34;
+  pointer-events: none;
+}
+.tropa-teaser > * { position: relative; z-index: 1; }
+.tropa-teaser:focus-visible { outline: 3px solid var(--accent-green-dark); outline-offset: 3px; }
+
+.tropa-teaser__head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding-right: 18px;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.tropa-teaser__label { font-weight: 800; white-space: nowrap; }
+.tropa-teaser__status { margin-left: auto; color: var(--text-secondary); font-size: 0.82rem; text-align: right; }
+.tropa-teaser__arrow { position: absolute; right: 0; top: 0; color: var(--accent-blue-dark); font-weight: 800; }
+
+.tropa-teaser__track {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 48px;
+  margin-top: 2px;
+}
+
+.tropa-teaser__dot {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-round);
+  background: var(--bg-section-alt);
+  border: 3px solid rgba(255,255,255,0.88);
+  box-shadow: 0 2px 6px rgba(70, 91, 73, 0.18);
+}
+
+.tropa-teaser__dot.is-done { background: var(--accent-green-dark); border-color: var(--accent-green-dark); }
+.tropa-teaser__dot.is-current { background: var(--accent-yellow); border-color: var(--white); transform: scale(1.15); }
+
+.tropa-teaser__cat {
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 42px;
+  height: 42px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tropa-teaser__cat img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+.tropa-card [hidden],
+.tropa-scene [hidden] { display: none !important; }
+
+.tropa-head { text-align: center; margin-bottom: 10px; }
+.tropa-head__title { font-size: 1.35rem; font-weight: 800; margin: 0 0 4px; }
+.tropa-head__sub { margin: 0; color: var(--text-secondary); }
+.tropa-head__season {
+  display: inline-flex;
+  margin: 8px 0 0;
+  padding: 5px 10px;
+  border-radius: var(--radius-round);
+  background: var(--bg-section-alt);
+  color: var(--accent-blue-dark);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.tropa-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px auto 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+.tropa-progress span {
+  padding: 5px 9px;
+  border-radius: var(--radius-round);
+  background: var(--bg-section-alt);
+}
+
+.tropa-next-reward {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 8px 14px;
+  background: var(--bg-section-alt);
+  border-radius: var(--radius-md);
+}
+
+.tropa-next-reward__gift { flex: none; width: 44px; height: 43px; object-fit: contain; }
+.tropa-next-reward__text { margin: 0; font-size: 0.95rem; color: var(--text-secondary); }
+.tropa-next-reward__text b { color: var(--text-primary); }
+
+.tropa-scene {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1600 / 870;
+  margin: 0 auto;
+  background: var(--bg-section-alt);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.tropa-scene__bg { position: absolute; inset: 0; display: block; }
+.tropa-scene__bg img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.tropa-scene__secrets { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.tropa-secret {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: rgba(255,255,255,0.68);
+  box-shadow: var(--shadow-sm);
+  font-size: 1.45rem;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.tropa-secret:hover, .tropa-secret:focus-visible { transform: scale(1.12) rotate(-5deg); background: var(--bg-card); }
+.tropa-secret:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+.tropa-secret--cloud { top: 16%; left: 15%; }
+.tropa-secret--bush { bottom: 27%; right: 24%; }
+.tropa-secret.is-found { animation: tropa-secret-bounce 0.7s ease; }
+.tropa-secret__surprise {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  transform: translate(-50%, -10px) scale(0.8);
+  width: max-content;
+  max-width: 80%;
+  padding: 7px 12px;
+  border-radius: var(--radius-round);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-md);
+  font-size: 0.82rem;
+  font-weight: 800;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.tropa-secret__surprise.is-visible { opacity: 1; transform: translate(-50%, 0) scale(1); }
+@keyframes tropa-secret-bounce { 50% { transform: scale(1.3) rotate(8deg); } }
+
+.tropa-map {
+  position: absolute;
+  left: max(14px, 5%);
+  right: max(14px, 5%);
+  bottom: 12%;
+  z-index: 1;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+}
+
+.tropa-map::before {
+  content: '';
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 50%;
+  height: 6px;
+  transform: translateY(-50%);
+  background-image: radial-gradient(circle, var(--white) 3px, transparent 3.5px);
+  background-size: 12px 6px;
+  background-repeat: repeat-x;
+  opacity: 0.85;
+}
+
+.tropa-bump {
+  position: relative;
+  z-index: 1;
+  width: clamp(30px, 9vw, 46px);
+  height: clamp(30px, 9vw, 46px);
+  flex: 0 0 auto;
+}
+
+.tropa-bump:nth-child(odd) { transform: translateY(-7px); }
+.tropa-bump:nth-child(even) { transform: translateY(7px); }
+
+.tropa-bump__dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-round);
+  background: var(--bg-card);
+  border: 3px dashed var(--accent-blue);
+  color: var(--text-secondary);
+  font-weight: 800;
+  font-size: clamp(0.85rem, 3vw, 1.1rem);
+  line-height: 1;
+  transition: transform 0.2s ease, background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.tropa-bump.is-done .tropa-bump__dot {
+  background: var(--letter-у);
+  border: 3px solid var(--accent-green-dark);
+  color: var(--on-letter);
+}
+
+.tropa-bump.is-current .tropa-bump__dot {
+  background: var(--accent-yellow);
+  border: 3px solid var(--accent-blue-dark);
+  color: var(--on-warm);
+  animation: tropa-pulse 2s ease-in-out infinite;
+}
+
+@keyframes tropa-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px var(--bg-card), 0 0 0 6px var(--accent-yellow); }
+  50% { box-shadow: 0 0 0 3px var(--bg-card), 0 0 0 10px var(--accent-yellow); }
+}
+
+.tropa-map__cat {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  width: clamp(36px, 10vw, 54px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tropa-map__cat img { display: block; width: 100%; height: auto; }
+.tropa-map__cat img { filter: drop-shadow(0 3px 2px rgba(80, 55, 35, 0.18)); }
+
+.tropa-bump.is-current .tropa-map__cat img { animation: tropa-bob 1.8s ease-in-out infinite; }
+
+@keyframes tropa-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.tropa-reward {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  margin: 14px 0 0;
+  padding: 12px 16px;
+  background: var(--accent-yellow);
+  color: var(--on-warm);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+  font-weight: 700;
+}
+
+.tropa-reward__img {
+  flex: none;
+  width: 60px;
+  height: 78px;
+  object-fit: contain;
+}
+
+.tropa-reward__text { margin: 0; }
+
+.tropa-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.tropa-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 14px;
+  background: var(--bg-section-alt);
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  text-align: center;
+  min-height: 360px;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.tropa-step.is-done { border-color: var(--accent-green); background: var(--bg-card); }
+
+.tropa-step__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  background: var(--bg-card);
+  border-radius: var(--radius-round);
+  box-shadow: var(--shadow-sm);
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.tropa-step.is-done .tropa-step__icon { box-shadow: 0 0 0 3px var(--accent-green); }
+
+.tropa-step__title { margin: 0; font-size: 1.15rem; }
+.tropa-step__text { margin: 0; color: var(--text-secondary); font-size: 0.95rem; }
+
+.tropa-step__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+}
+
+.tropa-step__actions .btn {
+  width: 100%;
+  max-width: none;
+  min-height: 50px;
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 1rem;
+  line-height: 1.2;
+  white-space: normal;
+  justify-content: center;
+}
+.tropa-step__actions .btn-cta {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  background: var(--accent-yellow);
+  background-image: none;
+  color: var(--on-warm);
+}
+.tropa-step__actions .btn-cta:hover,
+.tropa-step__actions .btn-cta:focus-visible { background: var(--accent-yellow); color: var(--on-warm); }
+.tropa-step__done { margin: 0; color: var(--accent-green-dark); font-weight: 700; }
+
+.tropa-complete {
+  margin-top: 18px;
+  padding: 18px 16px;
+  background: var(--bg-section-alt);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.tropa-complete__art {
+  display: block;
+  width: min(210px, 72%);
+  height: auto;
+  margin: 0 auto 6px;
+}
+
+.tropa-complete__title { margin: 0 0 6px; font-size: 1.25rem; font-weight: 800; }
+.tropa-complete__text { margin: 0 0 12px; color: var(--text-secondary); }
+
+.tropa-reset-row { margin: 16px 0 0; text-align: center; }
+
+.tropa-room__lead { margin: 0 0 14px; color: var(--text-secondary); }
+.tropa-room__streak { margin: -4px 0 14px; color: var(--accent-red-dark); font-weight: 800; }
+
+.tropa-achievements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.tropa-achievements span {
+  padding: 6px 9px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-round);
+  color: var(--text-muted);
+  background: var(--bg-section-alt);
+  filter: grayscale(1);
+  opacity: 0.55;
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: filter 0.25s ease, opacity 0.25s ease, transform 0.25s ease;
+}
+.tropa-achievements span.is-earned {
+  border-style: solid;
+  border-color: var(--accent-yellow);
+  color: var(--text-primary);
+  filter: none;
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.tropa-room-card { position: relative; overflow: hidden; }
+.tropa-room-card::before {
+  content: '';
+  position: absolute;
+  inset: 84px 0 0;
+  z-index: 0;
+  background: linear-gradient(180deg, transparent 0 64%, rgba(245, 220, 166, 0.2) 64% 65%, rgba(215, 181, 119, 0.14) 65% 100%);
+  pointer-events: none;
+}
+.tropa-room-card > * { position: relative; z-index: 1; }
+.tropa-room-card::after {
+  content: '✦  ✧  ✦';
+  position: absolute;
+  right: 20px;
+  top: 18px;
+  color: var(--accent-yellow);
+  font-size: 1.2rem;
+  letter-spacing: 8px;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.tropa-room {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+}
+
+.tropa-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 12px;
+  background: var(--bg-section-alt);
+  border: 2px dashed var(--accent-blue);
+  border-radius: var(--radius-md);
+  text-align: center;
+  transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.tropa-item.is-found {
+  border: 2px solid var(--accent-green);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.tropa-item__pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 72px;
+}
+
+.tropa-item__img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  transition: filter 0.3s ease, opacity 0.3s ease;
+}
+
+.tropa-item:not(.is-found) .tropa-item__img {
+  filter: grayscale(1) brightness(0.85);
+  opacity: 0.38;
+}
+
+.tropa-item.is-found .tropa-item__img { animation: tropa-item-pop 0.55s cubic-bezier(0.3, 1.4, 0.6, 1); }
+
+@keyframes tropa-item-pop {
+  0% { transform: scale(0.6) rotate(-6deg); }
+  60% { transform: scale(1.08) rotate(2deg); }
+  100% { transform: scale(1); }
+}
+
+.tropa-item__name { font-size: 0.86rem; line-height: 1.2; font-weight: 600; }
+.tropa-item:not(.is-found) .tropa-item__name { opacity: 0.72; }
+
+@media (max-width: 600px) {
+  .tropa-scene { aspect-ratio: 1135 / 1400; }
+  .tropa-map { left: 14px; right: 14px; bottom: 14%; }
+}
+
+@media (max-width: 560px) {
+  .tropa-steps { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 360px) {
+  .tropa-teaser { padding-left: 10px; padding-right: 10px; }
+  .tropa-teaser__label { font-size: 0.9rem; }
+  .tropa-teaser__status { font-size: 0.78rem; }
+  .tropa-next-reward { padding: 6px 10px; }
+  .tropa-next-reward__text { font-size: 0.88rem; }
+  .tropa-secret--cloud { left: 8%; }
+  .tropa-secret--bush { right: 12%; }
+}
+
+.tropa-map__cat.is-landing { animation: tropa-land 0.7s cubic-bezier(0.3, 1.4, 0.6, 1) both; }
+
+@keyframes tropa-land {
+  0% { transform: translate(-50%, -64px) scale(0.9); opacity: 0; }
+  60% { opacity: 1; }
+  100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+}
+
+.tropa-reward:not([hidden]) { animation: tropa-pop 0.5s cubic-bezier(0.3, 1.4, 0.6, 1); }
+
+.tropa-flight {
+  position: fixed;
+  z-index: 1100;
+  object-fit: contain;
+  pointer-events: none;
+  transition: transform 0.65s cubic-bezier(0.25, 1.25, 0.45, 1), opacity 0.65s ease;
+  filter: drop-shadow(0 6px 5px rgba(70, 55, 35, 0.18));
+}
+
+@keyframes tropa-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.tropa-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tropa-confetti__bit {
+  position: absolute;
+  top: -14px;
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  animation-name: tropa-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.tropa-confetti__bit:nth-child(3n) { width: 9px; height: 9px; border-radius: 50%; }
+
+@keyframes tropa-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { transform: translate3d(0, 110vh, 0) rotate(540deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tropa-teaser { transition: none; }
+  .tropa-teaser:hover { transform: none; }
+  .tropa-bump__dot,
+  .tropa-step,
+  .tropa-item { transition: none; }
+  .tropa-bump.is-current .tropa-bump__dot { animation: none; }
+  .tropa-bump.is-current .tropa-map__cat img { animation: none; }
+  .tropa-item.is-found .tropa-item__img { animation: none; }
+  .tropa-map__cat.is-landing,
+  .tropa-reward:not([hidden]) { animation: none; }
+  .tropa-confetti { display: none; }
+  .tropa-secret, .tropa-secret__surprise { transition: none; }
+}

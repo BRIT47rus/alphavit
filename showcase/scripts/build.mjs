@@ -102,6 +102,7 @@ const ASSET_SOURCES = {
   '/js/trenazhor-bukvy.js': 'scripts/trenazhor-bukvy.js',
   '/js/treker.js': 'scripts/treker.js',
   '/js/daily.js': 'scripts/daily.js',
+  '/js/tropa.js': 'scripts/tropa.js',
   '/js/otchet.js': 'scripts/otchet.js',
   '/css/azbuka.css': 'styles/azbuka.css',
   '/js/azbuka-words.js': 'scripts/azbuka-words.js',
@@ -313,6 +314,9 @@ const PAGES = [
   /* «Задание на сегодня» + отчёт для родителей (2026-12-09): удержание без приложения -
      одно задание дня и серия дней, отчёт собирает буквы недели из трекера и даёт печать. */
   { file: 'zadanie-na-segodnya.html', dist: 'zadanie-na-segodnya/index.html', url: '/zadanie-na-segodnya/' },
+  /* «Тропа Буквоши» (2026-12-17): игровая карта прогресса ребёнка - 7 кочек,
+     шаги «поиграть» и «почитать», вещи для комнаты; прогресс в localStorage. */
+  { file: 'tropa.html', dist: 'tropa/index.html', url: '/tropa/' },
   { file: 'otchet.html', dist: 'otchet/index.html', url: '/otchet/' },
   /* Инструменты печати и персонализации (2026-12-10): азбука с фото, пакет по путаемым
      буквам, именные дипломы, сказка с именем ребёнка и план на неделю. Скрипты -
@@ -880,6 +884,7 @@ const SEARCH_SECTIONS = {
   'treker-bukv': 'Трекер букв',
   'bukva': 'Буквы',
   'zadanie-na-segodnya': 'Задание на сегодня',
+  'tropa': 'Тропа Буквоши',
   'otchet': 'Родителям',
   'roditelyam': 'Родителям',
   'chto-delat-esli': 'Родителям',

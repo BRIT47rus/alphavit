@@ -274,6 +274,9 @@
     var praise = score === sequence.length ? ['otlichno', 'Отлично!']
       : (score >= Math.ceil(sequence.length * 0.7) ? ['molodec', 'Молодец!'] : ['horoshaya-popytka', 'Хорошая попытка!']);
     playSeq([phraseStep(praise[0], praise[1])]);
+    if (window.BukwoshaTropa) {
+      try { window.BukwoshaTropa.step('play'); } catch (e) { /* ок */ }
+    }
   };
 
   /* ── Обработка выбора. ── */

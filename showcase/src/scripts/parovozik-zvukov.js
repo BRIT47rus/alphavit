@@ -270,6 +270,9 @@
     stopAudio();
     playFile(PHRASES_BASE, 'molodets-vse-gruzy-v-vagonah', 'Молодец! Все грузы в вагонах!', null);
     goal('parovozik_run');
+    if (window.BukwoshaTropa) {
+      try { window.BukwoshaTropa.step('play'); } catch (e) { /* ок */ }
+    }
   };
 
   var nextRound = function () {

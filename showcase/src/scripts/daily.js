@@ -238,8 +238,14 @@
       var data = load();
       if (!data.days) data.days = {};
       var today = new Date();
-      data.days[dateStr(today)] = taskFor(today).kind;
+      var doneTask = taskFor(today);
+      data.days[dateStr(today)] = doneTask.kind;
       save(data);
+      /* Отметка задания дня - шаг на «Тропе Буквоши»: сказка/чтение идут
+         в «почитал», буква/игра - в «поиграл». */
+      if (window.BukwoshaTropa) {
+        try { window.BukwoshaTropa.step(doneTask.kind === 'skazka' || doneTask.kind === 'trener' ? 'read' : 'play'); } catch (e) { /* ок */ }
+      }
       var streak = render();
       goal('daily_done');
       if (streak >= 3 && !data.streak3) {

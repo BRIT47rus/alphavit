@@ -311,6 +311,9 @@
     els.result.hidden = false;
     els.score.textContent = 'Оживлено слов за всё время: ' + total;
     goal('ozhivi_done');
+    if (window.BukwoshaTropa) {
+      try { window.BukwoshaTropa.step('play'); } catch (e) { /* ок */ }
+    }
   };
 
   var startRound = function () {

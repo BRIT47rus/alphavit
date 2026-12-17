@@ -378,6 +378,9 @@
     var text = file === 'otlichno' ? 'Отлично!' : file === 'molodec' ? 'Молодец!' : 'Хорошая попытка!';
     playOne('/audio/frazy/' + file + '.mp3', text, null);
     goal('shum_done');
+    if (window.BukwoshaTropa) {
+      try { window.BukwoshaTropa.step('play'); } catch (e) { /* ок */ }
+    }
   };
 
   var startRun = function () {

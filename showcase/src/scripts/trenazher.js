@@ -195,8 +195,13 @@
     var token = playToken;
     playChain(parts, token);
     saidWords += 1;
-    if (saidWords === 8 && typeof window.ym === 'function') {
-      window.ym(114364041, 'reachGoal', 'trenazher_round', { level: LEVEL_NAMES[level] });
+    if (saidWords === 8) {
+      if (typeof window.ym === 'function') {
+        window.ym(114364041, 'reachGoal', 'trenazher_round', { level: LEVEL_NAMES[level] });
+      }
+      if (window.BukwoshaTropa) {
+        try { window.BukwoshaTropa.step('read'); } catch (e) { /* ок */ }
+      }
     }
   };
 
@@ -249,6 +254,9 @@
       doneEl.hidden = false;
       restartRow.hidden = false;
       countEl.textContent = 'Уровень «' + LEVEL_NAMES[level] + '» пройден';
+      if (window.BukwoshaTropa) {
+        try { window.BukwoshaTropa.step('read'); } catch (e) { /* ок */ }
+      }
       var praiseText = 'Молодец! Уровень пройден.';
       var praise = new Audio('/audio/frazy/molodets-uroven-proyden.mp3');
       praise.onerror = function () { speakFallback(praiseText); };

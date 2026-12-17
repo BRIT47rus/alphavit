@@ -226,6 +226,9 @@
     if (last && !readWords[current.w]) {
       readWords[current.w] = true;
       goal('piramidka_read');
+      if (window.BukwoshaTropa) {
+        try { window.BukwoshaTropa.step('read'); } catch (e) { /* ок */ }
+      }
       var n = Object.keys(readWords).length;
       els.counter.textContent = 'Дочитано слов: ' + n + ' из ' + WORDS.length;
       renderDots(n);

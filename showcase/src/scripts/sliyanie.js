@@ -496,6 +496,9 @@
       finishText.textContent = 'Молодец! Все слоги с ' + current.letter + ' 🎉';
       nextBtn.textContent = 'Дальше: ' + nextC.letter + ' →';
       finishEl.hidden = false;
+      if (window.BukwoshaTropa) {
+        try { window.BukwoshaTropa.step('play'); } catch (e) { /* ок */ }
+      }
       setTimeout(function () {
         announce('Молодец! Все слоги с ' + current.letter + ' собраны. Дальше буква ' + nextC.letter + '.');
       }, 500);

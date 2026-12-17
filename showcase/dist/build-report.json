@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-16T14:25:04.882Z",
+  "built": "2026-12-17T12:25:32.499Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -895,6 +895,17 @@
       "noPlaceholder": true
     },
     "/zadanie-na-segodnya/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/tropa/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -8729,9 +8740,9 @@
   },
   "jsGzipKB": 3.65,
   "subscriptionJsGzipKB": 3.84,
-  "swGzipKB": 1.76,
+  "swGzipKB": 1.77,
   "pwa": {
-    "build": "a4134f30"
+    "build": "6382aba6"
   },
   "errors": [],
   "warnings": [

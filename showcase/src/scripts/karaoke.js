@@ -239,6 +239,10 @@
       }
       clearSyl();
       resetPlayBtn();
+      /* Предложение дочитано - засчитываем шаг «почитал» на «Тропе Буквоши». */
+      if (window.BukwoshaTropa) {
+        try { window.BukwoshaTropa.step('read'); } catch (e) { /* ок */ }
+      }
       if (autoAll && i + 1 < sents.length) {
         window.setTimeout(function () {
           if (my !== token || !autoAll) return;

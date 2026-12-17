@@ -311,6 +311,9 @@
         ? { file: 'molodec', text: 'Молодец!' }
         : { file: 'horoshaya-popytka', text: 'Хорошая попытка!' };
     playSteps([{ src: '/audio/frazy/' + praise.file + '.mp3', text: praise.text }], null);
+    if (window.BukwoshaTropa) {
+      try { window.BukwoshaTropa.step('play'); } catch (e) { /* ок */ }
+    }
   };
 
   var startRun = function () {
