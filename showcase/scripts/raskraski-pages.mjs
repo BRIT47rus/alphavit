@@ -349,12 +349,14 @@ const novogodniPage = (site, r, idx) => {
     ? `Новогодняя раскраска «${r.word}» | Буквоша`
     : `Новогодняя раскраска «${r.word}» — распечатать А4 | Буквоша`;
   const description = `Новогодняя раскраска «${r.word}» для детей 2–7 лет: раскрасьте онлайн на телефоне или компьютере, скачайте картинку или распечатайте лист А4. Бесплатно.`;
+  const n = RASKRASKI_NY.length;
   const rel = [
+    ...[2, 3, 4].map((step) => RASKRASKI_NY[(idx + step) % n]).map((o) => [nyUrl(o), `Раскраска «${o.word}»`, 'новогодняя раскраска для детей 2–7 лет']),
     ['/pechat/novogodnie/propisi/', 'Новогодние прописи', 'слова ЁЛКА, СНЕГ, ДЕД и ЗИМА по контуру'],
     ['/pechat/novogodnie/labirint/', 'Лабиринт «Дорога к Деду Морозу»', 'соберите слово ПОДАРОК по буквам'],
     ['/pechat/novogodnie/kartochki/', 'Карточки зимних слов', 'восемь слов для вырезания и чтения'],
     ['/pismo-dedu-morozu/', 'Письмо Деду Морозу', 'заполните три поля - лист А4 соберётся сам'],
-  ];
+  ].filter(([href]) => href !== url);
   const navLinks = [
     prev ? `<a class="btn btn--outline" href="${nyUrl(prev)}">← ${esc(prev.word)}</a>` : '<span></span>',
     `<a class="btn btn--outline" href="${NY_SECTION.url}">Новогодние раскраски</a>`,

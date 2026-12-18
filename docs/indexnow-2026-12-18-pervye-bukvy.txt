@@ -1,0 +1,14 @@
+# IndexNow: «Секретный пароль из первых букв» (2026-12-18) + /dz/ с пунктом «Пароль из первых букв»
+# Отправлять ПОСЛЕ коммита и деплоя (keyLocation проверяется по живому файлу):
+#   node scripts/indexnow.mjs --file ../docs/indexnow-2026-12-18-pervye-bukvy.txt
+https://bukwosha.ru/pechat/parol-iz-pervyh-bukv/
+https://bukwosha.ru/pechat/parol-iz-pervyh-bukv/vypusk-1/
+https://bukwosha.ru/pechat/parol-iz-pervyh-bukv/vypusk-2/
+https://bukwosha.ru/pechat/parol-iz-pervyh-bukv/vypusk-3/
+https://bukwosha.ru/pechat/parol-iz-pervyh-bukv/vypusk-4/
+https://bukwosha.ru/pechat/parol-iz-pervyh-bukv/vypusk-5/
+https://bukwosha.ru/pechat/parol-iz-pervyh-bukv/vypusk-6/
+https://bukwosha.ru/pechat/parol-iz-pervyh-bukv/vypusk-7/
+https://bukwosha.ru/pechat/parol-iz-pervyh-bukv/vypusk-8/
+https://bukwosha.ru/pechat/parol-iz-pervyh-bukv/vypusk-9/
+https://bukwosha.ru/dz/

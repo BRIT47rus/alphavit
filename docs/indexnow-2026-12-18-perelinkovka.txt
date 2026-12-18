@@ -1,0 +1,31 @@
+# IndexNow: перелинковка разделов (2026-12-18): листья 23 февраля / 8 марта, головоломки,
+# новогодние раскраски, карточки 3-4 букв, статьи с ссылками на «Альбом слов», описание карточек Домана.
+# Отправлять ПОСЛЕ коммита и деплоя:
+#   node scripts/indexnow.mjs --file ../docs/indexnow-2026-12-18-perelinkovka.txt
+https://bukwosha.ru/pechat/23-fevralya/propisi/
+https://bukwosha.ru/pechat/23-fevralya/otkrytka/
+https://bukwosha.ru/pechat/23-fevralya/kartochki/
+https://bukwosha.ru/pechat/8-marta/propisi/
+https://bukwosha.ru/pechat/8-marta/otkrytka/
+https://bukwosha.ru/pechat/8-marta/kartochki/
+https://bukwosha.ru/pechat/golovolomki/rebusy-1/
+https://bukwosha.ru/pechat/golovolomki/rebusy-2/
+https://bukwosha.ru/pechat/golovolomki/rebusy-slogi/
+https://bukwosha.ru/pechat/golovolomki/krossvord-dom/
+https://bukwosha.ru/pechat/golovolomki/krossvord-eda/
+https://bukwosha.ru/pechat/golovolomki/krossvord-zhivotnye/
+https://bukwosha.ru/pechat/golovolomki/sudoku-4-lyogkie/
+https://bukwosha.ru/pechat/golovolomki/sudoku-4-slozhnee/
+https://bukwosha.ru/pechat/golovolomki/sudoku-6/
+https://bukwosha.ru/raskraski/novogodnie/kolokolchik/
+https://bukwosha.ru/raskraski/novogodnie/podarki/
+https://bukwosha.ru/raskraski/novogodnie/pryanik/
+https://bukwosha.ru/raskraski/novogodnie/shar/
+https://bukwosha.ru/raskraski/novogodnie/snegovik/
+https://bukwosha.ru/raskraski/novogodnie/snezhinka/
+https://bukwosha.ru/raskraski/novogodnie/varezhka/
+https://bukwosha.ru/raskraski/novogodnie/yolka/
+https://bukwosha.ru/pechat/slogi/kartochki-3-4-bukvy/
+https://bukwosha.ru/poleznoe/metodiki-obucheniya-chteniyu/
+https://bukwosha.ru/poleznoe/chek-list-k-shkole/
+https://bukwosha.ru/pechat/kartochki-svoi-slova/

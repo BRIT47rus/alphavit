@@ -6,7 +6,7 @@
    страницы уже были в индексе. */
 import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
-  sheetFrame, printActions,
+  sheetFrame, printActions, relatedList,
 } from './pechat-pages.mjs';
 import { FEB_PROPIS, FEB_CARDS, MART_PROPIS, MART_CARDS } from '../src/data/sezony.mjs';
 import { GAME_URL } from '../src/config.mjs';
@@ -14,6 +14,13 @@ import { GAME_URL } from '../src/config.mjs';
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
 const FEB_BASE = '/pechat/23-fevralya/';
 const MART_BASE = '/pechat/8-marta/';
+
+/* Соседние листы того же сезона (открытка / прописи / карточки) для блока «С этим листом смотрят». */
+const seasonSiblings = (base, url, hubName) => relatedList([
+  ['otkrytka/', 'Открытка', 'заполните три поля и распечатайте'],
+  ['propisi/', 'Прописи', 'обведите слово по контуру и напишите его'],
+  ['kartochki/', 'Карточки слов', 'восемь слов с картинками на А4'],
+].map(([p, name, note]) => [base + p, `${name} · ${hubName}`, note]).filter(([href]) => href !== url));
 
 /* ── Тела листов ── */
 
@@ -125,6 +132,8 @@ const otkrytkaPage = (site, o) => {
         ${printActions(o.base, o.hubName)}
       </section>
 
+${seasonSiblings(o.base, o.url, o.hubName)}
+
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">${o.howTitle}</h2>
         ${o.how}
@@ -158,6 +167,8 @@ const seasonSheetPage = (site, o) => {
         ${sheetFrame(o.tag, o.body, GAME_ROOT, o.note, { header: false })}
         ${printActions(GAME_ROOT, 'Открыть игру «Буквоша»')}
       </section>
+
+${seasonSiblings(o.base, o.url, o.hubName)}
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">${o.howTitle}</h2>

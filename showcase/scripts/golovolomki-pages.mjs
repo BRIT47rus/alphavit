@@ -5,7 +5,7 @@
    Кроссворды-лесенки заданы руками и валидируются при сборке (пересечения букв). */
 import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
-  sheetFrame, printActions, audienceLd,
+  sheetFrame, printActions, audienceLd, relatedList,
 } from './pechat-pages.mjs';
 import { GAME_URL } from '../src/config.mjs';
 
@@ -396,6 +396,12 @@ const SHEETS = [
 const sheetPage = (site, sheet) => {
   const url = `${BASE}${sheet.slug}/`;
   const items = [HOME, SECTION, HUB_CRUMB, { name: sheet.title, url }];
+  const group = [SHEETS.filter((s) => s.slug.startsWith('rebusy')), KROSSVORDY, SUDOKU_SETS]
+    .find((g) => g.some((s) => s.slug === sheet.slug)) || [];
+  const related = [
+    ...group.filter((s) => s.slug !== sheet.slug).map((s) => [`${BASE}${s.slug}/`, esc(s.title), 'лист А4 с ответами для проверки']),
+    [BASE, 'Все головоломки раздела', 'ребусы, кроссворды и судоку'],
+  ];
   const title = `${sheet.title} — распечатать А4 | Буквоша`;
   const description = `${sheet.title} для детей 5-8 лет: распечатайте лист А4 бесплатно. Ответы для проверки внизу листа, QR-код в игру «Буквоша».`;
   const inner = `      ${crumbsHtml(items)}
@@ -409,6 +415,8 @@ const sheetPage = (site, sheet) => {
         ${sheetFrame('Головоломки', sheet.body(), GAME_ROOT, GAME_NOTE)}
         ${printActions(GAME_ROOT, 'Открыть игру «Буквоша»')}
       </section>
+
+${relatedList(related)}
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как решать</h2>
