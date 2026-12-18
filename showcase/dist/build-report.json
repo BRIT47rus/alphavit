@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-18T11:50:13.505Z",
+  "built": "2026-12-18T14:16:48.424Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -3557,6 +3557,116 @@
       "noPlaceholder": true
     },
     "/pechat/volshebnaya-bukva/vypusk-9/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/parol-iz-pervyh-bukv/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/parol-iz-pervyh-bukv/vypusk-1/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/parol-iz-pervyh-bukv/vypusk-2/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/parol-iz-pervyh-bukv/vypusk-3/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/parol-iz-pervyh-bukv/vypusk-4/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/parol-iz-pervyh-bukv/vypusk-5/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/parol-iz-pervyh-bukv/vypusk-6/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/parol-iz-pervyh-bukv/vypusk-7/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/parol-iz-pervyh-bukv/vypusk-8/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/pechat/parol-iz-pervyh-bukv/vypusk-9/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -8973,10 +9083,8 @@
   "subscriptionJsGzipKB": 3.84,
   "swGzipKB": 1.79,
   "pwa": {
-    "build": "3ffe7031"
+    "build": "84d7a20a"
   },
   "errors": [],
-  "warnings": [
-    "/pechat/kartochki-svoi-slova/: description 170 симв. (ожидание 140–160)"
-  ]
+  "warnings": []
 }
