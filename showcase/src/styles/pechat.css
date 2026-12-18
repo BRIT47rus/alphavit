@@ -2588,3 +2588,473 @@ html:not(.js) .js-only {
 @media print {
   .pir__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ── «Секретный пароль из слогов» (2026-12-18): /pechat/parol-iz-slogov/ ──
+   Лист А4: 6 строк «картинка+слово + картинка+слово = окошко для пароля».
+   Размеры в листе — в em (лист масштабируется через cqi / мм при печати);
+   интерактивная версия на странице — в rem и на токенах темы. */
+.parol-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.parol-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 0.95fr);
+  align-items: center;
+  gap: 0.35em;
+  min-width: 0;
+}
+.parol-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.04em;
+  min-width: 0;
+}
+.parol-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25em;
+  height: 1.25em;
+  font-size: 3.3em;
+  line-height: 1;
+}
+.parol-pic--img {
+  display: block;
+  width: 4.2em;
+  height: 4.2em;
+  flex: none;
+  object-fit: contain;
+}
+.parol-word {
+  font-size: 0.95em;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.parol-op {
+  font-size: 1.65em;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--text-secondary);
+}
+.parol-answer {
+  position: relative;
+  min-width: 0;
+}
+.parol-answer--blank {
+  display: block;
+  width: 100%;
+  height: 1.9em;
+  border: 0.1em solid var(--accent-blue);
+  border-radius: 0.45em;
+  background: var(--paper-bg);
+  box-shadow: inset 0 0 0 0.08em var(--paper-alt);
+}
+
+/* Печатный лист: 4 крупных задания. Заголовок — тёплая плашка в палитре
+   сайта, строки сами распределяются по высоте листа. */
+.parol-sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.14em;
+  min-height: 0;
+}
+.parol-banner {
+  padding: 0.3em 0.7em 0.34em;
+  border: 0.12em solid var(--accent-yellow);
+  border-radius: 1em;
+  background: var(--paper-alt);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.parol-banner .sheet__title {
+  margin: 0;
+  font-size: 1.1em;
+  line-height: 1.15;
+  color: var(--paper-text);
+}
+.parol-sheet .sheet__sub {
+  margin: 0;
+  font-size: 0.78em;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--paper-muted);
+}
+.parol-list--sheet {
+  flex: 1;
+  justify-content: space-evenly;
+  gap: 0.08em;
+  min-height: 0;
+  margin: 0;
+}
+.sheet .parol-list--sheet .parol-row { gap: 0.5em; }
+.sheet .parol-word { color: var(--paper-text); }
+.sheet .parol-op { color: var(--accent-purple); }
+.parol-key {
+  margin: 0;
+  font-size: 0.68em;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--paper-muted);
+}
+
+/* Интерактивная проверка на странице выпуска (2026-12-18, переделка): полоса
+   прогресса, карточки-задания с номером, кнопки в одну линию, салют и баннер
+   «Шифр взломан!». Только токены темы; движение - если не «Уменьшить движение». */
+.parol-lead {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+}
+
+.parol-progress {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.parol-progress__track {
+  position: relative;
+  height: 14px;
+  overflow: hidden;
+  border-radius: var(--radius-round);
+  background: var(--bg-section-alt);
+  box-shadow: inset 0 1px 2px rgba(93, 64, 28, 0.12);
+}
+.parol-progress__fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--btn-flow);
+  background-size: 200% 100%;
+  transition: width 0.5s ease;
+}
+.parol-progress__text {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.parol-game.is-done .parol-progress__text { color: var(--accent-green-dark); }
+
+.parol-list--game {
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.parol-row--game {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 14px 12px 48px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--bg-section-alt);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+.parol-num {
+  position: absolute;
+  top: 14px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-round);
+  background: var(--accent-orange);
+  color: var(--on-warm);
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+.parol-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.parol-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.parol-answer-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.parol-answer-line .parol-op--eq {
+  flex: none;
+  font-size: 1.7rem;
+  color: var(--accent-purple-dark);
+}
+.parol-answer--input {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.parol-say--pic {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 6px 8px 4px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.parol-say--pic:hover { background: var(--bg-card); }
+.parol-say--pic:active { transform: scale(0.96); }
+.parol-say--pic:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+.parol-say--pic.is-talking .parol-say__icon { animation: parol-talk 0.6s ease 2; }
+.parol-say__icon {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-round);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.8rem;
+  line-height: 1;
+  pointer-events: none;
+}
+.parol-list--game .parol-emoji {
+  font-size: 2.8rem;
+  width: 1.2em;
+  height: 1.2em;
+}
+.parol-list--game .parol-pic--img {
+  box-sizing: border-box;
+  width: 4.2rem;
+  height: 4.2rem;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+.parol-list--game .parol-word {
+  font-size: 1.05rem;
+}
+.parol-list--game .parol-op--plus {
+  font-size: 1.8rem;
+  color: var(--accent-purple-dark);
+}
+
+.parol-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 34px;
+  border: 2px solid var(--accent-blue);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.parol-input::placeholder {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  opacity: 0.8;
+}
+.parol-input:focus-visible,
+.parol-input:focus {
+  outline: 3px solid var(--accent-yellow);
+  outline-offset: 2px;
+}
+.parol-input[readonly] { cursor: default; }
+.parol-mark {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.parol-row.is-correct {
+  border-color: var(--accent-green);
+  background: var(--bg-card);
+}
+.parol-row.is-correct .parol-input {
+  border-color: var(--accent-green);
+  background: var(--bg-section-alt);
+  color: var(--accent-green-dark);
+}
+.parol-row.is-correct .parol-mark { color: var(--accent-green-dark); }
+.parol-row.is-wrong {
+  border-color: var(--accent-coral);
+}
+.parol-row.is-wrong .parol-input {
+  border-color: var(--accent-coral);
+}
+.parol-row.is-wrong .parol-mark { color: var(--accent-red-dark); }
+.parol-row.is-revealed .parol-input {
+  border-style: dashed;
+  color: var(--text-secondary);
+}
+.parol-row.is-pop { animation: parol-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+.parol-row.is-shake { animation: parol-shake 0.45s ease; }
+
+.parol-hint {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.parol-hint b { color: var(--accent-purple-dark); font-size: 1.05em; }
+
+.parol-controls {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.parol-controls__main {
+  width: 100%;
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+.parol-controls__aux {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.parol-controls__aux .btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 0.92rem;
+}
+
+.parol-status {
+  min-height: 1.5em;
+  margin: 12px 0 0;
+  font-weight: 800;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.parol-status[data-tone='ok'] { color: var(--accent-green-dark); }
+.parol-status[data-tone='try'] { color: var(--accent-red-dark); }
+.parol-status[data-tone='win'] { color: var(--accent-green-dark); }
+
+/* Салют (CSS + несколько точек из JS; при «Уменьшить движение» не создаётся). */
+.parol-fx {
+  position: relative;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.parol-fx__dot {
+  position: absolute;
+  top: -10px;
+  width: 9px;
+  height: 14px;
+  border-radius: 3px;
+  animation: parol-fall 2.2s ease-in forwards;
+}
+.parol-fx__dot:nth-child(3n) { border-radius: var(--radius-round); width: 10px; height: 10px; }
+
+.parol-win {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 2px solid var(--accent-green);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-md);
+  animation: parol-pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.parol-win[hidden] { display: none; }
+.parol-win__cat {
+  flex: none;
+  width: 84px;
+  height: auto;
+}
+.parol-win p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+.parol-win b { color: var(--accent-green-dark); }
+
+@keyframes parol-pop {
+  0% { transform: scale(0.97); }
+  60% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+@keyframes parol-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes parol-talk {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+@keyframes parol-fall {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx, 0px), 320px) rotate(540deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parol-row.is-pop,
+  .parol-row.is-shake,
+  .parol-win,
+  .parol-say--pic.is-talking .parol-say__icon,
+  .parol-fx__dot { animation: none; }
+  .parol-progress__fill { transition: none; }
+}
+
+@media (max-width: 600px) {
+  .parol-row--game { padding: 14px 12px 12px 44px; }
+  .parol-pair { gap: 4px; }
+  .parol-list--game .parol-pic--img { width: 3.4rem; height: 3.4rem; }
+  .parol-list--game .parol-word { font-size: 0.95rem; }
+  .parol-answer-line .parol-op--eq { font-size: 1.4rem; }
+  .parol-win { flex-direction: column; text-align: center; }
+  .parol-win__cat { width: 72px; }
+}

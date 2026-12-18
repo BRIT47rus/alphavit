@@ -4,7 +4,7 @@
    Правила: HTML - network-first (кэш только для офлайна); css/js - stale-while-revalidate;
    img и аудио - cache-first (имя кэша привязано к сборке); чужие домены (РСЯ, SDK, аналитика) и
    /play/ - мимо SW. Не расширять без проверки SEO (см. docs/showcase-pwa-2026-11-18.md). */
-const BUILD = 'f902f835';
+const BUILD = 'bf6282ff';
 const STATIC = 'bukvosha-static-v1-' + BUILD;
 const PAGES = 'bukvosha-pages-v1-' + BUILD;
 const PRECACHE = ['/', '/bukvosha/', '/cifry/', '/laberint/', '/about/', '/subscription/', '/privacy/', '/offline.html',
@@ -14,7 +14,7 @@ const PRECACHE = ['/', '/bukvosha/', '/cifry/', '/laberint/', '/about/', '/subsc
   '/parovozik-zvukov/', '/css/parovozik.css?v=b1ef89d1', '/js/parovozik-zvukov.js?v=24b62463',
   '/manifest.webmanifest', '/css/theme.css?v=d6c96a53', '/css/main.css?v=a5e2eedc', '/js/main.js?v=25035dd3', '/img/logo-360.webp',
   '/js/search.js?v=0083ba8c', '/js/search-index.js', '/js/podbor.js?v=a9bbd6bd',
-  '/js/trenazher.js?v=1ef6b9ac', '/js/sliyanie.js?v=dc3d3ab3', '/js/treker.js?v=f3a14d82', '/js/daily.js?v=c9766b17', '/js/tropa.js?v=98d51b27', '/js/start-picker.js?v=3248a1dd', '/js/otchet.js?v=49e3a9f6', '/js/parent-navigator.js?v=16d1bdfb', '/js/kvest-naydi-klad.js?v=2a0b9358', '/js/dz.js?v=a068caa1',
+  '/js/trenazher.js?v=1ef6b9ac', '/js/sliyanie.js?v=dc3d3ab3', '/js/treker.js?v=f3a14d82', '/js/daily.js?v=c9766b17', '/js/tropa.js?v=98d51b27', '/js/start-picker.js?v=3248a1dd', '/js/otchet.js?v=49e3a9f6', '/js/parent-navigator.js?v=16d1bdfb', '/js/kvest-naydi-klad.js?v=2a0b9358', '/js/dz.js?v=414102f4',
   '/img/favicon.png', '/img/icons/icon-192.png', '/img/icons/icon-512.png'];
 const OFFLINE = '/offline.html';
 const isHtml = (p) => p === '/' || p.endsWith('/') || p.endsWith('.html');
