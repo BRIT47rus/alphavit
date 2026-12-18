@@ -5409,7 +5409,7 @@ main p > a:not([class]) { padding: 11px 0; }
   width: min(100%, 470px);
   margin: 14px auto 0;
   padding: 10px 14px 6px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.93), rgba(250,246,225,0.94));
+  background: var(--bg-card);
   border: 0;
   border-radius: 22px;
   box-shadow: 0 8px 20px rgba(86, 116, 101, 0.14);
@@ -5424,12 +5424,62 @@ main p > a:not([class]) { padding: 11px 0; }
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.48) 45%, rgba(245,239,204,0.2) 100%), url('/img/tropa/tropa-bg-wide.webp') center 62% / cover no-repeat;
+  background: linear-gradient(90deg, var(--bg-card) 0%, transparent 70%), url('/img/tropa/tropa-bg-wide.webp') center 62% / cover no-repeat;
   opacity: 0.34;
   pointer-events: none;
 }
 .tropa-teaser > * { position: relative; z-index: 1; }
 .tropa-teaser:focus-visible { outline: 3px solid var(--accent-green-dark); outline-offset: 3px; }
+
+/* Подбор первого занятия на главной: обычная секция сайта, кнопки - .btn / .btn--outline. */
+.start-picker { margin: 18px 0; text-align: center; }
+.start-picker h2 { margin-bottom: 4px; }
+.start-picker__lead { margin: 0; color: var(--text-secondary); font-size: 0.95rem; }
+.start-picker__choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.start-picker__choice {
+  flex-direction: column;
+  min-height: 64px;
+  padding: 10px 8px;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+.start-picker__choice span {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.start-picker__result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+  text-align: left;
+}
+.start-picker__icon { flex: none; font-size: 2rem; line-height: 1; }
+.start-picker__text { flex: 1; min-width: 0; }
+.start-picker__title { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-primary); }
+.start-picker__copy { margin: 2px 0 0; font-size: 0.9rem; color: var(--text-secondary); }
+.start-picker__go { flex: none; min-height: 48px; padding: 10px 20px; }
+.start-picker__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 12px 0 0; }
+.start-picker__links .btn { min-height: 44px; padding: 8px 16px; font-size: 0.92rem; }
+
+@media (max-width: 560px) {
+  .start-picker__choices { grid-template-columns: 1fr; }
+  .start-picker__choice { flex-direction: row; justify-content: space-between; min-height: 52px; text-align: left; }
+  .start-picker__choice span { margin-top: 0; }
+  .start-picker__result { flex-wrap: wrap; }
+  .start-picker__go { width: 100%; }
+}
 
 .tropa-teaser__head {
   position: relative;
@@ -5462,7 +5512,7 @@ main p > a:not([class]) { padding: 11px 0; }
   height: 18px;
   border-radius: var(--radius-round);
   background: var(--bg-section-alt);
-  border: 3px solid rgba(255,255,255,0.88);
+  border: 3px solid var(--bg-card);
   box-shadow: 0 2px 6px rgba(70, 91, 73, 0.18);
 }
 
@@ -5550,7 +5600,7 @@ main p > a:not([class]) { padding: 11px 0; }
   padding: 0;
   border: 0;
   border-radius: var(--radius-round);
-  background: rgba(255,255,255,0.68);
+  background: var(--bg-card);
   box-shadow: var(--shadow-sm);
   font-size: 1.45rem;
   cursor: pointer;

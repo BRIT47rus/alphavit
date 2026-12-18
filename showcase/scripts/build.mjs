@@ -103,6 +103,7 @@ const ASSET_SOURCES = {
   '/js/treker.js': 'scripts/treker.js',
   '/js/daily.js': 'scripts/daily.js',
   '/js/tropa.js': 'scripts/tropa.js',
+  '/js/start-picker.js': 'scripts/start-picker.js',
   '/js/otchet.js': 'scripts/otchet.js',
   '/css/azbuka.css': 'styles/azbuka.css',
   '/js/azbuka-words.js': 'scripts/azbuka-words.js',
@@ -317,6 +318,7 @@ const PAGES = [
   /* «Тропа Буквоши» (2026-12-17): игровая карта прогресса ребёнка - 7 кочек,
      шаги «поиграть» и «почитать», вещи для комнаты; прогресс в localStorage. */
   { file: 'tropa.html', dist: 'tropa/index.html', url: '/tropa/' },
+  { file: 'changelog.html', dist: 'changelog/index.html', url: '/changelog/' },
   { file: 'otchet.html', dist: 'otchet/index.html', url: '/otchet/' },
   /* Инструменты печати и персонализации (2026-12-10): азбука с фото, пакет по путаемым
      буквам, именные дипломы, сказка с именем ребёнка и план на неделю. Скрипты -
@@ -595,6 +597,7 @@ const hreflangFor = (page) => {
 const DECOR = read(path.join(SRC, 'partials', 'decor.html'));
 /* Рекламная зона РСЯ (место резервируется CSS, блок R-A-20510314-1 встроен в партиал). Токен <!--AD_SLOT--> в страницах. */
 const AD_SLOT = read(path.join(SRC, 'partials', 'ad-slot.html'));
+const DEVLOG = read(path.join(SRC, 'partials', 'devlog.html'));
 /* Загрузчик РСЯ - один на страницу, в <head> (официальная схема РСЯ: код загрузчика
    между <head> и </head>, все блоки рендерятся через window.yaContextCb).
    На /play/ рекламы нет вовсе - загрузчик туда не ставим. */
@@ -1263,6 +1266,7 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   // Общие блоки: фоновый декор, шапка (с текущим пунктом) и подвал
   const isEn = page.lang === 'en';
   html = html.replace('<!--HEADER-->', markCurrent(DECOR + '\n\n' + (isEn ? HEADER_EN : HEADER), page.url));
+  html = html.replace('<!--DEVLOG_CONTENT-->', DEVLOG);
   html = html.split('<!--LANG_SWITCH-->').join(langSwitch(page));
   html = html.replace('<!--HREFLANG-->', hreflangFor(page));
   html = html.replace('<!--FOOTER-->', (page.url.startsWith('/play/') ? '' : (isEn ? PWA_EN : PWA) + '\n') + (isEn ? FOOTER_EN : FOOTER));
