@@ -133,6 +133,22 @@
         ['/pechat/volshebnaya-bukva/', 'Все выпуски', '9 листов, 36 превращений'],
       ],
     },
+    pervye: {
+      title: 'Секретный пароль из первых букв',
+      text: 'Назовите предметы на картинках и возьмите первую букву каждого слова: Санки, Нос, Ель, Гриб → СНЕГ. Шесть заданий на листе: решайте на экране с проверкой или распечатайте А4.',
+      links: [
+        ['/pechat/parol-iz-pervyh-bukv/vypusk-1/', 'Выпуск 1', 'зима: СНЕГ, ЛЁД, ШАПКА, ЗИМА, ВЕТЕР, ГОРКА'],
+        ['/pechat/parol-iz-pervyh-bukv/vypusk-2/', 'Выпуск 2', 'звери: КОТ, ЛЕВ, СЛОН, КРОТ, ЛИСА, ТИГР'],
+        ['/pechat/parol-iz-pervyh-bukv/vypusk-3/', 'Выпуск 3', 'природа: ЛЕС, ГОРА, РЕКА, ПОЛЕ, МОРЕ, ЛУГ'],
+        ['/pechat/parol-iz-pervyh-bukv/vypusk-4/', 'Выпуск 4', 'дом и вещи: ДОМ, ОКНО, СТОЛ, ЛАМПА, ШАР, ДИВАН'],
+        ['/pechat/parol-iz-pervyh-bukv/vypusk-5/', 'Выпуск 5', 'еда: СУП, КАША, ПИРОГ, САЛАТ, ПЛОВ, УХА'],
+        ['/pechat/parol-iz-pervyh-bukv/vypusk-6/', 'Выпуск 6', 'лесные жители: ВОЛК, БОБР, БАРС, КОЗА, ЗАЯЦ, КИТ'],
+        ['/pechat/parol-iz-pervyh-bukv/vypusk-7/', 'Выпуск 7', 'птицы и насекомые: ОСА, УТКА, СОВА, АИСТ, ПТИЦА, ОРЁЛ'],
+        ['/pechat/parol-iz-pervyh-bukv/vypusk-8/', 'Выпуск 8', 'транспорт: ПОЕЗД, МЕТРО, ТАКСИ, КРАН, ЛОДКА, САНКИ'],
+        ['/pechat/parol-iz-pervyh-bukv/vypusk-9/', 'Выпуск 9', 'школа и буквы: КНИГА, УРОК, ПЕРО, БУКВА, ПАРТА, МЕЛ'],
+        ['/pechat/parol-iz-pervyh-bukv/', 'Все выпуски', '9 листов, 54 пароля'],
+      ],
+    },
   };
 
   /* ── Сборка списка занятий. Возвращает [{id, title, text, links:[[url,label,desc]]}]. ── */
@@ -264,6 +280,32 @@
     return node;
   }
 
+  /* Тип задания - цвет карточки: буква, звук, чтение, разминка, игра. */
+  function kindOf(id) {
+    if (id.indexOf('b-') === 0) return 'letter';
+    if (id.indexOf('d-') === 0) return 'sound';
+    if (id.indexOf('g-') === 0) return 'game';
+    if (id === 'x-gimn') return 'warm';
+    return 'read';
+  }
+
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* Конфетти: точки падают из хоста и исчезают. Без движения - ничего. */
+  function burst(host, count) {
+    if (!host || reduceMotion) return;
+    host.textContent = '';
+    var colors = ['var(--accent-yellow)', 'var(--accent-blue)', 'var(--accent-green)', 'var(--accent-coral)', 'var(--accent-purple)', 'var(--accent-orange)'];
+    for (var i = 0; i < count; i += 1) {
+      var dot = el(host, 'span', 'dz-confetti__dot');
+      dot.style.left = Math.round(Math.random() * 100) + '%';
+      dot.style.background = colors[i % colors.length];
+      dot.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
+      dot.style.setProperty('--dx', Math.round(Math.random() * 120 - 60) + 'px');
+    }
+    setTimeout(function () { host.textContent = ''; }, 2600);
+  }
+
   function renderTasks(tasks, checkable, doneList) {
     var list = document.querySelector('[data-dz-sheet-list]');
     var checkboxes = [];
@@ -271,6 +313,7 @@
 
     tasks.forEach(function (task, index) {
       var li = el(list, 'li', 'dz-task');
+      li.setAttribute('data-kind', kindOf(task.id));
 
       var top = el(li, 'div', 'dz-task__top');
       el(top, 'span', 'dz-task__num', String(index + 1));
@@ -327,6 +370,11 @@
   var lead = document.querySelector('[data-dz-lead]');
   var sheetTitle = document.querySelector('[data-dz-sheet-title]');
   var sheetMeta = document.querySelector('[data-dz-sheet-meta]');
+  var barEl = linkSection.querySelector('[data-dz-bar]');
+  var barFill = linkSection.querySelector('[data-dz-bar-fill]');
+  var cheerEl = linkSection.querySelector('[data-dz-cheer]');
+  var confettiEl = linkSection.querySelector('[data-dz-confetti]');
+  var summaryEl = form ? form.querySelector('[data-dz-summary]') : null;
   if (!form || !linkSection || !output) return;
 
   var LETTERS_GRID = form.querySelector('[data-dz-letters]');
@@ -359,6 +407,19 @@
     var chip = event.target.closest && event.target.closest('.dz-chip');
     if (chip) chip.classList.toggle('dz-chip--on', event.target.checked);
   });
+
+  /* Строка «Выбрано: …» - видно, что уже собрано, и где превышен лимит. */
+  function updateSummary() {
+    if (!summaryEl) return;
+    var l = selectedLetters().length;
+    var e = selectedExtras().length;
+    var g = selectedGames().length;
+    var tooMany = l > 4 || g > 3;
+    summaryEl.textContent = 'Выбрано: букв - ' + l + ' (до 4), разминки и чтения - ' + e + ', игр - ' + g + ' (до 3).';
+    summaryEl.classList.toggle('dz-summary--warn', tooMany);
+  }
+  form.addEventListener('change', updateSummary);
+  updateSummary();
 
   function selectedExtras() {
     var out = [];
@@ -403,16 +464,24 @@
 
     if (checkable) {
       progressEl.hidden = false;
+      if (barEl) barEl.hidden = false;
       var allDone = false;
       var update = function () {
         var total = checkboxes.length;
         var n = doneCount(checkboxes);
+        var pct = total ? Math.round((n / total) * 100) : 0;
         progressEl.textContent = n < total
           ? 'Выполнено ' + n + ' из ' + total
           : 'Всё выполнено! Похвалите ребёнка - и возвращайтесь через день.';
+        if (barFill) barFill.style.width = pct + '%';
+        if (barEl) barEl.setAttribute('aria-valuenow', String(pct));
         saveDone(checkboxes.filter(function (box) { return box.checked; }).map(function (box) { return box.value; }));
         var nowDone = total > 0 && n === total;
-        if (nowDone && !allDone) goal('dz_done');
+        if (cheerEl) cheerEl.hidden = !nowDone;
+        if (nowDone && !allDone) {
+          goal('dz_done');
+          burst(confettiEl, 40);
+        }
         allDone = nowDone;
       };
       checkboxes.forEach(function (box) {
@@ -427,6 +496,8 @@
       update();
     } else {
       progressEl.hidden = true;
+      if (barEl) barEl.hidden = true;
+      if (cheerEl) cheerEl.hidden = true;
     }
   }
 
@@ -504,6 +575,7 @@
     linkSection.hidden = false;
     showAssignment(p, false);
     goal('dz_created');
+    burst(confettiEl, 14);
   });
 
   copyBtn.addEventListener('click', function () {

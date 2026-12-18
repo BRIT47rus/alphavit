@@ -114,6 +114,7 @@
               <label class="quiz__opt"><input type="checkbox" name="extra" value="slova"> <span><b>Слова из 3-4 букв</b><small>прочитать вслух по картинкам</small></span></label>
               <label class="quiz__opt"><input type="checkbox" name="extra" value="parol"> <span><b>Секретный пароль из слогов</b><small>собрать слово из последних слогов, 4 задания</small></span></label>
               <label class="quiz__opt"><input type="checkbox" name="extra" value="bukva"> <span><b>Волшебная буква</b><small>добавить одну букву в начале, 4 задания</small></span></label>
+              <label class="quiz__opt"><input type="checkbox" name="extra" value="pervye"> <span><b>Секретный пароль из первых букв</b><small>собрать слово из первых букв, 6 заданий</small></span></label>
             </div>
           </fieldset>
 
@@ -132,6 +133,7 @@
             <p class="dz-form__note">Имя и подпись пишутся прямо в ссылке - серверу ничего не отправляется. Не указывайте фамилию или контакты.</p>
           </fieldset>
 
+          <p class="dz-summary" data-dz-summary aria-live="polite"></p>
           <p class="form-status" data-dz-status role="status" aria-live="polite"></p>
           <div class="btn-row btn-row--spaced">
             <button class="btn btn-cta" type="submit">Создать ссылку для родителей</button>
@@ -151,7 +153,13 @@
             <a class="btn btn--outline" data-dz-preview href="#" target="_blank" rel="noopener">Посмотреть как родитель</a>
           </div>
         </div>
+        <div class="dz-bar" data-dz-bar hidden><span class="dz-bar__fill" data-dz-bar-fill></span></div>
         <p class="dz-progress" data-dz-progress hidden>Выполнено 0 из 0</p>
+        <div class="dz-cheer" data-dz-cheer hidden>
+          <img src="/img/mascot/cat-peek-top-star-d1.webp" width="96" height="96" alt="" aria-hidden="true" loading="lazy" decoding="async">
+          <p><b>Ура, всё выполнено!</b> Похвалите ребёнка - и возвращайтесь через день.</p>
+        </div>
+        <div class="dz-confetti" data-dz-confetti aria-hidden="true"></div>
       </section>
 
       <div class="azbuka-out dz-output" data-dz-output hidden>

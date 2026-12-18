@@ -4513,6 +4513,325 @@ main p > a:not([class]) { padding: 11px 0; }
   gap: 10px;
 }
 
+/* ═══ Дорожка заданий (2026-12-18): экран родителя - карточки-шаги с цветом
+   по типу, полоска прогресса, конфетти и маскот. Печать - тот же лист.
+   Фикс: список и подпись не сжимаются (раньше пункты наезжали на подпись). */
+.dz-sheet__list {
+  flex: none;
+  display: grid;
+  gap: 0.6em;
+}
+
+.dz-sheet__foot {
+  flex: none;
+}
+
+.dz-task {
+  position: relative;
+  padding: 0.85em 0.95em 0.9em;
+  border: 0.06em solid #e6ecf2;
+  border-left: 0.35em solid var(--kind, var(--accent-blue));
+  border-radius: 0.9em;
+  background: var(--paper-bg);
+  box-shadow: 0 0.12em 0.4em rgba(93, 64, 28, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.3s ease;
+}
+
+.dz-task:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.3em 0.8em rgba(93, 64, 28, 0.14);
+}
+
+.dz-task[data-kind='letter'] { --kind: var(--accent-blue); }
+.dz-task[data-kind='sound'] { --kind: var(--accent-purple); }
+.dz-task[data-kind='read'] { --kind: var(--accent-green); }
+.dz-task[data-kind='game'] { --kind: var(--accent-orange); }
+.dz-task[data-kind='warm'] { --kind: var(--accent-yellow); }
+
+.dz-task__num {
+  width: 1.7em;
+  height: 1.7em;
+  background: var(--kind, var(--accent-blue));
+  color: var(--on-warm);
+  font-size: 0.95em;
+  font-weight: 900;
+  box-shadow: 0 0.1em 0.3em rgba(93, 64, 28, 0.18);
+}
+
+.dz-task__check {
+  min-height: 40px;
+  padding: 4px 12px 4px 8px;
+  border: 2px solid var(--accent-green);
+  border-radius: var(--radius-round);
+  background: var(--paper-bg);
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.dz-task__check:active {
+  transform: scale(0.95);
+}
+
+.dz-task__check input {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  accent-color: var(--accent-green-dark);
+}
+
+.dz-task--done {
+  background: var(--paper-alt);
+  border-left-color: var(--accent-green);
+}
+
+.dz-task__num {
+  position: relative;
+}
+
+.dz-task--done .dz-task__num {
+  background: var(--accent-green);
+  color: transparent;
+  animation: dz-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+.dz-task--done .dz-task__num::after {
+  content: '✓';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--white);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.dz-task--done .dz-task__check {
+  background: var(--accent-green);
+  border-color: var(--accent-green-dark);
+  color: var(--white);
+}
+
+.dz-task--done .dz-task__check-word {
+  color: var(--white);
+}
+
+.dz-task__title {
+  font-size: 1.1em;
+}
+
+.dz-task__links {
+  gap: 0.4em;
+  margin-top: 0.5em;
+}
+
+.dz-task__link-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.35em;
+  padding: 0.45em 0.7em;
+  border-radius: 0.7em;
+  background: var(--paper-alt);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.dz-task__link-item:hover {
+  transform: translateX(3px);
+  background: var(--paper-bg);
+}
+
+.dz-task__link::after {
+  content: ' →';
+  color: var(--accent-purple-dark);
+}
+
+.dz-task__link-desc {
+  flex-basis: 100%;
+  padding-left: 0;
+}
+
+.dz-task__link-desc::before {
+  content: none;
+}
+
+.dz-task__url {
+  display: none;
+}
+
+.dz-bar {
+  position: relative;
+  height: 16px;
+  overflow: hidden;
+  margin: 0.5rem 0 0;
+  border-radius: var(--radius-round);
+  background: var(--bg-section-alt);
+  box-shadow: inset 0 1px 2px rgba(93, 64, 28, 0.14);
+}
+
+.dz-bar[hidden] {
+  display: none;
+}
+
+.dz-bar__fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--btn-flow);
+  background-size: 200% 100%;
+  transition: width 0.6s cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: dz-shine 3s linear infinite;
+}
+
+.dz-cheer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 2px solid var(--accent-green);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-md);
+  animation: dz-pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+.dz-cheer[hidden] {
+  display: none;
+}
+
+.dz-cheer img {
+  flex: none;
+  width: 84px;
+  height: auto;
+  animation: dz-bob 2.4s ease-in-out infinite;
+}
+
+.dz-cheer p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.dz-cheer b {
+  color: var(--accent-green-dark);
+}
+
+.dz-confetti {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.dz-link-card {
+  position: relative;
+}
+
+.dz-confetti__dot {
+  position: absolute;
+  top: 40px;
+  width: 9px;
+  height: 14px;
+  border-radius: 3px;
+  animation: dz-fall 2.2s ease-in forwards;
+}
+
+.dz-confetti__dot:nth-child(3n) {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-round);
+}
+
+.dz-summary {
+  margin: 0.6rem 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+.dz-summary--warn {
+  background: var(--bg-card);
+  color: var(--accent-red-dark);
+  box-shadow: inset 0 0 0 2px var(--accent-coral);
+}
+
+.dz-chip--on {
+  animation: dz-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+.dz-chip {
+  transition: transform 0.12s ease, background-color 0.2s ease;
+}
+
+.dz-chip:active {
+  transform: scale(0.92);
+}
+
+@keyframes dz-pop {
+  0% { transform: scale(0.85); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes dz-shine {
+  to { background-position: 200% 0; }
+}
+
+@keyframes dz-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes dz-fall {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx, 0px), 340px) rotate(540deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dz-task,
+  .dz-task__link-item,
+  .dz-chip,
+  .dz-bar__fill,
+  .dz-cheer,
+  .dz-cheer img,
+  .dz-task--done .dz-task__num,
+  .dz-chip--on,
+  .dz-confetti__dot { animation: none; transition: none; }
+  .dz-task:hover,
+  .dz-task__link-item:hover { transform: none; }
+}
+
+@media print {
+  .dz-task,
+  .dz-task__link-item {
+    box-shadow: none;
+    transform: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .dz-task__num,
+  .dz-task__link-item,
+  .dz-task--done .dz-task__num {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .dz-bar,
+  .dz-cheer,
+  .dz-confetti,
+  .dz-summary {
+    display: none !important;
+  }
+}
+
 @media print {
   /* Длинное задание печатается потоком на несколько страниц А4:
      абсолютное позиционирование .azbuka-out (одна страница) здесь отключено. */
