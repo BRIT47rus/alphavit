@@ -27,6 +27,7 @@ import { raskraskiPages } from './raskraski-pages.mjs';
 import { pechatPages } from './pechat-pages.mjs';
 import { paroliPages } from './paroli-pages.mjs';
 import { volshebnayaBukvaPages } from './volshebnaya-bukva-pages.mjs';
+import { pervyeBukvyPages } from './pervye-bukvy-pages.mjs';
 import { slogiSeoPages } from './slogi-pages.mjs';
 import { novogodniePages } from './novogodnie-pages.mjs';
 import { sezonyPages } from './sezony-pages.mjs';
@@ -81,6 +82,7 @@ const ASSET_SOURCES = {
   '/js/pechat.js': 'scripts/pechat.js',
   '/js/parol.js': 'scripts/parol.js',
   '/js/volshebnaya-bukva.js': 'scripts/volshebnaya-bukva.js',
+  '/js/pervye-bukvy.js': 'scripts/pervye-bukvy.js',
   '/js/feedback.js': 'scripts/feedback.js',
   '/js/beta-signup.js': 'scripts/beta-signup.js',
   '/js/poems.js': 'scripts/poems.js',
@@ -422,6 +424,10 @@ PAGES.push(...paroliPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dis
    по 4 задания (рот + К = крот, ель + М = мель): проверка на сайте + печать А4.
    Данные - src/data/volshebnaya-bukva.mjs. */
 PAGES.push(...volshebnayaBukvaPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* «Секретный пароль из первых букв» (2026-12-18): хаб /pechat/parol-iz-pervyh-bukv/
+   и 9 листов по 6 заданий (Санки, Нос, Ель, Гриб → СНЕГ): проверка на сайте +
+   печать А4. Данные - src/data/pervye-bukvy.mjs. */
+PAGES.push(...pervyeBukvyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Посадочные «Слоги с буквой …» (2026-12-14): 20 согласных + Ь и Ъ -
    /pechat/slogi/slogi-<slug>/ (данные - src/data/slogiWords.mjs). */
 PAGES.push(...slogiSeoPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
@@ -1337,7 +1343,7 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   // 2) листы внутри сезона (/pechat/novogodnie/*/, /pechat/23-fevralya/*/,
   // /pechat/8-marta/*/) при отсутствии своей картинки берут обложку сезона
   // (og-novogodnie / og-23-fevralya / og-8-marta), а не общий og-cover.
-  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty', 'logopediya', 'poetapno', 'mir', 'english', 'vnimanie', 'knizhki', 'hodilki', 'pazly-slova', 'trafarety']);
+  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty', 'logopediya', 'poetapno', 'mir', 'english', 'vnimanie', 'knizhki', 'hodilki', 'pazly-slova', 'trafarety', 'parol-iz-slogov', 'volshebnaya-bukva', 'parol-iz-pervyh-bukv']);
   /* 2026-12-07: og-podstanovka rasshirena na vse stranicy (skazki, kornevye
      SEO-stranicy, hab /igry/). Podstavlyaetsya tolko esli og-<segment>.jpg
      naiden v ogt/ ili og/, poetomu stranicy bez svoej og-kartinki (cifry,
