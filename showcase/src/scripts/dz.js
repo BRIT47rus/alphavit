@@ -117,6 +117,22 @@
         ['/pechat/parol-iz-slogov/', 'Все выпуски', '9 листов, 36 паролей'],
       ],
     },
+    bukva: {
+      title: 'Волшебная буква',
+      text: 'Добавьте одну букву в начале слова, чтобы получилось новое: рот + К = крот, ель + М = мель. Четыре задания на листе: решайте на экране с проверкой или распечатайте А4.',
+      links: [
+        ['/pechat/volshebnaya-bukva/vypusk-1/', 'Выпуск 1', 'рот, ель, усы, роза'],
+        ['/pechat/volshebnaya-bukva/vypusk-2/', 'Выпуск 2', 'рачок, оса, еда, луг'],
+        ['/pechat/volshebnaya-bukva/vypusk-3/', 'Выпуск 3', 'лещ, лён, ива, лев'],
+        ['/pechat/volshebnaya-bukva/vypusk-4/', 'Выпуск 4', 'уж, ось, том, рак'],
+        ['/pechat/volshebnaya-bukva/vypusk-5/', 'Выпуск 5', 'город, кран, порт, цена'],
+        ['/pechat/volshebnaya-bukva/vypusk-6/', 'Выпуск 6', 'путник, арка, ара, пион'],
+        ['/pechat/volshebnaya-bukva/vypusk-7/', 'Выпуск 7', 'уха, утка, очки, ролик'],
+        ['/pechat/volshebnaya-bukva/vypusk-8/', 'Выпуск 8', 'клад, омар, гол, мех'],
+        ['/pechat/volshebnaya-bukva/vypusk-9/', 'Выпуск 9', 'кот, урок, ямка, рис'],
+        ['/pechat/volshebnaya-bukva/', 'Все выпуски', '9 листов, 36 превращений'],
+      ],
+    },
   };
 
   /* ── Сборка списка занятий. Возвращает [{id, title, text, links:[[url,label,desc]]}]. ── */

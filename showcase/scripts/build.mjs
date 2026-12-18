@@ -26,6 +26,7 @@ import { ekranyPages } from './ekrany-pages.mjs';
 import { raskraskiPages } from './raskraski-pages.mjs';
 import { pechatPages } from './pechat-pages.mjs';
 import { paroliPages } from './paroli-pages.mjs';
+import { volshebnayaBukvaPages } from './volshebnaya-bukva-pages.mjs';
 import { slogiSeoPages } from './slogi-pages.mjs';
 import { novogodniePages } from './novogodnie-pages.mjs';
 import { sezonyPages } from './sezony-pages.mjs';
@@ -79,6 +80,7 @@ const ASSET_SOURCES = {
   '/js/ad-fullscreen.js': 'scripts/ad-fullscreen.js',
   '/js/pechat.js': 'scripts/pechat.js',
   '/js/parol.js': 'scripts/parol.js',
+  '/js/volshebnaya-bukva.js': 'scripts/volshebnaya-bukva.js',
   '/js/feedback.js': 'scripts/feedback.js',
   '/js/beta-signup.js': 'scripts/beta-signup.js',
   '/js/poems.js': 'scripts/poems.js',
@@ -416,6 +418,10 @@ PAGES.push(...pechatPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dis
 /* «Секретный пароль из слогов» (2026-12-18): хаб /pechat/parol-iz-slogov/ и 9 листов
    по 4 задания (Лиса + Халат = САЛАТ): проверка на сайте + печать А4. Данные - src/data/paroli.mjs. */
 PAGES.push(...paroliPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* «Волшебная буква» (2026-12-18): хаб /pechat/volshebnaya-bukva/ и 9 листов
+   по 4 задания (рот + К = крот, ель + М = мель): проверка на сайте + печать А4.
+   Данные - src/data/volshebnaya-bukva.mjs. */
+PAGES.push(...volshebnayaBukvaPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Посадочные «Слоги с буквой …» (2026-12-14): 20 согласных + Ь и Ъ -
    /pechat/slogi/slogi-<slug>/ (данные - src/data/slogiWords.mjs). */
 PAGES.push(...slogiSeoPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));

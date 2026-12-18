@@ -3058,3 +3058,526 @@ html:not(.js) .js-only {
   .parol-win { flex-direction: column; text-align: center; }
   .parol-win__cat { width: 72px; }
 }
+
+/* ── «Волшебная буква» (2026-12-18): /pechat/volshebnaya-bukva/ ──
+   Печатный лист А4: 4 крупные карточки 2×2 (картинка + ___ слово),
+   ответы мелким шрифтом внизу. Интерактив: окошко на одну букву,
+   прогресс, подсказка, салют. Только токены темы; движение отключается
+   при «Уменьшить движение». Озвучки нет. */
+.vb-lead {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+}
+
+.vb-progress {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.vb-progress__track {
+  position: relative;
+  height: 14px;
+  overflow: hidden;
+  border-radius: var(--radius-round);
+  background: var(--bg-section-alt);
+  box-shadow: inset 0 1px 2px rgba(93, 64, 28, 0.12);
+}
+.vb-progress__fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--btn-flow);
+  background-size: 200% 100%;
+  transition: width 0.5s ease;
+}
+.vb-progress__text {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.vb-game.is-done .vb-progress__text { color: var(--accent-green-dark); }
+
+.vb-list {
+  display: grid;
+  gap: 12px;
+}
+.vb-list--game {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  align-items: stretch;
+  margin-top: 4px;
+}
+
+.vb-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 14px 12px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--bg-section-alt);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+.vb-num {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-round);
+  background: var(--accent-orange);
+  color: var(--on-warm);
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+.vb-pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 112px;
+  flex: none;
+}
+.vb-row .vb-pic__img {
+  box-sizing: border-box;
+  width: 112px;
+  height: 112px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+  object-fit: contain;
+}
+.vb-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 112px;
+  font-size: 4.4rem;
+  line-height: 1;
+}
+.vb-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+.vb-input-wrap {
+  position: relative;
+  flex: none;
+}
+.vb-input {
+  box-sizing: border-box;
+  width: 64px;
+  height: 58px;
+  padding: 4px 6px;
+  border: 2px solid var(--accent-blue);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.vb-input::placeholder {
+  color: var(--text-muted);
+  font-size: 1.2rem;
+  opacity: 0.7;
+}
+.vb-input:focus-visible,
+.vb-input:focus {
+  outline: 3px solid var(--accent-yellow);
+  outline-offset: 2px;
+}
+.vb-input[readonly] { cursor: default; }
+.vb-mark {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: var(--radius-round);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.85rem;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}
+.vb-mark:empty { display: none; }
+.vb-row .vb-word {
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.vb-result {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--accent-green-dark);
+}
+.vb-result[hidden] { display: none; }
+.vb-result b { font-weight: 900; }
+.vb-result__emoji { font-size: 1.15em; }
+
+.vb-hint {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.vb-hint[hidden] { display: none; }
+.vb-hint b { color: var(--accent-purple-dark); }
+.vb-hint__more {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.92em;
+  color: var(--text-muted);
+}
+
+.vb-row.is-correct {
+  border-color: var(--accent-green);
+  background: var(--bg-card);
+}
+.vb-row.is-correct .vb-input {
+  border-color: var(--accent-green);
+  background: var(--bg-section-alt);
+  color: var(--accent-green-dark);
+}
+.vb-row.is-correct .vb-mark { color: var(--accent-green-dark); }
+.vb-row.is-wrong { border-color: var(--accent-coral); }
+.vb-row.is-wrong .vb-input { border-color: var(--accent-coral); }
+.vb-row.is-wrong .vb-mark { color: var(--accent-red-dark); }
+.vb-row.is-revealed .vb-input {
+  border-style: dashed;
+  color: var(--text-secondary);
+}
+.vb-row.is-revealed .vb-result { color: var(--text-secondary); }
+.vb-row.is-pop { animation: vb-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+.vb-row.is-shake { animation: vb-shake 0.45s ease; }
+
+.vb-controls {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.vb-controls__main {
+  width: 100%;
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+.vb-controls__aux {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.vb-controls__aux .btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 0.92rem;
+}
+
+.vb-status {
+  min-height: 1.5em;
+  margin: 12px 0 0;
+  font-weight: 800;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.vb-status[data-tone='ok'] { color: var(--accent-green-dark); }
+.vb-status[data-tone='try'] { color: var(--accent-red-dark); }
+.vb-status[data-tone='win'] { color: var(--accent-green-dark); }
+
+.vb-fx {
+  position: relative;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.vb-fx__dot {
+  position: absolute;
+  top: -10px;
+  width: 9px;
+  height: 14px;
+  border-radius: 3px;
+  animation: vb-fall 2.2s ease-in forwards;
+}
+.vb-fx__dot:nth-child(3n) {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-round);
+}
+
+.vb-win {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 2px solid var(--accent-green);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-md);
+  animation: vb-pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.vb-win[hidden] { display: none; }
+.vb-win__cat {
+  flex: none;
+  width: 84px;
+  height: auto;
+}
+.vb-win p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+.vb-win b { color: var(--accent-green-dark); }
+
+@keyframes vb-pop {
+  0% { transform: scale(0.97); }
+  60% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+@keyframes vb-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes vb-fall {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx, 0px), 320px) rotate(540deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-row.is-pop,
+  .vb-row.is-shake,
+  .vb-win,
+  .vb-fx__dot,
+  .vb-demo__add { animation: none; }
+  .vb-progress__fill { transition: none; }
+  .vb-tray__btn { transition: none; }
+}
+
+@media (max-width: 600px) {
+  .vb-row { padding: 16px 12px 12px; }
+  .vb-win { flex-direction: column; text-align: center; }
+  .vb-win__cat { width: 72px; }
+}
+
+/* Печатный лист «Волшебная буква»: баннер, 2×2 карточек, ключ ответов. */
+.vb-sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.18em;
+  min-height: 0;
+}
+.vb-banner {
+  padding: 0.28em 0.7em 0.32em;
+  border: 0.12em solid var(--accent-yellow);
+  border-radius: 1em;
+  background: var(--paper-alt);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.vb-banner .sheet__title {
+  margin: 0;
+  font-size: 1.05em;
+  line-height: 1.15;
+  color: var(--paper-text);
+}
+.vb-sheet .sheet__sub {
+  margin: 0;
+  font-size: 0.7em;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--paper-muted);
+}
+.vb-grid--sheet {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 0.42em;
+  margin: 0;
+}
+.vb-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2em;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.32em 0.32em 0.34em;
+  overflow: hidden;
+  border: 0.09em solid var(--accent-blue);
+  border-radius: 0.8em;
+  background: var(--paper-bg);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.vb-card__pic {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.vb-sheet .vb-pic__img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.vb-sheet .vb-emoji {
+  width: auto;
+  height: auto;
+  font-size: 5em;
+}
+.vb-card__word {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.28em;
+  max-width: 100%;
+  padding-bottom: 0.02em;
+  font-size: 1.12em;
+  line-height: 1;
+  color: var(--accent-blue-dark);
+}
+.vb-blank {
+  display: inline-block;
+  flex: none;
+  width: 2.15em;
+  height: 0.95em;
+  margin-bottom: 0.03em;
+  border-bottom: 0.12em solid var(--accent-blue);
+  border-radius: 0.06em;
+}
+.vb-card .vb-word {
+  font-size: 1.05em;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--accent-blue-dark);
+  overflow-wrap: anywhere;
+}
+/* Буквы-кнопки под заданием: ребёнок нажимает букву вместо клавиатуры телефона. */
+.vb-tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.vb-tray__btn {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 2px solid var(--accent-blue);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  color: var(--accent-blue-dark);
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.2s ease;
+}
+.vb-tray__btn:hover { background: var(--bg-section-alt); }
+.vb-tray__btn:active { transform: scale(0.92); }
+.vb-tray__btn:focus-visible {
+  outline: 3px solid var(--accent-yellow);
+  outline-offset: 2px;
+}
+
+/* Искры при верном ответе: восемь точек разлетаются из центра строки. */
+.vb-spark {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: var(--radius-round);
+  pointer-events: none;
+  animation: vb-spark 0.85s ease-out forwards;
+  transform: rotate(var(--r)) translateY(0);
+}
+@keyframes vb-spark {
+  to { transform: rotate(var(--r)) translateY(-86px) scale(0.3); opacity: 0; }
+}
+
+/* Пример на главной: буква К добавляется к «рот» и уходит, цикл. */
+.vb-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1em;
+  margin: 6px 0 10px;
+  padding: 8px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-md);
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+.vb-demo__add {
+  color: var(--accent-orange-dark);
+  animation: vb-demo-add 3.6s ease-in-out infinite;
+}
+.vb-demo__word { color: var(--accent-blue-dark); }
+@keyframes vb-demo-add {
+  0%, 15% { opacity: 0; transform: translateX(-18px) scale(0.6); }
+  35%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateX(-18px) scale(0.6); }
+}
+
+.vb-key {
+  margin: 0;
+  font-size: 0.61em;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--paper-muted);
+}
