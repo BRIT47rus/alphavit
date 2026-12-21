@@ -57,15 +57,19 @@
 
   /* ── Листы «Логопедии» под конкретный звук (есть у Р, Л, Ш, Ж, С, Щ, Ч). ── */
   var SOUND_SHEETS = {
-    r: [['/pechat/logopediya/chistogovorki-r/', 'Чистоговорки на звук Р', 'лист А4: РА-РА-РА, ТРА-ТРА-ТРА'],
+    r: [['/pechat/kruzhochki/zvuk-r/', 'Кружочки: звук Р', 'ра, ро, ру, ры — закрашивай и называй'],
+        ['/pechat/logopediya/chistogovorki-r/', 'Чистоговорки на звук Р', 'лист А4: РА-РА-РА, ТРА-ТРА-ТРА'],
         ['/pechat/logopediya/slova-zvuk-r/', 'Слова со звуком Р', 'звук в начале, середине и конце слова']],
-    l: [['/pechat/logopediya/chistogovorki-l/', 'Чистоговорки на звук Л', 'лист А4: ЛА-ЛА-ЛА, ОЛ-ОЛ-ОЛ'],
+    l: [['/pechat/kruzhochki/zvuk-l/', 'Кружочки: звук Л', 'ла, ло, лы, лу — закрашивай и называй'],
+        ['/pechat/logopediya/chistogovorki-l/', 'Чистоговорки на звук Л', 'лист А4: ЛА-ЛА-ЛА, ОЛ-ОЛ-ОЛ'],
         ['/pechat/logopediya/slova-zvuk-l/', 'Слова со звуком Л', 'звук в начале, середине и конце слова']],
-    sh: [['/pechat/logopediya/chistogovorki-sh/', 'Чистоговорки на звук Ш', 'лист А4: ША-ША-ША, ШАР-ШАР-ШАР'],
+    sh: [['/pechat/kruzhochki/zvuk-sh/', 'Кружочки: звук Ш', 'ша, шу, ши — закрашивай и называй'],
+         ['/pechat/logopediya/chistogovorki-sh/', 'Чистоговорки на звук Ш', 'лист А4: ША-ША-ША, ШАР-ШАР-ШАР'],
          ['/pechat/logopediya/slova-zvuk-sh/', 'Слова со звуком Ш', 'звук в начале, середине и конце слова']],
     zh: [['/pechat/logopediya/chistogovorki-zh/', 'Чистоговорки на звук Ж', 'лист А4: ЖА-ЖА-ЖА, ЖУ-ЖУ-ЖУ'],
          ['/pechat/logopediya/slova-zvuk-zh/', 'Слова со звуком Ж', 'звук в начале, середине и конце слова']],
-    s: [['/pechat/logopediya/chistogovorki-s/', 'Чистоговорки на звук С', 'лист А4: СА-СА-СА, ОС-ОС-ОС'],
+    s: [['/pechat/kruzhochki/zvuk-s/', 'Кружочки: звук С', 'са, су, со — закрашивай и называй'],
+        ['/pechat/logopediya/chistogovorki-s/', 'Чистоговорки на звук С', 'лист А4: СА-СА-СА, ОС-ОС-ОС'],
         ['/pechat/logopediya/slova-zvuk-s/', 'Слова со звуком С', 'звук в начале, середине и конце слова']],
     shch: [['/pechat/logopediya/slova-zvuk-shch/', 'Слова со звуком Щ', 'звук в начале, середине и конце слова']],
     ch: [['/pechat/logopediya/slova-zvuk-ch/', 'Слова со звуком Ч', 'звук в начале, середине и конце слова']],

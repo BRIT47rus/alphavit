@@ -230,6 +230,7 @@ ${VB_SHEETS.map((s) => `          <li class="pechat-link"><a href="${BASE}${s.sl
         <h2 id="next">Что ещё почитать и поиграть</h2>
         <ul>
           <li><a href="/pechat/parol-iz-slogov/">Секретный пароль из слогов</a> — сложи слово из последних слогов.</li>
+          <li><a href="/pechat/volshebnaya-mozaika/">Волшебная мозаика</a> — раскрась буквы и увидишь картинку: ёлка, домик, грибок, ракета.</li>
           <li><a href="/pechat/piramidki-slov/">Слоговые пирамидки</a> — слово растёт по одной букве.</li>
           <li><a href="/pechat/slogi/">Слоговые таблицы и карточки</a> — склады и слоги для вырезания.</li>
           <li><a href="/pechat/kartochki-svoi-slova/">Карточки из своих слов</a> — впишите слова и получите карточки для чтения.</li>

@@ -580,6 +580,18 @@ const hubPage = (site) => {
         <p><a class="btn btn--outline" href="${BASE}chistogovorki-r/">Распечатать</a></p>
       </section>
 
+      <section class="section-card accent-edge--green" aria-labelledby="l-krugi">
+        <h2 id="l-krugi"><a href="/pechat/kruzhochki/">Логопедические кружочки: слоги и картинки</a></h2>
+        <p>Закрашивай кружочки, называй слоги и картинки: 4 листа на звуки Р, Л, С и Ш. В каждой строке шесть кружочков с одним слогом и картинка, слово которой начинается с этого слога. На сайте кружочки закрашиваются нажатием, слог и слово озвучиваются.</p>
+        <div class="btn-row">
+          <a class="btn btn--outline" href="/pechat/kruzhochki/zvuk-r/">Звук Р</a>
+          <a class="btn btn--outline" href="/pechat/kruzhochki/zvuk-l/">Звук Л</a>
+          <a class="btn btn--outline" href="/pechat/kruzhochki/zvuk-s/">Звук С</a>
+          <a class="btn btn--outline" href="/pechat/kruzhochki/zvuk-sh/">Звук Ш</a>
+          <a class="btn" href="/pechat/kruzhochki/">Все листы</a>
+        </div>
+      </section>
+
       <section class="section-card accent-edge--blue" aria-labelledby="l-sounds">
         <h2 id="l-sounds">Чистоговорки на другие звуки</h2>
         <p>Л, Ш, Ж и С - те же листы формата «слог + рифма»: по 7-12 строчек на лист, проговариваются за две минуты.</p>
@@ -672,6 +684,10 @@ const hubPage = (site) => {
             { '@type': 'ListItem', position: 9, name: 'Слова со звуком Л', url: site + BASE + 'slova-zvuk-l/' },
             { '@type': 'ListItem', position: 10, name: 'Дифференциация Р и Л', url: site + BASE + 'diff-r-l/' },
             { '@type': 'ListItem', position: 11, name: 'Дифференциация С и Ш', url: site + BASE + 'diff-s-sh/' },
+            { '@type': 'ListItem', position: 12, name: 'Кружочки: звук Р', url: site + '/pechat/kruzhochki/zvuk-r/' },
+            { '@type': 'ListItem', position: 13, name: 'Кружочки: звук Л', url: site + '/pechat/kruzhochki/zvuk-l/' },
+            { '@type': 'ListItem', position: 14, name: 'Кружочки: звук С', url: site + '/pechat/kruzhochki/zvuk-s/' },
+            { '@type': 'ListItem', position: 15, name: 'Кружочки: звук Ш', url: site + '/pechat/kruzhochki/zvuk-sh/' },
           ],
         },
         breadcrumbLd(site, items),
@@ -856,7 +872,7 @@ const rArticle = (site) => {
         <h3>Этап 2. «Моторчик»</h3>
         <p>«Барабанщик»: кончик языка за верхними зубами, произносим быстрое «д-д-д-д» - язык должен «отбивать» за бугорками. Потом добавляем «д-д-д-ы»: на «ы» часто завибрирует - это и есть Р. Помогает игра: «заведи мотор самолёта», «порычи как лев».</p>
         <h3>Этап 3. Слоги и слова</h3>
-        <p>Прямые слоги: РА, РО, РУ, РЫ - по 5 раз каждое. Затем слова: РАК, РОТ, РУКА, РЫБА, РАДИО. Родитель говорит слог - ребёнок повторяет. Пять минут в день.</p>
+        <p>Прямые слоги: РА, РО, РУ, РЫ - по 5 раз каждое. Закрепить их удобно на листе <a href="/pechat/kruzhochki/zvuk-r/">«Кружочки: звук Р»</a> - ребёнок называет слог и закрашивает кружочек. Затем слова: РАК, РОТ, РУКА, РЫБА, РАДИО. Родитель говорит слог - ребёнок повторяет. Пять минут в день.</p>
         <h3>Этап 4. Чистоговорки и речь</h3>
         <p>Закрепление: чистоговорки «РА-РА-РА», «ТРА-ТРА-ТРА» - у нас есть <a href="${BASE}chistogovorki-r/">лист для печати</a>. Потом считалки и мягкие напоминания в быту: «скажи красиво». Автоматизация занимает 2-4 недели - это нормально.</p>
       </section>

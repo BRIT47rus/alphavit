@@ -28,6 +28,8 @@ import { pechatPages } from './pechat-pages.mjs';
 import { paroliPages } from './paroli-pages.mjs';
 import { volshebnayaBukvaPages } from './volshebnaya-bukva-pages.mjs';
 import { pervyeBukvyPages } from './pervye-bukvy-pages.mjs';
+import { kruzhochkiPages } from './kruzhochki-pages.mjs';
+import { volshebnayaMozaikaPages } from './volshebnaya-mozaika-pages.mjs';
 import { slogiSeoPages } from './slogi-pages.mjs';
 import { novogodniePages } from './novogodnie-pages.mjs';
 import { sezonyPages } from './sezony-pages.mjs';
@@ -83,6 +85,8 @@ const ASSET_SOURCES = {
   '/js/parol.js': 'scripts/parol.js',
   '/js/volshebnaya-bukva.js': 'scripts/volshebnaya-bukva.js',
   '/js/pervye-bukvy.js': 'scripts/pervye-bukvy.js',
+  '/js/kruzhochki.js': 'scripts/kruzhochki.js',
+  '/js/volshebnaya-mozaika.js': 'scripts/volshebnaya-mozaika.js',
   '/js/feedback.js': 'scripts/feedback.js',
   '/js/beta-signup.js': 'scripts/beta-signup.js',
   '/js/poems.js': 'scripts/poems.js',
@@ -428,6 +432,16 @@ PAGES.push(...volshebnayaBukvaPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, d
    и 9 листов по 6 заданий (Санки, Нос, Ель, Гриб → СНЕГ): проверка на сайте +
    печать А4. Данные - src/data/pervye-bukvy.mjs. */
 PAGES.push(...pervyeBukvyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* «Логопедические кружочки» (2026-12-21): хаб /pechat/kruzhochki/ и 4 листа
+   по звукам Р, Л, С, Ш (закрашивай кружочки, называй слоги и картинки):
+   интерактив на сайте + печать А4 цветная или чёрно-белая. Данные -
+   src/data/kruzhochki.mjs, картинки - src/assets/kruzhochki. */
+PAGES.push(...kruzhochkiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* «Волшебная мозаика» (2026-12-21): хаб /pechat/volshebnaya-mozaika/ и 4
+   листа-картинки 15×12 (ёлка, домик, грибок, ракета): раскрась буквы —
+   увидишь картинку. Интерактив на сайте + печать А4 цветная или
+   чёрно-белая. Данные - src/data/volshebnaya-mozaika.mjs. */
+PAGES.push(...volshebnayaMozaikaPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Посадочные «Слоги с буквой …» (2026-12-14): 20 согласных + Ь и Ъ -
    /pechat/slogi/slogi-<slug>/ (данные - src/data/slogiWords.mjs). */
 PAGES.push(...slogiSeoPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
@@ -1343,7 +1357,7 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   // 2) листы внутри сезона (/pechat/novogodnie/*/, /pechat/23-fevralya/*/,
   // /pechat/8-marta/*/) при отсутствии своей картинки берут обложку сезона
   // (og-novogodnie / og-23-fevralya / og-8-marta), а не общий og-cover.
-  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty', 'logopediya', 'poetapno', 'mir', 'english', 'vnimanie', 'knizhki', 'hodilki', 'pazly-slova', 'trafarety', 'parol-iz-slogov', 'volshebnaya-bukva', 'parol-iz-pervyh-bukv']);
+  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty', 'logopediya', 'poetapno', 'mir', 'english', 'vnimanie', 'knizhki', 'hodilki', 'pazly-slova', 'trafarety', 'parol-iz-slogov', 'volshebnaya-bukva', 'parol-iz-pervyh-bukv', 'kruzhochki', 'volshebnaya-mozaika']);
   /* 2026-12-07: og-podstanovka rasshirena na vse stranicy (skazki, kornevye
      SEO-stranicy, hab /igry/). Podstavlyaetsya tolko esli og-<segment>.jpg
      naiden v ogt/ ili og/, poetomu stranicy bez svoej og-kartinki (cifry,
@@ -1625,6 +1639,8 @@ const GENERATED_SOURCES = [
   { test: (url) => url.startsWith('/pechat/vnimanie/') || url === '/poleznoe/neyroigry-dlya-detey/', file: 'showcase/scripts/vnimanie-pages.mjs' },
   /* Статьи «Трафаретов» генерируются из того же модуля данных. */
   { test: (url) => url === '/poleznoe/novogodnie-trafarety/' || url === '/poleznoe/trafarety-k-23-fevralya/' || url === '/poleznoe/trafarety-k-8-marta/' || url === '/poleznoe/trafarety-zhivotnye/', file: 'showcase/src/data/trafarety.mjs' },
+  /* «Волшебная мозаика» (2026-12-21): lastmod по модулю данных листов. */
+  { test: (url) => url.startsWith('/pechat/volshebnaya-mozaika/'), file: 'showcase/src/data/volshebnaya-mozaika.mjs' },
   /* Хаб печати создаётся из шаблона, не из набора данных листов. */
   { test: (url) => url === '/pechat/', file: 'showcase/scripts/pechat-pages.mjs' },
   { test: (url) => url.startsWith('/pechat/'), file: 'showcase/src/data/pechat.mjs' },

@@ -492,6 +492,48 @@ html:not(.js) .js-only {
   font-weight: 800;
 }
 
+/* ── Блок «Логопедия и игры с буквами» (2026-12-21): новинки ──
+   Бейдж «✨ Новое» с мерцанием, плитки появляются по очереди при раскрытии.
+   Только декор: текст и ссылки остаются прежними. */
+.pechat-cat--fresh .pechat-tile__body::before {
+  content: '✨ Новое';
+  align-self: flex-start;
+  padding: 2px 9px;
+  border-radius: var(--radius-round);
+  background: linear-gradient(100deg, var(--accent-yellow) 0%, #fff3b0 45%, var(--accent-yellow) 90%);
+  background-size: 220% 100%;
+  color: var(--text-primary);
+  font-size: 0.74rem;
+  font-weight: 800;
+  line-height: 1.5;
+  animation: pechat-fresh-shine 3.2s ease-in-out infinite;
+}
+
+@keyframes pechat-fresh-shine {
+  0%, 100% { background-position: 100% 0; }
+  50% { background-position: 0 0; }
+}
+
+.pechat-cat--fresh[open] .pechat-tile {
+  animation: pechat-tile-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+.pechat-cat--fresh[open] .pechat-tile:nth-child(2) { animation-delay: 0.07s; }
+.pechat-cat--fresh[open] .pechat-tile:nth-child(3) { animation-delay: 0.14s; }
+.pechat-cat--fresh[open] .pechat-tile:nth-child(4) { animation-delay: 0.21s; }
+.pechat-cat--fresh[open] .pechat-tile:nth-child(5) { animation-delay: 0.28s; }
+.pechat-cat--fresh[open] .pechat-tile:nth-child(6) { animation-delay: 0.35s; }
+
+@keyframes pechat-tile-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pechat-cat--fresh .pechat-tile__body::before,
+  .pechat-cat--fresh[open] .pechat-tile { animation: none; }
+}
+
 @media (max-width: 900px) {
   .pechat-hero {
     grid-template-columns: 1fr;
@@ -4265,4 +4307,1021 @@ html:not(.js) .js-only {
   .pb-win { flex-direction: column; text-align: center; }
   .pb-win__cat { width: 72px; }
   .pb-demo { font-size: 1rem; padding: 8px 12px; }
+}
+
+/* ── «Логопедические кружочки» (2026-12-21): /pechat/kruzhochki/ ──
+   Интерактив: 6 кружочков-кнопок со слогом + картинка-кнопка в строке.
+   Лист А4: та же строка, но кружочки для раскрашивания; цветной и
+   чёрно-белый вариант переключаются классом .is-bw на .sheet. */
+.kz-demo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 6px 0 12px;
+  padding: 10px 14px;
+  border: 2px solid var(--accent-green);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+.kz-demo__circle {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid var(--accent-green-dark);
+  border-radius: 50%;
+  background: var(--bg-section-alt);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-primary);
+}
+.kz-demo__arrow {
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: var(--accent-green-dark);
+}
+.kz-demo__img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+.kz-demo__word {
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.kz-game { position: relative; }
+.kz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+.kz-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--bg-section-alt);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+.kz-row.is-done {
+  border-color: var(--accent-green);
+  background: var(--bg-card);
+}
+.kz-row.is-pop { animation: pb-pop 0.5s ease; }
+.kz-circles {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.kz-circle {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 3px solid var(--accent-green-dark);
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: clamp(0.95rem, 2.1vw, 1.25rem);
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+.kz-circle:hover { transform: scale(1.06); }
+.kz-circle:focus-visible,
+.kz-pic:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+.kz-circle:active { transform: scale(0.94); }
+.kz-circle.is-filled {
+  border-color: var(--accent-orange-dark);
+  background: var(--accent-yellow);
+  color: var(--on-warm);
+}
+.kz-circle:nth-child(6n+2).is-filled {
+  border-color: var(--accent-blue-dark);
+  background: var(--accent-blue-dark);
+  color: var(--on-btn);
+}
+.kz-circle:nth-child(6n+3).is-filled {
+  border-color: var(--accent-green-dark);
+  background: var(--accent-green-dark);
+  color: var(--on-btn);
+}
+.kz-circle:nth-child(6n+4).is-filled {
+  border-color: var(--accent-red-dark);
+  background: var(--accent-red-dark);
+  color: var(--on-btn);
+}
+.kz-circle:nth-child(6n+5).is-filled {
+  border-color: var(--accent-purple-dark);
+  background: var(--accent-purple-dark);
+  color: var(--on-btn);
+}
+.kz-circle:nth-child(6n+6).is-filled {
+  border-color: var(--accent-orange-dark);
+  background: var(--accent-orange-dark);
+  color: var(--on-btn);
+}
+.kz-circle.is-pop { animation: pb-pop 0.4s ease; }
+
+.kz-pic {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: clamp(68px, 11vw, 96px);
+  height: clamp(68px, 11vw, 96px);
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.kz-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+.kz-pic:hover {
+  transform: rotate(-3deg) scale(1.05);
+  border-color: var(--accent-green);
+}
+.kz-pic.is-talking {
+  border-color: var(--accent-yellow);
+  animation: pb-pop 0.45s ease;
+}
+.kz-pic__icon {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.7rem;
+}
+.kz-pic.is-talking .kz-pic__icon { animation: pb-talk 0.4s ease 2; }
+
+.kz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 14px;
+}
+.kz-controls .btn { min-height: 44px; }
+.kz-hint {
+  flex: 1 1 240px;
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 600px) {
+  .kz-row { gap: 10px; padding: 10px; }
+  .kz-circles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .kz-circle { font-size: 1rem; }
+  .kz-pic {
+    width: 84px;
+    height: 84px;
+    align-self: center;
+  }
+}
+@media (max-width: 380px) {
+  .kz-row { gap: 8px; padding: 8px; }
+  .kz-pic { width: 72px; height: 72px; }
+  .kz-demo__circle { width: 36px; height: 36px; font-size: 0.9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kz-row.is-pop,
+  .kz-circle.is-pop,
+  .kz-pic.is-talking,
+  .kz-pic.is-talking .kz-pic__icon { animation: none; }
+  .kz-circle,
+  .kz-pic { transition: none; }
+  .kz-circle:hover,
+  .kz-pic:hover { transform: none; }
+}
+
+/* Переключатель «Цветной / Чёрно-белый» над листом (на печать не идёт). */
+.kz-variant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  margin: 0 0 14px;
+}
+.kz-variant__label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.kz-variant .btn {
+  min-height: 42px;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}
+.kz-variant .btn.is-active {
+  border-color: var(--accent-green-dark);
+  background: var(--accent-green-dark);
+  color: var(--on-btn);
+}
+
+/* Лист А4: всё в em (на экране лист масштабируется через cqi, при печати
+   font-size листа = 8.1 мм). */
+.kz-sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.12em;
+  min-height: 0;
+  padding: 0.42em 0.5em 0.38em;
+  border: 0.11em solid var(--accent-green-dark);
+  border-radius: 1em;
+  background: var(--paper-bg);
+}
+.kz-sheet__label {
+  margin: 0;
+  font-size: 0.48em;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--paper-muted);
+}
+.kz-sheet__title {
+  margin: 0.06em 0 0.1em;
+  font-size: 0.82em;
+  line-height: 1.12;
+  font-weight: 900;
+  text-align: center;
+  color: var(--paper-text);
+}
+.kz-sheet__rows {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 0.05em;
+  min-height: 0;
+}
+.kz-sheet__row {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  min-width: 0;
+  min-height: 0;
+}
+.kz-sheet__circles {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.28em;
+  min-width: 0;
+}
+.kz-sheet__circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border: 0.11em solid var(--accent-green-dark);
+  border-radius: 50%;
+  background: var(--paper-bg);
+  color: var(--paper-text);
+  font-size: 0.92em;
+  font-weight: 800;
+  line-height: 1;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.kz-sheet__pics {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.55em;
+  height: 3.55em;
+}
+.kz-sheet__pic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.kz-sheet__pic--bw { display: none; }
+.sheet.is-bw .kz-sheet__pic--color { display: none; }
+.sheet.is-bw .kz-sheet__pic--bw { display: block; }
+.sheet.is-bw .kz-sheet { border-color: var(--paper-text); }
+.sheet.is-bw .kz-sheet__circle { border-color: var(--paper-text); }
+.sheet.is-bw .kz-sheet__dict { border-color: var(--paper-text); }
+.kz-sheet__dict {
+  margin: 0;
+  padding: 0.14em 0.4em;
+  border: 0.07em solid var(--accent-green-dark);
+  border-radius: 0.7em;
+  font-size: 0.56em;
+  line-height: 1.2;
+  font-weight: 700;
+  text-align: center;
+  color: var(--paper-text);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* ── «Логопедические кружочки»: эффекты (2026-12-21) ── */
+.kz-row { position: relative; }
+
+/* Звёзды за готовые строки над полем */
+.kz-stars {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 6px;
+  margin: 0 0 10px;
+}
+.kz-star {
+  font-size: 1.7rem;
+  line-height: 1;
+  color: var(--text-muted);
+  transition: transform 0.3s ease, color 0.3s ease;
+}
+.kz-star.is-on {
+  color: var(--accent-gold);
+  text-shadow: 0 2px 0 var(--accent-orange-dark);
+  animation: kz-star-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+@keyframes kz-star-in {
+  0% { transform: scale(0.3) rotate(-40deg); }
+  70% { transform: scale(1.25) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* Печать «✓» на картинке готовой строки */
+.kz-row.is-done .kz-pic::after {
+  content: '✓';
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent-green-dark);
+  color: var(--on-btn);
+  font-size: 0.95rem;
+  font-weight: 900;
+  box-shadow: var(--shadow-md);
+  animation: kz-stamp 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+@keyframes kz-stamp {
+  0% { transform: scale(0) rotate(-30deg); }
+  70% { transform: scale(1.2) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* Кольцо-вспышка вокруг строки при готовности */
+.kz-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border: 4px solid var(--accent-yellow);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: kz-ring 0.85s ease-out forwards;
+}
+@keyframes kz-ring {
+  0% { transform: scale(0.4); opacity: 1; }
+  100% { transform: scale(9); opacity: 0; }
+}
+
+/* Режим «Пройти сам»: пульсирует следующий кружочок */
+.kz-circle.is-next {
+  border-color: var(--accent-orange);
+  animation: kz-next 1s ease-in-out infinite;
+}
+@keyframes kz-next {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-yellow); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 213, 79, 0.35); }
+}
+.kz-auto { min-width: 170px; }
+.kz-game.is-auto .kz-pic { pointer-events: none; }
+
+/* Главная раздела: демо-ряд закрашивается по кругу */
+.kz-demo__circle {
+  animation: kz-demo-fill 5s ease-in-out infinite;
+}
+.kz-demo__circle:nth-child(2) { animation-delay: 0.35s; }
+.kz-demo__circle:nth-child(3) { animation-delay: 0.7s; }
+.kz-demo__circle:nth-child(4) { animation-delay: 1.05s; }
+.kz-demo__circle:nth-child(5) { animation-delay: 1.4s; }
+.kz-demo__circle:nth-child(6) { animation-delay: 1.75s; }
+@keyframes kz-demo-fill {
+  0%, 12% { background: var(--bg-section-alt); color: var(--text-primary); transform: scale(1); }
+  22%, 78% { background: var(--accent-yellow); color: var(--on-warm); transform: scale(1.12); }
+  90%, 100% { background: var(--bg-section-alt); color: var(--text-primary); transform: scale(1); }
+}
+.kz-demo__img { animation: kz-demo-bob 2.4s ease-in-out infinite; }
+@keyframes kz-demo-bob {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-6px) rotate(-4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kz-star.is-on,
+  .kz-row.is-done .kz-pic::after,
+  .kz-ring,
+  .kz-circle.is-next,
+  .kz-demo__circle,
+  .kz-demo__img { animation: none; }
+}
+
+/* ── «Волшебная мозаика» (2026-12-21): /pechat/volshebnaya-mozaika/ ──
+   Интерактив: поле 15×12 клеток-кнопок (нажатие закрашивает буквы из
+   легенды своим цветом), прогресс, подсказка клетки, «Показать картинку»,
+   сброс, конфетти и озвучка слова. Печатный лист А4: поле 15×12 и легенда
+   с кружками (в чёрно-белом варианте кружки пустые — их раскрашивают).
+   Размеры листа — в em (на экране лист масштабируется через cqi). */
+.mz-game,
+.mz-sheet,
+.mz-demo,
+.mz-mini {
+  --mz-yellow: #ffd54f;
+  --mz-green: #6bcb77;
+  --mz-brown: #8a5a2b;
+  --mz-blue: #2f75b8;
+  --mz-red: #d24a3f;
+}
+.mz-game [data-color='yellow'],
+.mz-sheet [data-color='yellow'],
+.mz-demo [data-color='yellow'],
+.mz-mini [data-color='yellow'] { --mz-c: var(--mz-yellow); --mz-ink: #3d2b1f; }
+.mz-game [data-color='green'],
+.mz-sheet [data-color='green'],
+.mz-demo [data-color='green'],
+.mz-mini [data-color='green'] { --mz-c: var(--mz-green); --mz-ink: #3d2b1f; }
+.mz-game [data-color='brown'],
+.mz-sheet [data-color='brown'],
+.mz-demo [data-color='brown'],
+.mz-mini [data-color='brown'] { --mz-c: var(--mz-brown); --mz-ink: #ffffff; }
+.mz-game [data-color='blue'],
+.mz-sheet [data-color='blue'],
+.mz-demo [data-color='blue'],
+.mz-mini [data-color='blue'] { --mz-c: var(--mz-blue); --mz-ink: #ffffff; }
+.mz-game [data-color='red'],
+.mz-sheet [data-color='red'],
+.mz-demo [data-color='red'],
+.mz-mini [data-color='red'] { --mz-c: var(--mz-red); --mz-ink: #ffffff; }
+
+/* Демо на хабе: готовая картинка «Ёлка» и легенда */
+.mz-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin: 6px 0 14px;
+  padding: 12px 16px;
+  border: 2px solid var(--accent-purple);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+.mz-demo__grid,
+.mz-mini__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--mz-cols, 15), minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+  border-radius: 6px;
+  background: var(--text-muted);
+  overflow: hidden;
+}
+.mz-demo__grid {
+  flex: none;
+  width: 176px;
+}
+.mz-demo__cell,
+.mz-mini__cell {
+  display: block;
+  aspect-ratio: 1;
+  background: var(--bg-card);
+}
+.mz-demo__cell[data-color],
+.mz-mini__cell[data-color] { background: var(--mz-c); }
+.mz-demo__cell[data-color] {
+  animation: mz-demo-glow 3.6s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 0.09s);
+}
+@keyframes mz-demo-glow {
+  0%, 100% { filter: none; transform: scale(1); }
+  50% { filter: brightness(1.14); transform: scale(0.9); }
+}
+.mz-demo__text { flex: 1 1 220px; min-width: 0; }
+.mz-demo__title {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.3;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+.mz-demo__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 8px 0 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.mz-demo__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mz-demo__hint {
+  margin: 8px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+/* Карточки картинок на хабе */
+.mz-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mz-card { min-width: 0; }
+.mz-card__link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 12px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.mz-card__link:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-purple);
+  box-shadow: var(--shadow-md);
+}
+.mz-card__link:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+.mz-mini { display: block; }
+.mz-card__link > .mz-mini {
+  flex: none;
+  width: 126px;
+}
+.mz-mini__grid { width: 100%; }
+.mz-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.mz-card__title {
+  font-size: 1.02rem;
+  line-height: 1.2;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+.mz-card__note {
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+.mz-card__meta {
+  font-size: 0.78rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--accent-purple-dark);
+}
+
+/* Интерактивное поле */
+.mz-game { position: relative; }
+.mz-field {
+  margin-top: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.mz-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--mz-cols, 15), minmax(0, 1fr));
+  width: 100%;
+  max-width: 660px;
+  margin: 0 auto;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--text-muted);
+  box-shadow: var(--shadow-sm);
+}
+.mz-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: clamp(0.62rem, 1.9vw, 1.05rem);
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
+}
+.mz-cell--bg { cursor: default; }
+.mz-cell--bg:hover { background: var(--bg-section-alt); }
+.mz-cell--paint:hover { transform: scale(1.06); }
+.mz-cell--paint:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 1px;
+  z-index: 1;
+}
+.mz-cell--paint:active { transform: scale(0.94); }
+.mz-cell.is-filled {
+  background: var(--mz-c);
+  color: var(--mz-ink);
+}
+.mz-cell.is-pop { animation: pb-pop 0.32s ease; }
+.mz-cell.is-wrong { animation: mz-shake 0.4s ease; }
+@keyframes mz-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.mz-cell.is-hint {
+  position: relative;
+  z-index: 2;
+  animation: mz-hint 0.9s ease-in-out infinite;
+}
+@keyframes mz-hint {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(242, 140, 40, 0.75); }
+  50% { box-shadow: 0 0 0 6px rgba(242, 140, 40, 0); }
+}
+
+/* Легенда под полем */
+.mz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  list-style: none;
+  border: 2px solid var(--accent-purple);
+  border-radius: var(--radius-lg);
+  background: var(--bg-section-alt);
+}
+.mz-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.mz-legend__dot {
+  display: inline-block;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgba(61, 43, 31, 0.35);
+  border-radius: 50%;
+  background: var(--mz-c);
+}
+.mz-legend__text b { font-weight: 900; font-size: 1.08em; }
+.mz-counts {
+  margin: 10px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.mz-counts b { color: var(--text-primary); }
+
+.mz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 14px;
+}
+.mz-controls .btn { min-height: 44px; }
+.mz-hint {
+  flex: 1 1 240px;
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+.mz-win__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.mz-say {
+  min-height: 42px;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}
+
+/* Переключатель «Цветной / Чёрно-белый» над листом (на печать не идёт). */
+.mz-variant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  margin: 0 0 14px;
+}
+.mz-variant__label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.mz-variant .btn {
+  min-height: 42px;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}
+.mz-variant .btn.is-active {
+  border-color: var(--accent-purple-dark);
+  background: var(--accent-purple-dark);
+  color: var(--on-btn);
+}
+
+/* Печатный лист А4 */
+.mz-sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 0.24em;
+  min-height: 0;
+  padding: 0.3em 0.36em 0.26em;
+  border: 0.1em solid var(--accent-purple-dark);
+  border-radius: 0.9em;
+  background: var(--paper-bg);
+}
+.mz-sheet__title {
+  margin: 0;
+  font-size: 0.84em;
+  line-height: 1.12;
+  font-weight: 900;
+  text-align: center;
+  color: var(--paper-text);
+}
+.mz-sheet__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--mz-cols, 15), minmax(0, 1fr));
+  width: 100%;
+  gap: 0.04em;
+  padding: 0.04em;
+  border-radius: 0.15em;
+  background: var(--paper-text);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.mz-sheet__cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  background: var(--paper-bg);
+  color: var(--paper-text);
+  font-size: 0.68em;
+  font-weight: 800;
+  line-height: 1;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.mz-sheet__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.14em 0.55em;
+  margin: 0 auto;
+  padding: 0.2em 0.5em;
+  border: 0.07em solid var(--paper-text);
+  border-radius: 0.55em;
+  background: var(--paper-bg);
+}
+.mz-sheet__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26em;
+}
+.mz-sheet__dot {
+  display: inline-block;
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  border: 0.06em solid var(--paper-text);
+  border-radius: 50%;
+  background: var(--mz-c);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.mz-sheet__legend-text {
+  font-size: 0.68em;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--paper-text);
+  white-space: nowrap;
+}
+.mz-sheet__legend-text b { font-weight: 900; font-size: 1.1em; }
+.mz-sheet__foot {
+  margin: 0;
+  font-size: 0.5em;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--paper-muted);
+}
+.sheet.is-bw .mz-sheet { border-color: var(--paper-text); }
+.sheet.is-bw .mz-sheet__dot { background: transparent; }
+
+@media (max-width: 600px) {
+  .mz-grid { gap: 1px; padding: 1px; }
+  .mz-demo { padding: 10px 12px; }
+  .mz-demo__grid { width: 136px; }
+  .mz-card__link { gap: 10px; padding: 10px; }
+  .mz-card__link > .mz-mini { width: 96px; }
+  .mz-card__note { font-size: 0.8rem; }
+  .mz-controls .btn { flex: 1 1 auto; }
+  .mz-win__body { align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mz-demo__cell[data-color],
+  .mz-cell.is-pop,
+  .mz-cell.is-wrong,
+  .mz-cell.is-hint { animation: none; }
+  .mz-cell,
+  .mz-card__link { transition: none; }
+  .mz-cell--paint:hover,
+  .mz-card__link:hover { transform: none; }
+}
+
+/* ── «Волшебная мозаика»: эффекты (2026-12-21, полировка) ── */
+.mz-field { position: relative; }
+.mz-cell.is-filled {
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.14), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+.mz-cell--paint:hover:not(.is-filled) {
+  background: color-mix(in srgb, var(--mz-c) 38%, var(--bg-card));
+}
+.mz-cell--paint:not(.is-filled) { box-shadow: inset 0 0 0 1px rgba(61, 43, 31, 0.06); }
+
+/* Искры из клетки: летят в её цвете и гаснут */
+.mz-spark {
+  position: fixed;
+  z-index: 60;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  animation: mz-spark 0.72s ease-out forwards;
+}
+@keyframes mz-spark {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+
+/* Серия «🔥 ×N» в углу поля */
+.mz-combo {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+  padding: 6px 12px;
+  border-radius: var(--radius-round);
+  background: var(--accent-orange-dark);
+  color: var(--on-btn);
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+.mz-combo[hidden] { display: none; }
+.mz-combo.is-show { animation: mz-combo 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+@keyframes mz-combo {
+  0% { transform: scale(0.4) rotate(-10deg); opacity: 0; }
+  18% { transform: scale(1.18) rotate(4deg); opacity: 1; }
+  30% { transform: scale(1) rotate(0); }
+  80% { opacity: 1; }
+  100% { transform: translateY(-10px) scale(0.9); opacity: 0; }
+}
+
+/* Победа: поле «подпрыгивает», клетки открываются волной, по картинке проходит блеск */
+.mz-game.is-won .mz-grid { animation: mz-bounce 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes mz-bounce {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+.mz-grid.is-revealing .mz-cell.is-filled {
+  animation: mz-reveal 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes mz-reveal {
+  from { transform: scale(0.35) rotate(-14deg); opacity: 0.2; }
+  to { transform: scale(1) rotate(0); opacity: 1; }
+}
+.mz-game.is-won .mz-field::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.75) 50%, transparent 62%);
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  animation: mz-shine 1.5s ease 0.35s 1 both;
+  pointer-events: none;
+}
+@keyframes mz-shine {
+  from { background-position: 120% 0; }
+  to { background-position: -60% 0; }
+}
+
+/* Легенда: кружочки «подмигивают» при наведении */
+.mz-legend__item { cursor: default; }
+.mz-legend__item:hover .mz-legend__dot { transform: scale(1.18) rotate(-8deg); }
+.mz-legend__dot { transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+
+/* Хаб: отметка «открыта» на карточке */
+.mz-card__done {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-round);
+  background: var(--accent-green-dark);
+  color: var(--on-btn);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.mz-card__done[hidden] { display: none; }
+.mz-card__link:hover .mz-mini__cell[data-color] { filter: brightness(1.08); }
+
+.mz-voice[aria-pressed='false'] { opacity: 0.85; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mz-spark,
+  .mz-combo.is-show,
+  .mz-game.is-won .mz-grid,
+  .mz-grid.is-revealing .mz-cell.is-filled,
+  .mz-game.is-won .mz-field::after { animation: none; }
+  .mz-legend__dot { transition: none; }
 }
