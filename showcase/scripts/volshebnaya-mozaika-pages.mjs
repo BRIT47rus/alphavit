@@ -13,6 +13,7 @@ import {
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
 import { GAME_URL } from '../src/config.mjs';
+import { taskVoice } from './zadanie-voice.mjs';
 import {
   MZ_COLORS, MZ_SIZE, MZ_SHEETS, cellCounts, paintCount, validateMozaika,
 } from '../src/data/volshebnaya-mozaika.mjs';
@@ -171,6 +172,7 @@ const sheetPage = (site, sheet, idx) => {
         <h2 id="game">Раскрась на сайте</h2>
         <p class="pb-lead">Нажимай на клетки с буквами ${esc(legendLetters(sheet))} — каждая закрашивается своим цветом: ${esc(legendText(sheet))}. Клетки с буквой ${esc(sheet.bg.toUpperCase())} не трогай: это фон. Когда все нужные клетки будут раскрашены, появится картинка!</p>
         ${gameBlock(sheet)}
+        ${taskVoice('zadanie-mz', `Раскрась клетки с буквами: ${legendText(sheet)}. Что получилось? Назови картинку: ${sheet.word}.`)}
       </section>
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">

@@ -592,6 +592,16 @@ const hubPage = (site) => {
         </div>
       </section>
 
+      <section class="section-card accent-edge--purple" aria-labelledby="l-fonetika">
+        <h2 id="l-fonetika">Фонетическая разминка: три игры</h2>
+        <p>Ещё три печатные игры на звуки: «Гласные и согласные» — распредели буквы по домикам, «Определи первый звук» — назови картинку и запиши первую букву, «Твёрдый или мягкий?» — отметь характер согласного в словах и слогах. Онлайн с проверкой или печать А4.</p>
+        <div class="btn-row">
+          <a class="btn btn--outline" href="/pechat/glasnye-i-soglasnye/">Гласные и согласные</a>
+          <a class="btn btn--outline" href="/pechat/pervyj-zvuk/">Определи первый звук</a>
+          <a class="btn btn--outline" href="/pechat/tverdye-i-myagkie/">Твёрдый или мягкий?</a>
+        </div>
+      </section>
+
       <section class="section-card accent-edge--blue" aria-labelledby="l-sounds">
         <h2 id="l-sounds">Чистоговорки на другие звуки</h2>
         <p>Л, Ш, Ж и С - те же листы формата «слог + рифма»: по 7-12 строчек на лист, проговариваются за две минуты.</p>
@@ -688,6 +698,9 @@ const hubPage = (site) => {
             { '@type': 'ListItem', position: 13, name: 'Кружочки: звук Л', url: site + '/pechat/kruzhochki/zvuk-l/' },
             { '@type': 'ListItem', position: 14, name: 'Кружочки: звук С', url: site + '/pechat/kruzhochki/zvuk-s/' },
             { '@type': 'ListItem', position: 15, name: 'Кружочки: звук Ш', url: site + '/pechat/kruzhochki/zvuk-sh/' },
+            { '@type': 'ListItem', position: 16, name: 'Гласные и согласные: домики с буквами', url: site + '/pechat/glasnye-i-soglasnye/' },
+            { '@type': 'ListItem', position: 17, name: 'Определи первый звук по картинке', url: site + '/pechat/pervyj-zvuk/' },
+            { '@type': 'ListItem', position: 18, name: 'Твёрдый или мягкий? Согласные звуки', url: site + '/pechat/tverdye-i-myagkie/' },
           ],
         },
         breadcrumbLd(site, items),

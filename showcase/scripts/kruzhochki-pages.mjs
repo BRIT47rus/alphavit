@@ -15,6 +15,7 @@ import {
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
 import { GAME_URL } from '../src/config.mjs';
+import { taskVoice } from './zadanie-voice.mjs';
 import { KRUGI, SYLLABLE_AUDIO, validateKrugi } from '../src/data/kruzhochki.mjs';
 
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
@@ -139,6 +140,7 @@ const sheetPage = (site, sheet, idx) => {
         <h2 id="game">Поиграй на сайте</h2>
         <p class="pb-lead">Нажимай на кружочки: каждый закрашенный кружочек — один повтор слога. Нажми на картинку, чтобы услышать слово. Когда все 6 кружочков в строке закрашены, строка готова.</p>
         ${gameBlock(sheet)}
+        ${taskVoice('zadanie-kz', `Закрашивай кружочки и называй слоги: ${[...new Set(sheet.rows.map((r) => r.syllable))].join(', ')}. Потом назови картинки: ${sheet.rows.map((r) => r.word).join(', ')}.`)}
       </section>
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">

@@ -16,6 +16,7 @@ import {
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
 import { GAME_URL } from '../src/config.mjs';
+import { taskVoice } from './zadanie-voice.mjs';
 import { PERVYE_BUKVY, validatePervyeBukvy } from '../src/data/pervye-bukvy.mjs';
 
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
@@ -177,6 +178,7 @@ const sheetPage = (site, sheet, idx) => {
         <h2 id="game">Реши на сайте</h2>
         <p class="pb-lead">Нажми на картинку, чтобы услышать слово. Впиши первую букву каждого слова в окошко — пароль в большом окошке справа соберётся сам. Например: Санки, Нос, Ель, Гриб → СНЕГ. Enter тоже проверяет.</p>
         ${gameBlock(sheet)}
+        ${taskVoice('zadanie-pb', `Назови картинки: ${[...new Set(sheet.items.flatMap((it) => it.clues.map((c) => c.w)))].join(', ')}. Возьми первую букву каждого слова и собери новое слово.`)}
       </section>
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">

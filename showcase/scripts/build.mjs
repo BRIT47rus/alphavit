@@ -30,6 +30,10 @@ import { volshebnayaBukvaPages } from './volshebnaya-bukva-pages.mjs';
 import { pervyeBukvyPages } from './pervye-bukvy-pages.mjs';
 import { kruzhochkiPages } from './kruzhochki-pages.mjs';
 import { volshebnayaMozaikaPages } from './volshebnaya-mozaika-pages.mjs';
+import { glasnyeSoglasnyePages } from './glasnye-soglasnye-pages.mjs';
+import { pervyjZvukPages } from './pervyj-zvuk-pages.mjs';
+import { tverdyeMyagkiePages } from './tverdye-myagkie-pages.mjs';
+import { ZADANIE_MISSING } from './zadanie-voice.mjs';
 import { slogiSeoPages } from './slogi-pages.mjs';
 import { novogodniePages } from './novogodnie-pages.mjs';
 import { sezonyPages } from './sezony-pages.mjs';
@@ -87,6 +91,10 @@ const ASSET_SOURCES = {
   '/js/pervye-bukvy.js': 'scripts/pervye-bukvy.js',
   '/js/kruzhochki.js': 'scripts/kruzhochki.js',
   '/js/volshebnaya-mozaika.js': 'scripts/volshebnaya-mozaika.js',
+  '/js/glasnye-soglasnye.js': 'scripts/glasnye-soglasnye.js',
+  '/js/zadanie-voice.js': 'scripts/zadanie-voice.js',
+  '/js/pervyj-zvuk.js': 'scripts/pervyj-zvuk.js',
+  '/js/tverdye-myagkie.js': 'scripts/tverdye-myagkie.js',
   '/js/feedback.js': 'scripts/feedback.js',
   '/js/beta-signup.js': 'scripts/beta-signup.js',
   '/js/poems.js': 'scripts/poems.js',
@@ -442,6 +450,15 @@ PAGES.push(...kruzhochkiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p
    увидишь картинку. Интерактив на сайте + печать А4 цветная или
    чёрно-белая. Данные - src/data/volshebnaya-mozaika.mjs. */
 PAGES.push(...volshebnayaMozaikaPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* «Фонетическая разминка» (2026-12-21): три отдельные печатные игры:
+   «Гласный или согласный?» (/pechat/glasnye-i-soglasnye/, 5 листов),
+   «Определи первый звук» (/pechat/pervyj-zvuk/, 6 листов по 6 картинок) и
+   «Твёрдый или мягкий?» (/pechat/tverdye-i-myagkie/, 5 листов со словами +
+   лист «Слоги-близнецы»). Интерактив на сайте + печать А4 цветная/ч/б.
+   Данные - src/data/glasnye-soglasnye.mjs, pervyj-zvuk.mjs, tverdye-myagkie.mjs. */
+PAGES.push(...glasnyeSoglasnyePages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+PAGES.push(...pervyjZvukPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+PAGES.push(...tverdyeMyagkiePages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Посадочные «Слоги с буквой …» (2026-12-14): 20 согласных + Ь и Ъ -
    /pechat/slogi/slogi-<slug>/ (данные - src/data/slogiWords.mjs). */
 PAGES.push(...slogiSeoPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
@@ -1357,7 +1374,8 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   // 2) листы внутри сезона (/pechat/novogodnie/*/, /pechat/23-fevralya/*/,
   // /pechat/8-marta/*/) при отсутствии своей картинки берут обложку сезона
   // (og-novogodnie / og-23-fevralya / og-8-marta), а не общий og-cover.
-  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty', 'logopediya', 'poetapno', 'mir', 'english', 'vnimanie', 'knizhki', 'hodilki', 'pazly-slova', 'trafarety', 'parol-iz-slogov', 'volshebnaya-bukva', 'parol-iz-pervyh-bukv', 'kruzhochki', 'volshebnaya-mozaika']);
+  const OG_HUB_FALLBACK = new Set(['novogodnie', '23-fevralya', '8-marta', 'propisi-cifr', 'primery', 'sostav-chisla', 'teksty', 'golovolomki', 'diktanty', 'logopediya', 'poetapno', 'mir', 'english', 'vnimanie', 'knizhki', 'hodilki', 'pazly-slova', 'trafarety', 'parol-iz-slogov', 'volshebnaya-bukva', 'parol-iz-pervyh-bukv', 'kruzhochki', 'volshebnaya-mozaika',
+    'glasnye-i-soglasnye', 'pervyj-zvuk', 'tverdye-i-myagkie']);
   /* 2026-12-07: og-podstanovka rasshirena na vse stranicy (skazki, kornevye
      SEO-stranicy, hab /igry/). Podstavlyaetsya tolko esli og-<segment>.jpg
      naiden v ogt/ ili og/, poetomu stranicy bez svoej og-kartinki (cifry,
@@ -1641,6 +1659,10 @@ const GENERATED_SOURCES = [
   { test: (url) => url === '/poleznoe/novogodnie-trafarety/' || url === '/poleznoe/trafarety-k-23-fevralya/' || url === '/poleznoe/trafarety-k-8-marta/' || url === '/poleznoe/trafarety-zhivotnye/', file: 'showcase/src/data/trafarety.mjs' },
   /* «Волшебная мозаика» (2026-12-21): lastmod по модулю данных листов. */
   { test: (url) => url.startsWith('/pechat/volshebnaya-mozaika/'), file: 'showcase/src/data/volshebnaya-mozaika.mjs' },
+  /* «Фонетическая разминка» (2026-12-21): lastmod по модулям данных трёх игр. */
+  { test: (url) => url.startsWith('/pechat/glasnye-i-soglasnye/'), file: 'showcase/src/data/glasnye-soglasnye.mjs' },
+  { test: (url) => url.startsWith('/pechat/pervyj-zvuk/'), file: 'showcase/src/data/pervyj-zvuk.mjs' },
+  { test: (url) => url.startsWith('/pechat/tverdye-i-myagkie/'), file: 'showcase/src/data/tverdye-myagkie.mjs' },
   /* Хаб печати создаётся из шаблона, не из набора данных листов. */
   { test: (url) => url === '/pechat/', file: 'showcase/scripts/pechat-pages.mjs' },
   { test: (url) => url.startsWith('/pechat/'), file: 'showcase/src/data/pechat.mjs' },
@@ -2003,6 +2025,11 @@ if (!SUBSCRIPTION_PRICE) {
 
 /* ── 6. Отчёт ── */
 write(path.join(DIST, 'build-report.json'), JSON.stringify({ ...report, errors, warnings }, null, 2));
+/* Список записей для диктора: какие файлы zadanie-*.mp3 ещё не записаны и что читать. */
+write(
+  path.join(DIST, 'zadaniya-zapis.txt'),
+  [...ZADANIE_MISSING].map(([name, text]) => `${name}.mp3\n  ${text}\n`).join('\n') || 'Все записи заданий есть.\n'
+);
 
 for (const w of warnings) console.warn('WARN:', w);
 for (const e of errors) console.error('ERROR:', e);

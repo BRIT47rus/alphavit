@@ -13,6 +13,7 @@ import {
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
 import { GAME_URL } from '../src/config.mjs';
+import { taskVoice } from './zadanie-voice.mjs';
 import { VB_SHEETS, validateVolshebnayaBukva } from '../src/data/volshebnaya-bukva.mjs';
 
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
@@ -129,6 +130,7 @@ const sheetPage = (site, sheet, idx) => {
         <h2 id="game">Реши на сайте</h2>
         <p class="vb-lead">Посмотри на картинку, прочитай слово и впиши одну букву в окошко перед ним или нажми букву снизу. Например: «рот» + К = «крот». Подойдёт любое настоящее слово: к «рот» можно добавить и Г — получится «грот». Enter тоже проверяет.</p>
         ${gameBlock(sheet)}
+        ${taskVoice('zadanie-vb', `Прочитай слова: ${sheet.items.map((it) => it.w).join(', ')}. Добавь к каждому слову одну букву в начале — получится новое слово.`)}
       </section>
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">

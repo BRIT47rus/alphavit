@@ -12,6 +12,7 @@ import {
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
 import { GAME_URL } from '../src/config.mjs';
+import { taskVoice } from './zadanie-voice.mjs';
 import { PAROLI, validateParoli } from '../src/data/paroli.mjs';
 
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
@@ -136,6 +137,7 @@ const sheetPage = (site, sheet, idx) => {
         <h2 id="game">Реши на сайте</h2>
         <p class="parol-lead">Прочитай слова, возьми последний слог каждого и впиши пароль в окошко. Например: Лиса (ли-СА) + Халат (ха-ЛАТ) = САЛАТ. Кнопка 🔊 подскажет, как звучит слово.</p>
         ${gameBlock(sheet)}
+        ${taskVoice(`zadanie-pr-${sheet.slug}`, `Прочитай слова: ${sheet.items.map((it) => `${it.a.w} и ${it.b.w}`).join(', ')}. Возьми последний слог первого слова и последний слог второго. Сложи их — получится пароль.`)}
       </section>
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
