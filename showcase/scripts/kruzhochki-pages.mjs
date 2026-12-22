@@ -147,7 +147,7 @@ const sheetPage = (site, sheet, idx) => {
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
         ${variantSwitch}
         ${sheetFrame('Логопедия', sheetBody(sheet), GAME_ROOT, GAME_NOTE)}
-        ${printActions(GAME_ROOT, 'Открыть игру «Буквоша»')}
+        ${printActions(`${GAME_ROOT}/logopediya-kruzhochki`, 'Играть в «Буквоше»')}
       </section>
 
       <section class="section-card" aria-labelledby="how">
