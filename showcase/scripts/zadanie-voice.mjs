@@ -15,11 +15,11 @@ export const ZADANIE_MISSING = new Map();
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export const taskVoice = (name, text) => {
+export const taskVoice = (name, text, withScript = true) => {
   const exists = fs.existsSync(path.join(DIR, name + '.mp3'));
   if (!exists) ZADANIE_MISSING.set(name, text);
   return `<div class="task-voice">
-        <button class="btn btn--outline" type="button" data-task-voice data-say="${esc(text)}"${exists ? ` data-audio="/audio/zadaniya/${name}.mp3"` : ''} aria-label="Озвучить задание">🔊 Озвучить задание</button>
-        <script src="/js/zadanie-voice.js" defer></script>
+        <button class="btn btn--outline" type="button" data-task-voice data-say="${esc(text)}"${exists ? ` data-audio="/audio/zadaniya/${name}.mp3"` : ''} aria-label="Озвучить задание">🔊 Озвучить задание</button>${withScript ? `
+        <script src="/js/zadanie-voice.js" defer></script>` : ''}
       </div>`;
 };

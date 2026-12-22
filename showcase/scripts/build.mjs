@@ -48,6 +48,7 @@ import { golovolomkiPages } from './golovolomki-pages.mjs';
 import { genPages } from './gen-pages.mjs';
 import { diktantyPages } from './diktanty-pages.mjs';
 import { logopediyaPages } from './logopediya-pages.mjs';
+import { avtomatizatsiyaPages } from './avtomatizatsiya-pages.mjs';
 import { poetapnoPages } from './poetapno-pages.mjs';
 import { mirPages } from './mir-pages.mjs';
 import { englishPages } from './english-pages.mjs';
@@ -93,6 +94,7 @@ const ASSET_SOURCES = {
   '/js/volshebnaya-mozaika.js': 'scripts/volshebnaya-mozaika.js',
   '/js/glasnye-soglasnye.js': 'scripts/glasnye-soglasnye.js',
   '/js/zadanie-voice.js': 'scripts/zadanie-voice.js',
+  '/js/avto.js': 'scripts/avto.js',
   '/js/pervyj-zvuk.js': 'scripts/pervyj-zvuk.js',
   '/js/tverdye-myagkie.js': 'scripts/tverdye-myagkie.js',
   '/js/feedback.js': 'scripts/feedback.js',
@@ -516,6 +518,11 @@ PAGES.push(...diktantyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.d
    /poleznoe/artikulyacionnaya-gimnastika/ и /poleznoe/postanovka-zvuka-r/.
    Тон статей - без диагнозов: занятия дома не заменяют логопеда. */
 PAGES.push(...logopediyaPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* «Автоматизация звуков» (2026-12-22): хаб /pechat/avtomatizatsiya-zvukov/ и 9
+   страниц звуков Ф, К, В, З, Т, Л, Ш, Р, С. На каждой — блоки «игра с озвучкой
+   + печатный лист А4». Данные — src/data/avtomatizatsiya.mjs, картинки —
+   src/assets/avto/, интерактив — src/scripts/avto.js. */
+PAGES.push(...avtomatizatsiyaPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
 /* «Рисуем поэтапно» (2026-12-08): /pechat/poetapno/ - хаб + 3 листа (кошка,
    машинка, снеговик - шаги из SVG-примитивов, шаг k = первые k этапов) +
