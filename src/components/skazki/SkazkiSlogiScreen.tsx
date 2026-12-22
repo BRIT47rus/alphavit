@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import BackButton from '../BackButton';
@@ -14,10 +14,11 @@ import { SCREEN_STYLES, SIZES } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
 import { playVoiceSequence } from '../../utils/voiceSequence';
 import { ymGameWin } from '../../utils/metrikaGame';
-import { Burst, HeaderProgress, LogopediyaBody, Praise, SheetGrid, StatusLine, WinConfetti, sayText } from '../logopediya/LogopediyaShared';
+import { Burst, HeaderProgress, LogopediyaBody, Praise, SheetGrid, StatusLine, WinConfetti } from '../logopediya/LogopediyaShared';
 
 const PALETTE = [APP_THEME.accentBlue, APP_THEME.accentGreen, APP_THEME.accentOrange, APP_THEME.accentViolet, APP_THEME.accentRose, APP_THEME.accentCyan];
 const VOWELS = 'аеёиоуыэюя';
+const BEAM_R = 110;
 
 export default function SkazkiSlogiScreen() {
   const r = useResponsive();
@@ -59,7 +60,7 @@ export default function SkazkiSlogiScreen() {
           <View style={[styles.column, { maxWidth: 760 }]}>
             {tale === null ? (
               <View style={styles.stack}>
-                <Text style={styles.lead}>Знакомые сказки: слова разбиты на слоги, гласные выделены цветом. Читай сам или слушай по слогам.</Text>
+                <Text style={styles.lead}>Знакомые сказки: слова разбиты на слоги, гласные выделены цветом. Читай сам или слушай по строчкам.</Text>
                 <SheetGrid landscapePhone={landscapePhone} compact={compact}>
                   {SKAZKI_SLOGI.map((t, i) => (
                     <Pressable
@@ -80,7 +81,7 @@ export default function SkazkiSlogiScreen() {
                 </SheetGrid>
               </View>
             ) : (
-              <TaleView key={tale.slug} tale={tale} onProgress={onProgress} landscapePhone={landscapePhone} />
+              <TaleView key={tale.slug} tale={tale} onProgress={onProgress} />
             )}
           </View>
         </LogopediyaBody>
@@ -89,11 +90,12 @@ export default function SkazkiSlogiScreen() {
   );
 }
 
-function SyllableWord({ part }: { part: SkazkaPart }) {
+/** Слог: гласные окрашены (как на витрине), согласные - обычным цветом текста. */
+function SyllableWord({ part, vowel, text }: { part: SkazkaPart; vowel: string; text: string }) {
   const syl = part.syl ?? [];
   const plain = part.t.replace(/-/g, '');
   if (syl.length <= 1 || plain.length !== syl.join('').length) {
-    return <Text>{part.t}</Text>;
+    return <Text style={{ color: text }}>{part.t}</Text>;
   }
   let offset = 0;
   return (
@@ -104,9 +106,9 @@ function SyllableWord({ part }: { part: SkazkaPart }) {
         return (
           <Text key={i}>
             {[...piece].map((ch, k) => (
-              <Text key={k} style={VOWELS.includes(ch.toLowerCase()) ? styles.vowel : undefined}>{ch}</Text>
+              <Text key={k} style={{ color: VOWELS.includes(ch.toLowerCase()) ? vowel : text, fontWeight: VOWELS.includes(ch.toLowerCase()) ? '700' : '400' }}>{ch}</Text>
             ))}
-            {i < syl.length - 1 ? <Text style={styles.dash}>-</Text> : null}
+            {i < syl.length - 1 ? <Text style={{ color: APP_THEME.textMuted }}>-</Text> : null}
           </Text>
         );
       })}
@@ -118,25 +120,25 @@ function plainOf(sentence: SkazkaPart[]): string {
   return sentence.map((p) => p.t).join('').trim();
 }
 
-function TaleView({
-  tale,
-  onProgress,
-  landscapePhone,
-}: {
-  tale: SkazkaTale;
-  onProgress: (done: number, total: number) => void;
-  landscapePhone: boolean;
-}) {
+/** Ключ записи строки на витрине: skazka-<slug>-NN, NN - номер предложения в сказке (с 1). */
+const lineKey = (slug: string, n: number) => `skazka-${slug}-${String(n).padStart(2, '0')}`;
+
+function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: number, total: number) => void }) {
   const reduceMotion = useReduceMotion();
   const sentences = tale.paragraphs.flatMap((p, pi) => p.map((s, si) => ({ key: `${pi}-${si}`, parts: s })));
   const total = sentences.length;
   const [read, setRead] = useState<Set<string>>(() => new Set());
   const [flash, setFlash] = useState(false);
   const [active, setActive] = useState<string | null>(null);
+  const [beam, setBeam] = useState<{ x: number; y: number } | null>(null);
   const [burst, setBurst] = useState(0);
-  const [status, setStatus] = useState('Нажми на предложение — его прочитают по слогам. Включи фонарик, чтобы светило только одно.');
+  const [status, setStatus] = useState('Нажми на строчку — её прочитают по слогам. Включи фонарик: станет ночью, светит луч.');
   const [tone, setTone] = useState<'' | 'ok' | 'win' | 'try'>('');
+  const cardRef = useRef<View>(null);
+  const cardOrigin = useRef({ x: 0, y: 0 });
   const done = read.size === total;
+  const vowel = flash ? APP_THEME.nightVowel : APP_THEME.siteVowel;
+  const text = flash ? APP_THEME.nightText : APP_THEME.textPrimary;
 
   useEffect(() => {
     onProgress(read.size, total);
@@ -145,7 +147,11 @@ function TaleView({
     if (done) ymGameWin();
   }, [done]);
 
-  const tap = (key: string, parts: SkazkaPart[]) => {
+  const speak = (i: number, parts: SkazkaPart[]) => {
+    playVoiceSequence([{ kind: 'action', key: lineKey(tale.slug, i + 1), fallback: plainOf(parts) }], { gapMs: 0 });
+  };
+
+  const tap = (i: number, key: string, parts: SkazkaPart[]) => {
     setActive(key);
     setRead((prev) => {
       if (prev.has(key)) return prev;
@@ -154,30 +160,14 @@ function TaleView({
       setBurst((b) => b + 1);
       return next;
     });
-    const words = parts.filter((p) => p.syl && p.syl.length > 0);
-    if (flash) {
-      playVoiceSequence(
-        words.flatMap((w) => (w.syl ?? []).map((s) => ({ kind: 'syllable' as const, text: s }))),
-        { gapMs: 180 },
-      );
-    } else {
-      sayText(plainOf(parts));
-    }
+    speak(i, parts);
     setTone('ok');
-    setStatus(`Прочитано ${read.has(key) ? read.size : read.size + 1} из ${total}. ${done ? '' : 'Читай дальше!'}`);
-  };
-
-  const hold = (parts: SkazkaPart[]) => {
-    const words = parts.filter((p) => p.syl && p.syl.length > 0);
-    playVoiceSequence(
-      words.flatMap((w) => (w.syl ?? []).map((s) => ({ kind: 'syllable' as const, text: s }))),
-      { gapMs: 180 },
-    );
+    setStatus(`Прочитано ${Math.min(total, read.size + (read.has(key) ? 0 : 1))} из ${total}.${done ? '' : ' Читай дальше!'}`);
   };
 
   const readAll = () => {
     playVoiceSequence(
-      sentences.map((s) => ({ kind: 'tts' as const, text: plainOf(s.parts) })),
+      sentences.map((s, i) => ({ kind: 'action' as const, key: lineKey(tale.slug, i + 1), fallback: plainOf(s.parts) })),
       { gapMs: 250 },
     );
     setStatus('Читаю всю сказку вслух.');
@@ -188,13 +178,26 @@ function TaleView({
     setRead(new Set());
     setActive(null);
     setTone('');
-    setStatus('Нажми на предложение — его прочитают по слогам.');
+    setStatus('Нажми на строчку — её прочитают по слогам.');
   };
 
   const toggleFlash = () => {
-    setFlash((f) => !f);
-    setStatus(flash ? 'Фонарик выключен.' : 'Фонарик включён: светит только выбранное предложение.');
+    setFlash((f) => {
+      if (f) setBeam(null);
+      return !f;
+    });
+    setStatus(flash ? 'Фонарик выключен.' : 'Фонарик включён: ночь и луч. Води пальцем по тексту.');
     setTone('');
+  };
+
+  /* Луч: позиция пальца относительно карточки; строка под лучом подсвечивается. */
+  const moveBeam = (pageX: number, pageY: number) => {
+    setBeam({ x: pageX - cardOrigin.current.x, y: pageY - cardOrigin.current.y });
+  };
+  const measureCard = () => {
+    cardRef.current?.measureInWindow((x, y) => {
+      cardOrigin.current = { x, y };
+    });
   };
 
   return (
@@ -203,38 +206,67 @@ function TaleView({
       <Praise trigger={burst} text="Молодец!" />
       <WinConfetti done={done} />
 
-      <View style={[styles.actions, landscapePhone && styles.actionsTop]}>
-        <FlowButton title={flash ? '🔦 Фонарик: вкл' : '🔦 Фонарик'} variant={flash ? 'primary' : 'outline'} outlineColor={APP_THEME.accentBlueDark} onPress={toggleFlash} reduceMotion={reduceMotion} />
+      <View style={styles.actions}>
+        <FlowButton title={flash ? '🌙 Ночь: вкл' : '🔦 Фонарик'} variant={flash ? 'primary' : 'outline'} outlineColor={APP_THEME.accentBlueDark} onPress={toggleFlash} reduceMotion={reduceMotion} />
         <FlowButton title="▶ Прочесть всё" variant="outline" outlineColor={APP_THEME.accentViolet} onPress={readAll} reduceMotion={reduceMotion} />
         <FlowButton title="↺ Заново" variant="outline" outlineColor={APP_THEME.accentGreen} onPress={reset} reduceMotion={reduceMotion} />
       </View>
 
-      <View style={styles.card}>
+      <View
+        ref={cardRef}
+        onLayout={measureCard}
+        onStartShouldSetResponder={() => flash}
+        onMoveShouldSetResponder={() => flash}
+        onResponderGrant={(e) => moveBeam(e.nativeEvent.pageX, e.nativeEvent.pageY)}
+        onResponderMove={(e) => moveBeam(e.nativeEvent.pageX, e.nativeEvent.pageY)}
+        onResponderRelease={() => setBeam(null)}
+        style={[styles.card, flash && styles.cardNight]}
+      >
+        {flash && beam ? (
+          <View pointerEvents="none" style={[styles.beam, { left: beam.x - BEAM_R, top: beam.y - BEAM_R }]} />
+        ) : null}
         {tale.paragraphs.map((paragraph, pi) => (
           <View key={pi} style={styles.paragraph}>
             {paragraph.map((parts, si) => {
               const key = `${pi}-${si}`;
+              const n = sentences.findIndex((s) => s.key === key);
               const isRead = read.has(key);
-              const dim = flash && active !== null && active !== key;
+              const isActive = active === key;
+              const dim = flash && beam !== null && !isActive;
               return (
-                <Pressable
+                <View
                   key={key}
-                  onPress={() => tap(key, parts)}
-                  onLongPress={() => hold(parts)}
-                  delayLongPress={350}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Предложение: ${plainOf(parts)}`}
-                  style={({ pressed }) => [
+                  style={[
                     styles.sentence,
-                    isRead && styles.sentenceRead,
-                    active === key && styles.sentenceActive,
-                    { opacity: dim ? 0.3 : pressed ? 0.8 : 1 },
+                    isRead && (flash ? styles.sentenceReadNight : styles.sentenceRead),
+                    isActive && styles.sentenceActive,
+                    { opacity: dim ? 0.35 : 1 },
                   ]}
                 >
-                  <Text style={styles.sentenceText}>
-                    {parts.map((p, k) => (p.syl ? <SyllableWord key={k} part={p} /> : <Text key={k}>{p.t}</Text>))}
-                  </Text>
-                </Pressable>
+                  <Pressable
+                    onPress={() => tap(n, key, parts)}
+                    onLongPress={() => speak(n, parts)}
+                    delayLongPress={350}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Строчка: ${plainOf(parts)}`}
+                    style={styles.sentenceText}
+                  >
+                    <Text style={[styles.sentenceFont, { color: text }]}>
+                      {parts.map((p, k) => (p.syl ? <SyllableWord key={k} part={p} vowel={vowel} text={text} /> : <Text key={k} style={{ color: text }}>{p.t}</Text>))}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setActive(key);
+                      speak(n, parts);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Послушать строчку"
+                    style={({ pressed }) => [styles.play, { opacity: pressed ? 0.7 : 1 }]}
+                  >
+                    <Text style={styles.playText}>▶</Text>
+                  </Pressable>
+                </View>
               );
             })}
           </View>
@@ -276,7 +308,6 @@ const styles = StyleSheet.create({
   taleTitle: { fontSize: 18, fontWeight: '800', color: APP_THEME.textPrimary },
   taleNote: { fontSize: 13, color: APP_THEME.textSecondary },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
-  actionsTop: { marginTop: 0 },
   card: {
     backgroundColor: APP_THEME.surface,
     borderRadius: SIZES.radiusLg,
@@ -285,15 +316,29 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 12,
     width: '100%',
+    overflow: 'hidden',
     ...SIZES.shadowSm,
   },
+  cardNight: { backgroundColor: APP_THEME.nightCard, borderColor: APP_THEME.nightBgMid },
+  /* Луч: круг без заливки, вокруг - тёмная тень на всю карточку (как .flash-dim на витрине) */
+  beam: {
+    position: 'absolute',
+    width: BEAM_R * 2,
+    height: BEAM_R * 2,
+    borderRadius: BEAM_R,
+    backgroundColor: 'transparent',
+    boxShadow: `0 0 0 9999px ${APP_THEME.nightBg}d6`,
+    zIndex: 4,
+  } as object,
   paragraph: { gap: 6 },
-  sentence: { paddingVertical: 4, paddingHorizontal: 6, borderRadius: SIZES.radiusSm },
+  sentence: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, paddingHorizontal: 6, borderRadius: SIZES.radiusSm },
   sentenceRead: { backgroundColor: APP_THEME.successBg },
+  sentenceReadNight: { backgroundColor: APP_THEME.nightBgMid },
   sentenceActive: { borderWidth: 2, borderColor: APP_THEME.accentBlueDark },
-  sentenceText: { fontSize: 19, lineHeight: 28, color: APP_THEME.textPrimary },
-  vowel: { color: APP_THEME.accentBlueDark, fontWeight: '900' },
-  dash: { color: APP_THEME.textMuted },
+  sentenceText: { flex: 1 },
+  sentenceFont: { fontSize: 19, lineHeight: 28 },
+  play: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: APP_THEME.surfaceMuted },
+  playText: { fontSize: 14, color: APP_THEME.accentBlueDark, fontWeight: '900' },
   winCard: { backgroundColor: APP_THEME.successBg, borderRadius: SIZES.radiusLg, borderWidth: 3, borderColor: APP_THEME.accentGreen, padding: 16, alignItems: 'center' },
   winText: { fontSize: 20, fontWeight: '900', color: APP_THEME.greenTextDark, textAlign: 'center' },
   note: { fontSize: 13, color: APP_THEME.textMuted, textAlign: 'center' },

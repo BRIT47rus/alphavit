@@ -40,6 +40,14 @@ export const APP_THEME = {
   accentGold: '#FFB800',
   // Коричневый для мозаики «Волшебная мозаика» (ствол, шляпка, крыша)
   accentBrown: '#A0673A',
+  // Сказки по слогам: цвета витрины (theme.css) - гласные и ночной режим фонарика
+  siteVowel: '#B8443A',
+  nightBg: '#1B1A33',
+  nightBgMid: '#23214A',
+  nightCard: '#2A2855',
+  nightText: '#F1ECFF',
+  nightTextSecondary: '#CFC6EA',
+  nightVowel: '#FF9A90',
 
   // ─── Дополнительные акценты (буквы, карточки игр) ─────
   accentCyan: '#3BC9DB',

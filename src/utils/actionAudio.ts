@@ -49,7 +49,10 @@
 // приёмка за владельцем (см. docs/audio-new-assets.md, раздел 0.4).
 // ─────────────────────────────────────────────────────────
 
+import { SKAZKA_LINE_AUDIO } from '../data/skazkiSlogiAudio';
+
 export const ACTION_AUDIO: Record<string, number> = {
+  ...SKAZKA_LINE_AUDIO,
   // ─── Названия меню (записи владельца по UX-волне 2026-11-09, ffprobe 2026-11-09):
   // 4 категории + названия игр для тапа по карточкам. Тап - playSfx('click')
   // и через 80 мс название. Нет записей: match3 («3 в ряд» → trivryad),
