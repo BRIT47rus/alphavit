@@ -76,6 +76,8 @@ const write = (p, data) => { mkdir(path.dirname(p)); fs.writeFileSync(p, data); 
    /trenazh*, онлайн-игры логопедии (хаб каждой игры); листы - /pechat/<раздел>/<лист>/;
    сказки - народные, авторские и зарубежные; статьи - /poleznoe/<статья>/. */
 const LOGO_ONLINE_HUBS = ['/pechat/volshebnaya-bukva/', '/pechat/kruzhochki/', '/pechat/glasnye-i-soglasnye/', '/pechat/pervyj-zvuk/', '/pechat/tverdye-i-myagkie/', '/pechat/volshebnaya-mozaika/', '/pechat/parol-iz-slogov/', '/pechat/parol-iz-pervyh-bukv/'];
+const catArticles = (cat) =>
+  [...new Set([...read(path.join(SRC, 'pages', 'poleznoe', `${cat}.html`)).matchAll(/"url": "[^"]*(\/poleznoe\/[a-z0-9-]+\/)"/g)].map((m) => m[1]))].filter((u) => u !== `/poleznoe/${cat}/`).length;
 const siteCounts = () => {
   const ru = PAGES.filter((p) => p.url && !p.url.startsWith('/en/') && !p.url.startsWith('/play/'));
   const has = (re) => ru.filter((p) => re.test(p.url)).length;
@@ -85,6 +87,11 @@ const siteCounts = () => {
     SKAZKI: has(/^\/skazki\/(narodnye|avtorskie|zarubezh)\/[^/]+\/$/),
     SHEETS: has(/^\/pechat\/[^/]+\/[^/]+\/$/),
     ARTICLES: has(/^\/poleznoe\/[^/]+\/$/) - ['chtenie', 'bukvy', 'rech', 'anglijskij', 'zanyatiya'].filter((c) => urls.has(`/poleznoe/${c}/`)).length,
+    CAT_CHTENIE: catArticles('chtenie'),
+    CAT_BUKVY: catArticles('bukvy'),
+    CAT_RECH: catArticles('rech'),
+    CAT_ANGLIJSKIJ: catArticles('anglijskij'),
+    CAT_ZANYATIYA: catArticles('zanyatiya'),
   };
 };
 
@@ -1339,7 +1346,7 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   const isEn = page.lang === 'en';
   html = html.replace('<!--HEADER-->', markCurrent(DECOR + '\n\n' + (isEn ? HEADER_EN : HEADER), page.url));
   html = html.replace('<!--DEVLOG_CONTENT-->', DEVLOG);
-  html = html.replace(/\{\{COUNT_(GAMES|SKAZKI|SHEETS|ARTICLES)\}\}/g, (_, k) => String(siteCounts()[k]));
+  html = html.replace(/\{\{COUNT_(GAMES|SKAZKI|SHEETS|ARTICLES|CAT_[A-Z]+)\}\}/g, (_, k) => String(siteCounts()[k]));
   html = html.split('<!--LANG_SWITCH-->').join(langSwitch(page));
   html = html.replace('<!--HREFLANG-->', hreflangFor(page));
   html = html.replace('<!--FOOTER-->', (page.url.startsWith('/play/') ? '' : (isEn ? PWA_EN : PWA) + '\n') + (isEn ? FOOTER_EN : FOOTER));

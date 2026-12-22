@@ -309,10 +309,6 @@ const hubPage = (site) => {
   const title = 'Распечатать А4: прописи, лабиринты, раскраски | Буквоша';
   const description = 'Бесплатные печатные материалы для детей 3–7 лет: прописи всех букв А–Я, слоговые таблицы и карточки, бумажные лабиринты и раскраски. Лист А4 в один клик.';
   const hubItems = [];
-  /* Количество листов в каталоге: 33 прописи + 30 раскрасок + 30 лабиринтов
-     + 10 слоговых таблиц (см. katalogPage). Считаем из данных, чтобы цифра
-     на хабе не разошлась с каталогом. */
-  const KATALOG_COUNT = PROPISI.length + RASKRASKI.length + LABIRINTY.length + SYL_TABLES.length;
   /* Обложки плиток - готовые og-иллюстрации 1200x630, ужатые до 480x252
      (/img/og-thumbs/, 6-15 КБ). Для новых страниц без обложки — крупная
      эмодзи-плитка в цвете категории. */
@@ -416,7 +412,7 @@ const hubPage = (site) => {
           <h1 id="pechat-title">Распечатай и играй</h1>
           <p class="lead">Прописи, карточки, игры и задания для занятий без экрана. Выберите тему или найдите материал в каталоге с фильтрами. Буквы и слоги можно продолжить в озвученной игре.</p>
           <p class="pechat-hero__chips" aria-label="Коротко о разделе">
-            <span>${KATALOG_COUNT} листа</span>
+            <span>{{COUNT_SHEETS}} листов для печати</span>
             <span>Без регистрации</span>
             <span>Печать А4</span>
           </p>
@@ -429,8 +425,8 @@ const hubPage = (site) => {
       </div>
 
       <a class="pechat-katalog" href="/pechat/katalog/">
-        <span class="pechat-katalog__num">${KATALOG_COUNT}</span>
-        <span class="pechat-katalog__text"><b>листа в каталоге</b><span>Прописи, раскраски, лабиринты и слоги - фильтры по букве, типу задания и возрасту.</span></span>
+        <span class="pechat-katalog__num">{{COUNT_SHEETS}}</span>
+        <span class="pechat-katalog__text"><b>листов для печати</b><span>Прописи, раскраски, лабиринты и слоги - фильтры по букве, типу задания и возрасту.</span></span>
         <span class="pechat-katalog__btn">Открыть каталог</span>
       </a>
 
