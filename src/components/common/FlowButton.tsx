@@ -40,10 +40,8 @@ import { SIZES } from '../../utils/sharedStyles';
 // те же 3px accentBlue, что у сайта (:focus-visible outline).
 const FOCUS_RING = Platform.select({
   web: {
-    outlineWidth: 3,
-    outlineColor: APP_THEME.accentBlue,
-    outlineStyle: 'solid',
-    outlineOffset: 2,
+    // Кольцо тенью, а не outline: outline на веб-кнопках рисуется квадратными углами
+    boxShadow: `0 0 0 3px ${APP_THEME.accentBlue}`,
   },
 }) as unknown as ViewStyle;
 
