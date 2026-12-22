@@ -17,6 +17,8 @@ export type GameEntry = {
   logo?: number;
   color: string;
   route: string;
+  /** Внешняя мини-игра витрины (web-only, RU): открывается ссылкой, не router.push. */
+  externalUrl?: string;
 };
 
 // Тренажер (2026-11-28): не входит ни в одну категорию - карточка на уровне
@@ -286,6 +288,95 @@ export const GAMES: GameEntry[] = [
   TRAINER_GAME,
 ];
 
+// ─── «Логопедия и игры с буквами» (2026-12-22, web-only RU) ──────────────
+// Карточка категории на месте «Тренажёра»: «Тренажёр» переехал в «Учимся».
+// Внутри — мини-игра по рабочим листам букв (свой экран /logopediya-bukvy:
+// алфавит → задания по очереди) и восемь онлайн-игр витрины bukwosha.ru
+// (раздел «Логопедия и игры с буквами» без «Домашних заданий от логопеда»).
+export const LOGOPEDIYA_CATEGORY_LABEL = 'Логопедия и игры с буквами';
+
+/** Категория игры по её маршруту: нужна «Назад», когда истории нет (прямой заход по ссылке). */
+export function categoryLabelForRoute(pathname: string): string | null {
+  const game = [...GAMES, ...LOGOPEDIYA_GAMES].find((g) => g.route === pathname);
+  if (!game) return null;
+  return GAME_CATEGORIES.find((c) => c.gameIds.includes(game.id))?.label ?? null;
+}
+
+export const LOGOPEDIYA_GAMES: GameEntry[] = [
+  {
+    id: 'logopediya-parol-bukv',
+    title: 'Пароль из первых букв',
+    emoji: '🔐',
+    logo: require('../../assets/images/logos/logopediya-parol-bukv.webp'),
+    color: APP_THEME.accentAmber,
+    route: '/logopediya-parol-bukv',
+  },
+  {
+    id: 'logopediya-parol-slogi',
+    title: 'Пароль из слогов',
+    emoji: '🧩',
+    logo: require('../../assets/images/logos/logopediya-parol-slogi.webp'),
+    color: APP_THEME.accentTangerine,
+    route: '/logopediya-parol-slogi',
+  },
+  {
+    id: 'logopediya-volshebnaya-bukva',
+    title: 'Волшебная буква',
+    emoji: '✨',
+    logo: require('../../assets/images/logos/logopediya-volshebnaya-bukva.webp'),
+    color: APP_THEME.accentViolet,
+    route: '/logopediya-volshebnaya-bukva',
+  },
+  {
+    id: 'logopediya-kruzhochki',
+    title: 'Логопедические кружочки',
+    emoji: '⭕',
+    logo: require('../../assets/images/logos/logopediya-kruzhochki.webp'),
+    color: APP_THEME.accentCyan,
+    route: '/logopediya-kruzhochki',
+  },
+  {
+    id: 'logopediya-glasnye-soglasnye',
+    title: 'Гласные и согласные',
+    emoji: '🏠',
+    logo: require('../../assets/images/logos/logopediya-glasnye-soglasnye.webp'),
+    color: APP_THEME.accentBlue,
+    route: '/logopediya-glasnye-soglasnye',
+  },
+  {
+    id: 'logopediya-pervyj-zvuk',
+    title: 'Определи первый звук',
+    emoji: '🔊',
+    logo: require('../../assets/images/logos/logopediya-pervyj-zvuk.webp'),
+    color: APP_THEME.accentGreen,
+    route: '/logopediya-pervyj-zvuk',
+  },
+  {
+    id: 'logopediya-tverdye-myagkie',
+    title: 'Твёрдый или мягкий?',
+    emoji: '🎭',
+    logo: require('../../assets/images/logos/logopediya-tverdye-myagkie.webp'),
+    color: APP_THEME.accentRose,
+    route: '/logopediya-tverdye-myagkie',
+  },
+  {
+    id: 'logopediya-volshebnaya-mozaika',
+    title: 'Волшебная мозаика',
+    emoji: '🧩',
+    logo: require('../../assets/images/logos/logopediya-volshebnaya-mozaika.webp'),
+    color: APP_THEME.accentSeaGreen,
+    route: '/logopediya-mozaika',
+  },
+  {
+    id: 'logopediya-bukvy',
+    title: 'Тренажёр',
+    emoji: '📝',
+    logo: require('../../assets/images/logos/logopediya-bukvy.webp'),
+    color: APP_THEME.accentPurple,
+    route: '/logopediya-bukvy',
+  },
+];
+
 // ─── Категории игр ──────────────────────────────────────
 export type CategoryDef = {
   emoji: string;
@@ -347,10 +438,14 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 // открыт полностью. В нативном APK игр нет - там по-прежнему заглушка.
 export const RU_WIP_GAME_IDS: string[] = ['build-word', 'build-sentence', 'zaitsev-cubes', 'word-train'];
 
-const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', 'rebus', 'dorozhka', 'parovozik-zvukov', ...RU_WIP_GAME_IDS];
+const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', 'rebus', 'dorozhka', 'parovozik-zvukov', ...RU_WIP_GAME_IDS, ...LOGOPEDIYA_GAMES.map((g) => g.id)];
 
 export function getGames(lang: Lang): GameEntry[] {
-  if (lang === 'ru') return GAMES;
+  if (lang === 'ru') {
+    // RU-web (2026-12-22): в меню добавляется категория «Логопедия и игры
+    // с буквами» - её мини-игры доступны только в веб-сборке.
+    return Platform.OS === 'web' ? [...GAMES, ...LOGOPEDIYA_GAMES] : GAMES;
+  }
   // EN: тренажёр открывает хаб «Алфавит / Слова» (EN-only экран trainer-hub)
   return GAMES.filter((g) => !EN_HIDDEN_GAME_IDS.includes(g.id)).map((g) =>
     g.id === TRAINER_GAME.id ? { ...g, route: '/trainer-hub' } : g,
@@ -358,7 +453,21 @@ export function getGames(lang: Lang): GameEntry[] {
 }
 
 export function getGameCategories(lang: Lang): CategoryDef[] {
-  if (lang === 'ru') return GAME_CATEGORIES;
+  if (lang === 'ru') {
+    // Только веб + RU: «Тренажёр» переезжает последней карточкой в «Учимся»,
+    // а на его месте появляется новая категория. Native и EN не менялись.
+    if (Platform.OS !== 'web') return GAME_CATEGORIES;
+    return [
+      ...GAME_CATEGORIES.map((c) =>
+        c.label === 'Учимся' ? { ...c, gameIds: [...c.gameIds, TRAINER_GAME.id] } : c,
+      ),
+      {
+        emoji: '🧩',
+        label: LOGOPEDIYA_CATEGORY_LABEL,
+        gameIds: LOGOPEDIYA_GAMES.map((g) => g.id),
+      },
+    ];
+  }
   return GAME_CATEGORIES.map((c) => ({
     ...c,
     gameIds: c.gameIds.filter((id) => !EN_HIDDEN_GAME_IDS.includes(id)),
@@ -377,6 +486,7 @@ export const CATEGORY_BORDER: Record<string, string> = {
   Учимся: APP_THEME.accentBlue,
   Играем: APP_THEME.accentPurple,
   Читаем: APP_THEME.accentGreen,
+  [LOGOPEDIYA_CATEGORY_LABEL]: APP_THEME.accentAmber,
 };
 // Категория без списка игр (у нас одна - «Трофеи») - золотая
 export const CATEGORY_FALLBACK_BORDER = APP_THEME.accentGold;
@@ -388,6 +498,7 @@ export const CATEGORY_LOGOS: Record<string, number | undefined> = {
   Играем: CATEGORY_ICONS.play,
   Читаем: CATEGORY_ICONS.read,
   Трофеи: CATEGORY_ICONS.trophies,
+  [LOGOPEDIYA_CATEGORY_LABEL]: CATEGORY_ICONS.logopediya,
 };
 
 // ─── Голосовые названия (решение владельца, 2026-11-09) ─
@@ -471,4 +582,13 @@ export const GAME_HINTS: Record<string, string> = {
   'parovozik-zvukov': 'Где спрятался звук - в начале, в середине или в конце слова',
   trainer: 'Учи буквы по одной: раунд из пяти заданий',
   journey: '33 остановки по три задания: карта, звёзды и скины маскота',
+  'logopediya-bukvy': 'Алфавит: выбери букву и выполни все задания по очереди',
+  'logopediya-parol-bukv': 'Собери слово из первых букв картинок и проверь себя',
+  'logopediya-parol-slogi': 'Собери слово из последних слогов и проверь себя',
+  'logopediya-volshebnaya-bukva': 'Добавь одну букву в начало слова',
+  'logopediya-kruzhochki': 'Закрашивай кружочки и называй слоги',
+  'logopediya-glasnye-soglasnye': 'Распредели буквы по домикам: гласные и согласные',
+  'logopediya-pervyj-zvuk': 'Назови картинку и запиши первую букву',
+  'logopediya-tverdye-myagkie': 'Определи, твёрдый или мягкий согласный звук',
+  'logopediya-volshebnaya-mozaika': 'Раскрась квадратики с буквами и увидишь картинку',
 };

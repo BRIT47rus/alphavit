@@ -40,7 +40,7 @@ import TrophiesScreen from './trophies';
 import HeaderDropdown, { type DropdownAnchor } from '../components/HeaderDropdown';
 import { declOfDays, formatShortTimer } from '../utils/menuTime';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 // Плейсхолдер + плавное появление картинок (Task «Долгая загрузка медиа»):
 // expo-image вместо RN Image - «дыр» на web при загрузке нет.
 import { Image } from 'expo-image';
@@ -258,7 +258,8 @@ export default function HomeScreen() {
    * делает router.back(), а меню по фокусу восстанавливает сетку именно
    * этой категории, а не стартовый уровень.
    */
-  const lastGameCategoryRef = useRef<string | null>(null);
+  const { cat: deepCat } = useLocalSearchParams<{ cat?: string }>();
+  const lastGameCategoryRef = useRef<string | null>(deepCat ?? null);
   /** Ref сетки игр - для веб-замера площади (ResizeObserver). */
   const gamesGridRef = useRef<View>(null);
 
@@ -1153,6 +1154,9 @@ export default function HomeScreen() {
   // ─── Записи стартового уровня меню ────────────────────
   // Трофеи вынесены над шапку (отдельная кнопка, см. разметку ниже); на их месте -
   // «Тренажер»: карточка-игра без подуровня, открывается сразу (gameId)
+  // «Логопедия и игры с буквами» (2026-12-22, web-only RU): карточка категории
+  // заняла место «Тренажёра», а сам «Тренажёр» переехал последним в «Учимся».
+  const ruWebLogopediya = r.isWeb && lang === 'ru';
   const menuEntries: MenuEntry[] = useMemo(
     () => [
       ...gameCategories.map((pathCategory) => ({
@@ -1161,19 +1165,23 @@ export default function HomeScreen() {
         logo: CATEGORY_LOGOS[pathCategory.label],
       })),
       // Тренажёр в обеих версиях: RU - тренировка букв, EN - хаб «Алфавит / Слова»
-      {
-        emoji: TRAINER_GAME.emoji,
-        label: TRAINER_GAME.title,
-        gameIds: [],
-        borderColor: CATEGORY_FALLBACK_BORDER,
-        logo: TRAINER_GAME.logo,
-        gameId: TRAINER_GAME.id,
-      },
+      ...(ruWebLogopediya
+        ? []
+        : [
+            {
+              emoji: TRAINER_GAME.emoji,
+              label: TRAINER_GAME.title,
+              gameIds: [],
+              borderColor: CATEGORY_FALLBACK_BORDER,
+              logo: TRAINER_GAME.logo,
+              gameId: TRAINER_GAME.id,
+            },
+          ]),
       // «Путь Буквоши» (2026-12-09) переехал из карточки категорий в шестерёнку
       // (шторка HeaderSheet / дропдаун HeaderDropdown) - решением владельца:
       // меню снова 4 карточки, карта кампании открывается из списка ⚙️.
     ],
-    [gameCategories, lang],
+    [gameCategories, lang, ruWebLogopediya],
   );
 
   // ─── Раскладка категорий на телефоне («категории горизонтально») ─────

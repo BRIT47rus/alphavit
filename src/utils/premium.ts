@@ -10,6 +10,11 @@ const DAILY_AD_UNLOCK_KEY = '@alphabet_daily_ad_unlock';
 // владельца - сделать их премиум-играми; меню/модалка подхватывают
 // автоматически: карточка закрыта по списку PREMIUM_GAMES в isGameUnlocked).
 export const PREMIUM_GAMES: string[] = [
+  // «Пароль из первых букв», «Пароль из слогов», «Гласный или согласный?» (2026-12-22):
+  // доступ за видео, звёзды или подписку, как остальные премиум-игры
+  'logopediya-parol-bukv',
+  'logopediya-parol-slogi',
+  'logopediya-glasnye-soglasnye',
   'match3',
   'memory',
   'build-word',

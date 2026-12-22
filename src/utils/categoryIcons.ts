@@ -13,6 +13,9 @@ export const CATEGORY_ICONS = {
   play: require('../../assets/images/logos/category-play.webp') as number,
   read: require('../../assets/images/logos/category-read.webp') as number,
   trophies: require('../../assets/images/logos/category-trophies.webp') as number,
+  // «Логопедия и игры с буквами» (2026-12-22): обложка «Домашних заданий
+  // от логопеда» с витрины (showcase og-thumbs/dz.webp).
+  logopediya: require('../../assets/images/logos/category-logopediya.webp') as number,
 } as const;
 
 export const CATEGORY_ICONS_AVAILABLE = {
@@ -20,4 +23,5 @@ export const CATEGORY_ICONS_AVAILABLE = {
   play: true,
   read: true,
   trophies: true,
+  logopediya: true,
 } as const;

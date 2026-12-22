@@ -38,6 +38,8 @@ export const APP_THEME = {
   accentOrange: '#FFA726',
   accentPurple: '#A66DD4',
   accentGold: '#FFB800',
+  // Коричневый для мозаики «Волшебная мозаика» (ствол, шляпка, крыша)
+  accentBrown: '#A0673A',
 
   // ─── Дополнительные акценты (буквы, карточки игр) ─────
   accentCyan: '#3BC9DB',

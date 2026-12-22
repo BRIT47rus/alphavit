@@ -3,9 +3,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SIZES } from '../utils/sharedStyles';
 import Svg, { Path } from 'react-native-svg';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
+import { categoryLabelForRoute } from '../data/menuGames';
 
 type Props = {
   /** Дополнительный размер (например, для маленьких экранов) */
@@ -29,6 +30,7 @@ type Props = {
  */
 export default function BackButton({ size, onPress, noBack, label }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const r = useResponsive();
   const [hovered, setHovered] = useState(false);
 
@@ -42,7 +44,10 @@ export default function BackButton({ size, onPress, noBack, label }: Props) {
         if (noBack) return;
         // Прямой заход по ссылке/перезагрузка: истории нет - back() ничего не делает.
         if (router.canGoBack()) router.back();
-        else router.replace('/');
+        else {
+          const cat = categoryLabelForRoute(pathname);
+          router.replace(cat ? { pathname: '/', params: { cat } } : '/');
+        }
       }}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}

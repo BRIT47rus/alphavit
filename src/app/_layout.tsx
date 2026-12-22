@@ -98,6 +98,16 @@ const GAMEPLAY_ROUTES = new Set([
   'draw-letter',
   'words-play',
   'letter-piano',
+  // Логопедия (2026-12-22): игры категории «Логопедия и игры с буквами» - геймплей
+  'logopediya-bukvy',
+  'logopediya-parol-bukv',
+  'logopediya-parol-slogi',
+  'logopediya-volshebnaya-bukva',
+  'logopediya-kruzhochki',
+  'logopediya-glasnye-soglasnye',
+  'logopediya-pervyj-zvuk',
+  'logopediya-tverdye-myagkie',
+  'logopediya-mozaika',
   // «Разбуди букву» (2026-12-07): три тапа по спящей букве - геймплей
   'wake-letter',
   // «Печатная машинка» (2026-12-07): диктант по клавиатуре - геймплей
