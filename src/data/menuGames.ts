@@ -194,6 +194,15 @@ export const GAMES: GameEntry[] = [
     route: '/letter-piano',
   },
   {
+    // «Сказки по слогам» (2026-12-22): 6 народных сказок с фонариком; обложка - как на сайте (po-slogam.webp); премиум
+    id: 'skazki-po-slogam',
+    title: 'Сказки по слогам',
+    emoji: '📖',
+    logo: require('../../assets/images/logos/skazki-po-slogam.webp'),
+    color: APP_THEME.accentGreen,
+    route: '/skazki-po-slogam',
+  },
+  {
     // «Раскраски» (2026-11-27). Логотип от владельца - paints-logo.webp (не по
     // конвенции <id>.webp, оставлен как есть - как piano.webp); emoji - fallback
     id: 'coloring',
@@ -421,7 +430,7 @@ export const GAME_CATEGORIES: CategoryDef[] = [
   // «Поезд слов» (2026-12-08) пришла сюда же сразу: слова из слогов читаем
   // «Ребусы» (2026-12-15) после «Поезда слов»: шифр из картинок - следующий
   // шаг после сборки слогов (собираем → расшифровываем → печатаем)
-  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'word-train', 'rebus', 'typewriter', 'build-sentence', 'zaitsev-cubes', 'letter-piano'] },
+  { emoji: '📖', label: 'Читаем', gameIds: ['build-word', 'word-train', 'rebus', 'typewriter', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'skazki-po-slogam'] },
 ];
 
 // Цвет рамки карточки категории (GAME_CATEGORIES данные не трогаем - карта рядом)
@@ -438,7 +447,7 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 // открыт полностью. В нативном APK игр нет - там по-прежнему заглушка.
 export const RU_WIP_GAME_IDS: string[] = ['build-word', 'build-sentence', 'zaitsev-cubes', 'word-train'];
 
-const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', 'rebus', 'dorozhka', 'parovozik-zvukov', ...RU_WIP_GAME_IDS, ...LOGOPEDIYA_GAMES.map((g) => g.id)];
+const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', 'rebus', 'dorozhka', 'parovozik-zvukov', 'skazki-po-slogam', ...RU_WIP_GAME_IDS, ...LOGOPEDIYA_GAMES.map((g) => g.id)];
 
 export function getGames(lang: Lang): GameEntry[] {
   if (lang === 'ru') {

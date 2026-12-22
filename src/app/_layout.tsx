@@ -98,6 +98,8 @@ const GAMEPLAY_ROUTES = new Set([
   'draw-letter',
   'words-play',
   'letter-piano',
+  // «Сказки по слогам» (2026-12-22): чтение с фонариком - геймплей
+  'skazki-po-slogam',
   // Логопедия (2026-12-22): игры категории «Логопедия и игры с буквами» - геймплей
   'logopediya-bukvy',
   'logopediya-parol-bukv',
