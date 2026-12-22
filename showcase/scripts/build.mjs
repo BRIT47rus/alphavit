@@ -71,6 +71,23 @@ const copy = (from, to) => fs.cpSync(from, to, { recursive: true });
 const read = (p) => fs.readFileSync(p, 'utf8');
 const write = (p, data) => { mkdir(path.dirname(p)); fs.writeFileSync(p, data); };
 
+/* Счётчики витрины (2026-12-22): считаются из собранных страниц, в шаблонах - {{COUNT_GAMES}},
+   {{COUNT_SKAZKI}}, {{COUNT_SHEETS}}, {{COUNT_ARTICLES}}. Игры - страницы /igry/*, тренажёры
+   /trenazh*, онлайн-игры логопедии (хаб каждой игры); листы - /pechat/<раздел>/<лист>/;
+   сказки - народные, авторские и зарубежные; статьи - /poleznoe/<статья>/. */
+const LOGO_ONLINE_HUBS = ['/pechat/volshebnaya-bukva/', '/pechat/kruzhochki/', '/pechat/glasnye-i-soglasnye/', '/pechat/pervyj-zvuk/', '/pechat/tverdye-i-myagkie/', '/pechat/volshebnaya-mozaika/', '/pechat/parol-iz-slogov/', '/pechat/parol-iz-pervyh-bukv/'];
+const siteCounts = () => {
+  const ru = PAGES.filter((p) => p.url && !p.url.startsWith('/en/') && !p.url.startsWith('/play/'));
+  const has = (re) => ru.filter((p) => re.test(p.url)).length;
+  const urls = new Set(ru.map((p) => p.url));
+  return {
+    GAMES: has(/^\/igry\/[^/]+\/$/) + has(/^\/trenazh[^/]*\/$/) + LOGO_ONLINE_HUBS.filter((u) => urls.has(u)).length,
+    SKAZKI: has(/^\/skazki\/(narodnye|avtorskie|zarubezh)\/[^/]+\/$/),
+    SHEETS: has(/^\/pechat\/[^/]+\/[^/]+\/$/),
+    ARTICLES: has(/^\/poleznoe\/[^/]+\/$/) - ['chtenie', 'bukvy', 'rech', 'anglijskij', 'zanyatiya'].filter((c) => urls.has(`/poleznoe/${c}/`)).length,
+  };
+};
+
 /* ── Cache-busting статических ассетов (?v=<хэш исходника>).
    Причина (2026-11-27): после деплоя первый заход получал свежий HTML со СТАРЫМ
    CSS из кэша service worker (sw.js отдаёт css/js по stale-while-revalidate) -
@@ -1322,6 +1339,7 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   const isEn = page.lang === 'en';
   html = html.replace('<!--HEADER-->', markCurrent(DECOR + '\n\n' + (isEn ? HEADER_EN : HEADER), page.url));
   html = html.replace('<!--DEVLOG_CONTENT-->', DEVLOG);
+  html = html.replace(/\{\{COUNT_(GAMES|SKAZKI|SHEETS|ARTICLES)\}\}/g, (_, k) => String(siteCounts()[k]));
   html = html.split('<!--LANG_SWITCH-->').join(langSwitch(page));
   html = html.replace('<!--HREFLANG-->', hreflangFor(page));
   html = html.replace('<!--FOOTER-->', (page.url.startsWith('/play/') ? '' : (isEn ? PWA_EN : PWA) + '\n') + (isEn ? FOOTER_EN : FOOTER));
