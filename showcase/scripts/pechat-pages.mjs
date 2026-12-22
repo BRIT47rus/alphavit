@@ -165,7 +165,7 @@ export const mazeSvg = (word, letter) => {
 };
 
 /* ── Шаблоны ── */
-export const head = ({ site, url, title, description, keywords, ogType, jsonld, links = '' }) => `<!DOCTYPE html>
+export const head = ({ site, url, title, description, keywords, ogType, jsonld, links = '', ogImage = '', ogAlt = '' }) => `<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
@@ -182,17 +182,17 @@ export const head = ({ site, url, title, description, keywords, ogType, jsonld, 
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:type" content="${ogType}">
   <meta property="og:url" content="${site}${url}">
-  <meta property="og:image" content="${site}/img/og-cover.jpg">
+  <meta property="og:image" content="${ogImage ? site + ogImage : site + '/img/og-cover.jpg'}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Логотип игры Буквоша на фоне фирменного градиента">
+  <meta property="og:image:alt" content="${esc(ogAlt || 'Логотип игры Буквоша на фоне фирменного градиента')}">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:site_name" content="Буквоша">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${esc(title)}">
   <meta name="twitter:description" content="${esc(description)}">
-  <meta name="twitter:image" content="${site}/img/og-cover.jpg">
+  <meta name="twitter:image" content="${ogImage ? site + ogImage : site + '/img/og-cover.jpg'}">
 
   <link rel="icon" href="/img/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
@@ -326,6 +326,7 @@ const hubPage = (site) => {
     'krossvord-svoi-slova', 'podbor', 'piramidki-slov',
     'parol-iz-slogov', 'volshebnaya-bukva', 'parol-iz-pervyh-bukv', 'kruzhochki',
     'volshebnaya-mozaika', 'glasnye-i-soglasnye', 'pervyj-zvuk', 'tverdye-i-myagkie',
+    'avtomatizatsiya-zvukov',
   ]);
   const TILE_META = {
     propisi: '33 листа',
@@ -360,6 +361,7 @@ const hubPage = (site) => {
     'glasnye-i-soglasnye': '5 листов',
     'pervyj-zvuk': '6 листов',
     'tverdye-i-myagkie': '6 листов',
+    'avtomatizatsiya-zvukov': '9 звуков · 21 блок',
     novogodnie: '12+ листов',
     trafarety: '3 праздника',
     '23-fevralya': '4 листа',
@@ -466,6 +468,7 @@ ${cat('cat-kruzhochki', 'green', 'Логопедические кружочки:
 ${cat('cat-glasnye-soglasnye', 'blue', 'Гласные и согласные: распредели буквы по домикам', '/pechat/glasnye-i-soglasnye/', 'Пять листов с домиками «Гласные» и «Согласные»: ребёнок расселяет буквы по характеру звука. Онлайн с проверкой и подсказкой или печать А4.', 'Гласные и согласные')}
 ${cat('cat-pervyj-zvuk', 'gold', 'Определи первый звук по картинке', '/pechat/pervyj-zvuk/', 'Шесть листов по шесть картинок: назови слово, выдели первый звук и запиши букву. Онлайн с озвучкой и проверкой или печать А4.', 'Первый звук')}
 ${cat('cat-tverdye-myagkie', 'purple', 'Твёрдый или мягкий? Согласные звуки', '/pechat/tverdye-i-myagkie/', 'Пять листов со словами и лист «Слоги-близнецы»: определи, твёрдый согласный или мягкий, и отметь Т или М. Онлайн с озвучкой или печать А4.', 'Твёрдый или мягкий')}
+${cat('cat-avto', 'purple', 'Автоматизация звуков: игры и листы А4', '/pechat/avtomatizatsiya-zvukov/', 'Девять целевых звуков — Ф, К, В, З, Т, Л, Ш, Р, С: 21 блок игр с озвучкой на сайте и печатный лист А4 к каждому. Слоги, слова, предложения, лабиринт, предлоги и схемы.', 'Автоматизация звуков')}
 ${cat('cat-mir', 'green', 'Мир вокруг: дни недели, часы, животные', '/pechat/mir/', 'Карточки «лесенки недели», циферблат со стрелками для вырезания и животные по слогам - первые знания о мире на листах А4.', 'Мир вокруг')}
 ${cat('cat-vnimanie', 'gold', 'Игры на внимание: Шульте, тени, мемори', '/pechat/vnimanie/', 'Таблицы Шульте 3×3 и 4×4 с личными рекордами, «Найди тень» и мемори-карточки - нейроигры на 5 минут в день, на листах А4.', 'Игры на внимание')}
 `)}
@@ -1296,6 +1299,7 @@ ${link('/pechat/kruzhochki/', 'Логопедические кружочки', '
 ${link('/pechat/glasnye-i-soglasnye/', 'Гласные и согласные', 'распредели буквы по двум домикам')}
 ${link('/pechat/pervyj-zvuk/', 'Определи первый звук', 'назови картинку и запиши первую букву')}
 ${link('/pechat/tverdye-i-myagkie/', 'Твёрдый или мягкий?', 'согласные звуки в словах и слогах')}
+${link('/pechat/avtomatizatsiya-zvukov/', 'Автоматизация звуков', '9 звуков — Ф, К, В, З, Т, Л, Ш, Р, С: игры и листы А4')}
 ${link('/pechat/poetapno/', 'Рисуем поэтапно', '13 рисунков из пяти шагов')}
 ${link('/pechat/mir/', 'Мир вокруг', 'дни недели, часы, животные')}
 ${link('/pechat/english/', 'Английский для печати', 'алфавит, карточки слов, цвета и числа')}

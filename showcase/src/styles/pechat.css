@@ -6756,3 +6756,911 @@ html:not(.js) .js-only {
   .pz-hub-card__link:hover,
   .tm-hub-card__link:hover { transform: none; }
 }
+
+/* ── «Автоматизация звуков» (2026-12-22): /pechat/avtomatizatsiya-zvukov/ ──
+   Хаб + 9 страниц звуков: игры на сайте (.az-game, .az-*) и печатные
+   листы А4 (.az-sheet). На странице звука несколько блоков: у каждого
+   своя игра и свой лист; печать выводит только выбранный лист блока. */
+.az-hero { position: relative; }
+.az-hero__letter {
+  display: inline-grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  margin: 0 0 8px;
+  border: 3px solid var(--accent-purple-dark);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  color: var(--accent-purple-dark);
+  font-size: 2.6rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.az-hero__letters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent-purple-dark);
+}
+.az-hero--hub { text-align: left; }
+.az-hero--hub h1 { max-width: 22em; }
+
+.az-block-nav { padding-top: 12px; padding-bottom: 12px; }
+.az-block-nav__title { margin: 0 0 8px; font-size: 0.92rem; font-weight: 800; color: var(--text-secondary); }
+.az-block-nav__links { display: flex; flex-wrap: wrap; gap: 8px; }
+.az-block-nav__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 2px solid var(--accent-purple);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.az-block-nav__links a:hover { background: var(--bg-section-alt); }
+.az-block-nav__links a:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+
+.az-block { margin: 0 0 28px; scroll-margin-top: 72px; }
+.az-block__game { margin-bottom: 16px; }
+.az-block__game h2 { margin-top: 0; }
+.az-game-wrap {
+  margin-top: 16px;
+  padding: 14px;
+  border: 2px solid var(--bg-section-alt);
+  border-radius: var(--radius-lg);
+  background: var(--bg-section-alt);
+}
+.az-game-wrap + .az-game-wrap { margin-top: 14px; }
+.az-game__title { margin: 0 0 4px; font-size: 1.08rem; font-weight: 800; color: var(--text-primary); }
+.az-game__hint { margin: 0 0 10px; font-size: 0.92rem; line-height: 1.4; color: var(--text-secondary); }
+.az-game { position: relative; background: var(--bg-card); border-radius: var(--radius-md); padding: 12px; }
+.az-game.is-done { border: 2px solid var(--accent-green); }
+.az-progress { margin-bottom: 10px; }
+.az-stage { min-height: 60px; }
+.az-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.az-controls .btn { min-height: 44px; }
+
+/* Карточки слов и слогов */
+.az-art { display: flex; justify-content: center; margin-bottom: 10px; }
+.az-art img { width: 120px; height: 120px; object-fit: contain; }
+.az-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
+}
+.az-cards--few { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 520px; margin: 0 auto; }
+.az-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 6px 9px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+.az-card:hover { transform: translateY(-2px); border-color: var(--accent-blue); }
+.az-card:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+.az-card:active { transform: scale(0.97); }
+.az-card__img { width: 100%; max-width: 118px; height: 98px; object-fit: contain; display: block; }
+.az-card__emoji { font-size: 2.8rem; line-height: 1.1; }
+.az-card__glyph { font-size: 1.9rem; font-weight: 900; line-height: 1.15; color: var(--accent-purple-dark); }
+.az-card__word { font-size: 0.88rem; font-weight: 800; line-height: 1.2; text-align: center; }
+.az-card__check {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-green-dark);
+  color: var(--on-btn);
+  font-size: 0.75rem;
+  font-weight: 900;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.az-card.is-done { border-color: var(--accent-green); background: var(--bg-card); }
+.az-card.is-done .az-card__check { opacity: 1; transform: scale(1); }
+.az-card--text { min-height: 96px; justify-content: center; }
+
+/* Ритм «кулак — ребро — ладонь» */
+.az-gesture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 2px dashed var(--accent-green);
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+}
+.az-gesture__label { font-size: 0.86rem; font-weight: 800; color: var(--text-secondary); }
+.az-gesture__hands { display: flex; gap: 8px; }
+.az-hand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 7px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  opacity: 0.55;
+  transition: opacity 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.az-hand img { width: 50px; height: 50px; object-fit: contain; }
+.az-hand span { font-size: 0.66rem; font-weight: 800; line-height: 1.1; text-align: center; }
+.az-hand.is-active { opacity: 1; border-color: var(--accent-green-dark); transform: translateY(-2px); }
+
+/* Выбор ответа / место звука */
+.az-choice { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.az-choice__prompt { margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.35; text-align: center; color: var(--text-primary); }
+.az-qimg {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+  cursor: pointer;
+}
+.az-qimg img { width: 140px; height: 140px; object-fit: contain; display: block; }
+.az-qimg:hover { border-color: var(--accent-blue); }
+.az-qimg:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+.az-qimg__icon {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.72rem;
+}
+.az-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+.az-option {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 78px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 2px solid var(--accent-blue);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+.az-option:hover { transform: translateY(-2px); background: var(--bg-section-alt); }
+.az-option:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+.az-option--pic { min-width: 112px; padding: 8px 10px; }
+.az-option__img { width: 84px; height: 84px; object-fit: contain; display: block; }
+.az-option__text { line-height: 1.2; text-align: center; }
+.az-option.is-right { border-color: var(--accent-green-dark); background: var(--accent-green-dark); color: var(--on-btn); }
+.az-option.is-wrong { border-color: var(--accent-red-dark); background: var(--accent-red-dark); color: var(--on-btn); animation: az-shake 0.35s ease; }
+
+.az-pos-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 520px; }
+.az-posbtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 2px solid var(--accent-blue);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.az-posbtn:hover { background: var(--bg-section-alt); }
+.az-posbtn:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+.az-pos-schema { display: flex; gap: 3px; }
+.az-pos-schema i {
+  display: block;
+  width: 22px;
+  height: 20px;
+  border: 2px solid var(--text-secondary);
+  border-radius: 4px;
+  background: var(--bg-card);
+}
+.az-pos-schema i.is-on { background: var(--accent-blue-dark); border-color: var(--accent-blue-dark); }
+.az-posbtn.is-right { border-color: var(--accent-green-dark); background: var(--accent-green); }
+.az-posbtn.is-wrong { border-color: var(--accent-red-dark); background: var(--accent-red-dark); color: var(--on-btn); animation: az-shake 0.35s ease; }
+
+/* Соедини пары */
+.az-match { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.az-match__col { display: flex; flex-direction: column; gap: 8px; }
+.az-match-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 58px;
+  padding: 6px 10px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.2s ease, opacity 0.2s ease, transform 0.15s ease;
+}
+.az-match-left { justify-content: flex-start; }
+.az-match-left img { width: 54px; height: 54px; object-fit: contain; flex: none; }
+.az-match-right img { width: 48px; height: 48px; object-fit: contain; }
+.az-match-right--pic { background: var(--bg-card); box-shadow: var(--shadow-sm); }
+.az-match-item:hover { border-color: var(--accent-blue); }
+.az-match-item:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+.az-match-item.is-picked { border-color: var(--accent-orange-dark); background: var(--accent-yellow); color: var(--on-warm); }
+.az-match-item.is-matched { border-color: var(--accent-green-dark); background: var(--bg-card); opacity: 0.68; cursor: default; }
+.az-match-item.is-wrong { border-color: var(--accent-red-dark); background: var(--accent-red-dark); color: var(--on-btn); animation: az-shake 0.35s ease; }
+.az-shadow-img { filter: contrast(1.1); }
+.az-sheet img { mix-blend-mode: multiply; }
+.az-match-left { -webkit-touch-callout: none; user-select: none; touch-action: none; }
+.az-match-left.is-holding { animation: az-hold 0.32s linear forwards; }
+.az-match-left.is-dragging { opacity: 0.35; border-style: dashed; }
+.az-match-item.is-drop-over { border-color: var(--accent-green-dark); background: var(--accent-yellow); transform: scale(1.05); }
+.az-match-item.is-pop { animation: az-pop 0.5s ease; }
+.az-drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  pointer-events: none;
+  transform: translate(-30%, -50%) rotate(-5deg) scale(1.08);
+  background: var(--accent-yellow);
+  border-color: var(--accent-orange-dark);
+  box-shadow: var(--shadow-lg);
+  opacity: 0.96;
+}
+body.az-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+@keyframes az-hold {
+  from { box-shadow: 0 0 0 0 var(--accent-yellow); }
+  to { box-shadow: 0 0 0 7px var(--accent-yellow); transform: scale(0.97); }
+}
+@keyframes az-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12) rotate(-2deg); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .az-match-left.is-holding, .az-match-item.is-pop { animation: none; }
+}
+
+/* Найди предметы */
+.az-find { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+.az-find-item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border: 3px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+.az-find-item img { width: 100%; max-width: 108px; height: 92px; object-fit: contain; display: block; }
+.az-find-item:hover { transform: translateY(-2px); border-color: var(--accent-blue); }
+.az-find-item:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+.az-find-item.is-found { border-color: var(--accent-green-dark); background: var(--bg-card); }
+.az-find-mark {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-green-dark);
+  color: var(--on-btn);
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+.az-find-item.is-found .az-find-mark { display: grid; }
+.az-find-item.is-wrong { border-color: var(--accent-red-dark); background: var(--accent-red-dark); animation: az-shake 0.35s ease; }
+
+@keyframes az-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* Хаб: карточки звуков */
+.az-sounds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.az-sound-card__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 12px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--bg-section-alt);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: border-color 0.2s ease, transform 0.16s ease, background-color 0.2s ease;
+}
+.az-sound-card__link:hover { border-color: var(--accent-purple); background: var(--bg-card); transform: translateY(-2px); }
+.az-sound-card__link:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+.az-sound-card__badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 2px solid var(--accent-purple-dark);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--accent-purple-dark);
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.az-sound-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.az-sound-card__title { font-size: 1rem; font-weight: 800; }
+.az-sound-card__note { font-size: 0.82rem; line-height: 1.35; color: var(--text-secondary); }
+.az-sound-card__meta { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); }
+.az-sound-card__img { flex: none; width: 76px; height: 76px; object-fit: contain; }
+@media (max-width: 720px) {
+  .az-sounds { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .az-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .az-card__img { height: 88px; }
+  .az-cards--few { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .az-match { gap: 8px; }
+  .az-match-item { font-size: 0.84rem; padding: 5px 6px; }
+  .az-match-left img { width: 42px; height: 42px; }
+  .az-hand img { width: 42px; height: 42px; }
+  .az-posbtn { font-size: 0.78rem; padding: 8px 4px; }
+  .az-pos-schema i { width: 17px; height: 16px; }
+  .az-find { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .az-option__img { width: 64px; height: 64px; }
+  .az-option--pic { min-width: 96px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .az-card, .az-option, .az-match-item, .az-find-item, .az-hand, .az-sound-card__link { transition: none; }
+  .az-option.is-wrong, .az-posbtn.is-wrong, .az-match-item.is-wrong, .az-find-item.is-wrong { animation: none; }
+  .az-card:hover, .az-option:hover, .az-find-item:hover, .az-sound-card__link:hover { transform: none; }
+}
+
+/* Переключатель цветной / чёрно-белый у нашего листа */
+.az-variant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  margin: 0 0 14px;
+}
+.az-variant__label { font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); }
+.az-variant .btn { min-height: 42px; padding: 8px 14px; font-size: 0.9rem; }
+.az-variant .btn.is-active { border-color: var(--accent-green-dark); background: var(--accent-green-dark); color: var(--on-btn); }
+.sheet.is-bw .az-sheet img { filter: grayscale(1) contrast(1.05); }
+.sheet.is-bw .az-sheet { border-color: var(--paper-text); }
+
+/* ── Печатные листы .az-sheet: всё в em (на экране cqi, при печати 8.1mm) ── */
+.az-sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.12em;
+  min-height: 0;
+  padding: 0.32em 0.42em 0.28em;
+  border: 0.09em solid var(--accent-purple-dark);
+  border-radius: 0.8em;
+  background: var(--paper-bg);
+  color: var(--paper-text);
+  overflow: hidden;
+}
+.az-sheet__title {
+  margin: 0;
+  font-size: 1.02em;
+  font-weight: 900;
+  line-height: 1.1;
+  text-align: center;
+}
+.az-sheet__sub {
+  margin: 0;
+  font-size: 0.56em;
+  font-weight: 600;
+  line-height: 1.22;
+  text-align: center;
+  color: var(--paper-muted);
+}
+.az-sheet__task {
+  margin: 0.12em 0 0.04em;
+  font-size: 0.56em;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.az-sheet__grid {
+  display: grid;
+  gap: 0.18em;
+  align-items: end;
+  justify-items: center;
+}
+.az-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.az-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.az-grid--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.az-grid--8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.az-grid--tight { gap: 0.12em; }
+.az-sheet__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.06em;
+  width: 100%;
+  min-width: 0;
+}
+.az-sheet__pic {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  height: 5em;
+  object-fit: contain;
+}
+.az-sheet__pic--sm { height: 2.15em; }
+.az-sheet__word { font-size: 0.58em; font-weight: 800; line-height: 1.12; text-align: center; }
+.az-dots { display: flex; gap: 0.28em; margin-top: 0.08em; }
+.az-dots i {
+  display: block;
+  width: 0.7em;
+  height: 0.7em;
+  border: 0.07em solid var(--paper-text);
+  border-radius: 50%;
+}
+.az-write-line {
+  display: block;
+  width: 92%;
+  height: 0.62em;
+  border-bottom: 0.045em solid var(--paper-text);
+}
+
+/* Карточки 3×4 */
+.az-sheet--cards12 .az-grid--3 { gap: 0.18em 0.24em; }
+.az-sheet__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.08em;
+  width: 100%;
+  padding: 0.12em 0.14em 0.16em;
+  border: 0.06em solid var(--paper-muted);
+  border-radius: 0.45em;
+  background: var(--paper-bg);
+}
+.az-sheet--cards12 .az-sheet__pic { height: 3.8em; }
+.az-sheet__cardcap { font-size: 0.6em; font-weight: 800; line-height: 1.1; text-align: center; }
+
+/* Зина */
+.az-zina-top { display: flex; align-items: center; gap: 0.5em; }
+.az-zina-img { height: 7.6em; width: auto; object-fit: contain; mix-blend-mode: multiply; }
+.az-zina-line { margin: 0; font-size: 0.74em; font-weight: 800; flex: 1; }
+.az-sheet--zina .az-sheet__pic { height: 4.3em; }
+
+/* Кот Том (звук Т, лист 1) */
+.az-sheet--t-tom .az-tom-grid {
+  flex: 1;
+  display: grid;
+  grid-template-areas: "paths match" "letter draw";
+  grid-template-columns: 0.93fr 1.07fr;
+  grid-template-rows: 1.02fr 0.98fr;
+  gap: 0.2em;
+  min-height: 0;
+}
+.az-tom-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  min-height: 0;
+  padding: 0.16em 0.24em 0.16em;
+  border: 0.06em solid var(--paper-muted);
+  border-radius: 0.55em;
+  overflow: hidden;
+}
+.az-tom-cell--paths { grid-area: paths; }
+.az-tom-cell--match { grid-area: match; }
+.az-tom-cell--letter { grid-area: letter; align-items: center; }
+.az-tom-cell--draw { grid-area: draw; }
+.az-tom-paths { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; min-height: 0; }
+.az-tom-row { display: flex; align-items: center; gap: 0.18em; min-height: 0; flex: 1; }
+.az-tom-cat { height: 2.2em; width: auto; max-width: 18%; object-fit: contain; flex: none; }
+.az-path { flex: 1; min-width: 0; height: 1.15em; color: var(--paper-text); }
+.az-syll-pill {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 1.9em;
+  padding: 0.1em 0.3em;
+  border: 0.07em solid var(--paper-text);
+  border-radius: 0.3em;
+  background: var(--paper-alt);
+  font-size: 0.84em;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.az-syll-pill--0 { border-color: var(--accent-blue-dark); color: var(--accent-blue-dark); }
+.az-syll-pill--1 { border-color: var(--accent-purple-dark); color: var(--accent-purple-dark); }
+.az-syll-pill--2 { border-color: var(--accent-green-dark); color: var(--accent-green-dark); }
+.az-tom-match {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.1em 0.7em;
+  align-items: center;
+  justify-items: center;
+  min-height: 0;
+}
+.az-tom-col { display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; gap: 0.1em; height: 100%; min-height: 0; }
+.az-tom-shadowpic { height: 2.1em; width: auto; max-width: 100%; object-fit: contain; }
+.az-big-letter { flex: 1; display: grid; place-items: center; min-height: 0; }
+.az-trace-letter {
+  display: inline-block;
+  font-size: 5em;
+  font-weight: 800;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 0.045em var(--paper-text);
+}
+@supports not (-webkit-text-stroke: 1px black) {
+  .az-trace-letter { color: var(--paper-muted); }
+}
+.az-tom-draw { flex: 1; display: flex; align-items: center; justify-content: space-around; gap: 0.2em; min-height: 0; }
+.az-tom-drawpic { height: 4.2em; width: auto; max-width: 32%; object-fit: contain; }
+
+/* Звук Т, лист 2 */
+.az-trace-row { display: flex; justify-content: space-between; align-items: center; padding: 0 0.3em; }
+.az-trace-letter--sm { font-size: 1.55em; -webkit-text-stroke-width: 0.035em; }
+.az-syl-list { display: flex; flex-direction: column; gap: 0.08em; }
+.az-syl-line { display: flex; align-items: center; gap: 0.25em; }
+.az-syl-reps { flex: 1; display: flex; gap: 0.2em; }
+.az-syl-reps i {
+  font-style: normal;
+  font-size: 0.7em;
+  font-weight: 800;
+  min-width: 2.15em;
+  padding: 0.12em 0.25em;
+  border: 0.055em solid var(--paper-muted);
+  border-radius: 0.28em;
+  text-align: center;
+  line-height: 1.15;
+  background: var(--paper-alt);
+}
+.az-syl-pic { height: 2.75em; width: auto; max-width: 24%; object-fit: contain; flex: none; }
+.az-sheet--t-slova .az-sheet__pic { height: 2.75em; }
+.az-panel-pic { display: block; width: 100%; height: 2.85em; object-fit: contain; }
+.az-sheet--t-slova .az-panel-pic { height: 2.65em; }
+.az-sheet--t-slova .az-write-line { height: 0.55em; }
+
+/* Звук Л: слоги и слова */
+.az-sheet--l-risuem .az-sheet__task { margin-top: 0.04em; }
+.az-l-list { display: flex; flex-direction: column; gap: 0.02em; }
+.az-l-row { display: flex; align-items: center; gap: 0.28em; }
+.az-l-syll {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.85em;
+  height: 1.85em;
+  border: 0.07em solid var(--paper-text);
+  border-radius: 50%;
+  font-size: 0.86em;
+  font-weight: 900;
+  line-height: 1;
+}
+.az-l-reps { flex: 1; display: flex; justify-content: space-between; gap: 0.2em; }
+.az-l-reps i {
+  display: grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border: 0.055em dashed var(--paper-muted);
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 0.58em;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--paper-muted);
+}
+.az-l-pic { flex: none; height: 1.6em; width: auto; max-width: 26%; object-fit: contain; }
+.az-houses { display: flex; justify-content: space-around; gap: 0.3em; margin: 0.04em 0 0.1em; }
+.az-house {
+  padding: 0.08em 0.6em;
+  border: 0.06em solid var(--paper-text);
+  border-radius: 0.3em;
+  background: var(--paper-alt);
+  font-size: 0.68em;
+  font-weight: 900;
+  line-height: 1.25;
+}
+.az-sheet--l-risuem .az-grid--8 { gap: 0.08em; }
+.az-slot { display: block; width: 1.25em; height: 0.52em; border-bottom: 0.05em solid var(--paper-muted); }
+.az-cells { display: flex; gap: 0.08em; }
+.az-cells i { display: block; width: 0.48em; height: 0.52em; border: 0.05em solid var(--paper-text); }
+.az-l-task4 { display: flex; flex-direction: column; gap: 0.12em; }
+.az-l-sentences { display: flex; flex-direction: column; gap: 0.02em; }
+.az-l-sentences p { margin: 0; font-size: 0.53em; font-weight: 700; line-height: 1.28; }
+.az-l-task4-pics { display: flex; justify-content: space-around; align-items: flex-end; gap: 0.25em; }
+.az-l-task4-pic { height: 1.85em; width: auto; max-width: 100%; object-fit: contain; }
+
+/* Звук Л: лабиринт */
+.az-sheet__tasks { margin: 0.05em 0 0.1em 1.15em; padding: 0; font-size: 0.58em; font-weight: 600; line-height: 1.32; }
+.az-maze-img { flex: 1; min-height: 0; width: 100%; max-height: 22.5em; object-fit: contain; align-self: center; }
+
+/* Звук Л: цветы и космос */
+.az-duo { display: flex; align-items: center; gap: 0.5em; flex: none; }
+.az-duo-img { height: 4.8em; width: auto; max-width: 34%; object-fit: contain; flex: none; }
+.az-duo-img--raya { height: 5.1em; }
+.az-duo-img--owls { height: 4.2em; }
+.az-duo-img--astronaut { height: 4.2em; }
+.az-duo-text { margin: 0; font-size: 0.72em; font-weight: 800; line-height: 1.3; }
+.az-sheet--l-flowers .az-sheet__pic { height: 3.15em; }
+.az-flower-pic { display: block; width: auto; max-width: 100%; height: 3.1em; object-fit: contain; }
+.az-checkpair { font-size: 0.5em; font-weight: 700; color: var(--paper-muted); line-height: 1.1; }
+.az-space-pic { display: block; width: auto; max-width: 100%; height: 2.8em; object-fit: contain; }
+.az-sheet--l-space .az-write-line { height: 0.58em; }
+
+/* Звук Л: полка */
+.az-shelf-img { flex: 1; min-height: 0; width: 100%; max-height: 24em; object-fit: contain; }
+
+/* Звук Л: предложения */
+.az-sheet--l-sentences .az-panel-pic { height: 3.1em; }
+
+/* Звук Л: схемы */
+.az-schema-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3em; align-items: start; }
+.az-schema-col { display: flex; flex-direction: column; align-items: center; gap: 0.06em; }
+.az-schema-cap { font-size: 0.48em; font-weight: 800; text-align: center; line-height: 1.15; }
+.az-schema-cells { display: flex; gap: 0.06em; padding: 0.06em; border: 0.05em solid var(--paper-text); border-radius: 0.18em; }
+.az-schema-cells i { display: block; width: 0.72em; height: 0.72em; border: 0.045em solid var(--paper-text); }
+.az-schema-cells i.is-on { background: var(--accent-blue-dark); border-color: var(--accent-blue-dark); }
+.az-schema-pic { display: block; width: auto; max-width: 100%; height: 2.35em; object-fit: contain; }
+.az-refwords { margin: 0.05em 0 0; font-size: 0.54em; line-height: 1.28; }
+
+/* Кулак, ребро, ладонь */
+.az-ritm-layout { flex: 1; display: flex; gap: 0.35em; min-height: 0; }
+.az-ritm-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.12em 0.16em;
+  align-items: start;
+  justify-items: center;
+}
+.az-ritm-item { display: flex; flex-direction: column; align-items: center; gap: 0.04em; min-width: 0; width: 100%; }
+.az-ritm-circle {
+  display: grid;
+  place-items: center;
+  width: 3.65em;
+  height: 3.65em;
+  border: 0.05em solid var(--paper-muted);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--paper-bg);
+}
+.az-ritm-pic { width: 3.05em; height: 3.05em; object-fit: contain; }
+.az-ritm-item .az-sheet__word { font-size: 0.46em; }
+.az-ritm-hands {
+  flex: none;
+  width: 4.8em;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  gap: 0.15em;
+}
+.az-ritm-hand { display: flex; flex-direction: column; align-items: center; gap: 0.04em; }
+.az-hand-pic { width: 3.2em; height: 3.2em; object-fit: contain; }
+.az-ritm-hand span { font-size: 0.47em; font-weight: 800; line-height: 1.1; text-align: center; }
+
+/* Предлоги */
+.az-preps-img { width: 100%; height: 7.5em; object-fit: contain; }
+.az-preps-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0.1em 0.6em; }
+.az-preps-list p { margin: 0; font-size: 0.58em; line-height: 1.35; }
+
+/* Рая */
+.az-sheet--r-raya .az-grid--4 { margin-top: 0.15em; }
+.az-sheet--r-raya .az-sheet__pic { height: 2.55em; }
+
+/* Лишний предмет */
+.az-extra-rows { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 0.16em; min-height: 0; }
+.az-extra-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.28em; }
+.az-extra-cell {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0.14em;
+  border: 0.09em solid var(--paper-muted);
+  border-radius: 0.55em;
+  background: var(--paper-bg);
+}
+.az-extra-pic { width: auto; max-width: 100%; height: 3.1em; object-fit: contain; }
+
+/* Самокат — самокаты */
+.az-pairs-cols { flex: 1; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 0.9em; min-height: 0; }
+.az-pairs-col { display: flex; flex-direction: column; justify-content: space-between; gap: 0.12em; min-height: 0; }
+.az-pair-left { display: flex; align-items: center; gap: 0.28em; min-height: 1.55em; }
+.az-pair-pic { width: 1.52em; height: 1.52em; object-fit: contain; flex: none; }
+.az-pair-left span { font-size: 0.62em; font-weight: 700; line-height: 1.1; }
+.az-pair-right { display: flex; align-items: center; min-height: 1.55em; font-size: 0.64em; font-weight: 800; line-height: 1.1; }
+
+/* Сова и совёнок */
+.az-lask-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.12em 0.5em; }
+.az-lask-cell { display: flex; flex-direction: column; align-items: center; gap: 0.02em; }
+.az-lask-pics { display: flex; align-items: center; justify-content: center; gap: 0.25em; }
+.az-lask-big, .az-lask-small { width: auto; max-width: 38%; height: 2.65em; object-fit: contain; }
+.az-lask-arrow { font-size: 0.8em; font-weight: 900; }
+.az-lask-sentence { margin: 0; font-size: 0.5em; line-height: 1.2; text-align: center; }
+
+/* Печать: выводим лист выбранного блока (или все листы, если Ctrl+P) */
+@media print {
+  @page { size: A4; margin: 0; }
+  body > *:not(main) { display: none !important; }
+  main > * { display: none !important; }
+  main > .page {
+    display: block !important;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+  .page > * { display: none !important; }
+  .az-block .az-sheet-holder > .az-variant,
+  .az-block .az-sheet-holder > h2,
+  .az-block .az-sheet-holder > .pechat-actions,
+  .az-block .az-sheet-holder > .subscribe__note { display: none !important; }
+  .az-sheet-holder > .sheet-wrap {
+    display: block !important;
+    position: static !important;
+    width: 210mm;
+    max-width: none;
+    margin: 0;
+  }
+  .az-sheet-holder .sheet {
+    font-size: 8.1mm;
+    border-radius: 0;
+    box-shadow: none;
+    aspect-ratio: 210 / 297;
+    padding: 1.55em;
+  }
+  .az-sheet img {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .sheet.is-bw .az-sheet img { filter: grayscale(1) contrast(1.05); }
+  body.az-printing .page > .az-block { display: none !important; }
+  body.az-printing .page > .az-block.is-print-target { display: block !important; margin: 0; padding: 0; }
+  body.az-printing .page > .az-block.is-print-target > * { display: none !important; }
+  body.az-printing .page > .az-block.is-print-target > .az-sheet-holder {
+    display: block !important;
+    padding: 0;
+    margin: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  body:not(.az-printing) .page > .az-block { display: block !important; margin: 0; padding: 0; }
+  body:not(.az-printing) .page > .az-block > * { display: none !important; }
+  body:not(.az-printing) .page > .az-block > .az-sheet-holder {
+    display: block !important;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    page-break-after: always;
+  }
+  body:not(.az-printing) .page > .az-block:last-of-type > .az-sheet-holder { page-break-after: auto; }
+}
+
+/* Avto print: строго одна страница A4 без пустого второго листа */
+@media print {
+  html, body { margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
+  body > main, main > .page { min-height: 0 !important; height: auto !important; }
+  .az-sheet-holder > .sheet-wrap { height: 296.4mm; overflow: hidden; }
+  .az-sheet-holder .sheet { height: 296.4mm !important; max-height: 296.4mm !important; aspect-ratio: auto !important; overflow: hidden; }
+}
+
+/* Выпуски и прогресс: гирлянда, наклейки, карточки выпусков */
+[hidden][data-az-blockdone], [hidden][data-az-sticker], [hidden][data-az-issue-stamp] { display: none !important; }
+.az-block__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.az-block__head h2 { margin: 0; }
+.az-block__done {
+  display: inline-flex; align-items: center; padding: 4px 12px; border-radius: var(--radius-md);
+  background: var(--accent-yellow); color: var(--on-warm); font-size: 0.85rem; font-weight: 800;
+  animation: az-stamp 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.az-hero--issue { text-align: center; }
+.az-issue-tag { margin: 0; font-size: 0.9rem; font-weight: 800; color: var(--text-secondary); }
+.az-garland {
+  position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 22px;
+  max-width: 520px; margin: 14px auto 0; padding: 22px 12px 6px;
+}
+.az-garland::before {
+  content: ''; position: absolute; left: 6%; right: 6%; top: 8px; height: 14px;
+  border-top: 2px solid var(--text-muted); border-radius: 50% / 100% 100% 0 0;
+}
+.az-light {
+  position: relative; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--bg-section-alt); border: 2px solid var(--text-muted);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+.az-light.is-on {
+  background: var(--accent-yellow); border-color: var(--accent-orange-dark);
+  box-shadow: 0 0 14px 4px var(--accent-yellow); animation: az-twinkle 1.6s ease-in-out infinite;
+}
+.az-garland__count { margin: 6px 0 0; font-size: 0.95rem; font-weight: 800; color: var(--text-secondary); }
+.az-sticker {
+  display: inline-block; margin: 10px auto 0; padding: 8px 16px;
+  border: 3px dashed var(--accent-orange-dark); border-radius: var(--radius-md);
+  background: var(--accent-yellow); color: var(--on-warm); font-weight: 900;
+  transform: rotate(-4deg); animation: az-stamp 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.az-star-fx { color: var(--accent-yellow); font-size: 1.4rem; line-height: 1; }
+.az-fx-layer { position: fixed; inset: 0; z-index: 999; pointer-events: none; overflow: hidden; }
+.az-total { background: var(--accent-yellow); color: var(--on-warm); font-weight: 800; }
+.az-issue-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.az-issue-card { position: relative; }
+.az-issue-card__link {
+  display: flex; align-items: center; gap: 14px; padding: 14px; color: var(--text-primary);
+  text-decoration: none; border: 2px solid transparent; border-radius: var(--radius-md);
+  background: var(--bg-section-alt); transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.az-issue-card__link:hover { border-color: var(--accent-purple); transform: translateY(-2px); }
+.az-issue-card__link:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+.az-issue-card.is-complete .az-issue-card__link { border-color: var(--accent-green-dark); }
+.az-issue-card__num {
+  flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent-purple-dark); color: var(--on-btn); font-size: 1.2rem; font-weight: 900;
+}
+.az-issue-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.az-issue-card__title { font-size: 1.02rem; font-weight: 800; }
+.az-issue-card__note { font-size: 0.84rem; line-height: 1.35; color: var(--text-secondary); }
+.az-issue-card__meta { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); }
+.az-issue-card__bar { display: block; height: 8px; margin-top: 6px; border-radius: 99px; background: var(--bg-card); overflow: hidden; }
+.az-issue-card__bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--accent-green-dark); transition: width 0.6s ease; }
+.az-issue-card__stamp { position: absolute; right: 8px; top: -12px; font-size: 2rem; transform: rotate(12deg); animation: az-stamp 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes az-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+@keyframes az-stamp { from { transform: rotate(-4deg) scale(2.2); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .az-light.is-on, .az-sticker, .az-block__done, .az-issue-card__stamp { animation: none; }
+}

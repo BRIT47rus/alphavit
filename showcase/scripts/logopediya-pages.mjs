@@ -664,6 +664,19 @@ const hubPage = (site) => {
         </ul>
       </section>
 
+
+      <section class="section-card accent-edge--purple" aria-labelledby="l-avto">
+        <h2 id="l-avto"><a href="/pechat/avtomatizatsiya-zvukov/">Автоматизация звуков: игры с озвучкой и листы А4</a></h2>
+        <p>9 целевых звуков — Ф, К, В, З, Т, Л, Ш, Р, С: 21 блок заданий. В каждом блоке сначала игра на сайте с озвучкой, затем печатный лист А4 на ту же тему: слоги, слова, предложения, лабиринт, предлоги, схемы и «найди лишнее».</p>
+        <div class="btn-row">
+          <a class="btn btn-cta" href="/pechat/avtomatizatsiya-zvukov/">Все звуки</a>
+          <a class="btn btn--outline" href="/pechat/avtomatizatsiya-zvukov/zvuk-l/">Звук Л</a>
+          <a class="btn btn--outline" href="/pechat/avtomatizatsiya-zvukov/zvuk-r/">Звук Р</a>
+          <a class="btn btn--outline" href="/pechat/avtomatizatsiya-zvukov/zvuk-sh/">Звук Ш</a>
+          <a class="btn btn--outline" href="/pechat/avtomatizatsiya-zvukov/zvuk-s/">Звук С</a>
+        </div>
+      </section>
+
       <section class="section-card section-card--dark" aria-labelledby="l-note">
         <h2 id="l-note">Важно знать</h2>
         <p>Материалы раздела - для домашних занятий и «речевой зарядки». Они не заменяют логопеда: если звук не получается после месяца занятий, ребёнку больше 5,5-6 лет или вас что-то беспокоит - покажите ребёнка специалисту. Диагностика по картинкам из интернета не работает.</p>
@@ -701,6 +714,7 @@ const hubPage = (site) => {
             { '@type': 'ListItem', position: 16, name: 'Гласные и согласные: домики с буквами', url: site + '/pechat/glasnye-i-soglasnye/' },
             { '@type': 'ListItem', position: 17, name: 'Определи первый звук по картинке', url: site + '/pechat/pervyj-zvuk/' },
             { '@type': 'ListItem', position: 18, name: 'Твёрдый или мягкий? Согласные звуки', url: site + '/pechat/tverdye-i-myagkie/' },
+            { '@type': 'ListItem', position: 19, name: 'Автоматизация звуков: игры и листы А4', url: site + '/pechat/avtomatizatsiya-zvukov/' },
           ],
         },
         breadcrumbLd(site, items),
