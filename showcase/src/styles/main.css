@@ -3758,6 +3758,75 @@ main p > a:not([class]) { padding: 11px 0; }
   border-radius: var(--radius-md);
 }
 
+/* Картинка-штамп «как печать»: чёрно-белая раскраска (2026-12-23) */
+.pechat-ill {
+  max-width: 520px;
+  margin: 0 auto 22px;
+  text-align: center;
+}
+.pechat-stamps {
+  margin: 0 0 22px;
+}
+.pechat-stamps--multi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.pechat-stamps--multi .pechat-ill {
+  max-width: none;
+  margin: 0;
+}
+.pechat-stamps--multi .pechat-ill figcaption {
+  font-size: 0.82rem;
+}
+.pechat-ill__actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+}
+.pechat-ill__print {
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 0.95rem;
+}
+.pechat-ill img {
+  background: #fff;
+  border: 1px solid var(--border-soft, rgba(0, 0, 0, 0.08));
+}
+.pechat-ill figcaption {
+  margin-top: 8px;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* Иллюстрация в середине длинного текста сказки / статьи */
+.tale-ill--mid {
+  margin: 18px 0;
+}
+.tale-ill--mid figcaption,
+.article-ill--mid figcaption {
+  margin-top: 8px;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* Картинка-ассоциация на странице буквы */
+.bukva-ill {
+  margin: 0 0 20px;
+  text-align: center;
+}
+.bukva-ill img {
+  display: inline-block;
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  background: #fff;
+  border-radius: var(--radius-md);
+}
+
 /* ─── Родительский маршрут (/roditelyam/) ─── */
 .parent-flow {
   list-style: none;

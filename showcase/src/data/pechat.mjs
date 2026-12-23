@@ -18,10 +18,10 @@ import { RASKRASKI } from './raskraski.mjs';
  * Ъ, Ы, Ь картинок не имеют - только эмодзи-ассоциация (как в игре, alphabet.ts).
  * image - имя файла src/assets/raskraski/{image}.webp или null. */
 export const PROPISI = [
-  ...RASKRASKI.map((r) => ({ letter: r.letter, slug: r.slug, word: r.word, image: r.id, emoji: null })),
-  { letter: 'Ъ', slug: 'tvyordyj-znak', word: 'Подъезд', image: null, emoji: '🏢' },
-  { letter: 'Ы', slug: 'y', word: 'Сыр', image: null, emoji: '🧀' },
-  { letter: 'Ь', slug: 'myagkij-znak', word: 'Медведь', image: null, emoji: '🐻' },
+  ...RASKRASKI.map((r) => ({ letter: r.letter, slug: r.slug, word: r.word, image: r.id, art: r.id, emoji: null })),
+  { letter: 'Ъ', slug: 'tvyordyj-znak', word: 'Подъезд', image: null, art: 'podezd', emoji: null },
+  { letter: 'Ы', slug: 'y', word: 'Сыр', image: null, art: 'syr', emoji: null },
+  { letter: 'Ь', slug: 'myagkij-znak', word: 'Медведь', image: null, art: 'medved', emoji: null },
 ];
 
 /* Буквы, у которых в игре есть экран «Нарисуй букву» (обвести пальцем) -
@@ -52,51 +52,51 @@ export const SYL_TABLES = [...SYL_HARD_VOWELS, ...SYL_SOFT_VOWELS].map((v) => ({
 /* Карточки слов из 3-4 букв для вырезания (слова и эмодзи - buildWords.ts +
  * классические; на листе сетка 4×4 с пунктиром под ножницы). */
 export const WORDS_SHORT = [
-  { word: 'ДОМ', emoji: '🏠' },
-  { word: 'КОТ', emoji: '🐈' },
-  { word: 'КИТ', emoji: '🐳' },
-  { word: 'ЖУК', emoji: '🪲' },
-  { word: 'РАК', emoji: '🦞' },
-  { word: 'ЛУК', emoji: '🧅' },
-  { word: 'СЫР', emoji: '🧀' },
-  { word: 'МЯЧ', emoji: '🏀' },
-  { word: 'ЛЕВ', emoji: '🦁' },
-  { word: 'ЕЛЬ', emoji: '🌲' },
-  { word: 'СЛОН', emoji: '🐘' },
-  { word: 'ТОРТ', emoji: '🎂' },
-  { word: 'СОВА', emoji: '🦉' },
-  { word: 'ЛИСА', emoji: '🦊' },
-  { word: 'РЫБА', emoji: '🐟' },
-  { word: 'ЛУНА', emoji: '🌙' },
+  { word: 'ДОМ', emoji: '🏠', img: 'words/dom' },
+  { word: 'КОТ', emoji: '🐈', img: 'words/kot' },
+  { word: 'КИТ', emoji: '🐳', img: 'words/kit' },
+  { word: 'ЖУК', emoji: '🪲', img: 'words/zhuk' },
+  { word: 'РАК', emoji: '🦞', img: 'words/rak' },
+  { word: 'ЛУК', emoji: '🧅', img: 'words/luk' },
+  { word: 'СЫР', emoji: '🧀', img: 'words/syr' },
+  { word: 'МЯЧ', emoji: '🏀', img: 'words/myach' },
+  { word: 'ЛЕВ', emoji: '🦁', img: 'words/lev' },
+  { word: 'ЕЛЬ', emoji: '🌲', img: 'words/el' },
+  { word: 'СЛОН', emoji: '🐘', img: 'words/slon' },
+  { word: 'ТОРТ', emoji: '🎂', img: 'words/tort' },
+  { word: 'СОВА', emoji: '🦉', img: 'words/sova' },
+  { word: 'ЛИСА', emoji: '🦊', img: 'words/lisa' },
+  { word: 'РЫБА', emoji: '🐟', img: 'words/ryba' },
+  { word: 'ЛУНА', emoji: '🌙', img: 'words/luna' },
 ];
 
 /* Карточки слов по слогам: разрезать по слогам и собрать слово (механика игры
  * «Собери слово»; деление на слоги - как в buildWords.ts). */
 export const WORDS_SYL2 = [
-  { word: 'АРБУЗ', syl: ['АР', 'БУЗ'], emoji: '🍉' },
-  { word: 'РЫБА', syl: ['РЫ', 'БА'], emoji: '🐟' },
-  { word: 'ЛУНА', syl: ['ЛУ', 'НА'], emoji: '🌙' },
-  { word: 'КОШКА', syl: ['КОШ', 'КА'], emoji: '🐱' },
-  { word: 'РОЗА', syl: ['РО', 'ЗА'], emoji: '🌹' },
-  { word: 'ВИШНЯ', syl: ['ВИШ', 'НЯ'], emoji: '🍒' },
-  { word: 'ЁЖИК', syl: ['Ё', 'ЖИК'], emoji: '🦔' },
-  { word: 'ЛИСА', syl: ['ЛИ', 'СА'], emoji: '🦊' },
-  { word: 'ЛОЖКА', syl: ['ЛОЖ', 'КА'], emoji: '🥄' },
-  { word: 'ЧАШКА', syl: ['ЧАШ', 'КА'], emoji: '☕' },
-  { word: 'ЗИМА', syl: ['ЗИ', 'МА'], emoji: '❄️' },
-  { word: 'ГРУША', syl: ['ГРУ', 'ША'], emoji: '🍐' },
+  { word: 'АРБУЗ', syl: ['АР', 'БУЗ'], emoji: '🍉', img: 'words/arbuz' },
+  { word: 'РЫБА', syl: ['РЫ', 'БА'], emoji: '🐟', img: 'words/ryba' },
+  { word: 'ЛУНА', syl: ['ЛУ', 'НА'], emoji: '🌙', img: 'words/luna' },
+  { word: 'КОШКА', syl: ['КОШ', 'КА'], emoji: '🐱', img: 'words/koshka' },
+  { word: 'РОЗА', syl: ['РО', 'ЗА'], emoji: '🌹', img: 'words/roza' },
+  { word: 'ВИШНЯ', syl: ['ВИШ', 'НЯ'], emoji: '🍒', img: 'words/vishnya' },
+  { word: 'ЁЖИК', syl: ['Ё', 'ЖИК'], emoji: '🦔', img: 'words/ezhik' },
+  { word: 'ЛИСА', syl: ['ЛИ', 'СА'], emoji: '🦊', img: 'words/lisa' },
+  { word: 'ЛОЖКА', syl: ['ЛОЖ', 'КА'], emoji: '🥄', img: 'words/lozhka' },
+  { word: 'ЧАШКА', syl: ['ЧАШ', 'КА'], emoji: '☕', img: 'words/chashka' },
+  { word: 'ЗИМА', syl: ['ЗИ', 'МА'], emoji: '❄️', img: 'words/zima' },
+  { word: 'ГРУША', syl: ['ГРУ', 'ША'], emoji: '🍐', img: 'words/grusha' },
 ];
 
 export const WORDS_SYL3 = [
-  { word: 'МАШИНА', syl: ['МА', 'ШИ', 'НА'], emoji: '🚗' },
-  { word: 'МОЛОКО', syl: ['МО', 'ЛО', 'КО'], emoji: '🥛' },
-  { word: 'КОРОВА', syl: ['КО', 'РО', 'ВА'], emoji: '🐄' },
-  { word: 'СОБАКА', syl: ['СО', 'БА', 'КА'], emoji: '🐶' },
-  { word: 'КУРИЦА', syl: ['КУ', 'РИ', 'ЦА'], emoji: '🐔' },
-  { word: 'РАКЕТА', syl: ['РА', 'КЕ', 'ТА'], emoji: '🚀' },
-  { word: 'ЯБЛОКО', syl: ['ЯБ', 'ЛО', 'КО'], emoji: '🍎' },
-  { word: 'САМОЛЁТ', syl: ['СА', 'МО', 'ЛЁТ'], emoji: '✈️' },
-  { word: 'БАБОЧКА', syl: ['БА', 'БОЧ', 'КА'], emoji: '🦋' },
+  { word: 'МАШИНА', syl: ['МА', 'ШИ', 'НА'], emoji: '🚗', img: 'words/mashina' },
+  { word: 'МОЛОКО', syl: ['МО', 'ЛО', 'КО'], emoji: '🥛', img: 'words/moloko' },
+  { word: 'КОРОВА', syl: ['КО', 'РО', 'ВА'], emoji: '🐄', img: 'words/korova' },
+  { word: 'СОБАКА', syl: ['СО', 'БА', 'КА'], emoji: '🐶', img: 'words/sobaka' },
+  { word: 'КУРИЦА', syl: ['КУ', 'РИ', 'ЦА'], emoji: '🐔', img: 'words/kurica' },
+  { word: 'РАКЕТА', syl: ['РА', 'КЕ', 'ТА'], emoji: '🚀', img: 'words/raketa' },
+  { word: 'ЯБЛОКО', syl: ['ЯБ', 'ЛО', 'КО'], emoji: '🍎', img: 'words/yabloko' },
+  { word: 'САМОЛЁТ', syl: ['СА', 'МО', 'ЛЁТ'], emoji: '✈️', img: 'words/samolyot' },
+  { word: 'БАБОЧКА', syl: ['БА', 'БОЧ', 'КА'], emoji: '🦋', img: 'words/babochka' },
 ];
 
 /* ── Лабиринты: 30 слов (по буквам раскрасок) ───────────────────────

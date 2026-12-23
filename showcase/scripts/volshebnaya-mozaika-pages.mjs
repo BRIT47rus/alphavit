@@ -17,6 +17,7 @@ import { taskVoice } from './zadanie-voice.mjs';
 import {
   MZ_COLORS, MZ_SIZE, MZ_SHEETS, cellCounts, paintCount, validateMozaika,
 } from '../src/data/volshebnaya-mozaika.mjs';
+import { GS_AUDIO } from '../src/data/glasnye-soglasnye.mjs';
 
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
 const BASE = '/pechat/volshebnaya-mozaika/';
@@ -30,6 +31,12 @@ validateMozaika();
 const wordAudio = (slug) => (
   fs.existsSync(path.join(AUDIO_DIR, 'words', slug + '.mp3')) ? `/audio/words/${slug}.mp3` : ''
 );
+/* Название буквы для режима «Буквы вслух» — та же запись, что в игре. */
+const letterAudioAttr = (ch) => {
+  const rel = GS_AUDIO[String(ch).toUpperCase()];
+  if (!rel) return '';
+  return fs.existsSync(path.join(AUDIO_DIR, rel + '.mp3')) ? ` data-letter-audio="/audio/${rel}.mp3"` : '';
+};
 
 const legendText = (sheet) => sheet.legend
   .map((l) => `${l.letter.toUpperCase()} — ${MZ_COLORS[l.color].name}`)
@@ -74,11 +81,12 @@ const sheetDot = (color) => `<span class="mz-sheet__dot" data-color="${color}" a
 const gameCell = (sheet, ch) => {
   const l = legendByLetter(sheet)[ch];
   const upper = ch.toUpperCase();
+  const letterAudio = letterAudioAttr(ch);
   if (!l) {
-    return `          <button class="mz-cell mz-cell--bg" type="button" data-mz-cell data-letter="${esc(ch)}" aria-label="Буква ${esc(upper)} — фон, не раскрашивается">${esc(ch)}</button>`;
+    return `          <button class="mz-cell mz-cell--bg" type="button" data-mz-cell data-letter="${esc(ch)}"${letterAudio} aria-label="Буква ${esc(upper)} — фон, не раскрашивается">${esc(ch)}</button>`;
   }
   const colorName = MZ_COLORS[l.color].name;
-  return `          <button class="mz-cell mz-cell--paint" type="button" data-mz-cell data-letter="${esc(ch)}" data-color="${l.color}" data-color-name="${esc(colorName)}" aria-pressed="false" aria-label="Буква ${esc(upper)} — ${esc(colorName)}. Нажми, чтобы раскрасить клетку">${esc(ch)}</button>`;
+  return `          <button class="mz-cell mz-cell--paint" type="button" data-mz-cell data-letter="${esc(ch)}"${letterAudio} data-color="${l.color}" data-color-name="${esc(colorName)}" aria-pressed="false" aria-label="Буква ${esc(upper)} — ${esc(colorName)}. Нажми, чтобы раскрасить клетку">${esc(ch)}</button>`;
 };
 
 const gameBlock = (sheet) => {

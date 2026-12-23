@@ -48,6 +48,7 @@ import { golovolomkiPages } from './golovolomki-pages.mjs';
 import { genPages } from './gen-pages.mjs';
 import { diktantyPages } from './diktanty-pages.mjs';
 import { logopediyaPages } from './logopediya-pages.mjs';
+import { bukvyZadaniyaPages } from './bukvy-zadaniya-pages.mjs';
 import { avtomatizatsiyaPages } from './avtomatizatsiya-pages.mjs';
 import { poetapnoPages } from './poetapno-pages.mjs';
 import { mirPages } from './mir-pages.mjs';
@@ -71,27 +72,50 @@ const copy = (from, to) => fs.cpSync(from, to, { recursive: true });
 const read = (p) => fs.readFileSync(p, 'utf8');
 const write = (p, data) => { mkdir(path.dirname(p)); fs.writeFileSync(p, data); };
 
-/* Счётчики витрины (2026-12-22): считаются из собранных страниц, в шаблонах - {{COUNT_GAMES}},
-   {{COUNT_SKAZKI}}, {{COUNT_SHEETS}}, {{COUNT_ARTICLES}}. Игры - страницы /igry/*, тренажёры
-   /trenazh*, онлайн-игры логопедии (хаб каждой игры); листы - /pechat/<раздел>/<лист>/;
-   сказки - народные, авторские и зарубежные; статьи - /poleznoe/<статья>/. */
-const LOGO_ONLINE_HUBS = ['/pechat/volshebnaya-bukva/', '/pechat/kruzhochki/', '/pechat/glasnye-i-soglasnye/', '/pechat/pervyj-zvuk/', '/pechat/tverdye-i-myagkie/', '/pechat/volshebnaya-mozaika/', '/pechat/parol-iz-slogov/', '/pechat/parol-iz-pervyh-bukv/'];
+/* Счётчики витрины (2026-12-22, сверены 2026-12-23): считаются при сборке, в шаблонах -
+   {{COUNT_GAMES}}, {{COUNT_SKAZKI}}, {{COUNT_SHEETS}}, {{COUNT_ARTICLES}}.
+   Игры - карточки трёх игровых категорий на /igry/ (без тренажёров), сказки - народные,
+   авторские и зарубежные; листы - все печатные листы А4 (/pechat/ + /raskraski/:
+   .sheet-wrap и .print-sheet, кроме панели-диплома в рабочих листах по буквам);
+   статьи - уникальные статьи пяти категорий «Полезного» (JSON-LD категорий). */
+const countIgryGames = () => {
+  const src = read(path.join(SRC, 'pages', 'igry.html'));
+  return ['igry-uchimsya', 'igry-igraem', 'igry-chitaem'].reduce((sum, id) => {
+    const m = src.match(new RegExp(`id="${id}"[\\s\\S]*?<\\/details>`));
+    return sum + (m ? (m[0].match(/class="pechat-tile__link"/g) || []).length : 0);
+  }, 0);
+};
+const countSheets = () => {
+  let total = 0;
+  for (const p of PAGES) {
+    if (!p.url || !/^\/(pechat|raskraski)\//.test(p.url)) continue;
+    let html = p.html;
+    if (html == null && p.file) html = read(path.join(SRC, 'pages', p.file));
+    if (!html) continue;
+    let n = (html.match(/class="sheet-wrap\b/g) || []).length + (html.match(/class="print-sheet\b/g) || []).length;
+    if (/^\/pechat\/logopediya\/bukvy\/[^/]+\/$/.test(p.url)) n -= 1; // скрытая вкладка «Диплом»
+    total += n;
+  }
+  return total;
+};
 const catArticles = (cat) =>
   [...new Set([...read(path.join(SRC, 'pages', 'poleznoe', `${cat}.html`)).matchAll(/"url": "[^"]*(\/poleznoe\/[a-z0-9-]+\/)"/g)].map((m) => m[1]))].filter((u) => u !== `/poleznoe/${cat}/`).length;
 const siteCounts = () => {
   const ru = PAGES.filter((p) => p.url && !p.url.startsWith('/en/') && !p.url.startsWith('/play/'));
   const has = (re) => ru.filter((p) => re.test(p.url)).length;
-  const urls = new Set(ru.map((p) => p.url));
-  return {
-    GAMES: has(/^\/igry\/[^/]+\/$/) + has(/^\/trenazh[^/]*\/$/) + LOGO_ONLINE_HUBS.filter((u) => urls.has(u)).length,
-    SKAZKI: has(/^\/skazki\/(narodnye|avtorskie|zarubezh)\/[^/]+\/$/),
-    SHEETS: has(/^\/pechat\/[^/]+\/[^/]+\/$/),
-    ARTICLES: has(/^\/poleznoe\/[^/]+\/$/) - ['chtenie', 'bukvy', 'rech', 'anglijskij', 'zanyatiya'].filter((c) => urls.has(`/poleznoe/${c}/`)).length,
+  const cats = {
     CAT_CHTENIE: catArticles('chtenie'),
     CAT_BUKVY: catArticles('bukvy'),
     CAT_RECH: catArticles('rech'),
     CAT_ANGLIJSKIJ: catArticles('anglijskij'),
     CAT_ZANYATIYA: catArticles('zanyatiya'),
+  };
+  return {
+    GAMES: countIgryGames(),
+    SKAZKI: has(/^\/skazki\/(narodnye|avtorskie|zarubezh)\/[^/]+\/$/),
+    SHEETS: countSheets(),
+    ARTICLES: cats.CAT_CHTENIE + cats.CAT_BUKVY + cats.CAT_RECH + cats.CAT_ANGLIJSKIJ + cats.CAT_ZANYATIYA,
+    ...cats,
   };
 };
 
@@ -111,14 +135,15 @@ const ASSET_SOURCES = {
   '/js/mascots.js': 'scripts/mascots.js',
   '/js/ad-fullscreen.js': 'scripts/ad-fullscreen.js',
   '/js/pechat.js': 'scripts/pechat.js',
+  '/js/stamp-print.js': 'scripts/stamp-print.js',
   '/js/parol.js': 'scripts/parol.js',
   '/js/volshebnaya-bukva.js': 'scripts/volshebnaya-bukva.js',
   '/js/pervye-bukvy.js': 'scripts/pervye-bukvy.js',
   '/js/kruzhochki.js': 'scripts/kruzhochki.js',
+  '/js/bukvy-zadaniya.js': 'scripts/bukvy-zadaniya.js',
   '/js/volshebnaya-mozaika.js': 'scripts/volshebnaya-mozaika.js',
   '/js/glasnye-soglasnye.js': 'scripts/glasnye-soglasnye.js',
   '/js/zadanie-voice.js': 'scripts/zadanie-voice.js',
-  '/js/avto.js': 'scripts/avto.js',
   '/js/pervyj-zvuk.js': 'scripts/pervyj-zvuk.js',
   '/js/tverdye-myagkie.js': 'scripts/tverdye-myagkie.js',
   '/js/feedback.js': 'scripts/feedback.js',
@@ -176,6 +201,7 @@ const ASSET_SOURCES = {
   '/js/shum.js': 'scripts/shum.js',
   '/js/piramidki.js': 'scripts/piramidki.js',
   '/js/piramidki-slov.js': 'scripts/piramidki-slov.js',
+  '/js/avto.js': 'scripts/avto.js',
 };
 const ASSET_VER = {};
 for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
@@ -542,6 +568,10 @@ PAGES.push(...diktantyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.d
    /poleznoe/artikulyacionnaya-gimnastika/ и /poleznoe/postanovka-zvuka-r/.
    Тон статей - без диагнозов: занятия дома не заменяют логопеда. */
 PAGES.push(...logopediyaPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+/* «Рабочие листы по буквам» (2026-12-22): хаб /pechat/logopediya/bukvy/ и 31 буква
+   со звуком - онлайн-задания + четыре печатных листа А4. Данные и валидация -
+   src/data/bukvyZadaniya.mjs, генератор - scripts/bukvy-zadaniya-pages.mjs. */
+PAGES.push(...bukvyZadaniyaPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* «Автоматизация звуков» (2026-12-22): хаб /pechat/avtomatizatsiya-zvukov/ и 9
    страниц звуков Ф, К, В, З, Т, Л, Ш, Р, С. На каждой — блоки «игра с озвучкой
    + печатный лист А4». Данные — src/data/avtomatizatsiya.mjs, картинки —
@@ -1072,6 +1102,193 @@ for (const cat of CATEGORY_SOURCES) {
   });
 }
 
+/* Чёрно-белые картинки-штампы для категорий печатных заданий (2026-12-23):
+   рисование, вырезание, обводка, логопедия, обучение букв. Файлы лежат в
+   src/assets/pechat/stamps/ и печатаются как раскраска на А4. */
+const escStampAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const stampPrintButton = (name, alt) =>
+  `        <div class="pechat-ill__actions js-only">
+          <button class="btn btn--outline pechat-ill__print" type="button" data-stamp-print="/img/pechat/stamps/${name}.webp" data-stamp-title="${escStampAttr(alt)}">🖨 Распечатать</button>
+        </div>`;
+const addStampPrintScript = (html) => {
+  if (/\/js\/stamp-print\.js/.test(html)) return html;
+  return html.replace('</body>', '  <script src="/js/stamp-print.js" defer></script>\n</body>');
+};
+const PRINT_STAMP_ALT = {
+  'stamp-obvodka-bukv': 'Раскраска-штамп: котёнок помогает обводить печатную букву А по пунктиру',
+  'stamp-vesyolyy-labirint': 'Раскраска-штамп: котёнок ищет дорогу в весёлом лабиринте к звёздочке',
+  'stamp-raskraska-trafarety': 'Раскраска-штамп: ножницы, лист бумаги и бумажные фигурки',
+  'stamp-trafarety-ng': 'Новогодняя раскраска-штамп: ёлка, подарки и снежинки',
+  'stamp-trafarety-feb': 'Праздничная раскраска-штамп к 23 февраля: звезда, флаг, кораблик',
+  'stamp-trafarety-mart': 'Праздничная раскраска-штамп к 8 марта: тюльпаны, мимоза, сердечко',
+  'stamp-trafarety-masl': 'Раскраска-штамп на Масленицу: самовар, блины и солнышко',
+  'stamp-trafarety-kosm': 'Космическая раскраска-штамп: ракета, космонавт и планеты',
+  'stamp-trafarety-pash': 'Пасхальная раскраска-штамп: яйцо, кулич и цыплёнок',
+  'stamp-trafarety-may9': 'Раскраска-штамп ко Дню Победы: голубь, гвоздики и салют',
+  'stamp-trafarety-bday': 'Раскраска-штамп на день рождения: торт, шары и подарок',
+  'stamp-trafarety-sept': 'Раскраска-штамп к 1 сентября: портфель, букет и карандаши',
+  'stamp-trafarety-autumn': 'Осенняя раскраска-штамп: кленовый лист, грибок и ёжик',
+  'stamp-trafarety-animals': 'Раскраска-штамп с лесными зверятами: зайчик, лисичка, мишка и мышка',
+  'stamp-risovanie-poetapno': 'Раскраска-штамп: поэтапное рисование котёнка и карандаш',
+  'stamp-applikatsii': 'Раскраска-штамп: аппликация ёжика из бумаги, ножницы и клей',
+  'stamp-pazly-slova': 'Раскраска-штамп: пазл из полосок с корабликом и ножницы',
+  'stamp-knizhka-malyshka': 'Раскраска-штамп: книжка-малышка из листа, ножницы и клей',
+  'stamp-hodilka': 'Раскраска-штамп: настольная игра-ходилка, кубик и фишки',
+  'stamp-kvest-klad': 'Раскраска-штамп: карта сокровищ, сундук, компас и котёнок',
+  'stamp-cifry-obvodka': 'Раскраска-штамп: обводка цифр 1, 2, 3 по пунктиру и карандаш',
+  'stamp-obvodka-bukv-paket': 'Раскраска-штамп: обводка букв Б и Д по пунктиру и карандаш',
+  'stamp-propisi-imya': 'Раскраска-штамп: лист прописи с контурными буквами, строчками и карандашом',
+  'stamp-english-abc': 'Раскраска-штамп: обводка английских букв A, B, C и карандаш',
+  'stamp-diktant-kletki': 'Раскраска-штамп: графический диктант по клеточкам с ёлочкой и карандаш',
+  'stamp-golovolomki': 'Раскраска-штамп: кроссворд, судоку, ребус и карандаш',
+  'stamp-logopediya-mirror': 'Раскраска-штамп: ребёнок перед зеркалом делает артикуляционную гимнастику',
+  'stamp-postanovka-r': 'Раскраска-штамп: логопедическое занятие у зеркала, упражнение «чашечка»',
+  'stamp-logopediya-bukvy': 'Раскраска-штамп: рабочий лист по буквам с буквой А, арбузом и карандашом',
+  'stamp-kruzhochki': 'Раскраска-штамп: логопедические кружочки с ракетой, рыбой и розой',
+  'stamp-logopediya-kartochki': 'Раскраска-штамп: логопедические карточки с жуком, шариком, зайцем и рыбой',
+  'stamp-pervyj-zvuk': 'Раскраска-штамп: карточки с картинками и клеточками для первых букв',
+  'stamp-parol': 'Раскраска-штамп: карточки с картинками и клеточками для секретного слова',
+  'stamp-volshebnaya-bukva': 'Раскраска-штамп: волшебная буква К, крот и волшебная палочка',
+  'stamp-mozaika': 'Раскраска-штамп: клетчатая мозаика с буквами и ёлочкой',
+  'stamp-slogi': 'Раскраска-штамп: слоговые карточки МА, ПА, ЛУ и кубики',
+  'stamp-teksty': 'Раскраска-штамп: ребёнок читает книжку по слогам рядом с котёнком',
+  'stamp-moya-azbuka': 'Раскраска-штамп: страница азбуки с буквой А и рамкой для рисунка',
+  'stamp-diplomy': 'Раскраска-штамп: диплом с медалью, лентой и звездой',
+  'stamp-risovanie-domik-poetapno': 'Раскраска-штамп: поэтапное рисование домика и карандаш',
+  'stamp-risovanie-uzory': 'Раскраска-штамп: строки с узорами для обводки и карандаш',
+  'stamp-raskraska-babochka-simmetriya': 'Раскраска-штамп: дорисуй вторую половину бабочки по клеткам',
+  'stamp-risovanie-ladoshka': 'Раскраска-штамп: из ладошки получается весёлый осьминог',
+  'stamp-vyrezanie-girlyanda': 'Раскраска-штамп: гирлянда из флажков и снежинок для вырезания',
+  'stamp-vyrezanie-maska': 'Раскраска-штамп: маска зайчика для вырезания с ленточками',
+  'stamp-vyrezanie-kubik': 'Раскраска-штамп: развёртка бумажного кубика с картинками',
+  'stamp-obvodka-dorozhki': 'Раскраска-штамп: обводка дорожек от котёнка к рыбке и от пчёлки к цветку',
+  'stamp-obvodka-figury': 'Раскраска-штамп: обводка круга, квадрата, треугольника и овала',
+  'stamp-obvodka-cifry-456': 'Раскраска-штамп: обводка цифр 4, 5, 6 и котёнок с карандашом',
+  'stamp-obvodka-bukvy-mak': 'Раскраска-штамп: обводка букв М, А, К и картинки мышка, арбуз, кот',
+  'stamp-shtrihovka-frukty': 'Раскраска-штамп: штриховка яблока и груши, образцы линий',
+  'stamp-labirint-zayac-morkov': 'Раскраска-штамп: простой лабиринт от зайчика к морковке',
+  'stamp-logopediya-dyhanie': 'Раскраска-штамп: дыхательная гимнастика с пёрышком и вертушкой',
+  'stamp-logopediya-chistogovorki': 'Раскраска-штамп: логопедическое занятие с хлопками и мячиком',
+  'stamp-logopediya-pary': 'Раскраска-штамп: картинки-пары «большой — маленький» и клеточки',
+  'stamp-logopediya-artikulyaciya-2': 'Раскраска-штамп: четыре упражнения артикуляционной гимнастики',
+  'stamp-logopediya-labyrinth-r': 'Раскраска-штамп: лабиринт со звуком Р и картинками',
+  'stamp-logopediya-kartochki-sh': 'Раскраска-штамп: карточки со звуком Ш — мишка, шарик, шишка, шапка',
+  'stamp-bukvy-najdi-a': 'Раскраска-штамп: найди и обведи букву А в сетке букв',
+  'stamp-bukvy-domiki': 'Раскраска-штамп: рассели буквы по домикам',
+  'stamp-bukvy-lestenka': 'Раскраска-штамп: слоговая лесенка К, КО, КОТ, КОТИК',
+  'stamp-bukvy-raskraska-a': 'Раскраска-штамп: раскрась буквы и найди букву А среди картинок',
+  'stamp-bukvy-soedini-zvuk': 'Раскраска-штамп: соедини картинки с первой буквой',
+  'stamp-risovanie-raketa-poetapno': 'Раскраска-штамп: поэтапное рисование ракеты и карандаш',
+  'stamp-risovanie-raskraska-po-cifram': 'Раскраска-штамп: раскрась рыбку по цифрам 1, 2 и 3',
+  'stamp-risovanie-kopi-po-kletkam': 'Раскраска-штамп: скопируй грибок по клеткам',
+  'stamp-risovanie-dorisuy-kartinku': 'Раскраска-штамп: дорисуй ежу иголки, солнышку лучи и черепахе узор',
+  'stamp-risovanie-ornament': 'Раскраска-штамп: продолжи орнамент из ромбов, волн и цветочков',
+  'stamp-vyrezanie-domik': 'Раскраска-штамп: развёртка бумажного домика для вырезания и склейки',
+  'stamp-vyrezanie-rybka': 'Раскраска-штамп: рыбки-подвески для вырезания и ниточка',
+  'stamp-vyrezanie-otkrytka': 'Раскраска-штамп: открытка с цветком своими руками, ножницы и клей',
+  'stamp-vyrezanie-korona': 'Раскраска-штамп: шаблон короны для вырезания',
+  'stamp-vyrezanie-ptichka': 'Раскраска-штамп: бумажная птичка для вырезания и сгиба',
+  'stamp-obvodka-linii-2': 'Раскраска-штамп: обводка вертикальных палочек, крючков и галочек',
+  'stamp-obvodka-cifry-78910': 'Раскраска-штамп: обводка цифр 7, 8, 9, 10 по пунктиру',
+  'stamp-obvodka-bukvy-soue': 'Раскраска-штамп: обводка букв С, О, Э, У и картинки',
+  'stamp-obvodka-figury-2': 'Раскраска-штамп: обводка звезды, сердечка, облака и рыбки',
+  'stamp-obvodka-slogi': 'Раскраска-штамп: обводка слогов МА, МО, МУ, МЫ',
+  'stamp-logopediya-zvuk-s': 'Раскраска-штамп: логопедические карточки со звуком С',
+  'stamp-logopediya-zvuk-l': 'Раскраска-штамп: логопедические карточки со звуком Л',
+  'stamp-logopediya-dyhanie-2': 'Раскраска-штамп: подуй на бумажный кораблик, дыхательная гимнастика',
+  'stamp-logopediya-palchikovaya-gimnastika': 'Раскраска-штамп: пальчиковая гимнастика — зайчик, собачка, домик, кошка',
+  'stamp-logopediya-chego-ne-hvataet': 'Раскраска-штамп: чего не хватает — чайник, машина, домик, дерево',
+  'stamp-bukvy-najdi-pary': 'Раскраска-штамп: найди пару заглавным и строчным буквам',
+  'stamp-bukvy-sostav-slovo': 'Раскраска-штамп: составь слово КОТ из букв и пустых клеточек',
+  'stamp-bukvy-slogi-hlopki': 'Раскраска-штамп: раздели слова лиса, корова, ракета на слоги',
+  'stamp-bukvy-labirint-bukva': 'Раскраска-штамп: буквенный лабиринт — помоги букве А добраться до арбуза',
+  'stamp-bukvy-slova-po-slogam': 'Раскраска-штамп: читаем слова по слогам МА-МА, ПА-ПА, ЛУ-НА',
+  'stamp-risovanie-korablik-poetapno': 'Раскраска-штамп: поэтапное рисование кораблика и карандаш',
+  'stamp-risovanie-cvety-po-obrazcu': 'Раскраска-штамп: нарисуй цветы по образцу в пустой рамке',
+  'stamp-risovanie-dozhdik': 'Раскраска-штамп: дорисуй дождик из тучки над зонтиком',
+  'stamp-risovanie-mandala': 'Раскраска-штамп: круглая мандала с лепестками и листиками',
+  'stamp-risovanie-zhivotnye-iz-krugov': 'Раскраска-штамп: нарисуй кошку, сову, рыбку и улитку из кружков',
+  'stamp-risovanie-geometricheskiy-domik': 'Раскраска-штамп: домик из геометрических фигур',
+  'stamp-risovanie-snezhinka-po-tochkam': 'Раскраска-штамп: обведи снежинку по точкам и раскрась',
+  'stamp-risovanie-rasteniye-etapy': 'Раскраска-штамп: как растёт цветок — четыре этапа',
+  'stamp-risovanie-raduga': 'Раскраска-штамп: радуга, солнышко и цветы для раскрашивания',
+  'stamp-risovanie-raspisnaya-varezhka': 'Раскраска-штамп: распиши варежку узором по образцу',
+  'stamp-vyrezanie-snezhinka-shablon': 'Раскраска-штамп: шаблон снежинки-вырезанки и ножницы',
+  'stamp-vyrezanie-zvezda-podveska': 'Раскраска-штамп: звезда-подвеска для вырезания и ниточка',
+  'stamp-vyrezanie-ramka-fotoramka': 'Раскраска-штамп: бумажная рамка для рисунка с узорными углами',
+  'stamp-vyrezanie-mashinka': 'Раскраска-штамп: бумажная машинка для вырезания и склейки',
+  'stamp-vyrezanie-babochka': 'Раскраска-штамп: бабочка для вырезания с узорами на крыльях',
+  'stamp-vyrezanie-vertushka': 'Раскраска-штамп: бумажная вертушка-ветрячок и палочка',
+  'stamp-vyrezanie-paket-podarok': 'Раскраска-штамп: подарочный пакет из бумаги с ручками и бантом',
+  'stamp-vyrezanie-samolet': 'Раскраска-штамп: бумажный самолётик с линиями сгиба',
+  'stamp-vyrezanie-osennie-listya': 'Раскраска-штамп: осенние листья для вырезания — клён, дуб, берёза',
+  'stamp-vyrezanie-korobochka': 'Раскраска-штамп: коробочка-сундучок из бумаги с клапанами',
+  'stamp-obvodka-schet-do-5': 'Раскраска-штамп: обводка цифр 1–5 и картинки для счёта',
+  'stamp-obvodka-lomanye-linii': 'Раскраска-штамп: обводка ломаных линий — молнии, лесенки, зигзаги',
+  'stamp-obvodka-spiral-ulitka': 'Раскраска-штамп: обводка спиралей и улитка',
+  'stamp-obvodka-bukvy-zh-sh': 'Раскраска-штамп: обводка букв Ж, Ш, Щ и картинки',
+  'stamp-obvodka-bukvy-r-l-n': 'Раскраска-штамп: обводка букв Р, Л, Н и картинки',
+  'stamp-obvodka-slogi-pa': 'Раскраска-штамп: обводка слогов ПА, ПО, ПУ, ПЫ',
+  'stamp-obvodka-uzory-kletki': 'Раскраска-штамп: обводка узоров по клеткам — крестики, кружочки, зигзаги',
+  'stamp-obvodka-bukvy-ya-yu-yo': 'Раскраска-штамп: обводка букв Я, Ю, Ё и картинки',
+  'stamp-obvodka-figury-plan': 'Раскраска-штамп: обводка круга, овала, ромба, полукруга, пятиугольника',
+  'stamp-obvodka-shtrihovka-figury': 'Раскраска-штамп: штриховка круга, квадрата и треугольника',
+  'stamp-logopediya-zvuk-r-kartochki': 'Раскраска-штамп: логопедические карточки со звуком Р',
+  'stamp-logopediya-zvuk-zh': 'Раскраска-штамп: логопедические карточки со звуком Ж',
+  'stamp-logopediya-zvuk-z': 'Раскраска-штамп: логопедические карточки со звуком З',
+  'stamp-logopediya-hlopki-kruzhki': 'Раскраска-штамп: повтори чистоговорку и раскрась кружки',
+  'stamp-logopediya-slogovyy-poezd': 'Раскраска-штамп: слоговой паровозик с лисой, коровой и ракетой',
+  'stamp-logopediya-dyhanie-snezhinka': 'Раскраска-штамп: подуй на снежинку на ладошке',
+  'stamp-logopediya-artikulyaciya-3': 'Раскраска-штамп: артикуляционная гимнастика — часики, качели, лошадка, грибок',
+  'stamp-logopediya-kto-chto-delaet': 'Раскраска-штамп: кто что делает — мальчик, девочка, кошка',
+  'stamp-logopediya-predlogi-kot': 'Раскраска-штамп: предлоги с котёнком на столе, под стулом, в коробке',
+  'stamp-logopediya-zvuk-ch': 'Раскраска-штамп: логопедические карточки со звуком Ч',
+  'stamp-bukvy-alphabet-girlyanda': 'Раскраска-штамп: гирлянда с буквами А, Б, В, Г и картинками',
+  'stamp-bukvy-raskraska-bukva-b': 'Раскраска-штамп: раскрась букву Б среди картинок',
+  'stamp-bukvy-poteryalas-a': 'Раскраска-штамп: буква А потерялась в словах арбуз, мама, рак, лиса',
+  'stamp-bukvy-sostav-predlozhenie': 'Раскраска-штамп: составь предложение «Кошка пьёт молоко»',
+  'stamp-bukvy-tverdye-myagkie': 'Раскраска-штамп: твёрдый или мягкий — картинки и кружочки',
+  'stamp-bukvy-putanica': 'Раскраска-штамп: найди и обведи все буквы Ж в сетке',
+  'stamp-bukvy-domino': 'Раскраска-штамп: буквенное домино — соедини букву с картинкой',
+  'stamp-bukvy-slova-v-kletkah': 'Раскраска-штамп: впиши слова в клеточки — кот, кит, дом, сыр',
+  'stamp-bukvy-stranica-azbuki': 'Раскраска-штамп: страница азбуки с буквой Б, бабочкой и строчками',
+  'stamp-bukvy-slogovye-kartochki': 'Раскраска-штамп: сложи слова из слогов — МА-МА, ПА-ПА, ЛУ-НА',
+};
+const HUB_STAMPS = {
+  '/pechat/propisi/': ['stamp-obvodka-bukv', 'stamp-risovanie-uzory', 'stamp-obvodka-bukvy-mak', 'stamp-obvodka-linii-2', 'stamp-obvodka-bukvy-soue', 'stamp-obvodka-slogi', 'stamp-obvodka-lomanye-linii', 'stamp-obvodka-spiral-ulitka', 'stamp-obvodka-bukvy-zh-sh', 'stamp-obvodka-bukvy-r-l-n', 'stamp-obvodka-bukvy-ya-yu-yo', 'stamp-obvodka-shtrihovka-figury'],
+  '/pechat/labirinty/': ['stamp-vesyolyy-labirint', 'stamp-labirint-zayac-morkov'],
+  '/pechat/trafarety/': ['stamp-raskraska-trafarety', 'stamp-vyrezanie-girlyanda', 'stamp-vyrezanie-maska', 'stamp-vyrezanie-korona', 'stamp-vyrezanie-ptichka', 'stamp-vyrezanie-snezhinka-shablon', 'stamp-vyrezanie-babochka', 'stamp-vyrezanie-osennie-listya'],
+  '/pechat/poetapno/': ['stamp-risovanie-poetapno', 'stamp-risovanie-domik-poetapno', 'stamp-risovanie-ladoshka', 'stamp-risovanie-raketa-poetapno', 'stamp-risovanie-dorisuy-kartinku', 'stamp-risovanie-ornament', 'stamp-risovanie-korablik-poetapno', 'stamp-risovanie-cvety-po-obrazcu', 'stamp-risovanie-rasteniye-etapy', 'stamp-risovanie-geometricheskiy-domik', 'stamp-risovanie-snezhinka-po-tochkam', 'stamp-risovanie-dozhdik'],
+  '/raskraski/': ['stamp-raskraska-babochka-simmetriya', 'stamp-risovanie-raskraska-po-cifram', 'stamp-risovanie-kopi-po-kletkam', 'stamp-risovanie-mandala', 'stamp-risovanie-zhivotnye-iz-krugov', 'stamp-risovanie-raduga', 'stamp-risovanie-raspisnaya-varezhka'],
+  '/pechat/pazly-slova/': ['stamp-pazly-slova'],
+  '/pechat/knizhki/': ['stamp-knizhka-malyshka', 'stamp-vyrezanie-kubik', 'stamp-vyrezanie-domik', 'stamp-vyrezanie-otkrytka', 'stamp-vyrezanie-rybka', 'stamp-vyrezanie-zvezda-podveska', 'stamp-vyrezanie-ramka-fotoramka', 'stamp-vyrezanie-mashinka', 'stamp-vyrezanie-vertushka', 'stamp-vyrezanie-paket-podarok', 'stamp-vyrezanie-samolet', 'stamp-vyrezanie-korobochka'],
+  '/pechat/hodilki/': ['stamp-hodilka'],
+  '/pechat/kvest-naydi-klad/': ['stamp-kvest-klad'],
+  '/pechat/labirint-svoe-slovo/': ['stamp-labirint-zayac-morkov'],
+  '/pechat/propisi-cifr/': ['stamp-cifry-obvodka', 'stamp-obvodka-cifry-456', 'stamp-obvodka-cifry-78910', 'stamp-obvodka-schet-do-5'],
+  '/pechat/paket-po-bukvam/': ['stamp-obvodka-bukv-paket', 'stamp-shtrihovka-frukty', 'stamp-obvodka-figury-2', 'stamp-obvodka-uzory-kletki', 'stamp-obvodka-figury-plan'],
+  '/pechat/propisi-po-imeni/': ['stamp-propisi-imya', 'stamp-obvodka-dorozhki'],
+  '/pechat/english/': ['stamp-english-abc'],
+  '/pechat/diktanty/': ['stamp-diktant-kletki'],
+  '/pechat/golovolomki/': ['stamp-golovolomki'],
+  '/pechat/logopediya/': ['stamp-logopediya-mirror', 'stamp-logopediya-dyhanie', 'stamp-logopediya-chistogovorki', 'stamp-logopediya-pary', 'stamp-logopediya-dyhanie-2', 'stamp-logopediya-palchikovaya-gimnastika', 'stamp-logopediya-chego-ne-hvataet', 'stamp-logopediya-hlopki-kruzhki', 'stamp-logopediya-slogovyy-poezd', 'stamp-logopediya-dyhanie-snezhinka', 'stamp-logopediya-artikulyaciya-3', 'stamp-logopediya-kto-chto-delaet', 'stamp-logopediya-predlogi-kot'],
+  '/pechat/logopediya/bukvy/': ['stamp-logopediya-bukvy', 'stamp-bukvy-najdi-a', 'stamp-bukvy-najdi-pary', 'stamp-bukvy-sostav-slovo', 'stamp-bukvy-slogi-hlopki', 'stamp-bukvy-labirint-bukva', 'stamp-bukvy-alphabet-girlyanda', 'stamp-bukvy-raskraska-bukva-b', 'stamp-bukvy-poteryalas-a', 'stamp-bukvy-sostav-predlozhenie', 'stamp-bukvy-tverdye-myagkie', 'stamp-bukvy-putanica', 'stamp-bukvy-domino', 'stamp-bukvy-slova-v-kletkah', 'stamp-bukvy-stranica-azbuki'],
+  '/pechat/kruzhochki/': ['stamp-kruzhochki'],
+  '/pechat/avtomatizatsiya-zvukov/': ['stamp-logopediya-kartochki', 'stamp-logopediya-labyrinth-r', 'stamp-logopediya-kartochki-sh', 'stamp-logopediya-zvuk-s', 'stamp-logopediya-zvuk-l', 'stamp-logopediya-zvuk-r-kartochki', 'stamp-logopediya-zvuk-zh', 'stamp-logopediya-zvuk-z', 'stamp-logopediya-zvuk-ch'],
+  '/pechat/pervyj-zvuk/': ['stamp-pervyj-zvuk', 'stamp-bukvy-soedini-zvuk'],
+  '/pechat/tverdye-i-myagkie/': ['stamp-pervyj-zvuk'],
+  '/pechat/glasnye-i-soglasnye/': ['stamp-bukvy-domiki'],
+  '/pechat/parol-iz-slogov/': ['stamp-parol'],
+  '/pechat/parol-iz-pervyh-bukv/': ['stamp-parol', 'stamp-bukvy-soedini-zvuk'],
+  '/pechat/piramidki-slov/': ['stamp-bukvy-lestenka'],
+  '/pechat/volshebnaya-bukva/': ['stamp-volshebnaya-bukva'],
+  '/pechat/volshebnaya-mozaika/': ['stamp-mozaika', 'stamp-bukvy-raskraska-a'],
+  '/pechat/slogi/': ['stamp-slogi', 'stamp-obvodka-slogi', 'stamp-bukvy-slova-po-slogam', 'stamp-obvodka-slogi-pa', 'stamp-bukvy-slogovye-kartochki'],
+  '/pechat/teksty/': ['stamp-teksty'],
+  '/pechat/moya-azbuka/': ['stamp-moya-azbuka'],
+  '/pechat/diplomy/': ['stamp-diplomy'],
+};
+
 for (const page of PAGES) {
   let html = page.html ?? read(path.join(SRC, 'pages', page.file));
 
@@ -1142,7 +1359,10 @@ for (const page of PAGES) {
       .replace(/\s+/g, ' ')
       .trim().length;
     if (adsAllowed && !AD_NO_MID_PAGES.has(page.url) && textLen >= AD_MID_MIN_TEXT) {
-      const midCount = Math.min(AD_MID_MAX, Math.floor(textLen / AD_MID_STEP));
+      /* На страницах с галереей штампов сверху появляется дополнительный баннер
+         (stamp-top) — оставляем место в лимите AD_TOTAL_MAX, уменьшая число средних на 1. */
+      const midMax = HUB_STAMPS[page.url] ? Math.max(0, AD_MID_MAX - 1) : AD_MID_MAX;
+      const midCount = Math.min(midMax, Math.floor(textLen / AD_MID_STEP));
       const contentLen = contentEnd - contentStart;
       const targets = Array.from({ length: midCount }, (_, i) => contentStart + (contentLen * (i + 1)) / (midCount + 1));
       const seamRe = /<\/section>\s*<section\b/g;
@@ -1261,6 +1481,72 @@ for (const page of PAGES) {
     html = html.replace('</body>', '  <script src="/js/theme.js" defer></script>\n</body>');
   }
 
+  // Картинки-штампы для хабов печатных категорий (2026-12-23): рисование,
+  // вырезание, обводка, логопедия, обучение букв. Ставятся сразу под hero.
+  {
+    const rawHubStamps = HUB_STAMPS[page.url];
+    const hubStampNames = (Array.isArray(rawHubStamps) ? rawHubStamps : rawHubStamps ? [rawHubStamps] : [])
+      .filter((n) => fs.existsSync(path.join(SRC, 'assets', 'pechat', 'stamps', `${n}.webp`)));
+    if (hubStampNames.length) {
+      const he = heroPanelEnd(html);
+      if (he !== -1) {
+        const hc = html.indexOf('>', he) + 1;
+        const figs = hubStampNames.map((hubStampName) => {
+          const alt = PRINT_STAMP_ALT[hubStampName] || 'Раскраска-штамп для печати';
+          return `      <figure class="article-ill pechat-ill">
+        <img src="/img/pechat/stamps/${hubStampName}.webp" alt="${escStampAttr(alt)}" width="1024" height="1024" loading="lazy" decoding="async">
+        <figcaption>Картинка-штамп для печати: распечатайте лист А4 и раскрасьте вместе с ребёнком.</figcaption>
+${stampPrintButton(hubStampName, alt)}
+      </figure>`;
+        }).join('\n');
+        /* Дополнительный горизонтальный баннер РСЯ между hero-заголовком и
+           карточками-штампами (2026-12-23, просьба владельца). Уникальный
+           renderTo на странице; счётчик зон обновляем для проверки 5.4d. */
+        const stampTopAd = adsAllowed && !AD_NO_TOP_PAGES.has(page.url) && adBanners < AD_TOTAL_MAX
+          ? adBanner('yandex_rtb_R-A-20510314-1-stamp-top')
+          : '';
+        const block = `\n\n${stampTopAd ? stampTopAd + '\n' : ''}  <div class="pechat-stamps${hubStampNames.length > 1 ? ' pechat-stamps--multi' : ''}">
+${figs}
+  </div>`;
+        html = html.slice(0, hc) + block + html.slice(hc);
+        if (stampTopAd) {
+          adBanners += 1;
+          AD_BANNER_COUNT.set(page.url, adBanners);
+          if (adBanners > AD_TOTAL_MAX) adBannerWarnings.push(`${page.url}: горизонтальных баннеров ${adBanners}, максимум ${AD_TOTAL_MAX}`);
+        }
+        html = addStampPrintScript(html);
+      }
+    }
+  }
+
+  // Готовые обложки-иллюстрации для страниц возрастов и «Сказок с дорогами»
+  // (2026-12-23): в этих шаблонах картинки не было, а og-обложка уже есть.
+  if (/^\/vozrast\/(?:(?:3-4-goda|5-6-let|6-7-let)\/)?$/.test(page.url)
+    || /^\/skazki\/s-dorogami\/(?:progulka-s-bukvoj|kak-bukva-dom-iskala)\/$/.test(page.url)) {
+    const s = page.url.split('/').filter(Boolean).pop() || 'vozrast';
+    let imgSrc = null;
+    let imgW = 1200;
+    let imgH = 630;
+    if (page.url.startsWith('/vozrast/')) {
+      const f = ['og-' + s + '.webp', 'og-' + s + '.jpg'].find((n) => fs.existsSync(path.join(OG_DIR, n)));
+      if (f) imgSrc = `/img/og/${f}`;
+    } else {
+      const f = 'skazki-dorogami-hero.webp';
+      if (fs.existsSync(path.join(SRC, 'assets', 'skazki', f))) { imgSrc = `/img/skazki/${f}`; imgW = 1200; imgH = 892; }
+    }
+    const bodyHasImg = /<img\b[^>]*src="(?!\/img\/(?:mascot|icons|logo))[^"]+"/.test(html.slice(html.indexOf('<main'), html.indexOf('</main>')));
+    if (imgSrc && !bodyHasImg) {
+      const h1Text = ((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || page.url)
+        .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const alt = h1Text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const he = heroPanelEnd(html);
+      if (he !== -1) {
+        const hc = html.indexOf('>', he) + 1;
+        html = html.slice(0, hc) + `\n\n  <figure class="article-ill">\n    <img src="${imgSrc}" alt="${alt}" width="${imgW}" height="${imgH}" loading="lazy" decoding="async">\n  </figure>` + html.slice(hc);
+      }
+    }
+  }
+
   // Прогресс чтения вверху статьи (только статьи «Полезного», не хаб и не категории)
   const POLEZNOE_SECTIONS = ['/poleznoe/', '/poleznoe/chtenie/', '/poleznoe/bukvy/', '/poleznoe/rech/', '/poleznoe/anglijskij/', '/poleznoe/zanyatiya/'];
   if (/^\/poleznoe\/[^/]+\/$/.test(page.url) && !POLEZNOE_SECTIONS.includes(page.url)) {
@@ -1314,7 +1600,84 @@ ${tocItems.map((t) => `      <li><a href="#${t.id}">${t.title}</a></li>`).join('
     </ol>
   </nav>`
           : '');
+      /* Иллюстрация статьи (2026-12-23): если в теле статьи ещё нет своей
+         картинки (кроме масkота/логотипа), берём готовую og-обложку
+         /img/og/og-<slug>.jpg (она уже нарисована для этой статьи) и
+         ставим её сразу после тулбара/оглавления. Плюс для листов-заданий
+         добавляем чёрно-белую картинку-штамп «как печать» в середину статьи. */
+      const bodyMain = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+      const hasBodyImg = /<img\b[^>]*src="(?!\/img\/(?:mascot|icons|logo))[^"]+"/.test(bodyMain);
+      const slugForIll = page.url.split('/').filter(Boolean).pop();
+      const OG_ILL_ALIAS = { 'trafarety-zhivotnye': 'trafarety' };
+      let ogIll = '';
+      if (!hasBodyImg) {
+        const ogSlug = OG_ILL_ALIAS[slugForIll] || slugForIll;
+        const ogFile = ['og-' + ogSlug + '.webp', 'og-' + ogSlug + '.jpg'].find((f) => fs.existsSync(path.join(OG_DIR, f)));
+        if (ogFile) {
+          const h1Text = ((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || page.url)
+            .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+          const h1Attr = h1Text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          ogIll = `\n  <figure class="article-ill">
+    <img src="/img/og/${ogFile}" alt="${h1Attr}" width="1200" height="630" loading="lazy" decoding="async">
+  </figure>`;
+        }
+      }
       html = html.slice(0, heroClose) + '\n' + toolsHtml + html.slice(heroClose);
+      if (ogIll) {
+        /* Вставляем иллюстрацию после тулбара и (если есть) оглавления. */
+        const tocPos = html.indexOf('<nav class="article-toc"', heroClose);
+        const toolsDivEnd = html.indexOf('</div>', html.indexOf('<div class="article-tools"', heroClose));
+        const insertAt = tocPos !== -1 && tocPos < toolsDivEnd + 800
+          ? html.indexOf('</nav>', tocPos) + '</nav>'.length
+          : toolsDivEnd + '</div>'.length;
+        html = html.slice(0, insertAt) + ogIll + html.slice(insertAt);
+      }
+    }
+
+    /* Картинки-штампы к статьям о печатных заданиях: трафареты, обводка
+       букв, весёлые лабиринты. Чёрно-белые раскраски из
+       src/assets/pechat/stamps/ (сгенерированы 2026-12-23). */
+    const MID_STAMPS = {
+      '/poleznoe/novogodnie-trafarety/': 'stamp-trafarety-ng',
+      '/poleznoe/trafarety-k-23-fevralya/': 'stamp-trafarety-feb',
+      '/poleznoe/trafarety-k-8-marta/': 'stamp-trafarety-mart',
+      '/poleznoe/trafarety-na-maslenitsu/': 'stamp-trafarety-masl',
+      '/poleznoe/trafarety-k-dnyu-kosmonavtiki/': 'stamp-trafarety-kosm',
+      '/poleznoe/trafarety-na-paskhu/': 'stamp-trafarety-pash',
+      '/poleznoe/trafarety-k-9-maya/': 'stamp-trafarety-may9',
+      '/poleznoe/trafarety-na-den-rozhdeniya/': 'stamp-trafarety-bday',
+      '/poleznoe/trafarety-k-dnyu-znaniy/': 'stamp-trafarety-sept',
+      '/poleznoe/trafarety-osenyu/': 'stamp-trafarety-autumn',
+      '/poleznoe/trafarety-zhivotnye/': 'stamp-trafarety-animals',
+      '/poleznoe/kak-nauchit-pisat-pechatnye-bukvy/': 'stamp-obvodka-bukv',
+      '/poleznoe/kak-vybrat-pervuyu-propis/': 'stamp-obvodka-bukv',
+      '/poleznoe/propisi-dlya-levshej/': 'stamp-obvodka-bukv',
+      '/poleznoe/kak-narisovat-poetapno/': 'stamp-risovanie-domik-poetapno',
+      '/poleznoe/applikatsii-iz-bumagi/': 'stamp-applikatsii',
+      '/poleznoe/graficheskie-diktanty/': 'stamp-diktant-kletki',
+      '/poleznoe/rebusy-dlya-detey/': 'stamp-golovolomki',
+      '/poleznoe/artikulyacionnaya-gimnastika/': 'stamp-logopediya-artikulyaciya-2',
+      '/poleznoe/postanovka-zvuka-r/': 'stamp-postanovka-r',
+      '/poleznoe/anglijskie-kartochki/': 'stamp-english-abc',
+    };
+    const STAMP_ALT = PRINT_STAMP_ALT;
+    const stampName = MID_STAMPS[page.url];
+    if (stampName && fs.existsSync(path.join(SRC, 'assets', 'pechat', 'stamps', `${stampName}.webp`))) {
+      const midAlt = STAMP_ALT[stampName] || 'Раскраска-штамп к статье';
+      const fig = `
+      <figure class="article-ill article-ill--mid pechat-ill">
+        <img src="/img/pechat/stamps/${stampName}.webp" alt="${escStampAttr(midAlt)}" width="1024" height="1024" loading="lazy" decoding="async">
+        <figcaption>Картинка-штамп к статье: распечатайте лист и раскрасьте её вместе с ребёнком.</figcaption>
+${stampPrintButton(stampName, midAlt)}
+      </figure>`;
+      const ms = html.indexOf('<main');
+      const me = html.indexOf('</main>');
+      const firstSecClose = ms !== -1 && me !== -1 ? html.indexOf('</section>', ms) : -1;
+      if (firstSecClose !== -1 && firstSecClose < me) {
+        const pos = firstSecClose + '</section>'.length;
+        html = html.slice(0, pos) + '\n' + fig + html.slice(pos);
+        html = addStampPrintScript(html);
+      }
     }
 
     // Prev/next: ссылки в конец <main> + rel prev/next в <head>.
@@ -1416,12 +1779,16 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   const ogPrefixes = true;
   if (ogPrefixes) {
     const segs = page.url.split('/').filter(Boolean);
+    /* У отдельных страниц обложка не совпадает с последним сегментом URL:
+       хаб «Рабочих листов по буквам» (/pechat/logopediya/bukvy/) использует
+       og-bukvy-zadaniya, чтобы не занимать обложку статьи «Буквы» (og-bukvy). */
+    const OG_SEG_ALIAS = { '/pechat/logopediya/bukvy/': 'bukvy-zadaniya' };
     /* Сперва точное совпадение по последнему сегменту (у листов может быть
        своя обложка - og-cifra-1 и т.п.), затем обложка сезона/каталога,
        затем дефолт og-cover. */
     const ogCandidates = [];
     /* Главная (URL '/') не имеет сегментов - её обложка og-index.jpg (2026-12-09). */
-    ogCandidates.push(segs.length ? segs[segs.length - 1] : 'index');
+    ogCandidates.push(OG_SEG_ALIAS[page.url] || (segs.length ? segs[segs.length - 1] : 'index'));
     if (segs.length >= 3 && OG_HUB_FALLBACK.has(segs[segs.length - 2])) ogCandidates.push(segs[segs.length - 2]);
     let ogPath = null;
     for (const seg of ogCandidates) {
@@ -1677,6 +2044,8 @@ const GENERATED_SOURCES = [
   { test: (url) => url.startsWith('/pechat/slogi/slogi-'), file: 'showcase/src/data/slogiWords.mjs' },
   /* «Графические диктанты» (2026-12-08): то же - данные внутри модуля. */
   { test: (url) => url.startsWith('/pechat/diktanty/') || url === '/poleznoe/graficheskie-diktanty/', file: 'showcase/scripts/diktanty-pages.mjs' },
+  /* «Рабочие листы по буквам» (2026-12-22): свой lastmod до общего правила /pechat/logopediya/. */
+  { test: (url) => url.startsWith('/pechat/logopediya/bukvy/'), file: 'showcase/src/data/bukvyZadaniya.mjs' },
   /* «Логопедия» (2026-12-08): то же - данные внутри модуля. */
   { test: (url) => url.startsWith('/pechat/logopediya/') || url === '/poleznoe/artikulyacionnaya-gimnastika/' || url === '/poleznoe/postanovka-zvuka-r/', file: 'showcase/scripts/logopediya-pages.mjs' },
   /* «Рисуем поэтапно» (2026-12-08): то же - данные внутри модуля. */

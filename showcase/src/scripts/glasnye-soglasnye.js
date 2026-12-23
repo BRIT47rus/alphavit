@@ -87,10 +87,9 @@
       window.speechSynthesis.speak(u);
     } catch (e) { /* синтез недоступен — ок */ }
   };
-  var sayFrom = function (el, text, rate) {
+  var saySrc = function (src, text, rate) {
     stopSay();
     var seq = saySeq;
-    var src = el && el.getAttribute('data-audio') || '';
     if (src && window.Audio) {
       try {
         var a = new window.Audio(src);
@@ -108,6 +107,9 @@
     } else {
       speakText(text, rate);
     }
+  };
+  var sayFrom = function (el, text, rate) {
+    saySrc(el && el.getAttribute('data-audio') || '', text, rate);
   };
 
   var kindOf = function (btn) { return btn.getAttribute('data-kind') || ''; };
@@ -201,9 +203,8 @@
     }
     sparkle(house);
     if (placed < total) burst(10);
-    stopSay();
-    saySeq += 1;
-    speakText(kind === 'vowel' ? 'Гласный!' : 'Согласный!', 0.95);
+    if (kind === 'vowel') saySrc('/audio/frazy/logopediya-gs-glasnyj.mp3', 'Гласный!', 0.95);
+    else saySrc('/audio/frazy/logopediya-gs-soglasnyj.mp3', 'Согласный!', 0.95);
     setStatus(letter + ' — ' + kindWord(kind) + '. Верно! Буква поселилась в ' + (kind === 'vowel' ? 'красный' : 'синий') + ' домик.', 'ok');
     selected = null;
     if (placed >= total) {
@@ -249,9 +250,7 @@
     goal('glasnye_soglasnye_done');
     burst(44);
     if (!reduceMotion) {
-      stopSay();
-      saySeq += 1;
-      speakText('Молодец! Все буквы в домиках!', 0.95);
+      saySrc('/audio/frazy/logopediya-gs-molodec-vse-bukvy-v-domikah.mp3', 'Молодец! Все буквы в домиках!', 0.95);
     }
     if (win && win.scrollIntoView && !reduceMotion) {
       win.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -299,9 +298,7 @@
         }
         var letter = letterOf(btn);
         setStatus('Подумай ещё: буква ' + letter + ' — ' + kindWord(want) + '. В какой домик её поселим?', 'try');
-        stopSay();
-        saySeq += 1;
-        speakText('Подумай ещё!', 0.9);
+        saySrc('/audio/frazy/logopediya-gs-podumaj-ewyo.mp3', 'Подумай ещё!', 0.9);
         if (wrongStreak >= 2) {
           window.setTimeout(function () { if (!winShown && selected === btn) showHint(); }, 260);
         }

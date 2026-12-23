@@ -213,10 +213,29 @@
       window.speechSynthesis.speak(u);
     } catch (e) { /* синтез недоступен — ок */ }
   };
-  var speakLetter = function (text) {
+  var speakLetter = function (text, cell) {
     if (!voiceOn) return;
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* ок */ } }
-    speakText(text, 1);
+    var src = cell && cell.getAttribute('data-letter-audio') || '';
+    if (!src || !window.Audio) {
+      if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* ок */ } }
+      speakText(text, 1);
+      return;
+    }
+    stopSay();
+    var seq = saySeq;
+    try {
+      var a = new window.Audio(src);
+      a.preload = 'auto';
+      currentAudio = a;
+      var fallback = function () {
+        if (seq !== saySeq || currentAudio !== a) return;
+        currentAudio = null;
+        speakText(text, 1);
+      };
+      a.onerror = fallback;
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(fallback);
+    } catch (e) { speakText(text, 1); }
   };
   var sayWord = function () {
     if (!sayBtn) return;
@@ -349,7 +368,7 @@
       var letter = (cell.getAttribute('data-letter') || '').toUpperCase();
       var colorName = cell.getAttribute('data-color-name') || '';
       setStatus('Буква ' + letter + ' — ' + colorName + '! Раскрашено ' + n + ' из ' + total + '.', 'ok');
-      speakLetter('буква ' + letter.toLowerCase());
+      speakLetter('буква ' + letter.toLowerCase(), cell);
       if (n === total) winNow();
       else checkMilestones(n);
     });

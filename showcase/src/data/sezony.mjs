@@ -9,26 +9,26 @@
 export const FEB_PROPIS = ['ПАПА', 'ДЕД', 'ФЛАГ', 'САМОЛЁТ'];
 
 export const FEB_CARDS = [
-  { word: 'ПАПА', emoji: '👔' },
-  { word: 'ДЕД', emoji: '👴' },
-  { word: 'ФЛАГ', emoji: '🚩' },
-  { word: 'САМОЛЁТ', emoji: '✈️' },
-  { word: 'РАКЕТА', emoji: '🚀' },
-  { word: 'МЕДАЛЬ', emoji: '🎖️' },
-  { word: 'ЗВЕЗДА', emoji: '⭐' },
-  { word: 'ПОДАРОК', emoji: '🎁' },
+  { word: 'ПАПА', emoji: '👔', img: 'words/papa' },
+  { word: 'ДЕД', emoji: '👴', img: 'words/ded' },
+  { word: 'ФЛАГ', emoji: '🚩', img: 'words/flag' },
+  { word: 'САМОЛЁТ', emoji: '✈️', img: 'words/samolyot' },
+  { word: 'РАКЕТА', emoji: '🚀', img: 'words/raketa' },
+  { word: 'МЕДАЛЬ', emoji: '🎖️', img: 'words/medal' },
+  { word: 'ЗВЕЗДА', emoji: '⭐', img: 'words/zvezda' },
+  { word: 'ПОДАРОК', emoji: '🎁', img: 'words/podarok' },
 ];
 
 /* 8 марта: прописи и карточки слов. */
 export const MART_PROPIS = ['МАМА', 'БАБУШКА', 'ЦВЕТОК', 'ТЮЛЬПАН'];
 
 export const MART_CARDS = [
-  { word: 'МАМА', emoji: '👩' },
-  { word: 'БАБУШКА', emoji: '👵' },
-  { word: 'ЦВЕТОК', emoji: '🌸' },
-  { word: 'ТЮЛЬПАН', emoji: '🌷' },
-  { word: 'СЕРДЦЕ', emoji: '❤️' },
-  { word: 'ПОДАРОК', emoji: '🎁' },
-  { word: 'ШАРФ', emoji: '🧣' },
-  { word: 'ПИРОГ', emoji: '🍰' },
+  { word: 'МАМА', emoji: '👩', img: 'words/mama' },
+  { word: 'БАБУШКА', emoji: '👵', img: 'words/babushka' },
+  { word: 'ЦВЕТОК', emoji: '🌸', img: 'words/tsvetok' },
+  { word: 'ТЮЛЬПАН', emoji: '🌷', img: 'words/tyulpan' },
+  { word: 'СЕРДЦЕ', emoji: '❤️', img: 'words/serdce' },
+  { word: 'ПОДАРОК', emoji: '🎁', img: 'words/podarok' },
+  { word: 'ШАРФ', emoji: '🧣', img: 'words/sharf' },
+  { word: 'ПИРОГ', emoji: '🍰', img: 'words/pirog' },
 ];

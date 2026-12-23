@@ -565,6 +565,27 @@ const hubPage = (site) => {
         <p class="lead">Материалы для занятий дома: карточки гимнастики, чистоговорки на Р, Л, Ш, Ж и С, слова для автоматизации и пары для дифференциации. Пять минут два раза в день.</p>
       </div>
 
+      <section class="section-card accent-edge--purple" aria-labelledby="l-bukvy">
+        <h2 id="l-bukvy"><a href="/pechat/logopediya/bukvy/">Рабочие листы по буквам: задания на каждую букву</a></h2>
+        <p>124 листа по грамоте — по 4 листа на каждую букву со звуком. Ребёнок определяет характер звука, ищет его в словах, отмечает место в слове, обводит букву и картинку, читает слоги и слова, составляет слова, делает звукобуквенный анализ, пишет букву, проходит лабиринт по буквам и придумывает предложение. Каждое задание можно выполнить онлайн с проверкой и озвучкой или распечатать на А4.</p>
+        <div class="btn-row">
+          <a class="btn btn-cta" href="/pechat/logopediya/bukvy/">Выбрать букву из алфавита</a>
+          <a class="btn btn--outline" href="/pechat/logopediya/bukvy/a/">Буква А</a>
+        </div>
+      </section>
+
+      <section class="section-card accent-edge--purple" aria-labelledby="l-avto">
+        <h2 id="l-avto"><a href="/pechat/avtomatizatsiya-zvukov/">Автоматизация звуков: игры с озвучкой и листы А4</a></h2>
+        <p>9 целевых звуков — Ф, К, В, З, Т, Л, Ш, Р, С: 21 блок заданий. В каждом блоке сначала игра на сайте с озвучкой, затем печатный лист А4 на ту же тему: слоги, слова, предложения, лабиринт, предлоги, схемы и «найди лишнее».</p>
+        <div class="btn-row">
+          <a class="btn btn-cta" href="/pechat/avtomatizatsiya-zvukov/">Все звуки</a>
+          <a class="btn btn--outline" href="/pechat/avtomatizatsiya-zvukov/zvuk-l/">Звук Л</a>
+          <a class="btn btn--outline" href="/pechat/avtomatizatsiya-zvukov/zvuk-r/">Звук Р</a>
+          <a class="btn btn--outline" href="/pechat/avtomatizatsiya-zvukov/zvuk-sh/">Звук Ш</a>
+          <a class="btn btn--outline" href="/pechat/avtomatizatsiya-zvukov/zvuk-s/">Звук С</a>
+        </div>
+      </section>
+
       <section class="section-card accent-edge--blue" aria-labelledby="l-gym">
         <h2 id="l-gym">Карточки артикуляционной гимнастики</h2>
         <p>16 упражнений на двух листах: вырежьте карточки и выбирайте 5-6 на занятие. Взрослый делает вместе с ребёнком - перед зеркалом.</p>
@@ -664,19 +685,6 @@ const hubPage = (site) => {
         </ul>
       </section>
 
-
-      <section class="section-card accent-edge--purple" aria-labelledby="l-avto">
-        <h2 id="l-avto"><a href="/pechat/avtomatizatsiya-zvukov/">Автоматизация звуков: игры с озвучкой и листы А4</a></h2>
-        <p>9 целевых звуков — Ф, К, В, З, Т, Л, Ш, Р, С: 21 блок заданий. В каждом блоке сначала игра на сайте с озвучкой, затем печатный лист А4 на ту же тему: слоги, слова, предложения, лабиринт, предлоги, схемы и «найди лишнее».</p>
-        <div class="btn-row">
-          <a class="btn btn-cta" href="/pechat/avtomatizatsiya-zvukov/">Все звуки</a>
-          <a class="btn btn--outline" href="/pechat/avtomatizatsiya-zvukov/zvuk-l/">Звук Л</a>
-          <a class="btn btn--outline" href="/pechat/avtomatizatsiya-zvukov/zvuk-r/">Звук Р</a>
-          <a class="btn btn--outline" href="/pechat/avtomatizatsiya-zvukov/zvuk-sh/">Звук Ш</a>
-          <a class="btn btn--outline" href="/pechat/avtomatizatsiya-zvukov/zvuk-s/">Звук С</a>
-        </div>
-      </section>
-
       <section class="section-card section-card--dark" aria-labelledby="l-note">
         <h2 id="l-note">Важно знать</h2>
         <p>Материалы раздела - для домашних занятий и «речевой зарядки». Они не заменяют логопеда: если звук не получается после месяца занятий, ребёнку больше 5,5-6 лет или вас что-то беспокоит - покажите ребёнка специалисту. Диагностика по картинкам из интернета не работает.</p>
@@ -714,7 +722,8 @@ const hubPage = (site) => {
             { '@type': 'ListItem', position: 16, name: 'Гласные и согласные: домики с буквами', url: site + '/pechat/glasnye-i-soglasnye/' },
             { '@type': 'ListItem', position: 17, name: 'Определи первый звук по картинке', url: site + '/pechat/pervyj-zvuk/' },
             { '@type': 'ListItem', position: 18, name: 'Твёрдый или мягкий? Согласные звуки', url: site + '/pechat/tverdye-i-myagkie/' },
-            { '@type': 'ListItem', position: 19, name: 'Автоматизация звуков: игры и листы А4', url: site + '/pechat/avtomatizatsiya-zvukov/' },
+            { '@type': 'ListItem', position: 19, name: 'Рабочие листы по буквам', url: site + '/pechat/logopediya/bukvy/' },
+            { '@type': 'ListItem', position: 20, name: 'Автоматизация звуков: игры и листы А4', url: site + '/pechat/avtomatizatsiya-zvukov/' },
           ],
         },
         breadcrumbLd(site, items),

@@ -307,7 +307,62 @@ const hasKaraokeAudio = (slug, tale) => {
   return true;
 };
 
-const tellText = (tale, duet = false) => {
+/* Середина длинного текста (2026-12-23): сюжетная иллюстрация к действию
+   сказки. Для полных сказок - свои сцены src/assets/skazki/scena-<slug>.webp
+   (сгенерированы для длинных текстов), для коротких народных «по слогам» -
+   готовые иллюстрации src/assets/skazki/<slug>.webp (они не дублируют
+   обложку og-<slug>.webp). Если файла нет - блок не выводится. */
+const SKAZKI_ASSET_DIR = new URL('../src/assets/skazki/', import.meta.url);
+const TALE_SCENE_ALT = {
+  'konyok-gorbunok': 'Иван держит перо Жар-птицы рядом с Коньком-Горбунком',
+  'alenkiy-tsvetochek': 'Девушка любуется аленьким цветочком в саду',
+  'djuymovochka': 'Дюймовочка на листе кувшинки и ласточка',
+  'belosnezhka': 'Белоснежка и семь гномов на лесной поляне',
+  'khrabryy-portnyazhka': 'Храбрый портняжка смело смотрит на великана',
+  'spyashchaya-krasavitsa': 'Спящая принцесса в замке среди роз',
+  'gadkiy-utyonok': 'Утёнок превращается в белого лебедя на пруду',
+  'seraya-sheyka': 'Серая Шейка на замерзающей речке и лиса на берегу',
+  'moroz-ivanovich': 'Девочка у печки и добрый Мороз Иванович',
+  'po-schuchemu-velenyu': 'Емеля на печи держит щуку',
+  'lyagushka-puteshestvennica': 'Лягушка-путешественница летит с утками на прутике',
+  'morozko': 'Девушка и Морозко в заснеженном лесу',
+  'kot-v-sapogah': 'Кот в сапогах шагает к сказочному замку',
+  'sivka-burka': 'Иван-царевич скачет на Сивке-Бурке',
+  'stoykiy-olovyannyy-soldatik': 'Оловянный солдатик плывёт в бумажном кораблике',
+  'bremenskie-muzykanty': 'Осёл, пёс, кот и петух поют у окна домика',
+  'skazka-o-rybake-i-rybke': 'Старик держит золотую рыбку у синего моря',
+  'gospozha-metelitsa': 'Девушка взбивает перину, летит снег',
+  'zayac-i-ezh': 'Ёжик и заяц бегут наперегонки по полю',
+  'lisichka-i-seryy-volk': 'Лиса и волк у зимней проруби',
+  'skazka-o-zolotom-petushke': 'Царь Дадон и золотой петушок на шпиле терема',
+  'sestrica-alyonushka-i-bratec-ivanushka': 'Алёнушка обнимает козлёнка у лесного пруда',
+  'volk-i-semero-kozlyat': 'Волк у избушки козы и семеро козлят в окошке',
+  'kot-i-lisa': 'Кот и лиса идут по лесной тропинке',
+  'krylatyy-mohnatyy-da-maslenyy': 'Воробей, мышка и блинок за столом в избушке',
+  'zimovie-zverey': 'Звери вместе строят зимнюю избушку',
+  'tri-medvedya': 'Девочка у стола с тремя мисками в медвежьей избушке',
+  'krasnaya-shapochka': 'Красная Шапочка с корзинкой на лесной тропинке',
+  'snegurochka': 'Снегурочка у костра на зимней поляне',
+  'gusi-lebedi': 'Девочка и братец убегают от гусей-лебедей',
+  'masha-i-medved': 'Маша и медведь пьют чай в избушке',
+  'petushok-i-bobovoe-zernyshko': 'Петушок и курочка с ведром воды на дворе',
+  'kolobok': 'Колобок катится по дорожке от лисы',
+  'kasha-iz-topora': 'Солдат варит кашу с топором, старуха удивляется',
+  'teremok': 'Звери у сказочного теремка в лесу',
+  'tri-porosenka': 'Три поросёнка строят кирпичный домик',
+};
+const taleMidIll = (slug, title, isEn, useExisting = false) => {
+  const file = useExisting ? `${slug}.webp` : `scena-${slug}.webp`;
+  if (!fs.existsSync(new URL(file, SKAZKI_ASSET_DIR))) return '';
+  const alt = isEn
+    ? `Illustration for the tale "${title}"`
+    : (TALE_SCENE_ALT[slug] || `Иллюстрация к сказке «${title}»`);
+  return `<figure class="tale-ill tale-ill--mid">
+  <img src="/img/skazki/${file}" alt="${esc(alt)}" width="1200" height="${useExisting ? 750 : 800}" loading="lazy" decoding="async">
+</figure>`;
+};
+
+const tellText = (tale, duet = false, midIll = '') => {
   let n = 0; /* один счётчик на абзацы и строки стихов - цвета чередуются по всему тексту */
   const renderLine = (raw, cls) => splitSentences(raw).map((tok, i) => {
     const html = duet
@@ -330,7 +385,10 @@ const tellText = (tale, duet = false) => {
       return `<p class="verse">${lines.join('<br>')}</p>`;
     });
   if (parts.length >= 4) {
-    parts.splice(Math.floor(parts.length / 2), 0, '<!--AD_SLOT-->');
+    const mid = Math.floor(parts.length / 2);
+    parts.splice(mid, 0, midIll ? `${midIll}\n          <!--AD_SLOT-->` : '<!--AD_SLOT-->');
+  } else if (midIll) {
+    parts.push(midIll);
   }
   return parts.join('\n          ');
 };
@@ -389,13 +447,18 @@ export const DUET_SLUGS = PO_SLOGAM.slugs;
 /* Текст по слогам - каждый слог в спане .syl (2026-12-16): спаны инертны,
    пока не включён «Волшебный фонарик» (/js/flashlight.js) - тот цепляется
    за них лучом света и озвучивает долгим нажатием. */
-const tellSyllText = (tale) => {
+const tellSyllText = (tale, midIll = '') => {
   const parts = tale.paragraphs.map((p) => {
     const line = splitSentences(p).map((tok) =>
       fsent(tok.s, paragraphSyllSpansHtml(tok.s)) + tok.gap).join('');
     return `<p>${line}</p>`;
   });
-  if (parts.length >= 3) parts.splice(Math.floor(parts.length / 2), 0, '<!--AD_SLOT-->');
+  if (parts.length >= 3) {
+    const mid = Math.floor(parts.length / 2);
+    parts.splice(mid, 0, midIll ? `${midIll}\n          <!--AD_SLOT-->` : '<!--AD_SLOT-->');
+  } else if (midIll) {
+    parts.push(midIll);
+  }
   return parts.join('\n          ');
 };
 
@@ -499,7 +562,7 @@ const poSlogamTalePage = (site, t, idx, tales) => {
           </div>
           <p class="duet-toggle__note">${karaokeOn ? '«Читаем вместе» - первая строка сразу, следующая - по ▶ справа от неё. «Прочесть всё» - вся сказка без остановки. ' : ''}«Волшебный фонарик» - в темноте светится слог под лучом (на телефоне - строкой выше пальца), долгое нажатие озвучит слог.</p>
         </div>
-          ${tellSyllText(t)}
+          ${tellSyllText(t, taleMidIll(t.slug, t.title, false, true))}
       </section>
 
       <nav class="tale-nav" aria-label="Соседние сказки">
@@ -767,7 +830,7 @@ ${isEn ? '' : `      <p class="subscribe__note">На страницах сказ
 
       <section class="section-card tale-text${duetSection}"${isDuet ? ' data-duet' : ''} aria-labelledby="text">
         <h2 id="text" class="visually-hidden">${L.taleTextH}</h2>${duetToggle}
-          ${tellText(t, isDuet)}${sourceNote}
+          ${tellText(t, isDuet, taleMidIll(t.ruSlug, t.title, isEn))}${sourceNote}
       </section>${voiceBlock}${ruSyllLink}
 
       <nav class="tale-nav" aria-label="${L.otherTales}">

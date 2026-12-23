@@ -79,10 +79,9 @@
       window.speechSynthesis.speak(u);
     } catch (e) { /* синтез недоступен — ок */ }
   };
-  var sayFrom = function (el, text, rate) {
+  var saySrc = function (src, text, rate) {
     stopSay();
     var seq = saySeq;
-    var src = el && el.getAttribute('data-audio') || '';
     if (src && window.Audio) {
       try {
         var a = new window.Audio(src);
@@ -100,6 +99,9 @@
     } else {
       speakText(text, rate);
     }
+  };
+  var sayFrom = function (el, text, rate) {
+    saySrc(el && el.getAttribute('data-audio') || '', text, rate);
   };
 
   var answerName = function (v) { return v === 'T' ? 'твёрдый' : 'мягкий'; };
@@ -202,9 +204,7 @@
     goal('tverdye_myagkie_done');
     burst(44);
     if (!reduceMotion) {
-      stopSay();
-      saySeq += 1;
-      speakText('Молодец! Все звуки определены!', 0.95);
+      saySrc('/audio/frazy/molodec.mp3', 'Молодец! Все звуки определены!', 0.95);
     }
     if (win && win.scrollIntoView && !reduceMotion) {
       win.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -281,9 +281,8 @@
       var prompt = card.getAttribute('data-prompt') || '';
       hintCard(card);
       setStatus('Подсказка: ' + promptText(card) + ' первый согласный ' + answerName(answer) + '. Выбери ' + answerLetter(answer) + '.', '');
-      stopSay();
-      saySeq += 1;
-      speakText(prompt.toLowerCase() + '. ' + answerName(answer) + '.', 0.85);
+      /* Запись-подсказка «твёрдый» / «мягкий» (та же, что в игре), синтез — только фолбэк. */
+      saySrc('/audio/frazy/' + (answer === 'T' ? 'logopediya-tm-tverdyj' : 'logopediya-tm-myagkij') + '.mp3', answerName(answer), 0.85);
     });
   }
 

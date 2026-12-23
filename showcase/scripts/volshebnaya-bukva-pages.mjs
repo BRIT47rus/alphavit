@@ -4,7 +4,9 @@
    интерактивная проверка на сайте (js/volshebnaya-bukva.js) и печатный лист
    А4 с ответами. Данные и проверка — src/data/volshebnaya-bukva.mjs;
    картинки — src/assets/volshebnaya-bukva (если файла нет, показывается
-   эмодзи-заглушка). Озвучки нет: задание тихое, только буквы и картинки. */
+   эмодзи-заглушка). Озвучка: нажатие на картинку — слово-основа из
+   /audio/words/<slug>.mp3 (если запись есть), победа — frazy/molodec.mp3;
+   иначе синтез речи. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,8 +25,17 @@ const GAME_NOTE = `Играть в «Буквошу» бесплатно: <b>buk
 const ASSETS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets');
 const IMG_DIR = path.join(ASSETS_DIR, 'volshebnaya-bukva');
 const IMG_EXT = ['.webp', '.png', '.jpg', '.jpeg'];
+const AUDIO_DIR = path.join(ASSETS_DIR, 'audio', 'words');
 
 validateVolshebnayaBukva();
+
+/* Озвучка слова-основы: файл в /audio/words, если он есть (slug = имя файла;
+   у «ухи» в игре файл ukha.mp3 — транслит х→kh, как в bukvi/). */
+const AUDIO_ALIAS = { uha: 'ukha' };
+const wordAudio = (slug) => {
+  const name = AUDIO_ALIAS[slug] || slug;
+  return fs.existsSync(path.join(AUDIO_DIR, name + '.mp3')) ? `/audio/words/${name}.mp3` : '';
+};
 
 const imageExt = (slug) => IMG_EXT.find((ext) => fs.existsSync(path.join(IMG_DIR, slug + ext))) || '';
 
@@ -50,9 +61,10 @@ const gameRow = (item, i) => {
   const more = item.alts && item.alts.length
     ? ' <span class="vb-hint__more">Есть и другие настоящие слова — попробуй!</span>'
     : '';
+  const audio = wordAudio(item.slug);
   return `        <div class="vb-row" data-vb-row data-ok="${esc(okAttr(item))}" role="group" aria-label="Задание ${i + 1}: добавь букву к слову ${esc(item.w)}">
           <span class="vb-num" aria-hidden="true">${i + 1}</span>
-          <div class="vb-pic">${picture(item)}</div>
+          <div class="vb-pic" data-vb-say data-say="${esc(item.w)}"${audio ? ` data-audio="${audio}"` : ''} role="button" tabindex="0" title="Послушать слово ${esc(item.w)}" aria-label="Послушать слово ${esc(item.w)}">${picture(item)}<span class="vb-pic__icon" aria-hidden="true">🔊</span></div>
           <div class="vb-line">
             <div class="vb-input-wrap">
               <input class="vb-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="1" placeholder="?" data-vb-input aria-label="Буква перед словом ${esc(item.w)}">

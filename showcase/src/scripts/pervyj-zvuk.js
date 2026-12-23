@@ -245,9 +245,8 @@
     goal('pervyj_zvuk_done');
     burst(44);
     if (!reduceMotion) {
-      stopSay();
-      saySeq += 1;
-      speakText('Молодец! Все первые звуки найдены!', 0.95);
+      /* Похвала записью (как в игре); синтез — только если файла нет. */
+      playOne('/audio/frazy/molodec.mp3', 'Молодец! Все первые звуки найдены!', 0.95, null);
     }
     if (win && win.scrollIntoView && !reduceMotion) {
       win.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

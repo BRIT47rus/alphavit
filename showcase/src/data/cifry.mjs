@@ -12,16 +12,16 @@
  * word - слово прописью (для строчки листа и заголовков), label - подпись
  * к ряду эмодзи («два котёнка»), emoji - картинка-ассоциация. */
 export const CIFRY = [
-  { n: 1, word: 'ОДИН', label: 'одно солнце', emoji: '🌞' },
-  { n: 2, word: 'ДВА', label: 'два котёнка', emoji: '🐱' },
-  { n: 3, word: 'ТРИ', label: 'три медведя', emoji: '🐻' },
-  { n: 4, word: 'ЧЕТЫРЕ', label: 'четыре яблока', emoji: '🍎' },
-  { n: 5, word: 'ПЯТЬ', label: 'пять рыбок', emoji: '🐟' },
-  { n: 6, word: 'ШЕСТЬ', label: 'шесть цветков', emoji: '🌸' },
-  { n: 7, word: 'СЕМЬ', label: 'семь цыплят', emoji: '🐥' },
-  { n: 8, word: 'ВОСЕМЬ', label: 'восемь звёзд', emoji: '⭐' },
-  { n: 9, word: 'ДЕВЯТЬ', label: 'девять вишен', emoji: '🍒' },
-  { n: 10, word: 'ДЕСЯТЬ', label: 'десять шаров', emoji: '🎈' },
+  { n: 1, word: 'ОДИН', label: 'одно солнце', emoji: '🌞', img: 'words/solnce' },
+  { n: 2, word: 'ДВА', label: 'два котёнка', emoji: '🐱', img: 'words/kot' },
+  { n: 3, word: 'ТРИ', label: 'три медведя', emoji: '🐻', img: 'words/medved' },
+  { n: 4, word: 'ЧЕТЫРЕ', label: 'четыре яблока', emoji: '🍎', img: 'words/yabloko' },
+  { n: 5, word: 'ПЯТЬ', label: 'пять рыбок', emoji: '🐟', img: 'words/ryba' },
+  { n: 6, word: 'ШЕСТЬ', label: 'шесть цветков', emoji: '🌸', img: 'words/tsvetok' },
+  { n: 7, word: 'СЕМЬ', label: 'семь цыплят', emoji: '🐥', img: 'words/tsyplenok' },
+  { n: 8, word: 'ВОСЕМЬ', label: 'восемь звёзд', emoji: '⭐', img: 'words/zvezda' },
+  { n: 9, word: 'ДЕВЯТЬ', label: 'девять вишен', emoji: '🍒', img: 'words/vishnya' },
+  { n: 10, word: 'ДЕСЯТЬ', label: 'десять шаров', emoji: '🎈', img: 'words/shariki' },
 ];
 
 /* ── Детерминированный генератор примеров ─────────────────────────

@@ -23,6 +23,9 @@ const TINY_ANSWERS = (list) => `Ответы для проверки: ${examples
 /* ── Лист: пропись цифры ── */
 const cifraSheet = (c, qrUrl) => {
   const emojis = Array.from({ length: c.n }, () => c.emoji);
+  const countPics = Array.from({ length: c.n }, () => (c.img
+    ? `<img class="count-pic" src="/img/${c.img}.webp" width="128" height="128" alt="" aria-hidden="true">`
+    : c.emoji));
   const deco = emojis.slice(0, Math.min(c.n, 4));
   const left = deco.slice(0, 2);
   const right = deco.slice(2, 4);
@@ -38,7 +41,7 @@ const cifraSheet = (c, qrUrl) => {
         <div class="wline"><span class="wline__hint wline__hint--script">${c.word.toLowerCase()}</span></div>
       </div>
       <div class="sheet__count" aria-label="Количество: ${esc(c.label)}">
-        <span class="count-emoji" aria-hidden="true">${emojis.join('')}</span>
+        <span class="count-emoji" aria-hidden="true">${countPics.join('')}</span>
         <p class="count-label">${esc(c.label)}</p>
       </div>`;
   return sheetFrame(`Прописи · цифра ${c.n}`, body, qrUrl, GAME_NOTE);

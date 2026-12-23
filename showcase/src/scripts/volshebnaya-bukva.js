@@ -6,11 +6,54 @@
    получившееся слово с эмодзи, фокус уходит на следующее задание.
    Неверный — строка встряхивается, открывается подсказка. Полоса прогресса
    считает разгаданные превращения; все разгаданы — салют и баннер.
-   Озвучки нет. Без зависимостей; без JS остаётся лист для печати. */
+   Озвучка: нажатие на картинку — слово из /audio/words (data-audio, иначе
+   синтез речи); победа — frazy/molodec.mp3. Без JS остаётся лист для печати. */
 (function () {
   'use strict';
   var root = document.querySelector('[data-vb]');
   if (!root) return;
+
+  /* ── Озвучка: запись из /audio/, иначе синтез речи ── */
+  var currentAudio = null;
+  var saySeq = 0;
+  var stopSay = function () {
+    saySeq += 1;
+    if (currentAudio) {
+      try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (e) { /* ок */ }
+      currentAudio = null;
+    }
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* ок */ } }
+  };
+  var speakText = function (text, rate) {
+    if (!text || !window.speechSynthesis) return;
+    try {
+      var u = new window.SpeechSynthesisUtterance(text);
+      u.lang = 'ru-RU';
+      u.rate = rate || 0.85;
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* синтез недоступен — ок */ }
+  };
+  var saySrc = function (src, text, rate) {
+    stopSay();
+    var seq = saySeq;
+    if (src && window.Audio) {
+      try {
+        var a = new window.Audio(src);
+        a.preload = 'auto';
+        currentAudio = a;
+        var fallback = function () {
+          if (seq !== saySeq || currentAudio !== a) return;
+          currentAudio = null;
+          speakText(text, rate);
+        };
+        a.onerror = fallback;
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(fallback);
+      } catch (e) { speakText(text, rate); }
+    } else {
+      speakText(text, rate);
+    }
+  };
 
   var rows = Array.prototype.slice.call(root.querySelectorAll('[data-vb-row]'));
   var total = rows.length;
@@ -178,6 +221,7 @@
       winSent = true;
       goal('volshebnaya_bukva_solved');
     }
+    if (!reduceMotion) saySrc('/audio/frazy/molodec.mp3', 'Молодец!', 0.95);
     if (win && win.scrollIntoView && !reduceMotion) {
       win.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
@@ -289,6 +333,7 @@
   };
 
   var reset = function () {
+    stopSay();
     rows.forEach(function (row, i) {
       var p = parsed[i];
       if (!p.input) return;
@@ -317,6 +362,19 @@
 
   rows.forEach(function (row, i) {
     var p = parsed[i];
+    var sayPic = row.querySelector('[data-vb-say]');
+    if (sayPic) {
+      var sayWord = function () {
+        saySrc(sayPic.getAttribute('data-audio') || '', sayPic.getAttribute('data-say') || '', 0.85);
+      };
+      sayPic.addEventListener('click', sayWord);
+      sayPic.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          sayWord();
+        }
+      });
+    }
     if (!p.input) return;
     p.input.addEventListener('focus', function () { activeIdx = i; });
     p.input.addEventListener('input', function () {

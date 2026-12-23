@@ -322,8 +322,11 @@ const hubPage = (site) => {
     'krossvord-svoi-slova', 'podbor', 'piramidki-slov',
     'parol-iz-slogov', 'volshebnaya-bukva', 'parol-iz-pervyh-bukv', 'kruzhochki',
     'volshebnaya-mozaika', 'glasnye-i-soglasnye', 'pervyj-zvuk', 'tverdye-i-myagkie',
-    'avtomatizatsiya-zvukov',
+    'avtomatizatsiya-zvukov', 'bukvy', 'bukvy-zadaniya',
   ]);
+  /* Алиас обложки для плитки: маршрут /pechat/logopediya/bukvy/ -> своя
+     обложка bukvy-zadaniya, чтобы не дублировать обложку статьи «Буквы». */
+  const TILE_THUMB_ALIAS = { bukvy: 'bukvy-zadaniya' };
   const TILE_META = {
     propisi: '33 листа',
     slogi: '10 таблиц',
@@ -358,6 +361,8 @@ const hubPage = (site) => {
     'pervyj-zvuk': '6 листов',
     'tverdye-i-myagkie': '6 листов',
     'avtomatizatsiya-zvukov': '9 звуков · 21 блок',
+    'bukvy': '124 листа · онлайн',
+    'bukvy-zadaniya': '124 листа · онлайн',
     novogodnie: '12+ листов',
     trafarety: '3 праздника',
     '23-fevralya': '4 листа',
@@ -371,8 +376,9 @@ const hubPage = (site) => {
   const cat = (id, edge, name, href, text, btn) => {
     hubItems.push({ name, href });
     const slug = tileSlug(href);
-    const cover = TILE_THUMBS.has(slug)
-      ? `<img class="pechat-tile__cover" src="/img/og-thumbs/${slug}.webp" width="480" height="252" loading="lazy" decoding="async" alt="">`
+    const coverSlug = TILE_THUMB_ALIAS[slug] || slug;
+    const cover = TILE_THUMBS.has(coverSlug)
+      ? `<img class="pechat-tile__cover" src="/img/og-thumbs/${coverSlug}.webp" width="480" height="252" loading="lazy" decoding="async" alt="">`
       : `<span class="pechat-tile__cover pechat-tile__cover--emoji" aria-hidden="true">✂️</span>`;
     return `
           <li class="pechat-tile">
@@ -381,7 +387,7 @@ const hubPage = (site) => {
               <span class="pechat-tile__body">
                 <h3 class="pechat-tile__title">${name}</h3>
                 <span class="pechat-tile__desc">${text}</span>
-                <span class="pechat-tile__meta">${TILE_META[slug] || 'A4'}</span>
+                <span class="pechat-tile__meta">${TILE_META[slug] || TILE_META[coverSlug] || 'A4'}</span>
               </span>
             </a>
           </li>`;
@@ -460,6 +466,7 @@ ${cat('cat-cifry', 'purple', 'Цифры и счёт: прописи, приме
 ${cat('cat-golovolomki', 'blue', 'Головоломки: ребусы, кроссворды, судоку', '/pechat/golovolomki/', 'Девять листов для будущих первоклассников: ребусы с числами, кроссворды-лесенки и судоку 4×4 и 6×6. Ответы для проверки на каждом листе.', 'Головоломки для печати')}
 ${cat('cat-diktanty', 'purple', 'Графические диктанты по клеточкам', '/pechat/diktanty/', 'Взрослый диктует - ребёнок рисует: ёлочка, домик, ракета и генератор узоров. Рука к письму, внимание и счёт клеток - перед школой.', 'Диктанты для печати')}
 ${cat('cat-logopediya', 'gold', 'Логопедия: гимнастика и звуки', '/pechat/logopediya/', 'Карточки артикуляционной гимнастики, чистоговорки на Р, Л, Ш, Ж и С, слова для автоматизации и пары дифференциации. Пять минут перед зеркалом.', 'Материалы по логопедии')}
+${cat('cat-bukvy', 'purple', 'Рабочие листы по буквам: задания на каждую букву', '/pechat/logopediya/bukvy/', '124 листа по грамоте: 4 листа на каждую букву — характеристика звука, найди букву, место звука, обводка, прописи, слоги, слова, звукобуквенный анализ, письмо, лабиринт и предложение. Онлайн с проверкой и печать А4.', 'Задания по буквам')}
 ${cat('cat-kruzhochki', 'green', 'Логопедические кружочки: слоги и картинки', '/pechat/kruzhochki/', 'Закрашивайте кружочки и называйте слоги: 4 листа на звуки Р, Л, С и Ш с картинками. Цветной и чёрно-белый вариант — онлайн с озвучкой или печать А4.', 'Кружочки по звукам')}
 ${cat('cat-glasnye-soglasnye', 'blue', 'Гласные и согласные: распредели буквы по домикам', '/pechat/glasnye-i-soglasnye/', 'Пять листов с домиками «Гласные» и «Согласные»: ребёнок расселяет буквы по характеру звука. Онлайн с проверкой и подсказкой или печать А4.', 'Гласные и согласные')}
 ${cat('cat-pervyj-zvuk', 'gold', 'Определи первый звук по картинке', '/pechat/pervyj-zvuk/', 'Шесть листов по шесть картинок: назови слово, выдели первый звук и запиши букву. Онлайн с озвучкой и проверкой или печать А4.', 'Первый звук')}
@@ -546,7 +553,9 @@ const propisiSheet = (p, site, qrUrl) => {
    *   строчки для письма не перекрываются ничем. */
   const assoc = p.image
     ? `<img class="sheet__pic" src="/img/raskraski/${p.image}.webp" width="1024" height="1024" alt="Контурная картинка: ${esc(p.word)}">`
-    : `<span class="sheet__emoji" aria-hidden="true">${p.emoji}</span>`;
+    : p.art
+      ? `<img class="sheet__pic" src="/img/words/${p.art}.webp" width="1024" height="1024" alt="Картинка: ${esc(p.word)}">`
+      : `<span class="sheet__emoji" aria-hidden="true">${p.emoji}</span>`;
   const hint = (ch, extra = '') => `<span class="wline__hint${extra}">${ch}</span>`;
   const script = hint(p.letter.toLowerCase(), ' wline__hint--script');
   const deco = PROPISI_DECO[p.letter] || [];
@@ -838,7 +847,10 @@ const zaycevPage = (site) => {
 };
 
 const cardsShortSheet = (qrUrl) => {
-  const cards = WORDS_SHORT.map((c) => `<span class="pcard"><span class="pcard__e" aria-hidden="true">${c.emoji}</span><span class="pcard__w">${esc(c.word)}</span></span>`).join('\n');
+  const wordArt = (c, cls) => (c.img
+    ? `<img class="${cls}" src="/img/${c.img}.webp" width="256" height="256" alt="" aria-hidden="true">`
+    : `<span class="${cls}" aria-hidden="true">${c.emoji}</span>`);
+  const cards = WORDS_SHORT.map((c) => `<span class="pcard">${wordArt(c, 'pcard__pic')}<span class="pcard__w">${esc(c.word)}</span></span>`).join('\n');
   const body = `      <p class="sheet__title">Слова из 3–4 букв</p>
       <p class="sheet__sub">✂ Разрежьте по пунктиру - 16 карточек</p>
       <div class="sheet__pcards">
@@ -893,7 +905,7 @@ ${relatedList([
 };
 
 const sylCardsSheet = (words, qrUrl) => {
-  const rows = words.map((c) => `<span class="sylrow"><span class="sylrow__e" aria-hidden="true">${c.emoji}</span>${c.syl.map((s) => `<span class="sylcell">${esc(s)}</span>`).join('')}<span class="sylrow__word">${esc(c.word)}</span></span>`).join('\n');
+  const rows = words.map((c) => `<span class="sylrow">${c.img ? `<img class="sylrow__pic" src="/img/${c.img}.webp" width="128" height="128" alt="" aria-hidden="true">` : `<span class="sylrow__e" aria-hidden="true">${c.emoji}</span>`}${c.syl.map((s) => `<span class="sylcell">${esc(s)}</span>`).join('')}<span class="sylrow__word">${esc(c.word)}</span></span>`).join('\n');
   const body = `      <p class="sheet__title">Слова по слогам</p>
       <p class="sheet__sub">✂ Разрежьте слоги, перемешайте и соберите слова</p>
       <div class="sheet__sylcards">
@@ -1291,6 +1303,7 @@ ${link('/pechat/volshebnaya-mozaika/', 'Волшебная мозаика', 'р�
 ${link('/pechat/parol-iz-pervyh-bukv/', 'Секретный пароль из первых букв', 'первые буквы картинок: санки, нос, ель, гриб → СНЕГ')}
 ${link('/pechat/diktanty/', 'Графические диктанты', 'ёлочка, домик, ракета и генератор')}
 ${link('/pechat/logopediya/', 'Логопедия', 'гимнастика и звук Р')}
+${link('/pechat/logopediya/bukvy/', 'Рабочие листы по буквам', '31 буква: онлайн-задания и 4 листа А4 на каждую букву')}
 ${link('/pechat/kruzhochki/', 'Логопедические кружочки', 'слоги и картинки на звуки Р, Л, С, Ш')}
 ${link('/pechat/glasnye-i-soglasnye/', 'Гласные и согласные', 'распредели буквы по двум домикам')}
 ${link('/pechat/pervyj-zvuk/', 'Определи первый звук', 'назови картинку и запиши первую букву')}

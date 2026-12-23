@@ -81,6 +81,8 @@ const hubPage = (site) => {
         <p class="lead">${n} ${plural(n, ['фигура', 'фигуры', 'фигур'])} на листах А4 - от Нового года до осени и просто зверят: снежинки и олени, флаги и танки, цветы и сердечки, кошки и мышки, блины, ракеты и листья. Большая фигура для обводки и вырезания, три маленькие рядом - для гирлянды. Всё бесплатно.</p>
       </div>
 
+
+
 ${seasonKeys.map((key) => `      <section class="section-card" aria-labelledby="shablony-${key}">
         <h2 id="shablony-${key}">${SEASON_EMOJI[key]} ${SEASON_NAMES[key]}</h2>
         <ul class="stencil-grid">

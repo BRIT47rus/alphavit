@@ -15,13 +15,16 @@ import {
 import { GAME_URL } from '../src/config.mjs';
 import { taskVoice } from './zadanie-voice.mjs';
 import { TM_SHEETS, validateTM } from '../src/data/tverdye-myagkie.mjs';
+import { SYLLABLE_AUDIO } from '../src/data/kruzhochki.mjs';
 
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
 const BASE = '/pechat/tverdye-i-myagkie/';
 const HUB_CRUMB = { name: 'Твёрдый или мягкий?', url: BASE };
 const GAME_NOTE = `Играть в «Буквошу» бесплатно: <b>bukwosha.ru</b>`;
 const ASSETS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets');
-const AUDIO_DIR = path.join(ASSETS_DIR, 'audio', 'words');
+const AUDIO_DIR = path.join(ASSETS_DIR, 'audio');
+const WORDS_DIR = path.join(AUDIO_DIR, 'words');
+const SLOGI_DIR = path.join(AUDIO_DIR, 'slogi');
 
 validateTM();
 
@@ -34,9 +37,16 @@ for (const sheet of TM_SHEETS) {
 }
 
 const wordAudio = (it) => (
-  it.kind === 'word' && fs.existsSync(path.join(AUDIO_DIR, it.audio + '.mp3'))
+  it.kind === 'word' && fs.existsSync(path.join(WORDS_DIR, it.audio + '.mp3'))
     ? `/audio/words/${it.audio}.mp3` : ''
 );
+/* Слог озвучивается той же записью из /audio/slogi, что и в игре. */
+const syllableAudio = (it) => {
+  if (it.kind !== 'syllable') return '';
+  const key = it.text.toLowerCase();
+  const name = SYLLABLE_AUDIO[key] || key;
+  return fs.existsSync(path.join(SLOGI_DIR, name + '.mp3')) ? `/audio/slogi/${name}.mp3` : '';
+};
 const picUrl = (it) => `/img/${it.folder}/${it.slug}.webp`;
 const answerName = (v) => (v === 'T' ? 'твёрдый' : 'мягкий');
 const answerLetter = (v) => (v === 'T' ? 'Т' : 'М');
@@ -50,8 +60,9 @@ const choicesHtml = (it) => `          <div class="tm-choices" role="group" aria
 
 const gameCard = (it, index) => {
   if (it.kind === 'syllable') {
+    const audio = syllableAudio(it);
     return `        <div class="tm-card tm-card--syl" data-tm-card data-answer="${esc(it.answer)}" data-prompt="${esc(it.text)}" data-kind="syllable">
-          <button class="tm-syl" type="button" data-tm-say data-say="${esc(it.text.toLowerCase())}" title="Послушать слог ${esc(it.text.toLowerCase())}" aria-label="Послушать слог ${esc(it.text.toLowerCase())}">${esc(it.text)}</button>
+          <button class="tm-syl" type="button" data-tm-say data-say="${esc(it.text.toLowerCase())}"${audio ? ` data-audio="${audio}"` : ''} title="Послушать слог ${esc(it.text.toLowerCase())}" aria-label="Послушать слог ${esc(it.text.toLowerCase())}">${esc(it.text)}</button>
 ${choicesHtml(it)}
           <span class="tm-mark" data-tm-mark aria-hidden="true"></span>
         </div>`;

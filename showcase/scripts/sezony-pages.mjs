@@ -41,7 +41,7 @@ ${rows}
 };
 
 const kartochkiBody = (cards, title, sub) => {
-  const items = cards.map((c) => `<span class="pcard"><span class="pcard__e" aria-hidden="true">${c.emoji}</span><span class="pcard__w">${esc(c.word)}</span></span>`).join('\n');
+  const items = cards.map((c) => `<span class="pcard">${c.img ? `<img class="pcard__pic" src="/img/${c.img}.webp" width="256" height="256" alt="" aria-hidden="true">` : `<span class="pcard__e" aria-hidden="true">${c.emoji}</span>`}<span class="pcard__w">${esc(c.word)}</span></span>`).join('\n');
   return `      <p class="sheet__title">${title}</p>
       <p class="sheet__sub">${sub}</p>
       <div class="sheet__pcards sheet__pcards--compact">

@@ -29,6 +29,7 @@ Object.assign(SLOGI_URLS, {
 });
 import { LETTER_NOTES } from '../src/data/letterNotes.mjs';
 import { LETTER_FACTS } from '../src/data/letterFacts.mjs';
+import { BUKVY_BY_LETTER } from '../src/data/bukvyZadaniya.mjs';
 import { SKAZKI_SECTIONS } from '../src/data/skazki.mjs';
 import { DUET_SLUGS } from './skazki-pages.mjs';
 import { readPoems } from './stihi.mjs';
@@ -88,6 +89,8 @@ const letterPage = (site, p, idx, poemsMap) => {
 
   const paper = [];
   paper.push(`<li><a href="${PROPISI_BASE}bukva-${p.slug}/"><b>Пропись «${p.letter}»</b><span>обвести по контуру, потренировать строчки и раскрасить ${esc(p.word.toLowerCase())}</span></a></li>`);
+  const bz = BUKVY_BY_LETTER[p.letter];
+  if (bz) paper.push(`<li><a href="/pechat/logopediya/bukvy/${bz.slug}/"><b>Задания «Буква ${p.letter}»</b><span>рабочие листы и онлайн-игры: характеристика звука, место в слове, слоги и слова</span></a></li>`);
   if (hasImage) paper.push(`<li><a href="/raskraski/bukva-${p.slug}/"><b>Раскраска «${p.letter}»</b><span>${esc(p.word)} - раскрасить онлайн или распечатать на А4</span></a></li>`);
   if (lab) paper.push(`<li><a href="${LABIRINTY_BASE}bukva-${p.slug}/"><b>Лабиринт «${p.letter}»</b><span>провести котёнка к звёздочке и собрать слово по буквам</span></a></li>`);
   /* Посадочные слогов (2026-12-14): согласные и знаки - отдельная страница
@@ -131,6 +134,14 @@ const letterPage = (site, p, idx, poemsMap) => {
         <p><a class="btn btn--outline" href="${tale.url}">Читать «${esc(tale.title)}»</a></p>
       </section>` : '';
 
+  const art = p.image
+    ? `/img/raskraski/${p.image}.webp`
+    : (p.art ? `/img/words/${p.art}.webp` : null);
+  const illBlock = art ? `
+      <figure class="bukva-ill">
+        <img src="${art}" alt="Буква ${p.letter} и картинка-ассоциация: ${esc(p.word)}" width="1024" height="1024" loading="lazy" decoding="async">
+      </figure>` : '';
+
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <p class="letter-hero__big" aria-hidden="true">${p.letter}</p>
@@ -140,7 +151,7 @@ const letterPage = (site, p, idx, poemsMap) => {
           <a class="btn btn-cta" href="${gameLink(p)}" target="_blank" rel="noopener" data-game-link>▶ Играть с буквой ${p.letter}</a>
           <a class="btn btn--outline" href="${PROPISI_BASE}bukva-${p.slug}/">Пропись «${p.letter}»</a>
         </div>
-      </div>
+      </div>${illBlock}
 
       <!--AD_SLOT-->
 
@@ -196,6 +207,7 @@ ${factsItems}
 
   const resources = [
     { name: `Пропись «${p.letter}»`, url: `${PROPISI_BASE}bukva-${p.slug}/` },
+    ...(bz ? [{ name: `Задания «Буква ${p.letter}»`, url: `/pechat/logopediya/bukvy/${bz.slug}/` }] : []),
     ...(hasImage ? [{ name: `Раскраска «${p.letter}»`, url: `/raskraski/bukva-${p.slug}/` }] : []),
     ...(lab ? [{ name: `Лабиринт «${p.letter}»`, url: `${LABIRINTY_BASE}bukva-${p.slug}/` }] : []),
     { name: `Стихи и загадки для букв`, url: '/poleznoe/stihi-dlya-bukv/' },
