@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { IS_VK_BUILD } from '../config/platform';
 import { initVkBridge } from './vk';
+import { isVkLaunchSession } from './vkLaunch';
 
 /**
  * VK Storage (VKWebAppStorageGet / VKWebAppStorageSet) - облачное хранилище
@@ -34,12 +35,14 @@ function getBridge(): VkBridge | null {
   return bridgeInstance;
 }
 
-/** Открыта ли игра как мини-приложение ВК: в адресе есть `vk_app_id`. */
+/**
+ * Открыта ли игра как мини-приложение ВК. Флаг залипает на сеанс: после
+ * SPA-перехода на `/study` query/hash с `vk_app_id` пропадает, но прогресс
+ * должен продолжать синхронизироваться (п. 2.3.8).
+ */
 export function isVkLaunch(): boolean {
   if (!IS_VK_BUILD || Platform.OS !== 'web') return false;
-  if (typeof window === 'undefined' || !window.location) return false;
-  const re = /(?:^|[?#&])vk_app_id=/;
-  return re.test(window.location.search) || re.test(window.location.hash);
+  return isVkLaunchSession();
 }
 
 /** Безопасный размер части снимка в байтах: лимит VK - 4096 байт на значение

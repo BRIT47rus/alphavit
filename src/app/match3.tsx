@@ -50,6 +50,8 @@ import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { useSafeHaptic } from '../hooks/useSafeHaptic';
 import { match3DataFor, type Match3Data } from '../data/match3';
+import { getBuildWordImage } from '../data/buildWordImages';
+import { Image } from 'expo-image';
 import { useLang } from '../i18n/language';
 import {
   GRID_SIZE,
@@ -74,10 +76,12 @@ type TileMode = 'emoji' | 'letter';
 type TileType = {
   emoji: string;
   letter: string;
-  // Слово-подсказка: расшифровка эмодзи (попап) и карточки «Собрано»
+  // Слово-подсказка: расшифровка картинки (попап) и карточки «Собрано»
   word: string;
   syllables: string[];
   color: string;
+  /** Картинка-плитка (webp) или null - тогда рисуем эмодзи-фолбэк. */
+  image: ReturnType<typeof getBuildWordImage>;
 };
 
 // Сколько разных кубиков в одной игре. Для сетки 4×4 и матча 3+
@@ -89,6 +93,7 @@ const SET_SIZE = 6;
 function buildEmojiTiles(d: Match3Data): TileType[] {
   return pickRandomSet(d.TILE_POOL, SET_SIZE, (t) => t.word).map((t, i) => ({
     ...t,
+    image: getBuildWordImage(t.word),
     color: d.TILE_COLORS[i % d.TILE_COLORS.length],
   }));
 }
@@ -102,6 +107,7 @@ function buildLetterTiles(d: Match3Data): TileType[] {
       word: t?.word ?? letter,
       syllables: t?.syllables ?? [],
       letter,
+      image: null,
       color: d.TILE_COLORS[i % d.TILE_COLORS.length],
     };
   });
@@ -219,7 +225,7 @@ function Explosion({
         dx: Math.cos(angle) * dist,
         dy: Math.sin(angle) * dist,
         size: Math.max(5, Math.round(size * (0.09 + Math.random() * 0.09))),
-        color: i % 3 === 0 ? APP_THEME.surface : i % 3 === 1 ? APP_THEME.accentYellow : color,
+        color: i % 3 === 0 ? APP_THEME.white : i % 3 === 1 ? APP_THEME.accentYellow : color,
       });
     }
     return list;
@@ -392,6 +398,7 @@ export default function Match3Screen() {
   const cellGap = r.isMobilePhone || r.isSmall ? 2 : 4;
 
   const cellEmojiSize = Math.floor((cellSize - cellGap * 2) * 0.62);
+  const cellImageSize = Math.round((cellSize - cellGap * 2) * 0.86);
 
   // Карточки «Собрано» - компактные, только эмодзи (без слов-расшифровок).
   const collectCardH = portraitPhone
@@ -402,6 +409,7 @@ export default function Match3Screen() {
         ? r.s(50)
         : r.s(40);
   const collectEmojiSize = r.s(portraitPhone ? 22 : r.isMobilePhone || r.isSmall ? 20 : r.isTablet ? 32 : 24);
+  const collectImageSize = Math.round(collectEmojiSize * 1.65);
   const collectLetterSize = r.s(portraitPhone ? 20 : r.isMobilePhone || r.isSmall ? 18 : r.isTablet ? 26 : 20);
 
   const panelTitleSize = r.s(portraitPhone ? 11 : r.isMobilePhone || r.isSmall ? 8 : 12);
@@ -1659,7 +1667,7 @@ export default function Match3Screen() {
                 style={{
                   fontSize: headerIconSize,
                   fontWeight: 'bold',
-                  color: tileMode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
+                  color: tileMode === 'letter' ? APP_THEME.white : APP_THEME.textSecondary,
                 }}
               >
                 АБВ
@@ -1848,14 +1856,22 @@ export default function Match3Screen() {
                     ]}
                   >
                     {tileMode === 'emoji' ? (
-                      <Text
-                        style={{
-                          fontSize: collectEmojiSize,
-                          opacity: isCollected ? 1 : 0.25,
-                        }}
-                      >
-                        {t.emoji}
-                      </Text>
+                      t.image ? (
+                        <Image
+                          source={t.image}
+                          style={{ width: collectImageSize, height: collectImageSize, opacity: isCollected ? 1 : 0.25 }}
+                          contentFit="contain"
+                        />
+                      ) : (
+                        <Text
+                          style={{
+                            fontSize: collectEmojiSize,
+                            opacity: isCollected ? 1 : 0.25,
+                          }}
+                        >
+                          {t.emoji}
+                        </Text>
+                      )
                     ) : (
                       <Text
                         numberOfLines={1}
@@ -1863,7 +1879,7 @@ export default function Match3Screen() {
                           styles.collectLetter,
                           {
                             fontSize: collectLetterSize,
-                            color: isCollected ? APP_THEME.surface : APP_THEME.textMuted,
+                            color: isCollected ? APP_THEME.white : APP_THEME.textMuted,
                           },
                         ]}
                       >
@@ -1938,7 +1954,7 @@ export default function Match3Screen() {
                               ? 'Пустая клетка'
                               : isBomb
                                 ? 'Бомба, нажми чтобы взорвать'
-                                : `${tile.emoji}, буква ${tile.letter}`
+                                : `${tile.word}, буква ${tile.letter}`
                           }
                           style={[
                             styles.cell,
@@ -1973,6 +1989,12 @@ export default function Match3Screen() {
                               >
                                 {tile.letter}
                               </Text>
+                            ) : tile.image ? (
+                              <Image
+                                source={tile.image}
+                                style={{ width: cellImageSize, height: cellImageSize }}
+                                contentFit="contain"
+                              />
                             ) : (
                               <Text style={[styles.cellEmoji, { fontSize: cellEmojiSize }]}>
                                 {tile.emoji}

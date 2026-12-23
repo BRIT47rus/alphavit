@@ -289,7 +289,7 @@ export default function PremiumLockModal({
         accessibilityLabel={`Посмотреть видео и открыть игру «${gameTitle}» на ${AD_UNLOCK_DAYS} день`}
       >
         {busy ? (
-          <ActivityIndicator color={APP_THEME.surface} style={{ marginRight: 14 }} />
+          <ActivityIndicator color={APP_THEME.white} style={{ marginRight: 14 }} />
         ) : (
           <Text style={[styles.optionEmoji, isPhone && styles.optionEmojiPhone]}>🎬</Text>
         )}

@@ -27,6 +27,7 @@ export async function addStars(count: number): Promise<number> {
   const total = current + count;
   await AsyncStorage.setItem(STARS_KEY, total.toString());
   await checkStarAchievements(total);
+  scheduleCloudSync();
   return total;
 }
 
@@ -38,6 +39,7 @@ export async function spendStars(count: number): Promise<number> {
   const current = await getStars();
   const total = Math.max(0, current - count);
   await AsyncStorage.setItem(STARS_KEY, total.toString());
+  scheduleCloudSync();
   return total;
 }
 
@@ -106,6 +108,7 @@ export async function updateStreak(): Promise<{
   const reward = Math.min(newStreak, 7);
 
   await AsyncStorage.setItem(STREAK_KEY, JSON.stringify({ lastDate: today, streak: newStreak }));
+  scheduleCloudSync();
 
   await addStars(reward);
   await checkStreakAchievements(newStreak);
@@ -153,6 +156,7 @@ export async function unlockAchievement(id: string): Promise<boolean> {
   if (unlocked.has(id)) return false;
   unlocked.add(id);
   await AsyncStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify([...unlocked]));
+  scheduleCloudSync();
   return true;
 }
 
@@ -223,6 +227,7 @@ export async function getSettings(): Promise<Settings> {
 export async function saveSettings(settings: Settings): Promise<void> {
   settingsCache = settings;
   await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  scheduleCloudSync();
 }
 
 // Проверка: входит ли буква в выбранный диапазон.
@@ -317,6 +322,7 @@ export async function updateBestScore<K extends keyof BestScores>(
     scores[key] = value;
     cachedBestScores = scores; // кэш синхронен с хранилищем после каждой записи
     await AsyncStorage.setItem(BEST_KEY, JSON.stringify(scores));
+    scheduleCloudSync();
     return { updated: true, current: value };
   }
   return { updated: false, current };
@@ -332,6 +338,7 @@ export async function incrementBestScore<K extends keyof BestScores>(
   scores[key] = next;
   cachedBestScores = scores; // кэш синхронен с хранилищем после каждой записи
   await AsyncStorage.setItem(BEST_KEY, JSON.stringify(scores));
+  scheduleCloudSync();
   return next;
 }
 

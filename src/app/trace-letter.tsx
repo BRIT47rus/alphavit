@@ -141,7 +141,7 @@ export default function TraceLetterScreen() {
   const [liveStroke, setLiveStroke] = useState<Stroke | null>(null);
   // Цвет по умолчанию - первый непрозрачный НЕ белый (иначе штрих невидим на холсте)
   const [selectedColor, setSelectedColor] = useState(
-    (DRAW_PALETTE.find((c) => c.color !== APP_THEME.surface) ?? DRAW_PALETTE[0]).color,
+    (DRAW_PALETTE.find((c) => c.color !== APP_THEME.white) ?? DRAW_PALETTE[0]).color,
   );
   // Толщина кисти - ползунок 0..1 между BRUSH_MIN и BRUSH_MAX.
   // По умолчанию минимум (самая тонкая линия) - ребёнок может сделать толще сам.
@@ -1466,7 +1466,7 @@ export default function TraceLetterScreen() {
                     borderRadius: r.s(22),
                     overflow: 'hidden',
                     borderWidth: 2,
-                    borderColor: APP_THEME.surface,
+                    borderColor: APP_THEME.white,
                     ...SIZES.shadowSm,
                   }}
                 >
@@ -1798,7 +1798,7 @@ export default function TraceLetterScreen() {
                           <Text
                             style={{
                               fontSize: r.s(r.isSmall ? 18 : 22),
-                              color: isActive ? APP_THEME.surface : APP_THEME.textPrimary,
+                              color: isActive ? APP_THEME.white : APP_THEME.textPrimary,
                             }}
                           >
                             {icons[mode]}

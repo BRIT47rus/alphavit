@@ -43,7 +43,7 @@ export default function SwatchButton({ color, label, size, active, disabled, onP
           borderRadius: size / 2,
           // Активный - белая обводка + тень: видно на любой подложке
           borderWidth: 3,
-          borderColor: active ? APP_THEME.surface : 'transparent',
+          borderColor: active ? APP_THEME.white : 'transparent',
           ...(active ? SIZES.shadowMd : {}),
         },
       ]}
@@ -63,7 +63,7 @@ export default function SwatchButton({ color, label, size, active, disabled, onP
             borderRadius: size / 2,
             backgroundColor: color,
             // Белому кружку нужна рамка - иначе сливается с карточкой
-            borderColor: color === APP_THEME.surface ? APP_THEME.hairline : 'transparent',
+            borderColor: color === APP_THEME.white ? APP_THEME.hairline : 'transparent',
           },
         ]}
       />

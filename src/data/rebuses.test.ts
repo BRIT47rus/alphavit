@@ -136,9 +136,8 @@ describe('прогрев маршрута', () => {
   });
 });
 
-describe('эмодзи-фолбэк картинок шифра', () => {
-  it('слова без webp (ЧАЙ, ВОЛ, НОС) имеют эмодзи-фолбэк', () => {
-    expect(Object.keys(REBUS_EMOJI).sort()).toEqual(['ВОЛ', 'НОС', 'ЧАЙ']);
-    for (const emoji of Object.values(REBUS_EMOJI)) expect(emoji.length).toBeGreaterThan(0);
+describe('картинки шифра', () => {
+  it('все слова-картинки имеют webp, эмодзи-фолбэк не нужен', () => {
+    expect(REBUS_EMOJI).toEqual({});
   });
 });

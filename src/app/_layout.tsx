@@ -13,11 +13,11 @@ import { loadSoundSettings } from '../utils/sounds';
 import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
 import { MusicProvider } from '../contexts/MusicContext';
 import { initYandexSDK, markGameReady, setGameplayScreen } from '../utils/yandex';
-import { hideVkBanner, initVkBridge, showVkBanner } from '../utils/vk';
+import { hideVkBanner, initVkBridge, onVkViewHide, showVkBanner } from '../utils/vk';
 import { IS_VK_BUILD, VK_BANNER_RESERVE_PX } from '../config/platform';
 import { loadLang, useLang } from '../i18n/language';
 import { preloadSkia } from '../components/vocab/skiaLoad';
-import { bootstrapCloudProgress } from '../utils/cloudSave';
+import { bootstrapCloudProgress, syncCloudNow } from '../utils/cloudSave';
 import { warmJourneyCache } from '../utils/journey';
 import { checkSubscription, loadSubscriptionCache } from '../utils/subscription';
 import { activateFromPaymentReturn } from '../utils/paymentReturn';
@@ -128,6 +128,8 @@ const GAMEPLAY_ROUTES = new Set([
   'dorozhka',
   // «Паровозик звуков» (2026-12-15): груз в вагон по месту звука - геймплей
   'parovozik-zvukov',
+  // «Тренажёр. Задания по буквам» (2026-12-22, web-only RU): задания по букве
+  'logopediya-bukvy',
 ]);
 
 /**
@@ -214,6 +216,15 @@ export default function RootLayout() {
 
   // Управляет ориентацией: на телефонах - только landscape, на планшетах - обе
   useOrientationLock();
+
+  // VK: при уходе из мини-приложения (VKWebAppViewHide) сбрасываем прогресс
+  // в VK Storage сразу, не дожидаясь 60-секундного тика/AppState.
+  useEffect(() => {
+    if (!IS_VK_BUILD) return;
+    return onVkViewHide(() => {
+      void syncCloudNow();
+    });
+  }, []);
 
   // canvaskit.wasm (~8 МБ) грузим сразу при старте (фоном), а не после меню:
   // к первому входу в Skia-игру он обычно уже в кэше. Boot его НЕ ждёт
@@ -584,6 +595,6 @@ const styles = StyleSheet.create({
   errorButtonText: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    color: APP_THEME.white,
   },
 });

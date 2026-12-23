@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { scheduleCloudSync } from './cloudSave';
 
 const STAR_REWARD_COOLDOWN_KEY = '@alphabet_star_reward_cooldown';
 
@@ -44,6 +45,7 @@ export async function getStarRewardStatus(): Promise<{
 /** Отмечает, что награда за видео была получена */
 export async function markStarRewardClaimed(): Promise<void> {
   await AsyncStorage.setItem(STAR_REWARD_COOLDOWN_KEY, Date.now().toString());
+  scheduleCloudSync();
 }
 
 /** Форматирует остаток времени: «45 с.» / «1 ч. 5 мин.» (кулдаун 2026-11-11 - 1 минута). */

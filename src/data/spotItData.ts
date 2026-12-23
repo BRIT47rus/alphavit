@@ -127,16 +127,17 @@ const RAW_SPOT_OBJECTS: Omit<SpotObject, 'id' | 'letter' | 'image'>[] = [
 ];
 
 /**
- * Собственные картинки spot-it из assets/images/words (волна 2026-11-13).
- * Новые webp, которых нет в LETTER_VARIANTS: часть пришла из missing-letter,
- * часть нарисована только для spot-it. Карта приоритетнее findWordImage -
- * так LETTER_VARIANTS не расширяется (study/snake/zaitsev и др. не меняются).
- * Ключ - слово из SPOT_OBJECTS в UPPER CASE; нет файла (КИТ, ПАРУСНИК, ФЛАГ,
- * МОЛОКО) - эмодзи-фолбэк через image === null.
+ * Собственные картинки spot-it из assets/images/words (волна 2026-11-13 и
+ * генерация 2026-12-23). Новые webp, которых нет в LETTER_VARIANTS: часть
+ * пришла из missing-letter, часть нарисована только для spot-it, КИТ/ПАРУСНИК/
+ * ФЛАГ/МОЛОКО добавлены 2026-12-23. Карта приоритетнее findWordImage - так
+ * LETTER_VARIANTS не расширяется (study/snake/zaitsev и др. не меняются).
+ * Ключ - слово из SPOT_OBJECTS в UPPER CASE; все 56 уникальных слов с картинкой.
  */
 const SPOT_WORD_IMAGES: Partial<Record<string, WordImage>> = {
   // Ферма / город / космос / лес / море
   КУРИЦА: require('../../assets/images/words/kurica.webp'),
+  МОЛОКО: require('../../assets/images/words/moloko.webp'),
   УТКА: require('../../assets/images/words/utka.webp'),
   КОЗА: require('../../assets/images/words/koza.webp'),
   КРОЛИК: require('../../assets/images/words/krolik.webp'),
@@ -144,6 +145,7 @@ const SPOT_WORD_IMAGES: Partial<Record<string, WordImage>> = {
   СЫР: require('../../assets/images/words/syr.webp'),
   МАШИНА: require('../../assets/images/words/mashina.webp'),
   АВТОБУС: require('../../assets/images/words/avtobus.webp'),
+  ФЛАГ: require('../../assets/images/words/flag.webp'),
   ПОЕЗД: require('../../assets/images/words/poezd.webp'),
   ТЕЛЕФОН: require('../../assets/images/words/telefon.webp'),
   РОБОТ: require('../../assets/images/words/robot.webp'),
@@ -161,6 +163,8 @@ const SPOT_WORD_IMAGES: Partial<Record<string, WordImage>> = {
   ЯГОДА: require('../../assets/images/words/yagoda.webp'),
   ПТИЦА: require('../../assets/images/words/ptica.webp'),
   МОРЕ: require('../../assets/images/words/more.webp'),
+  КИТ: require('../../assets/images/words/kit.webp'),
+  ПАРУСНИК: require('../../assets/images/words/parusnik.webp'),
   ВОДА: require('../../assets/images/words/voda.webp'),
 };
 

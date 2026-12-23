@@ -120,8 +120,8 @@ export default function ParovozikScreen() {
   const [index, setIndex] = useState(0);
   // Поколение прохода: новый старт озвучивает первое задание заново
   const [runId, setRunId] = useState(0);
-  // Эмодзи в уже занятых вагонах текущего раунда
-  const [placed, setPlaced] = useState<Partial<Record<ParovozikPos, string>>>({});
+  // Грузы в уже занятых вагонах текущего раунда (картинка или эмодзи-фолбэк)
+  const [placed, setPlaced] = useState<Partial<Record<ParovozikPos, ParovozikRound>>>({});
   const [selected, setSelected] = useState(false);
   const [misses, setMisses] = useState(0);
   const [solved, setSolved] = useState(false);
@@ -310,7 +310,7 @@ export default function ParovozikScreen() {
       setSolved(true);
       setSelected(false);
       setHintPos(null);
-      setPlaced((p) => ({ ...p, [cur.pos]: cur.emoji }));
+      setPlaced((p) => ({ ...p, [cur.pos]: cur }));
       playSfx('correct');
       void incrementBestScore('parovozikWords').catch(() => {});
       celebrate(cur.pos);
@@ -471,7 +471,7 @@ export default function ParovozikScreen() {
 
   // ─── Рендер ──────────────────────────────────────────────
   const counterText = phase === 'play' && round ? `Груз ${index + 1} из ${order.length || PAROVOZIK_RUN_SIZE}` : '';
-  // Картинка-груз: webp алфавита, если есть; иначе эмодзи (как на сайте)
+  // Картинка-груза: webp из общей карты, если есть; иначе эмодзи (страховка)
   const cargoArt = round ? getBuildWordImage(round.word) : null;
   // Слово после победы не должно рваться: кегль по длине слова и ширине ряда
   const wordFont = round
@@ -483,6 +483,8 @@ export default function ParovozikScreen() {
     const anim = wagonAnim[pos];
     const isHint = hintPos === pos && !solved;
     const filled = placed[pos];
+    const filledArt = filled ? getBuildWordImage(filled.word) : null;
+    const slotSize = wagonH * 0.42;
     return (
       <TouchableOpacity
         key={pos}
@@ -517,8 +519,14 @@ export default function ParovozikScreen() {
             <Text style={[styles.wagonLabel, { color: POS_COLOR[pos] }]}>
               {PAROVOZIK_POS_SHORT[pos].toUpperCase()}
             </Text>
-            <View style={[styles.slot, { width: wagonH * 0.42, height: wagonH * 0.42 }]}>
-              {filled ? <Text style={{ fontSize: wagonH * 0.3 }}>{filled}</Text> : null}
+            <View style={[styles.slot, { width: slotSize, height: slotSize }]}>
+              {filled ? (
+                filledArt ? (
+                  <Image source={filledArt} style={{ width: slotSize, height: slotSize }} contentFit="contain" />
+                ) : (
+                  <Text style={{ fontSize: wagonH * 0.3 }}>{filled.emoji}</Text>
+                )
+              ) : null}
             </View>
           </View>
           <View style={styles.wheels}>

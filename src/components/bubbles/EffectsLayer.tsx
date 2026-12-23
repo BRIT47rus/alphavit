@@ -4,6 +4,8 @@ import React, { useEffect } from 'react';
 // call a Remote Function» (easing = remote-функция на UI-ране; на вебе не
 // проявлялось). См. react-native-gesture-handler PR #4298.
 import { StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { getBuildWordImage } from '../../data/buildWordImages';
 import ReAnimated, {
   useSharedValue,
   withTiming,
@@ -30,6 +32,8 @@ export type FlyEmoji = {
   x: number;
   y: number;
   emoji: string;
+  /** Слово подарка - по нему ищем картинку (webp), эмодзи остаётся фолбэком. */
+  word?: string;
 };
 
 export type Ring = {
@@ -110,7 +114,19 @@ function PopEffectItem({ effect }: { effect: PopEffect }) {
   );
 }
 
-function FlyEmojiItem({ emoji, x, y, s }: { emoji: string; x: number; y: number; s: (n: number) => number }) {
+function FlyEmojiItem({
+  emoji,
+  word,
+  x,
+  y,
+  s,
+}: {
+  emoji: string;
+  word?: string;
+  x: number;
+  y: number;
+  s: (n: number) => number;
+}) {
   const translateY = useSharedValue(0);
   const opacity = useSharedValue(1);
 
@@ -123,6 +139,19 @@ function FlyEmojiItem({ emoji, x, y, s }: { emoji: string; x: number; y: number;
     opacity: opacity.value,
     transform: [{ translateY: translateY.value }],
   }));
+
+  const img = word ? getBuildWordImage(word) : null;
+  if (img) {
+    const size = s(54);
+    return (
+      <ReAnimated.View
+        style={[styles.flyImage, { left: x - size / 2, top: y - size / 2, width: size, height: size }, style]}
+        pointerEvents="none"
+      >
+        <Image source={img} style={{ width: size, height: size }} contentFit="contain" />
+      </ReAnimated.View>
+    );
+  }
 
   return (
     <ReAnimated.Text
@@ -409,7 +438,7 @@ export default function EffectsLayer({
       )}
 
       {flyEmojis.map((f) => (
-        <FlyEmojiItem key={f.id} emoji={f.emoji} x={f.x} y={f.y} s={s} />
+        <FlyEmojiItem key={f.id} emoji={f.emoji} word={f.word} x={f.x} y={f.y} s={s} />
       ))}
 
       {rings.map((rr) => (
@@ -466,6 +495,7 @@ const styles = StyleSheet.create({
     ...textShadowStyle(1, 1, 4, APP_THEME.inkShadow),
   },
   flyEmoji: { position: 'absolute', textAlign: 'center' },
+  flyImage: { position: 'absolute' },
   shockRing: {
     position: 'absolute',
     width: 90,

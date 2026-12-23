@@ -114,6 +114,7 @@ export type Card = {
   pairId: number; // индекс пары в раунде (0..5)
   kind: GameMode; // режим карточки - выбирает стиль текста на лице
   value: string; // эмодзи или буква
+  word?: string; // слово для поиска картинки (в режиме эмодзи)
   color: string; // цвет открытой карточки (токен из APP_THEME)
 };
 
@@ -138,6 +139,7 @@ export function createDeck(mode: GameMode): { deck: Card[]; roundSet: PoolEntry[
       pairId,
       kind: mode,
       value: entry.value,
+      word: entry.word,
       color: pairColor(mode, entry, pairId),
     };
   });

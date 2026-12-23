@@ -4,6 +4,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, Path, RadialGradient, RoundedRect, vec } from '@shopify/react-native-skia';
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
+import { useThemePalette } from '../../utils/themeMode';
 import { mulberry32 } from './particles';
 
 export type SkiaCharacterEffectKind = 'rocket' | 'clouds' | 'stars';
@@ -20,7 +21,6 @@ export type SkiaCharacterEffectsProps = {
 
 const ROCKET_COLORS = {
   body: APP_THEME.accentRed,
-  window: APP_THEME.accentSky,
   flame: APP_THEME.accentGold,
   flameDeep: APP_THEME.accentOrange,
 };
@@ -28,6 +28,7 @@ const ROCKET_COLORS = {
 type SV = ReturnType<typeof useSharedValue<number>>;
 
 function Rocket({ t, reduceMotion, x, y }: { t: SV; reduceMotion: boolean; x: SV; y: SV }) {
+  const palette = useThemePalette();
   // Ленивая дуга по экрану - траекторию задаёт родитель (общая со шлейфом)
   const tilt = useDerivedValue(() => (reduceMotion ? 0 : 0.35 + Math.sin(t.value * 0.5) * 0.12));
   const flicker = useDerivedValue(() => (reduceMotion ? 1 : 0.85 + 0.15 * Math.sin(t.value * 11)));
@@ -39,8 +40,8 @@ function Rocket({ t, reduceMotion, x, y }: { t: SV; reduceMotion: boolean; x: SV
       {/* Корпус */}
       <Path path="M 0 -34 C 10 -22 12 -6 10 18 L -10 18 C -12 -6 -10 -22 0 -34 Z" color={ROCKET_COLORS.body} />
       {/* Иллюминатор */}
-      <Circle cy={-6} r={7} color={APP_THEME.surface}>
-        <RadialGradient c={vec(0, -6)} r={8} colors={[APP_THEME.surface, ROCKET_COLORS.window]} />
+      <Circle cy={-6} r={7} color={APP_THEME.white}>
+        <RadialGradient c={vec(0, -6)} r={8} colors={[palette.white, palette.accentSky]} />
       </Circle>
       {/* Стабилизаторы */}
       <Path path="M -10 6 L -20 20 L -10 18 Z" color={APP_THEME.accentOrange} />
@@ -96,13 +97,14 @@ function SparkParticle({
 }
 
 function SmokePuff({ t, sx, sy, phase, reduceMotion }: { t: SV; sx: SV; sy: SV; phase: number; reduceMotion: boolean }) {
+  const palette = useThemePalette();
   const lt = useDerivedValue(() => (reduceMotion ? phase * 0.5 : (t.value * 0.45 + phase) % 1));
   const cx = useDerivedValue(() => sx.value + (phase - 0.5) * 30 * (0.5 + lt.value));
   const cy = useDerivedValue(() => sy.value + 34 + lt.value * 55);
   const r = useDerivedValue(() => 5 + lt.value * 13);
   const opacity = useDerivedValue(() => Math.sin(Math.min(1, lt.value * 1.15) * Math.PI) * 0.35);
   return (
-    <Circle cx={cx} cy={cy} r={r} color={APP_THEME.textSecondary} opacity={opacity}>
+    <Circle cx={cx} cy={cy} r={r} color={palette.textSecondary} opacity={opacity}>
       <BlurMask blur={8} style="normal" />
     </Circle>
   );
@@ -142,7 +144,7 @@ function RocketSparks({ t, reduceMotion, x, y }: { t: SV; reduceMotion: boolean;
 
 function CloudBlob({ cy, dx, dy, r }: { cy: number; dx: number; dy: number; r: number }) {
   return (
-    <Circle cx={dx} cy={cy + dy} r={r} color={APP_THEME.surface} opacity={0.95}>
+    <Circle cx={dx} cy={cy + dy} r={r} color={APP_THEME.white} opacity={0.95}>
       <BlurMask blur={12} style="normal" />
     </Circle>
   );
@@ -174,7 +176,7 @@ function TwinkleDot({ x, y, r, phase, t, reduceMotion }: { x: number; y: number;
   const opacity = useDerivedValue(() =>
     reduceMotion ? 0.7 : 0.35 + 0.65 * Math.abs(Math.sin(t.value * 1.6 + phase)),
   );
-  return <Circle cx={x} cy={y} r={r} color={APP_THEME.surface} opacity={opacity} />;
+  return <Circle cx={x} cy={y} r={r} color={APP_THEME.white} opacity={opacity} />;
 }
 
 function ShootingStar({ t, reduceMotion, width, height }: { t: SV; reduceMotion: boolean; width: number; height: number }) {
@@ -190,11 +192,11 @@ function ShootingStar({ t, reduceMotion, width, height }: { t: SV; reduceMotion:
   return (
     <Group transform={transform} opacity={opacity}>
       {/* Хвост: вытянутый луч, гаснущий к концу */}
-      <RoundedRect x={-46} y={-1.5} width={46} height={3} r={1.5} color={APP_THEME.surface} opacity={0.85}>
+      <RoundedRect x={-46} y={-1.5} width={46} height={3} r={1.5} color={APP_THEME.white} opacity={0.85}>
         <BlurMask blur={3} style="normal" />
       </RoundedRect>
       {/* Голова */}
-      <Circle cx={2} cy={0} r={2.5} color={APP_THEME.surface} />
+      <Circle cx={2} cy={0} r={2.5} color={APP_THEME.white} />
     </Group>
   );
 }

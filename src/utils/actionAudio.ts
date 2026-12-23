@@ -205,6 +205,13 @@ export const ACTION_AUDIO: Record<string, number> = {
   'verno-gruz-v-seredine': require('../../assets/audio/frazy/verno-gruz-v-seredine.mp3'),
   'verno-gruz-v-konce': require('../../assets/audio/frazy/verno-gruz-v-konce.mp3'),
   'molodets-vse-gruzy-v-vagonah': require('../../assets/audio/frazy/molodets-vse-gruzy-v-vagonah.mp3'),
+  // Логопедия, фразы-подсказки (2026-12-23, записи владельца, frazy/): «Гласные и согласные», «Твёрдый или мягкий».
+  'logopediya-gs-molodec-vse-bukvy-v-domikah': require('../../assets/audio/frazy/logopediya-gs-molodec-vse-bukvy-v-domikah.mp3'),
+  'logopediya-gs-glasnyj': require('../../assets/audio/frazy/logopediya-gs-glasnyj.mp3'),
+  'logopediya-gs-soglasnyj': require('../../assets/audio/frazy/logopediya-gs-soglasnyj.mp3'),
+  'logopediya-gs-podumaj-ewyo': require('../../assets/audio/frazy/logopediya-gs-podumaj-ewyo.mp3'),
+  'logopediya-tm-tverdyj': require('../../assets/audio/frazy/logopediya-tm-tverdyj.mp3'),
+  'logopediya-tm-myagkij': require('../../assets/audio/frazy/logopediya-tm-myagkij.mp3'),
 };
 
 /**
@@ -362,6 +369,13 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'verno-gruz-v-seredine': 2080, // frazy 2.080
   'verno-gruz-v-konce': 2240, // frazy 2.240
   'molodets-vse-gruzy-v-vagonah': 2560, // frazy 2.560
+  // Логопедия, фразы-подсказки (2026-12-23, ffprobe после пережима)
+  'logopediya-gs-molodec-vse-bukvy-v-domikah': 2650, // frazy logopediya-gs-molodec-vse-bukvy-v-domikah.mp3 2.640
+  'logopediya-gs-glasnyj': 1000, // frazy logopediya-gs-glasnyj.mp3 0.960
+  'logopediya-gs-soglasnyj': 1050, // frazy logopediya-gs-soglasnyj.mp3 1.040
+  'logopediya-gs-podumaj-ewyo': 1300, // frazy logopediya-gs-podumaj-ewyo.mp3 1.280
+  'logopediya-tm-tverdyj': 800, // frazy logopediya-tm-tverdyj.mp3 0.800
+  'logopediya-tm-myagkij': 900, // frazy logopediya-tm-myagkij.mp3 0.880
 };
 
 /** Длительность записи фразы в мс или null - ключа нет (TTS-фраза).

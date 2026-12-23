@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   },
   // Изученная буква - белая на затемнённой подложке DARK_LETTER_COLORS (3.3–7.1:1)
   letterTextStudied: {
-    color: APP_THEME.surface,
+    color: APP_THEME.white,
   },
   flipFace: {
     position: 'absolute',

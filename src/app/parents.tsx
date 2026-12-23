@@ -54,6 +54,7 @@ import {
 import { Speech } from '../utils/speech';
 import { showKidAlert } from '../utils/kidAlert';
 import { restoreSubscriptionByCode, useSubscriptionActive } from '../utils/subscription';
+import { IS_VK_BUILD } from '../config/platform';
 import {
   clearWebsiteCloudConflict,
   hasWebsiteCloudConflict,
@@ -672,7 +673,7 @@ const gateCompact = !r.isWeb && r.height < 600;
                 value={settings.soundEnabled}
                 onValueChange={(v) => updateSetting({ soundEnabled: v })}
                 trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
-                thumbColor={APP_THEME.surface}
+                thumbColor={APP_THEME.white}
                 accessibilityRole="switch"
                 accessibilityLabel="Звук"
               />
@@ -701,7 +702,7 @@ const gateCompact = !r.isWeb && r.height < 600;
                 value={music.enabled}
                 onValueChange={music.setEnabled}
                 trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
-                thumbColor={APP_THEME.surface}
+                thumbColor={APP_THEME.white}
                 accessibilityRole="switch"
                 accessibilityLabel="Музыка"
               />
@@ -843,7 +844,7 @@ const gateCompact = !r.isWeb && r.height < 600;
                 value={settings.mosaicAlways2x2}
                 onValueChange={(v) => updateSetting({ mosaicAlways2x2: v })}
                 trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
-                thumbColor={APP_THEME.surface}
+                thumbColor={APP_THEME.white}
                 accessibilityLabel="Всегда 2×2"
                 accessibilityState={{ checked: settings.mosaicAlways2x2 }}
                 aria-checked={settings.mosaicAlways2x2}
@@ -870,7 +871,7 @@ const gateCompact = !r.isWeb && r.height < 600;
                 value={settings.mosaicShowGhost}
                 onValueChange={(v) => updateSetting({ mosaicShowGhost: v })}
                 trackColor={{ false: APP_THEME.borderWarm, true: APP_THEME.accentGreen }}
-                thumbColor={APP_THEME.surface}
+                thumbColor={APP_THEME.white}
                 accessibilityLabel="Показывать подложку"
                 accessibilityState={{ checked: settings.mosaicShowGhost }}
                 aria-checked={settings.mosaicShowGhost}
@@ -890,74 +891,79 @@ const gateCompact = !r.isWeb && r.height < 600;
             </TouchableOpacity>
           </View>
 
-          {/* Подписка «Буквоша+» - статус и ввод кода из письма (без ссылки на оплату) */}
-          <Text
-            style={[
-              styles.sectionTitle,
-              {
-                fontSize: sectionTitleSize,
-                marginTop: sectionMarginTop,
-                marginBottom: r.s(2),
-              },
-            ]}
-          >
-            💳 Подписка «Буквоша+»
-          </Text>
-          <View style={[styles.card, { padding: cardPadding, borderRadius: SIZES.radiusMd }]}>
-            <View
-              style={[
-                styles.progressInfo,
-                {
-                  paddingVertical: rowPaddingV,
-                  paddingHorizontal: rowPaddingH,
-                },
-              ]}
-            >
-              <Text style={[styles.progressLabel, { fontSize: progressLabelSize }]}>Статус:</Text>
-              <Text style={[styles.progressValue, { fontSize: progressValueSize }]}>
-                {subscriptionActive ? '✅ Активна' : 'Не активна'}
-              </Text>
-            </View>
-            <View style={{ paddingVertical: rowPaddingV, paddingHorizontal: rowPaddingH }}>
-              <TextInput
+          {/* Подписка «Буквоша+» - статус и ввод кода из письма (без ссылки на оплату).
+              В VK-сборке подписки нет: блок и все упоминания скрыты (модерация VK). */}
+          {!IS_VK_BUILD && (
+            <>
+              <Text
                 style={[
-                  styles.subCodeInput,
+                  styles.sectionTitle,
                   {
-                    fontSize: radioLabelSize,
-                    borderRadius: SIZES.radiusMd,
-                    marginBottom: rowGap,
+                    fontSize: sectionTitleSize,
+                    marginTop: sectionMarginTop,
+                    marginBottom: r.s(2),
                   },
                 ]}
-                value={subCode}
-                onChangeText={setSubCode}
-                placeholder="Код из письма"
-                placeholderTextColor={APP_THEME.textMuted}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                accessibilityLabel="Код подписки из письма"
-              />
-              <TouchableOpacity
-                style={[
-                  styles.submitButton,
-                  {
-                    borderRadius: SIZES.radiusMd,
-                    paddingVertical: submitBtnPaddingV,
-                    opacity: subBusy || !subCode.trim() ? 0.5 : 1,
-                  },
-                ]}
-                onPress={handleRestoreSubscription}
-                disabled={subBusy || !subCode.trim()}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityLabel="Активировать подписку по коду"
-                accessibilityState={{ disabled: subBusy || !subCode.trim() }}
               >
-                <Text style={[styles.submitText, { fontSize: submitTextSize, textAlign: 'center' }]}>
-                  {subBusy ? 'Проверяю…' : 'Активировать'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
+                💳 Подписка «Буквоша+»
+              </Text>
+              <View style={[styles.card, { padding: cardPadding, borderRadius: SIZES.radiusMd }]}>
+                <View
+                  style={[
+                    styles.progressInfo,
+                    {
+                      paddingVertical: rowPaddingV,
+                      paddingHorizontal: rowPaddingH,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.progressLabel, { fontSize: progressLabelSize }]}>Статус:</Text>
+                  <Text style={[styles.progressValue, { fontSize: progressValueSize }]}>
+                    {subscriptionActive ? '✅ Активна' : 'Не активна'}
+                  </Text>
+                </View>
+                <View style={{ paddingVertical: rowPaddingV, paddingHorizontal: rowPaddingH }}>
+                  <TextInput
+                    style={[
+                      styles.subCodeInput,
+                      {
+                        fontSize: radioLabelSize,
+                        borderRadius: SIZES.radiusMd,
+                        marginBottom: rowGap,
+                      },
+                    ]}
+                    value={subCode}
+                    onChangeText={setSubCode}
+                    placeholder="Код из письма"
+                    placeholderTextColor={APP_THEME.textMuted}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    accessibilityLabel="Код подписки из письма"
+                  />
+                  <TouchableOpacity
+                    style={[
+                      styles.submitButton,
+                      {
+                        borderRadius: SIZES.radiusMd,
+                        paddingVertical: submitBtnPaddingV,
+                        opacity: subBusy || !subCode.trim() ? 0.5 : 1,
+                      },
+                    ]}
+                    onPress={handleRestoreSubscription}
+                    disabled={subBusy || !subCode.trim()}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel="Активировать подписку по коду"
+                    accessibilityState={{ disabled: subBusy || !subCode.trim() }}
+                  >
+                    <Text style={[styles.submitText, { fontSize: submitTextSize, textAlign: 'center' }]}>
+                      {subBusy ? 'Проверяю…' : 'Активировать'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </>
+          )}
 
           {isDirectBukwoshaGameWeb() && (
             <>

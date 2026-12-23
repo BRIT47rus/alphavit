@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { scheduleCloudSync } from './cloudSave';
 import { VOCAB_WORDS, type VocabWord } from '../data/trainerWords';
 import { shuffle } from './randomize';
 
@@ -78,4 +79,5 @@ export async function loadSelectedWordIds(): Promise<string[]> {
 
 export async function saveSelectedWordIds(ids: readonly string[]): Promise<void> {
   await AsyncStorage.setItem(TRAINER_WORDS_KEY, JSON.stringify([...ids]));
+  scheduleCloudSync();
 }

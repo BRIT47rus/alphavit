@@ -186,7 +186,7 @@ export const SnakeSegment = React.memo(
             style={{
               fontSize: Math.max(Math.round(diameter * 0.62), Math.round(cell * 0.6)),
               fontWeight: 'bold',
-              color: readableTextOn(color, APP_THEME.surface, APP_THEME.textDark),
+              color: readableTextOn(color, APP_THEME.white, APP_THEME.textDark),
             }}
           >
             {letter}
@@ -289,7 +289,7 @@ function AnimatedEye({
           width: eyeD,
           height: eyeD,
           borderRadius: eyeD / 2,
-          backgroundColor: APP_THEME.surface,
+          backgroundColor: APP_THEME.white,
         },
         eyeStyle,
       ]}

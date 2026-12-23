@@ -1,9 +1,12 @@
 /**
  * Центральная тема приложения.
- * Все цвета - в одном месте. Позже легко сделать переключатель тем.
+ * Все цвета - в одном месте. На веб-сборке токены интерфейса ссылаются на
+ * CSS-переменные (--bk-*), поэтому тёмная тема переключается мгновенно
+ * классом .theme-night на <html> (как на сайте bukwosha.ru).
  */
+import { Platform } from 'react-native';
 
-export const APP_THEME = {
+const LIGHT_THEME = {
   // ─── Общий градиент фона ──────────────────────────────
   backgroundGradient: {
     colors: ['#A8D8FF', '#E8F4FF', '#FFF3C4'] as const,
@@ -15,6 +18,7 @@ export const APP_THEME = {
   },
 
   // ─── Базовые цвета ────────────────────────────────────
+  white: '#FFFFFF', // «белый» как цвет текста/иконок (не зависит от темы)
   surface: '#FFFFFF', // карточки, панели
   surfaceLight: '#FFF3C4', // светлые акценты (бейджи)
   surfaceMuted: '#EFE7D6', // нейтральные (слоты, пустые карточки)
@@ -42,6 +46,15 @@ export const APP_THEME = {
   accentBrown: '#A0673A',
   // Сказки по слогам: цвета витрины (theme.css) - гласные и ночной режим фонарика
   siteVowel: '#B8443A',
+  // «Волшебный фонарик» сказок по слогам (как .flash-dim/.fsyl--lit на сайте)
+  flashWarm: '#FFE9A8',
+  flashWarmDeep: '#FFDB76',
+  flashDim: '#090624',
+  flashHighlight: 'rgba(255, 236, 170, 0.97)',
+  flashStripe: 'rgba(255, 236, 170, 0.16)',
+  karaokeStripe: 'rgba(255, 213, 79, 0.34)',
+  flashOnWarm: '#3D2B1F',
+  flashVowel: '#B0392B',
   nightBg: '#1B1A33',
   nightBgMid: '#23214A',
   nightCard: '#2A2855',
@@ -243,12 +256,155 @@ export const APP_THEME = {
 };
 
 /**
+ * Тёмная тема (как .theme-night на сайте bukwosha.ru): те же значения
+ * фона/текста/карточек, что в showcase/src/styles/theme.css.
+ * Акцентная палитра букв/игр остаётся прежней - она и так читается на тёмном,
+ * а текстовые/фоновые токены подменяются на ночные.
+ */
+const NIGHT_THEME = {
+  ...LIGHT_THEME,
+  backgroundGradient: {
+    ...LIGHT_THEME.backgroundGradient,
+    colors: ['#1B1A33', '#23214A', '#2D2A52'] as const,
+  },
+  surface: '#2A2855',
+  surfaceLight: '#322E60',
+  surfaceMuted: '#3B376B',
+  textPrimary: '#F1ECFF',
+  textSecondary: '#CFC6EA',
+  textMuted: '#B9AFD8',
+  accentBlueDark: '#9FD0FF',
+  siteVowel: '#FF9A90',
+  LETTER_FLOW: ['#9EC9FF', '#7FD8E0', '#A8E6A8', '#7FD8E0', '#9EC9FF'] as const,
+  LETTER_FLOW_WARM: ['#FFCC80', '#F9A8D4', '#FFCC80'] as const,
+  textOnLetter: '#3D2B1F',
+  borderWarm: '#4B467A',
+  successBg: '#20382D',
+  goldTextDark: '#FFD27A',
+  redTextDark: '#FF9A90',
+  greenTextDark: '#A8E6A8',
+  sloganWarm: '#E6DBFF',
+  letterHighlightWarm: '#FFB267',
+  slotNumberText: '#8F86B0',
+  shadowSmColor: 'rgba(0, 0, 0, 0.40)',
+  shadowMdColor: 'rgba(0, 0, 0, 0.45)',
+  shadowLgColor: 'rgba(0, 0, 0, 0.50)',
+  shadowXlColor: 'rgba(0, 0, 0, 0.55)',
+  shadowGlowColor: 'rgba(0, 0, 0, 0.60)',
+  glassLight: 'rgba(255, 255, 255, 0.16)',
+  glassSolid: 'rgba(42, 40, 85, 0.95)',
+  glassFaint: 'rgba(255, 255, 255, 0.12)',
+  hairline: 'rgba(255, 255, 255, 0.14)',
+  lockedCardWarm: 'rgba(10, 8, 30, 0.40)',
+  letterGlow: 'rgba(255, 255, 255, 0.35)',
+  bubbleGloss: 'rgba(255, 255, 255, 0.30)',
+  eraserTint: 'rgba(200, 200, 255, 0.25)',
+  glassSoft: 'rgba(255, 255, 255, 0.14)',
+  glossTop: 'rgba(255, 255, 255, 0.18)',
+} as unknown as typeof LIGHT_THEME;
+
+/** Ключи-строки, которые на веб-сборке становятся CSS-переменными. */
+const CSS_VAR_KEYS = [
+  'surface',
+  'surfaceLight',
+  'surfaceMuted',
+  'textPrimary',
+  'textSecondary',
+  'textMuted',
+  'accentBlueDark',
+  'accentSky',
+  'siteVowel',
+  'borderWarm',
+  'successBg',
+  'goldTextDark',
+  'redTextDark',
+  'greenTextDark',
+  'sloganWarm',
+  'letterHighlightWarm',
+  'slotNumberText',
+  'shadowSmColor',
+  'shadowMdColor',
+  'shadowLgColor',
+  'shadowXlColor',
+  'shadowGlowColor',
+  'glassLight',
+  'glassSolid',
+  'glassFaint',
+  'hairline',
+  'lockedCardWarm',
+  'letterGlow',
+  'bubbleGloss',
+  'eraserTint',
+  'glassSoft',
+  'glossTop',
+] as const;
+
+export type ThemePalette = typeof LIGHT_THEME;
+
+const cssKebab = (key: string): string => key.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+const cssVar = (key: string): string => `var(--bk-${cssKebab(key)})`;
+
+/** CSS-переменные обеих тем: :root - светлая, .theme-night - тёмная. */
+function buildThemeCss(): string {
+  const root: string[] = [];
+  const night: string[] = [];
+  for (const key of CSS_VAR_KEYS) {
+    const l = LIGHT_THEME[key] as string;
+    const n = NIGHT_THEME[key] as string;
+    root.push(`--bk-${cssKebab(key)}:${l};`);
+    if (n !== l) night.push(`--bk-${cssKebab(key)}:${n};`);
+  }
+  const gLight = LIGHT_THEME.backgroundGradient.colors;
+  const gNight = NIGHT_THEME.backgroundGradient.colors;
+  const gKeys = ['top', 'mid', 'bottom'] as const;
+  gKeys.forEach((name, i) => {
+    root.push(`--bk-bg-${name}:${gLight[i]};`);
+    if (gNight[i] !== gLight[i]) night.push(`--bk-bg-${name}:${gNight[i]};`);
+  });
+  for (const [name, lightArr, nightArr] of [
+    ['letter-flow', LIGHT_THEME.LETTER_FLOW, NIGHT_THEME.LETTER_FLOW],
+    ['letter-flow-warm', LIGHT_THEME.LETTER_FLOW_WARM, NIGHT_THEME.LETTER_FLOW_WARM],
+  ] as const) {
+    lightArr.forEach((c, i) => {
+      root.push(`--bk-${name}-${i + 1}:${c};`);
+      if (nightArr[i] !== c) night.push(`--bk-${name}-${i + 1}:${nightArr[i]};`);
+    });
+  }
+  return `:root{${root.join('')}}\nhtml.theme-night{color-scheme:dark;${night.join('')}}`;
+}
+
+export const THEME_CSS = buildThemeCss();
+
+function buildWebTheme(): ThemePalette {
+  const out: Record<string, unknown> = { ...LIGHT_THEME };
+  for (const key of CSS_VAR_KEYS) out[key] = cssVar(key);
+  out.backgroundGradient = {
+    ...LIGHT_THEME.backgroundGradient,
+    colors: [
+      'var(--bk-bg-top)',
+      'var(--bk-bg-mid)',
+      'var(--bk-bg-bottom)',
+    ] as [string, string, string],
+  };
+  out.LETTER_FLOW = LIGHT_THEME.LETTER_FLOW.map((_, i) => `var(--bk-letter-flow-${i + 1})`);
+  out.LETTER_FLOW_WARM = LIGHT_THEME.LETTER_FLOW_WARM.map((_, i) => `var(--bk-letter-flow-warm-${i + 1})`);
+  return out as unknown as ThemePalette;
+}
+
+/** На веб-сборке токены - CSS-переменные (мгновенная смена темы); на native - светлая палитра. */
+export const APP_THEME: ThemePalette = Platform.OS === 'web' ? buildWebTheme() : LIGHT_THEME;
+
+export function getThemePalette(mode: 'light' | 'night'): ThemePalette {
+  return mode === 'night' ? NIGHT_THEME : LIGHT_THEME;
+}
+
+/**
  * Палитра рисовалки «Нарисуй и угадай» - 19 цветов (яркие, «красочные»).
  * Белый - первый: белый фон холста им же и «затирается», плюс рамка-кружок.
  * Hex живут только здесь (правило дизайн-системы), экран импортирует список.
  */
 export const DRAW_PALETTE: { color: string; label: string }[] = [
-  { color: APP_THEME.surface, label: 'Белый' },
+  { color: LIGHT_THEME.white, label: 'Белый' },
   { color: '#FF3B30', label: 'Красный' },
   { color: '#FF9500', label: 'Оранжевый' },
   { color: '#FFCC00', label: 'Жёлтый' },

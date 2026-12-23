@@ -3,6 +3,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Canvas, Circle, Group, Path, RoundedRect } from '@shopify/react-native-skia';
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
+import { useThemePalette } from '../../utils/themeMode';
 import { useTimers } from '../../hooks/useTimers';
 import { backFaceShade, particleAt, particleLife, spawnRain, starPathD, type ParticleSpec } from './particles';
 
@@ -32,6 +33,7 @@ const PALETTE = [
 const STAR_D = starPathD(9);
 
 function RainPiece({ p, t }: { p: ParticleSpec; t: ReturnType<typeof useSharedValue<number>> }) {
+  const palette = useThemePalette();
   const color = PALETTE[p.colorIndex % PALETTE.length];
   const transform = useDerivedValue(() => {
     const at = particleAt(p, t.value);
@@ -64,11 +66,11 @@ function RainPiece({ p, t }: { p: ParticleSpec; t: ReturnType<typeof useSharedVa
       {shape}
       <Group opacity={backShade}>
         {p.size > 12 ? (
-          <Path path={STAR_D} color={APP_THEME.textPrimary} />
+          <Path path={STAR_D} color={palette.textPrimary} />
         ) : p.size > 9.5 ? (
-          <RoundedRect x={-3} y={-6} width={6} height={12} r={2} color={APP_THEME.textPrimary} />
+          <RoundedRect x={-3} y={-6} width={6} height={12} r={2} color={palette.textPrimary} />
         ) : (
-          <Circle r={p.size / 2} color={APP_THEME.textPrimary} />
+          <Circle r={p.size / 2} color={palette.textPrimary} />
         )}
       </Group>
     </Group>

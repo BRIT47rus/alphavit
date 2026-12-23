@@ -22,6 +22,8 @@ import { WORD_DURATIONS_MS, getWordDuration } from '../utils/letterAudio';
 import { addStars, updateBestScore } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { createDeckFor, type Card, type GameMode, type PoolEntry } from '../data/memoryPools';
+import { getBuildWordImage } from '../data/buildWordImages';
+import { Image } from 'expo-image';
 import { useLang } from '../i18n/language';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
@@ -609,7 +611,7 @@ export default function MemoryScreen() {
                 style={{
                   fontSize: headerIconSize,
                   fontWeight: 'bold',
-                  color: mode === 'letter' ? APP_THEME.surface : APP_THEME.textSecondary,
+                  color: mode === 'letter' ? APP_THEME.white : APP_THEME.textSecondary,
                 }}
               >
                 АБВ
@@ -744,14 +746,27 @@ export default function MemoryScreen() {
                 },
               ]}
             >
-              <Text
-                style={{
-                  fontSize: bannerValueSize,
-                  lineHeight: bannerValueSize + 6,
-                }}
-              >
-                {bannerItem.value}
-              </Text>
+              {(() => {
+                const img = bannerItem.word ? getBuildWordImage(bannerItem.word) : null;
+                const imgSize = Math.round(bannerValueSize * 1.35);
+                return img ? (
+                  <Image
+                    source={img}
+                    style={{ width: imgSize, height: imgSize }}
+                    contentFit="contain"
+                    transition={120}
+                  />
+                ) : (
+                  <Text
+                    style={{
+                      fontSize: bannerValueSize,
+                      lineHeight: bannerValueSize + 6,
+                    }}
+                  >
+                    {bannerItem.value}
+                  </Text>
+                );
+              })()}
               {bannerItem.word && (
                 <Text
                   style={{

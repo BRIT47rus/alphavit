@@ -420,7 +420,7 @@ export default function ParentZoneScreen() {
                       false: APP_THEME.surfaceLight,
                       true: APP_THEME.accentGreen,
                     }}
-                    thumbColor={APP_THEME.surface}
+                    thumbColor={APP_THEME.white}
                     accessibilityLabel={m.label}
                   />
                 </View>
@@ -516,7 +516,7 @@ export default function ParentZoneScreen() {
                   style={{
                     fontSize: bodySize,
                     fontWeight: 'bold',
-                    color: confirmReset ? APP_THEME.surface : APP_THEME.danger,
+                    color: confirmReset ? APP_THEME.white : APP_THEME.danger,
                   }}
                 >
                   {confirmReset ? 'Точно сбросить? Нажми ещё раз' : 'Сбросить прогресс змейки'}

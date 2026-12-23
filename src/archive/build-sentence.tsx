@@ -68,7 +68,7 @@ import { WORD_DURATIONS_MS } from '../utils/letterAudio';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { APP_THEME } from '../utils/theme';
 import { sentencesForLevel, type Sentence } from '../data/buildSentences';
-import { SENTENCE_VIDEOS, hasSentenceVideo } from '../data/sentenceVideos';
+import { SENTENCE_IMAGES, SENTENCE_VIDEOS, hasSentenceVideo } from '../data/sentenceVideos';
 import { shuffle } from '../utils/randomize';
 import { wordColor } from './buildSentenceColors';
 
@@ -839,6 +839,7 @@ export default function BuildSentenceScreen() {
   // ≈520 на 1920×1080).
   const hasVideo = hasSentenceVideo(sentenceId);
   const sentenceVideo = hasVideo ? SENTENCE_VIDEOS[sentenceId] : undefined;
+  const sentenceImage = hasVideo ? undefined : SENTENCE_IMAGES[sentenceId];
   const cardFont = r.s(r.isSmall ? 15 : r.isTablet ? 24 : 20);
   const winWordReserveH = Math.round(cardFont * 1.4); // AnimatedWord фразы на победе
   const cardPadH = portraitPhone ? r.s(10) : 18; // карточный паддинг по бокам (прокидывается в SentenceCard)
@@ -1018,6 +1019,7 @@ export default function BuildSentenceScreen() {
                 reduceMotion={reduceMotion}
                 onPress={handleCardPress}
                 videoSource={sentenceVideo}
+                imageSource={sentenceImage}
                 videoWidth={videoW}
                 videoHeight={videoHFinal}
                 padH={cardPadH}

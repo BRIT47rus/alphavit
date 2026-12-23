@@ -6,6 +6,7 @@
 // Зависит только от пропсов.
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
 import Reanimated, {
   cancelAnimation,
   interpolateColor,
@@ -40,6 +41,8 @@ type SentenceCardProps = {
    * malchik-lovit-rybu) - эмодзи как раньше.
    */
   videoSource?: number | { uri: string };
+  /** Картинка-карточка предложения (если видео-петли нет, 2026-12-23). */
+  imageSource?: number | { uri: string };
   videoWidth: number;
   videoHeight: number;
   /** Горизонтальный паддинг карточки: на портрете телефона экран передаёт
@@ -58,6 +61,7 @@ function SentenceCard({
   onPress,
   innerRef,
   videoSource,
+  imageSource,
   videoWidth,
   videoHeight,
   padH = 18,
@@ -152,10 +156,19 @@ function SentenceCard({
               </Text>
             }
           />
+        ) : imageSource !== undefined ? (
+          /* Сюжетная картинка вместо эмодзи-сцены (2 предложения без видео). */
+          <View style={[styles.mediaBox, { width: videoWidth, height: videoHeight }]}>
+            <Image
+              source={imageSource}
+              style={{ width: videoWidth, height: videoHeight, borderRadius: SIZES.radiusLg }}
+              contentFit="contain"
+              transition={150}
+            />
+          </View>
         ) : (
-          /* Эмодзи-фолбэк (olya-est-yabloko, malchik-lovit-rybu) - в ТОМ ЖЕ
-             боксе, что видео (высота карточки не прыгает между раундами);
-             эмодзи по центру, ≤60% бокса (блок B4). */
+          /* Эмодзи-фолбэк - в ТОМ ЖЕ боксе, что видео (высота карточки не
+             прыгает между раундами); эмодзи по центру, ≤60% бокса (блок B4). */
           <View style={[styles.mediaBox, { width: videoWidth, height: videoHeight }]}>
             <Text
               style={{ fontSize: emojiFont, lineHeight: emojiFont * 1.15 }}

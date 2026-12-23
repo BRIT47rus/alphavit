@@ -19,13 +19,13 @@ export type SkiaStarBurstProps = {
   visibleMs?: number;
 };
 
-const SPARK_COLORS = [APP_THEME.accentGold, APP_THEME.accentYellow, APP_THEME.accentOrange, APP_THEME.surface];
-const STAR_COLORS = [APP_THEME.accentGold, APP_THEME.accentYellow, APP_THEME.surface];
+const SPARK_COLORS = [APP_THEME.accentGold, APP_THEME.accentYellow, APP_THEME.accentOrange, APP_THEME.white];
+const STAR_COLORS = [APP_THEME.accentGold, APP_THEME.accentYellow, APP_THEME.white];
 
 function BurstParticle({ p, t }: { p: ParticleSpec; t: ReturnType<typeof useSharedValue<number>> }) {
   // Три вида частиц: крупная - звезда, средняя - искра-бриллиант, мелкая - светящийся круг
   const kind = p.size > 7.5 ? 'star' : p.size > 5 ? 'spark' : 'dot';
-  const color = kind === 'dot' && p.colorIndex % 2 === 0 ? APP_THEME.surface : SPARK_COLORS[p.colorIndex % SPARK_COLORS.length];
+  const color = kind === 'dot' && p.colorIndex % 2 === 0 ? APP_THEME.white : SPARK_COLORS[p.colorIndex % SPARK_COLORS.length];
   const transform = useDerivedValue(() => {
     const at = particleAt(p, t.value);
     return [{ translateX: at.x }, { translateY: at.y }, { rotate: at.rotation }];
@@ -132,7 +132,7 @@ export default function SkiaStarBurst({
         {trigger > 0 && (
           <Group>
             <Circle cx={x} cy={y} r={ringR} style="stroke" strokeWidth={ringWidth} color={APP_THEME.accentGold} opacity={ringOpacity} />
-            <Circle cx={x} cy={y} r={flashR} color={APP_THEME.surface} opacity={flashOpacity}>
+            <Circle cx={x} cy={y} r={flashR} color={APP_THEME.white} opacity={flashOpacity}>
               <BlurMask blur={12} style="normal" />
             </Circle>
           </Group>

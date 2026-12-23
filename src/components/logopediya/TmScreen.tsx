@@ -15,7 +15,7 @@ import { SCREEN_STYLES, SIZES } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
 import { ymGameWin } from '../../utils/metrikaGame';
 import { playVoiceSequence } from '../../utils/voiceSequence';
-import { Burst, HeaderProgress, LogopediyaBody, Praise, SheetGrid, saySyllable, sayText, sayWord, StatusLine, taskLayout, WinConfetti } from './LogopediyaShared';
+import { Burst, HeaderProgress, LogopediyaBody, Praise, SheetGrid, saySyllable, sayWord, StatusLine, taskLayout, WinConfetti } from './LogopediyaShared';
 
 const PALETTE = [APP_THEME.accentBlue, APP_THEME.accentGreen, APP_THEME.accentOrange, APP_THEME.accentViolet, APP_THEME.accentRose, APP_THEME.accentCyan];
 const ANSWER_NAME = { T: 'твёрдый', M: 'мягкий' } as const;
@@ -156,7 +156,8 @@ function SheetView({ sheet, fitMany, onProgress }: { sheet: TmSheet; fitMany: bo
     const item = sheet.items[index];
     setHint(index);
     setStatus(`Подсказка: ${promptLabel(item)} первый согласный ${ANSWER_NAME[item.answer]}. Выбери ${ANSWER_LETTER[item.answer]}.`);
-    sayText(`${ANSWER_NAME[item.answer]}`);
+    const hintKey = item.answer === 'T' ? 'logopediya-tm-tverdyj' : 'logopediya-tm-myagkij';
+    playVoiceSequence([{ kind: 'action', key: hintKey, fallback: ANSWER_NAME[item.answer] }], { gapMs: 0 });
   };
 
   const reset = () => {
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
   topZone: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   topZoneCenter: { flex: 2, alignItems: 'center', justifyContent: 'center' },
   topZoneRight: { flex: 1, alignItems: 'flex-end' },
-  title: { fontWeight: 'bold', color: APP_THEME.surface, textAlign: 'center' },
+  title: { fontWeight: 'bold', color: APP_THEME.white, textAlign: 'center' },
   content: { paddingTop: SIZES.paddingSm, paddingBottom: SIZES.paddingXl, alignItems: 'center' },
   column: { width: '100%', alignItems: 'center' },
   stack: { width: '100%', gap: 12 },

@@ -1114,7 +1114,7 @@ export default function SlovarnyeSlovaScreen() {
                     styles.filterChipText,
                     {
                       fontSize: r.s(13),
-                      color: active ? APP_THEME.surface : APP_THEME.textPrimary,
+                      color: active ? APP_THEME.white : APP_THEME.textPrimary,
                     },
                   ]}
                 >

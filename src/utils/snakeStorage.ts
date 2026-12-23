@@ -155,6 +155,7 @@ export async function markWordCollected(word: string): Promise<string[]> {
   const next = [...list, word];
   try {
     await AsyncStorage.setItem(SNAKE_ALBUM_KEY, JSON.stringify(next));
+    scheduleCloudSync();
   } catch {}
   return next;
 }
@@ -185,6 +186,7 @@ export async function claimSnakeDailyReward(): Promise<boolean> {
     const last = raw ? (JSON.parse(raw) as { lastDate?: string }).lastDate : undefined;
     if (last === today) return false;
     await AsyncStorage.setItem(SNAKE_DAILY_KEY, JSON.stringify({ lastDate: today }));
+    scheduleCloudSync();
     return true;
   } catch {
     return false;
@@ -228,6 +230,7 @@ export async function awardSnakeBadges(stats: SnakeStats): Promise<SnakeBadge[]>
   const ids = [...have, ...fresh.map((b) => b.id)];
   try {
     await AsyncStorage.setItem(SNAKE_BADGES_KEY, JSON.stringify(ids));
+    scheduleCloudSync();
   } catch {}
   return fresh;
 }

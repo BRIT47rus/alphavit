@@ -144,7 +144,7 @@ export default function ColoringCanvasScreen() {
       }
       const next: Stroke = {
         // Ластик рисует цветом холста - под multiply он невидим («стерто»)
-        color: eraserRef.current ? APP_THEME.surface : COLORING_PALETTE[colorRef.current].color,
+        color: eraserRef.current ? APP_THEME.white : COLORING_PALETTE[colorRef.current].color,
         w: eraserRef.current ? ERASER_RATIO : BRUSHES[brushRef.current].ratio,
         pts: [...(stroke?.pts ?? []), { x: cx, y: cy }],
       };
@@ -306,7 +306,7 @@ export default function ColoringCanvasScreen() {
     canvas.height = boardSize;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('canvas 2d unavailable');
-    ctx.fillStyle = APP_THEME.surface;
+    ctx.fillStyle = APP_THEME.white;
     ctx.fillRect(0, 0, boardSize, boardSize);
 
     const loadImage = (src: string): Promise<HTMLImageElement> =>
@@ -747,7 +747,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   board: {
-    backgroundColor: APP_THEME.surface,
+    // Бумага раскраски всегда белая (как лист А4) - контурный webp наложен
+    // с multiply, на тёмной подложке он бы дал белый прямоугольник.
+    backgroundColor: APP_THEME.white,
     overflow: 'hidden',
     ...SIZES.shadowLg,
   },

@@ -7,7 +7,9 @@
 
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { getBuildWordImage } from '../../data/buildWordImages';
 import { CARD_BACK_COLORS, type Card } from '../../data/memoryPools';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
@@ -213,9 +215,19 @@ function CardView({
             >
               {card.kind === 'letter' ? (
                 <Text style={[styles.cardLetter, { fontSize: emojiSize }]}>{card.value}</Text>
-              ) : (
-                <Text style={[styles.cardEmoji, { fontSize: emojiSize }]}>{card.value}</Text>
-              )}
+              ) : (() => {
+                const img = card.word ? getBuildWordImage(card.word) : null;
+                return img ? (
+                  <Image
+                    source={img}
+                    style={{ width: size * 0.8, height: size * 0.8 }}
+                    contentFit="contain"
+                    transition={120}
+                  />
+                ) : (
+                  <Text style={[styles.cardEmoji, { fontSize: emojiSize }]}>{card.value}</Text>
+                );
+              })()}
             </Animated.View>
 
             {/* Вспышка совпадения (R2, 2026-11-16): зелёная, гаснет за 220 мс */}
@@ -250,7 +262,7 @@ const styles = StyleSheet.create({
     ...SIZES.shadowMd,
   },
   cardQuestion: {
-    color: APP_THEME.surface,
+    color: APP_THEME.white,
     fontWeight: 'bold',
   },
   cardEmoji: {

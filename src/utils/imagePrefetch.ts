@@ -43,6 +43,16 @@ const GAME_LOGOS: number[] = [
   require('../../assets/images/logos/rebus.webp'), // «Ребусы» (2026-12-15)
   require('../../assets/images/logos/dorozhka.webp'), // «Тянем дорожку» (2026-12-15)
   require('../../assets/images/logos/parovozik-zvukov.webp'), // «Паровозик звуков» (2026-12-15)
+  // «Логопедия и игры с буквами» (2026-12-22, web-only RU): обложки 9 мини-игр
+  require('../../assets/images/logos/logopediya-bukvy.webp'),
+  require('../../assets/images/logos/logopediya-parol-bukv.webp'),
+  require('../../assets/images/logos/logopediya-parol-slogi.webp'),
+  require('../../assets/images/logos/logopediya-volshebnaya-bukva.webp'),
+  require('../../assets/images/logos/logopediya-kruzhochki.webp'),
+  require('../../assets/images/logos/logopediya-glasnye-soglasnye.webp'),
+  require('../../assets/images/logos/logopediya-pervyj-zvuk.webp'),
+  require('../../assets/images/logos/logopediya-tverdye-myagkie.webp'),
+  require('../../assets/images/logos/logopediya-volshebnaya-mozaika.webp'),
   // laberint-logo.webp и wake-letter.webp НЕ греем: карточки в меню нет
   // («Лабиринты» скрыты, «Разбуди букву» живёт в тренажёре - решение
   // владельца 2026-12-07); вернём карточку - вернуть и сюда.

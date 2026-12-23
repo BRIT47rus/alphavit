@@ -66,7 +66,7 @@ function Flakeling({ f, height }: { f: Flake; height: number }) {
         width: f.size,
         height: f.size,
         borderRadius: f.size / 2,
-        backgroundColor: APP_THEME.surface,
+        backgroundColor: APP_THEME.white,
         opacity,
         transform: [{ translateX: x }, { translateY: y }],
       }}

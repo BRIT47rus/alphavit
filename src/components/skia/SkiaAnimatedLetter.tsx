@@ -14,6 +14,7 @@ import {
 } from '@shopify/react-native-skia';
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
+import { useThemePalette } from '../../utils/themeMode';
 import { textShadowStyle } from '../../utils/sharedStyles';
 
 export type SkiaLetterEffect = 'fire' | 'water' | 'frost' | 'neon';
@@ -34,12 +35,14 @@ export type SkiaAnimatedLetterProps = {
  * Текст буквы всегда тёмный textPrimary на светлой сердцевине: контраст
  * проходит по WCAG, силуэт читается без «грязи» (дети 2-7).
  */
-const EFFECTS: Record<SkiaLetterEffect, { glow: string; deep: string; sparkle: string }> = {
-  fire: { glow: APP_THEME.accentOrange, deep: APP_THEME.accentRed, sparkle: APP_THEME.accentYellow },
-  water: { glow: APP_THEME.accentCyan, deep: APP_THEME.accentBlue, sparkle: APP_THEME.surface },
-  frost: { glow: APP_THEME.accentSky, deep: APP_THEME.accentBlueDark, sparkle: APP_THEME.surface },
-  neon: { glow: APP_THEME.accentPurple, deep: APP_THEME.accentBlue, sparkle: APP_THEME.accentGold },
-};
+function effectsFor(palette: ReturnType<typeof useThemePalette>): Record<SkiaLetterEffect, { glow: string; deep: string; sparkle: string }> {
+  return {
+    fire: { glow: APP_THEME.accentOrange, deep: APP_THEME.accentRed, sparkle: APP_THEME.accentYellow },
+    water: { glow: APP_THEME.accentCyan, deep: APP_THEME.accentBlue, sparkle: palette.white },
+    frost: { glow: palette.accentSky, deep: palette.accentBlueDark, sparkle: palette.white },
+    neon: { glow: APP_THEME.accentPurple, deep: APP_THEME.accentBlue, sparkle: APP_THEME.accentGold },
+  };
+}
 
 /** Поднимающаяся искра (уголёк огня / пузырёк воды): жизнь циклична. */
 function Riser({
@@ -122,7 +125,8 @@ export default function SkiaAnimatedLetter({
   reduceMotion = false,
   style,
 }: SkiaAnimatedLetterProps) {
-  const pal = EFFECTS[effect];
+  const palette = useThemePalette();
+  const pal = effectsFor(palette)[effect];
   const t = useSharedValue(0);
 
   useFrameCallback(
@@ -157,7 +161,7 @@ export default function SkiaAnimatedLetter({
           <RadialGradient
             c={vec(cx, cy)}
             r={size * 0.7}
-            colors={[APP_THEME.surfaceLight, APP_THEME.surface]}
+            colors={[palette.surfaceLight, palette.surface]}
           />
         </Fill>
         <Circle cx={cx} cy={cy} r={glowR} color={pal.glow} opacity={0.85}>
@@ -167,7 +171,7 @@ export default function SkiaAnimatedLetter({
           <RadialGradient
             c={vec(cx, cy)}
             r={size * 0.4}
-            colors={[APP_THEME.surface, pal.glow, pal.deep]}
+            colors={[palette.surface, pal.glow, pal.deep]}
             positions={[0, 0.55, 1]}
           />
         </Circle>
@@ -200,7 +204,7 @@ export default function SkiaAnimatedLetter({
               <Circle cx={cx} cy={cy} r={size * 0.34} opacity={0.5}>
                 <SweepGradient
                   c={vec(cx, cy)}
-                  colors={[pal.glow, pal.deep, pal.glow, APP_THEME.surface, pal.glow]}
+                  colors={[pal.glow, pal.deep, pal.glow, palette.surface, pal.glow]}
                 />
               </Circle>
             </Group>
@@ -215,7 +219,7 @@ export default function SkiaAnimatedLetter({
                 bottomY={cy + size * 0.26}
                 rise={size * 0.5}
                 size={2.5 + i * 0.5}
-                color={APP_THEME.surface}
+                color={APP_THEME.white}
                 wobble={size * 0.04}
               />
             ))}
@@ -227,7 +231,7 @@ export default function SkiaAnimatedLetter({
               <LinearGradient
                 start={vec(0, 0)}
                 end={vec(size, size)}
-                colors={[APP_THEME.surface, pal.glow, pal.deep]}
+                colors={[palette.surface, pal.glow, pal.deep]}
               />
             </Circle>
             {/* Кольцо снежных искр медленно вращается вокруг буквы */}

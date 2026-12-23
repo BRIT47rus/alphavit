@@ -64,7 +64,7 @@ function emojiFor(bubble: Bubble): string | null {
 function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false }: Props) {
   const isNormal = bubble.type === 'normal';
   const emoji = emojiFor(bubble);
-  const letterColor = readableTextOn(bubble.color, APP_THEME.surface, APP_THEME.textDark);
+  const letterColor = readableTextOn(bubble.color, APP_THEME.white, APP_THEME.textDark);
   const eyeOpen = sleepy ? 5 : 10;
   const radius =
     bubble.type === 'magic'
@@ -270,7 +270,7 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
             style={[
               styles.letter,
               { fontSize, color: letterColor },
-              letterColor === APP_THEME.surface && styles.letterShadow,
+              letterColor === APP_THEME.white && styles.letterShadow,
             ]}
           >
             {bubble.letter}
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
   eye: {
     width: 10,
     borderRadius: 5,
-    backgroundColor: APP_THEME.surface,
+    backgroundColor: APP_THEME.white,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',

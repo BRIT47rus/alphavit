@@ -277,6 +277,7 @@ export function GameButton({
                         style={{
                           width: videoIconSize,
                           height: videoIconSize,
+                          borderRadius: videoIconSize / 2,
                         }}
                         contentFit="contain"
                         transition={200}
@@ -360,6 +361,7 @@ export function GameButton({
                         style={{
                           width: videoIconSize,
                           height: videoIconSize,
+                          borderRadius: videoIconSize / 2,
                         }}
                         contentFit="contain"
                         transition={200}
@@ -447,7 +449,7 @@ const styles = StyleSheet.create({
   buttonEmoji: {},
   buttonText: {
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    color: APP_THEME.white,
     textAlign: 'left',
   },
   // Круглая подложка иконки видео (locked-карточки, 2026-11-18): белая
@@ -456,9 +458,12 @@ const styles = StyleSheet.create({
   videoBadge: {
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
+    // Белая подложка под белую иконку ui-video (иначе в тёмной теме
+    // поверх тёмного кружка виден белый квадрат картинки).
+    backgroundColor: APP_THEME.white,
     opacity: 0.85,
     borderRadius: SIZES.radiusRound,
+    overflow: 'hidden',
     ...SIZES.shadowMd,
   },
   recordBadge: {

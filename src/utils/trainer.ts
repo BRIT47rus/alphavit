@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { scheduleCloudSync } from './cloudSave';
 import { fullAlphabetFor } from '../data/gameLetters';
 import { getLang } from '../i18n/language';
 import { DRAW_LETTERS } from '../data/drawLetterData';
@@ -183,6 +184,7 @@ async function writeProgress(progress: TrainerProgress): Promise<void> {
   const store = await readStore();
   store[getLang()] = progress;
   await AsyncStorage.setItem(TRAINER_KEY, JSON.stringify(store));
+  scheduleCloudSync();
 }
 
 /** Прогресс; если следующая буква ещё не выбрана - выбирает и сохраняет. */

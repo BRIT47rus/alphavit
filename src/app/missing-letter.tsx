@@ -2062,7 +2062,7 @@ const styles = StyleSheet.create({
     color: APP_THEME.textDark,
   },
   optionTextCorrect: {
-    ...textShadowStyle(0, 0, 10, APP_THEME.surface),
+    ...textShadowStyle(0, 0, 10, APP_THEME.white),
   },
 
   // P2-4 (из game): скринридер-регион - визуально скрыт, в accessibility-дереве живёт

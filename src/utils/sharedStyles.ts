@@ -101,7 +101,7 @@ export const BUTTON_STYLES = {
   text: {
     fontSize: 14,
     fontWeight: 'bold' as const,
-    color: APP_THEME.surface,
+    color: APP_THEME.white,
   },
 
   // Отключённая кнопка

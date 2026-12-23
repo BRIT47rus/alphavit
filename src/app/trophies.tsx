@@ -503,7 +503,7 @@ export default function TrophiesScreen({
                 aria-disabled={giftBusy || undefined}
               >
                 {giftBusy ? (
-                  <ActivityIndicator color={APP_THEME.surface} />
+                  <ActivityIndicator color={APP_THEME.white} />
                 ) : UI_ICONS_AVAILABLE.ad && !subscriptionActive ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Image
@@ -511,7 +511,7 @@ export default function TrophiesScreen({
                       style={{
                         width: r.s(18),
                         height: r.s(18),
-                        borderRadius: 4,
+                        borderRadius: r.s(9),
                         marginRight: 6,
                       }}
                       contentFit="contain"

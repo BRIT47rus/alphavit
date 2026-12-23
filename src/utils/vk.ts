@@ -17,6 +17,7 @@ import { reportError } from './errors';
 import { pauseAudio, resumeAudio } from './audioEngine';
 import { pauseMusic, resumeMusic } from './musicPlayer';
 import { Speech } from './speech';
+import { isVkLaunchSession } from './vkLaunch';
 
 type VkBridgeEvent = {
   detail?: { type?: string; data?: Record<string, unknown> };
@@ -65,19 +66,31 @@ function trackVkError(code: string, e: unknown): void {
   });
 }
 
-/** Мы внутри VK: в адресе запуска есть `vk_app_id` (query или hash). */
+/**
+ * Мы внутри VK: запуск был с `vk_app_id` (query или hash). Флаг залипает
+ * на сеанс: SPA-переходы стирают query/hash, но приложение всё ещё в VK.
+ */
 export function isVkPlatform(): boolean {
   if (!IS_VK_BUILD || Platform.OS !== 'web') return false;
-  if (typeof window === 'undefined' || !window.location) return false;
-  const { search, hash } = window.location;
-  const re = /(?:^|[?#&])vk_app_id=/;
-  return re.test(search) || re.test(hash);
+  return isVkLaunchSession();
 }
 
 // ─── Инициализация ────────────────────────────────────────
 
 let initPromise: Promise<boolean> | null = null;
 let lifecycleSubscribed = false;
+const viewHideHandlers = new Set<() => void>();
+
+/**
+ * Подписка на `VKWebAppViewHide` (уход из мини-приложения). Нужна, чтобы
+ * успеть сбросить прогресс в VK Storage до того, как WebView закроется.
+ */
+export function onVkViewHide(handler: () => void): () => void {
+  viewHideHandlers.add(handler);
+  return () => {
+    viewHideHandlers.delete(handler);
+  };
+}
 
 /**
  * Отправить `VKWebAppInit` (один раз за запуск).
@@ -117,6 +130,13 @@ function subscribeLifecycle(bridge: VkBridge): void {
     bridge.subscribe((event) => {
       const type = event?.detail?.type;
       if (type === 'VKWebAppViewHide') {
+        viewHideHandlers.forEach((cb) => {
+          try {
+            cb();
+          } catch {
+            // обработчик не должен ломать паузу звука
+          }
+        });
         pauseAudio('hidden');
         void Speech.stop();
         pauseMusic();

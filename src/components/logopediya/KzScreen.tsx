@@ -227,7 +227,7 @@ function SheetView({ sheet, fitMany, onProgress }: { sheet: KzSheet; fitMany: bo
                       { borderColor: deep, backgroundColor: on ? deep : APP_THEME.surface },
                     ]}
                   >
-                    <Text style={[styles.circleText, { color: on ? APP_THEME.surface : deep }]}>{row.syllable.toUpperCase()}</Text>
+                    <Text style={[styles.circleText, { color: on ? APP_THEME.white : deep }]}>{row.syllable.toUpperCase()}</Text>
                   </Pressable>
                 );
               })}
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   topZone: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   topZoneCenter: { flex: 2, alignItems: 'center', justifyContent: 'center' },
   topZoneRight: { flex: 1, alignItems: 'flex-end' },
-  title: { fontWeight: 'bold', color: APP_THEME.surface, textAlign: 'center' },
+  title: { fontWeight: 'bold', color: APP_THEME.white, textAlign: 'center' },
   content: { paddingTop: SIZES.paddingSm, paddingBottom: SIZES.paddingXl, alignItems: 'center' },
   column: { width: '100%', alignItems: 'center' },
   stack: { width: '100%', gap: 12 },

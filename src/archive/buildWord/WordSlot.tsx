@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
   },
   slotText: {
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    color: APP_THEME.white,
   },
   slotInner: {
     flex: 1,

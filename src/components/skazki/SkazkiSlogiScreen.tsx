@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { Asset } from 'expo-asset';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import BackButton from '../BackButton';
 import ColoredWord from '../ColoredWord';
 import FlowButton from '../common/FlowButton';
@@ -12,13 +14,47 @@ import { useResponsive } from '../../utils/responsive';
 import { APP_THEME } from '../../utils/theme';
 import { SCREEN_STYLES, SIZES } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
-import { playVoiceSequence } from '../../utils/voiceSequence';
+import { cancelVoiceSequence, playVoiceSequence } from '../../utils/voiceSequence';
+import { getActionAudio } from '../../utils/actionAudio';
 import { ymGameWin } from '../../utils/metrikaGame';
 import { Burst, HeaderProgress, LogopediyaBody, Praise, SheetGrid, StatusLine, WinConfetti } from '../logopediya/LogopediyaShared';
 
 const PALETTE = [APP_THEME.accentBlue, APP_THEME.accentGreen, APP_THEME.accentOrange, APP_THEME.accentViolet, APP_THEME.accentRose, APP_THEME.accentCyan];
 const VOWELS = 'аеёиоуыэюя';
-const BEAM_R = 110;
+/** Радиус луча фонарика: как --flash-r на сайте (clamp(72px, 13vw, 116px)). */
+const beamRadiusFor = (width: number) => Math.max(72, Math.min(116, Math.round(width * 0.13)));
+const FLASH_NEAR = 40; // «<киание> слога под лучом, px (как NEAR в flashlight.js)
+const FLASH_TOUCH_LIFT = 26; // на телефоне поднимаем луч над пальцем (как lineLift на сайте)
+const sylIdOf = (wordKey: string, i: number) => `skz-${wordKey}-${i}`;
+const sentenceKeyOfSylId = (id: string | null): string | null => {
+  if (!id) return null;
+  const m = /^skz-(\d+)-(\d+)-(\d+)-(\d+)$/.exec(id);
+  return m ? `${m[1]}-${m[2]}` : null;
+};
+type KaraokeSyllable = { id: string; weight: number };
+/** Слоги строки в порядке чтения и их вес (число букв) - как startSyls в karaoke.js. */
+function karaokeSyllablesFor(key: string, parts: SkazkaPart[]): KaraokeSyllable[] {
+  const out: KaraokeSyllable[] = [];
+  const weightOf = (s: string) => Math.max(1, s.replace(/[\s\u0301\-]/g, '').length);
+  parts.forEach((part, k) => {
+    const wordKey = `${key}-${k}`;
+    const syl = part.syl ?? [];
+    // Пробелы, знаки и прочие части без слогов не подсвечиваются (как .fsyl на сайте).
+    if (!syl.length) return;
+    const plain = part.t.replace(/-/g, '');
+    if (syl.length <= 1 || plain.length !== syl.join('').length) {
+      out.push({ id: sylIdOf(wordKey, 0), weight: weightOf(part.t) });
+      return;
+    }
+    let offset = 0;
+    syl.forEach((s, i) => {
+      const piece = plain.slice(offset, offset + s.length);
+      offset += s.length;
+      out.push({ id: sylIdOf(wordKey, i), weight: weightOf(piece || s) });
+    });
+  });
+  return out;
+}
 
 export default function SkazkiSlogiScreen() {
   const r = useResponsive();
@@ -91,11 +127,40 @@ export default function SkazkiSlogiScreen() {
 }
 
 /** Слог: гласные окрашены (как на витрине), согласные - обычным цветом текста. */
-function SyllableWord({ part, vowel, text }: { part: SkazkaPart; vowel: string; text: string }) {
+function SyllableWord({
+  part,
+  vowel,
+  text,
+  wordKey,
+  litSyl,
+  playingSyl,
+}: {
+  part: SkazkaPart;
+  vowel: string;
+  text: string;
+  wordKey: string;
+  litSyl: string | null;
+  playingSyl: string | null;
+}) {
   const syl = part.syl ?? [];
   const plain = part.t.replace(/-/g, '');
   if (syl.length <= 1 || plain.length !== syl.join('').length) {
-    return <Text style={{ color: text }}>{part.t}</Text>;
+    const id = sylIdOf(wordKey, 0);
+    const lit = litSyl === id;
+    const singing = playingSyl === id;
+    const mark = lit || singing;
+    return (
+      <Text
+        nativeID={id}
+        style={[
+          { color: mark ? APP_THEME.flashOnWarm : text },
+          lit && styles.flashSylLit,
+          singing && styles.karaokeSyl,
+        ]}
+      >
+        {part.t}
+      </Text>
+    );
   }
   let offset = 0;
   return (
@@ -103,12 +168,39 @@ function SyllableWord({ part, vowel, text }: { part: SkazkaPart; vowel: string; 
       {syl.map((s, i) => {
         const piece = plain.slice(offset, offset + s.length);
         offset += s.length;
+        const id = sylIdOf(wordKey, i);
+        const lit = litSyl === id;
+        const singing = playingSyl === id;
+        const mark = lit || singing;
         return (
-          <Text key={i}>
-            {[...piece].map((ch, k) => (
-              <Text key={k} style={{ color: VOWELS.includes(ch.toLowerCase()) ? vowel : text, fontWeight: VOWELS.includes(ch.toLowerCase()) ? '700' : '400' }}>{ch}</Text>
-            ))}
-            {i < syl.length - 1 ? <Text style={{ color: APP_THEME.textMuted }}>-</Text> : null}
+          <Text
+            key={i}
+            nativeID={id}
+            style={[lit && styles.flashSylLit, singing && styles.karaokeSyl]}
+          >
+            {[...piece].map((ch, k) => {
+              const isVowel = VOWELS.includes(ch.toLowerCase());
+              return (
+                <Text
+                  key={k}
+                  style={{
+                    color: mark
+                      ? isVowel
+                        ? APP_THEME.flashVowel
+                        : APP_THEME.flashOnWarm
+                      : isVowel
+                        ? vowel
+                        : text,
+                    fontWeight: isVowel ? '700' : '400',
+                  }}
+                >
+                  {ch}
+                </Text>
+              );
+            })}
+            {i < syl.length - 1 ? (
+              <Text style={{ color: mark ? APP_THEME.flashOnWarm : APP_THEME.textMuted }}>-</Text>
+            ) : null}
           </Text>
         );
       })}
@@ -131,14 +223,26 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
   const [flash, setFlash] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [beam, setBeam] = useState<{ x: number; y: number } | null>(null);
+  const [litSyl, setLitSyl] = useState<string | null>(null);
+  const [litSentence, setLitSentence] = useState<string | null>(null);
+  const [cardSize, setCardSize] = useState({ w: 0, h: 0 });
   const [burst, setBurst] = useState(0);
   const [status, setStatus] = useState('Нажми на строчку — её прочитают по слогам. Включи фонарик: станет ночью, светит луч.');
   const [tone, setTone] = useState<'' | 'ok' | 'win' | 'try'>('');
+  const [playingKey, setPlayingKey] = useState<string | null>(null);
+  const [playingSyl, setPlayingSyl] = useState<string | null>(null);
+  const [autoAll, setAutoAll] = useState(false);
   const cardRef = useRef<View>(null);
   const cardOrigin = useRef({ x: 0, y: 0 });
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const playTokenRef = useRef(0);
+  const autoAllRef = useRef(false);
+  const currentSylsRef = useRef<KaraokeSyllable[]>([]);
   const done = read.size === total;
   const vowel = flash ? APP_THEME.nightVowel : APP_THEME.siteVowel;
   const text = flash ? APP_THEME.nightText : APP_THEME.textPrimary;
+  const beamR = beamRadiusFor(cardSize.w || 360);
 
   useEffect(() => {
     onProgress(read.size, total);
@@ -147,9 +251,214 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
     if (done) ymGameWin();
   }, [done]);
 
-  const speak = (i: number, parts: SkazkaPart[]) => {
-    playVoiceSequence([{ kind: 'action', key: lineKey(tale.slug, i + 1), fallback: plainOf(parts) }], { gapMs: 0 });
-  };
+  const stopPlayback = useCallback(() => {
+    playTokenRef.current += 1;
+    cancelVoiceSequence();
+    if (
+      rafRef.current !== null &&
+      Platform.OS === 'web' &&
+      typeof window !== 'undefined' &&
+      typeof window.cancelAnimationFrame === 'function'
+    ) {
+      window.cancelAnimationFrame(rafRef.current);
+    }
+    rafRef.current = null;
+    const a = audioRef.current;
+    if (a) {
+      try {
+        a.onended = null;
+        a.onerror = null;
+        a.ontimeupdate = null;
+        a.pause();
+        a.currentTime = 0;
+      } catch {
+        // аудио уже остановлено
+      }
+    }
+    autoAllRef.current = false;
+    setAutoAll(false);
+    setPlayingKey(null);
+    setPlayingSyl(null);
+    currentSylsRef.current = [];
+  }, []);
+
+  // Текущий слог по времени записи - как paintSyllable в karaoke.js сайта.
+  const paintKaraokeSyllable = useCallback(() => {
+    const a = audioRef.current;
+    if (!a || !currentSylsRef.current.length) return;
+    const dur = a.duration;
+    if (!Number.isFinite(dur) || dur <= 0) return;
+    const p = Math.min(0.999, Math.max(0, a.currentTime / dur));
+    const syls = currentSylsRef.current;
+    const totalWeight = syls.reduce((sum, s) => sum + s.weight, 0);
+    if (!totalWeight) return;
+    const target = p * totalWeight;
+    let acc = 0;
+    let pick = syls.length - 1;
+    for (let i = 0; i < syls.length; i += 1) {
+      acc += syls[i].weight;
+      if (target < acc) {
+        pick = i;
+        break;
+      }
+    }
+    const id = syls[pick]?.id ?? null;
+    setPlayingSyl((prev) => (prev === id ? prev : id));
+  }, []);
+
+  useEffect(() => () => stopPlayback(), [stopPlayback]);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const onVisibility = () => {
+      if (document.hidden) stopPlayback();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [stopPlayback]);
+
+  /** Озвучить строку (или всю сказку подряд). Только записи, без TTS-фолбэка. */
+  function playSentenceAt(index: number, auto: boolean, follow = false): void {
+    const item = sentences[index];
+    if (!item) {
+      stopPlayback();
+      return;
+    }
+    // Одиночное прослушивание выключает режим «Прочесть всё».
+    if (!auto) {
+      autoAllRef.current = false;
+      setAutoAll(false);
+    }
+    const key = lineKey(tale.slug, index + 1);
+
+    // На вебе - обычный HTMLAudio (как karaoke.js на сайте): даёт currentTime /
+    // duration для подсветки слога. На native - существующий движок записей.
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof window.Audio === 'undefined') {
+      if (auto) {
+        autoAllRef.current = true;
+        setAutoAll(true);
+      }
+      setPlayingKey(item.key);
+      setPlayingSyl(null);
+      const steps = auto
+        ? sentences.map((s, i) => ({ kind: 'action' as const, key: lineKey(tale.slug, i + 1) }))
+        : [{ kind: 'action' as const, key }];
+      playVoiceSequence(steps, { gapMs: auto ? 250 : 0 });
+      return;
+    }
+
+    const actionSource = getActionAudio(key) as unknown as number | string | null;
+    let uri = '';
+    if (typeof actionSource === 'string') {
+      uri = actionSource;
+    } else if (actionSource !== null) {
+      try {
+        uri = Asset.fromModule(actionSource).uri;
+      } catch {
+        uri = '';
+      }
+    }
+    // Записи нет - молчим (никакого синтеза речи), переходим к следующей.
+    if (!uri) {
+      if (auto && index + 1 < sentences.length) playSentenceAt(index + 1, true, true);
+      else stopPlayback();
+      return;
+    }
+
+    let a = audioRef.current;
+    if (!a) {
+      a = new window.Audio();
+      a.preload = 'auto';
+      audioRef.current = a;
+    }
+    playTokenRef.current += 1;
+    const my = playTokenRef.current;
+    if (rafRef.current !== null && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    try {
+      a.pause();
+      a.currentTime = 0;
+    } catch {
+      // ок
+    }
+    setPlayingKey(item.key);
+    setPlayingSyl(null);
+    currentSylsRef.current = karaokeSyllablesFor(item.key, item.parts);
+
+    if (follow && typeof document !== 'undefined') {
+      const node = document.getElementById(`skz-sent-${item.key}`);
+      if (node && typeof node.scrollIntoView === 'function') {
+        try {
+          node.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+        } catch {
+          // прокрутка недоступна
+        }
+      }
+    }
+
+    let finished = false;
+    const goNext = () => {
+      if (finished || playTokenRef.current !== my) return;
+      finished = true;
+      a.ontimeupdate = null;
+      if (rafRef.current !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      setPlayingSyl(null);
+      if (autoAllRef.current && index + 1 < sentences.length) {
+        const nextTimer = window.setTimeout(() => {
+          if (playTokenRef.current !== my || !autoAllRef.current) return;
+          playSentenceAt(index + 1, true, true);
+        }, 180);
+        void nextTimer;
+      } else {
+        const wasAuto = autoAllRef.current;
+        autoAllRef.current = false;
+        setAutoAll(false);
+        setPlayingKey(null);
+        currentSylsRef.current = [];
+        if (wasAuto) setStatus('Сказка прочитана вслух.');
+      }
+    };
+
+    a.onended = goNext;
+    a.onerror = goNext;
+    // Резервная подсветка на timeupdate (как на сайте): работает, даже если
+    // браузер притормаживает requestAnimationFrame.
+    a.ontimeupdate = () => {
+      if (playTokenRef.current === my && !finished) paintKaraokeSyllable();
+    };
+
+    const tick = () => {
+      if (playTokenRef.current !== my || finished) return;
+      paintKaraokeSyllable();
+      // Не проверяем paused: сразу после play() плеер ещё может быть paused
+      // до старта загрузки, а кадры нужны на всём протяжении записи.
+      if (typeof window.requestAnimationFrame === 'function') {
+        rafRef.current = window.requestAnimationFrame(tick);
+      } else {
+        rafRef.current = null;
+      }
+    };
+
+    a.src = uri;
+    try {
+      const pr = a.play();
+      if (pr && typeof pr.catch === 'function') {
+        pr.catch(() => {
+          if (playTokenRef.current === my) goNext();
+        });
+      }
+    } catch {
+      goNext();
+      return;
+    }
+    if (typeof window.requestAnimationFrame === 'function') {
+      rafRef.current = window.requestAnimationFrame(tick);
+    }
+  }
 
   const tap = (i: number, key: string, parts: SkazkaPart[]) => {
     setActive(key);
@@ -160,21 +469,27 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
       setBurst((b) => b + 1);
       return next;
     });
-    speak(i, parts);
     setTone('ok');
     setStatus(`Прочитано ${Math.min(total, read.size + (read.has(key) ? 0 : 1))} из ${total}.${done ? '' : ' Читай дальше!'}`);
+    playSentenceAt(i, false, false);
   };
 
   const readAll = () => {
-    playVoiceSequence(
-      sentences.map((s, i) => ({ kind: 'action' as const, key: lineKey(tale.slug, i + 1), fallback: plainOf(s.parts) })),
-      { gapMs: 250 },
-    );
-    setStatus('Читаю всю сказку вслух.');
+    if (autoAllRef.current) {
+      stopPlayback();
+      setStatus('Чтение остановлено.');
+      setTone('');
+      return;
+    }
+    autoAllRef.current = true;
+    setAutoAll(true);
     setTone('');
+    setStatus('Читаю всю сказку вслух.');
+    playSentenceAt(0, true, true);
   };
 
   const reset = () => {
+    stopPlayback();
     setRead(new Set());
     setActive(null);
     setTone('');
@@ -182,15 +497,75 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
   };
 
   const toggleFlash = () => {
-    setFlash((f) => {
-      if (f) setBeam(null);
-      return !f;
-    });
-    setStatus(flash ? 'Фонарик выключен.' : 'Фонарик включён: ночь и луч. Води пальцем по тексту.');
+    const next = !flash;
+    setFlash(next);
+    if (next) {
+      const w = cardSize.w || 360;
+      const h = cardSize.h || 320;
+      setBeam({ x: Math.round(w / 2), y: Math.round(Math.min(h * 0.42, 190)) });
+      setLitSyl(null);
+      setLitSentence(null);
+    } else {
+      setBeam(null);
+      setLitSyl(null);
+      setLitSentence(null);
+    }
+    setStatus(next ? 'Фонарик включён: ночь и луч. Води пальцем или курсором по тексту.' : 'Фонарик выключен.');
     setTone('');
   };
 
-  /* Луч: позиция пальца относительно карточки; строка под лучом подсвечивается. */
+  /* Луч на вебе: client-координаты курсора/пальца -> позиция в карточке,
+     подсветка ближайшего слога (как litAt в flashlight.js) и строки. */
+  const updateBeamFromClient = useCallback((clientX: number, clientY: number) => {
+    const node = cardRef.current as unknown as HTMLElement | null;
+    if (!node || typeof node.getBoundingClientRect !== 'function') return;
+    const rect = node.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+    const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+    setBeam({ x, y });
+    if (typeof node.querySelectorAll !== 'function') {
+      setLitSyl(null);
+      setLitSentence(null);
+      return;
+    }
+    const els = node.querySelectorAll('[id^="skz-"]');
+    let best: string | null = null;
+    let bestD = Infinity;
+    for (const el of Array.from(els)) {
+      // Контейнер строки тоже начинается с skz- - луч ищем только по слогам.
+      if (el.id.startsWith('skz-sent-')) continue;
+      const er = el.getBoundingClientRect();
+      const dx = clientX < er.left ? er.left - clientX : clientX > er.right ? clientX - er.right : 0;
+      const dy = clientY < er.top ? er.top - clientY : clientY > er.bottom ? clientY - er.bottom : 0;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) {
+        bestD = d;
+        best = el.id;
+      }
+    }
+    const near = bestD <= FLASH_NEAR * FLASH_NEAR ? best : null;
+    setLitSyl(near);
+    setLitSentence(sentenceKeyOfSylId(near));
+  }, []);
+
+  // Веб: луч следует за курсором/пальцем без нажатия (как pointermove на сайте).
+  useEffect(() => {
+    if (!flash || Platform.OS !== 'web') return;
+    const node = cardRef.current as unknown as HTMLElement | null;
+    if (!node || typeof node.addEventListener !== 'function') return;
+    const onPointer = (e: any) => {
+      const lift = e.pointerType === 'touch' ? FLASH_TOUCH_LIFT : 0;
+      updateBeamFromClient(e.clientX, e.clientY - lift);
+    };
+    node.addEventListener('pointermove', onPointer, { passive: true });
+    node.addEventListener('pointerdown', onPointer, { passive: true });
+    return () => {
+      node.removeEventListener('pointermove', onPointer);
+      node.removeEventListener('pointerdown', onPointer);
+    };
+  }, [flash, updateBeamFromClient]);
+
+  /* Нативный фолбэк (веб использует pointermove выше): луч за пальцем. */
   const moveBeam = (pageX: number, pageY: number) => {
     setBeam({ x: pageX - cardOrigin.current.x, y: pageY - cardOrigin.current.y });
   };
@@ -198,6 +573,11 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
     cardRef.current?.measureInWindow((x, y) => {
       cardOrigin.current = { x, y };
     });
+  };
+  const handleCardLayout = (e: { nativeEvent: { layout: { width: number; height: number } } }) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width !== cardSize.w || height !== cardSize.h) setCardSize({ w: width, h: height });
+    measureCard();
   };
 
   return (
@@ -208,22 +588,56 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
 
       <View style={styles.actions}>
         <FlowButton title={flash ? '🌙 Ночь: вкл' : '🔦 Фонарик'} variant={flash ? 'primary' : 'outline'} outlineColor={APP_THEME.accentBlueDark} onPress={toggleFlash} reduceMotion={reduceMotion} />
-        <FlowButton title="▶ Прочесть всё" variant="outline" outlineColor={APP_THEME.accentViolet} onPress={readAll} reduceMotion={reduceMotion} />
+        <FlowButton title={autoAll ? '⏹ Остановить' : '▶ Прочесть всё'} variant="outline" outlineColor={APP_THEME.accentViolet} onPress={readAll} reduceMotion={reduceMotion} />
         <FlowButton title="↺ Заново" variant="outline" outlineColor={APP_THEME.accentGreen} onPress={reset} reduceMotion={reduceMotion} />
       </View>
 
       <View
         ref={cardRef}
-        onLayout={measureCard}
-        onStartShouldSetResponder={() => flash}
-        onMoveShouldSetResponder={() => flash}
+        onLayout={handleCardLayout}
+        onStartShouldSetResponder={() => Platform.OS !== 'web' && flash}
+        onMoveShouldSetResponder={() => Platform.OS !== 'web' && flash}
         onResponderGrant={(e) => moveBeam(e.nativeEvent.pageX, e.nativeEvent.pageY)}
         onResponderMove={(e) => moveBeam(e.nativeEvent.pageX, e.nativeEvent.pageY)}
         onResponderRelease={() => setBeam(null)}
         style={[styles.card, flash && styles.cardNight]}
       >
         {flash && beam ? (
-          <View pointerEvents="none" style={[styles.beam, { left: beam.x - BEAM_R, top: beam.y - BEAM_R }]} />
+          <View pointerEvents="none" style={styles.beamLayer}>
+            <Svg
+              width={cardSize.w || 360}
+              height={cardSize.h || 320}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            >
+              <Defs>
+                <RadialGradient
+                  id={`skzFlashDim-${tale.slug}`}
+                  gradientUnits="userSpaceOnUse"
+                  cx={beam.x}
+                  cy={beam.y}
+                  r={beamR}
+                >
+                  <Stop offset="0%" stopColor={APP_THEME.flashWarm} stopOpacity={0.16} />
+                  <Stop offset="42%" stopColor={APP_THEME.flashWarm} stopOpacity={0.07} />
+                  <Stop offset="100%" stopColor={APP_THEME.flashDim} stopOpacity={0.88} />
+                </RadialGradient>
+                <RadialGradient
+                  id={`skzFlashGlow-${tale.slug}`}
+                  gradientUnits="userSpaceOnUse"
+                  cx={beam.x}
+                  cy={beam.y}
+                  r={beamR * 1.55}
+                >
+                  <Stop offset="0%" stopColor={APP_THEME.flashWarm} stopOpacity={0.26} />
+                  <Stop offset="45%" stopColor={APP_THEME.flashWarmDeep} stopOpacity={0.11} />
+                  <Stop offset="100%" stopColor={APP_THEME.flashWarmDeep} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Rect x="0" y="0" width="100%" height="100%" fill={`url(#skzFlashDim-${tale.slug})`} />
+              <Rect x="0" y="0" width="100%" height="100%" fill={`url(#skzFlashGlow-${tale.slug})`} />
+            </Svg>
+          </View>
         ) : null}
         {tale.paragraphs.map((paragraph, pi) => (
           <View key={pi} style={styles.paragraph}>
@@ -232,39 +646,55 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
               const n = sentences.findIndex((s) => s.key === key);
               const isRead = read.has(key);
               const isActive = active === key;
-              const dim = flash && beam !== null && !isActive;
+              const isPlaying = playingKey === key;
               return (
                 <View
                   key={key}
+                  nativeID={`skz-sent-${key}`}
                   style={[
                     styles.sentence,
                     isRead && (flash ? styles.sentenceReadNight : styles.sentenceRead),
+                    flash && litSentence === key && styles.sentenceFlashLit,
+                    isPlaying && styles.sentenceKaraoke,
                     isActive && styles.sentenceActive,
-                    { opacity: dim ? 0.35 : 1 },
                   ]}
                 >
                   <Pressable
                     onPress={() => tap(n, key, parts)}
-                    onLongPress={() => speak(n, parts)}
+                    onLongPress={() => playSentenceAt(n, false, false)}
                     delayLongPress={350}
                     accessibilityRole="button"
                     accessibilityLabel={`Строчка: ${plainOf(parts)}`}
                     style={styles.sentenceText}
                   >
                     <Text style={[styles.sentenceFont, { color: text }]}>
-                      {parts.map((p, k) => (p.syl ? <SyllableWord key={k} part={p} vowel={vowel} text={text} /> : <Text key={k} style={{ color: text }}>{p.t}</Text>))}
+                      {parts.map((p, k) => (
+                        <SyllableWord
+                          key={k}
+                          part={p}
+                          vowel={vowel}
+                          text={text}
+                          wordKey={`${key}-${k}`}
+                          litSyl={litSyl}
+                          playingSyl={playingSyl}
+                        />
+                      ))}
                     </Text>
                   </Pressable>
                   <Pressable
                     onPress={() => {
                       setActive(key);
-                      speak(n, parts);
+                      if (isPlaying) {
+                        stopPlayback();
+                      } else {
+                        playSentenceAt(n, false, false);
+                      }
                     }}
                     accessibilityRole="button"
-                    accessibilityLabel="Послушать строчку"
+                    accessibilityLabel={isPlaying ? 'Остановить строчку' : 'Послушать строчку'}
                     style={({ pressed }) => [styles.play, { opacity: pressed ? 0.7 : 1 }]}
                   >
-                    <Text style={styles.playText}>▶</Text>
+                    <Text style={styles.playText}>{isPlaying ? '⏹' : '▶'}</Text>
                   </Pressable>
                 </View>
               );
@@ -290,7 +720,7 @@ const styles = StyleSheet.create({
   topZone: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   topZoneCenter: { flex: 2, alignItems: 'center', justifyContent: 'center' },
   topZoneRight: { flex: 1, alignItems: 'flex-end' },
-  title: { fontWeight: 'bold', color: APP_THEME.surface, textAlign: 'center' },
+  title: { fontWeight: 'bold', color: APP_THEME.white, textAlign: 'center' },
   content: { paddingTop: SIZES.paddingSm, paddingBottom: SIZES.paddingXl, alignItems: 'center' },
   column: { width: '100%', alignItems: 'center' },
   stack: { width: '100%', gap: 12 },
@@ -320,20 +750,31 @@ const styles = StyleSheet.create({
     ...SIZES.shadowSm,
   },
   cardNight: { backgroundColor: APP_THEME.nightCard, borderColor: APP_THEME.nightBgMid },
-  /* Луч: круг без заливки, вокруг - тёмная тень на всю карточку (как .flash-dim на витрине) */
-  beam: {
-    position: 'absolute',
-    width: BEAM_R * 2,
-    height: BEAM_R * 2,
-    borderRadius: BEAM_R,
-    backgroundColor: 'transparent',
-    boxShadow: `0 0 0 9999px ${APP_THEME.nightBg}d6`,
-    zIndex: 4,
-  } as object,
+  /* Луч фонарика: SVG-оверлей с радиальным градиентом (как .flash-dim на сайте):
+     тёплое пятно и свечение в центре, тёмная ночь по краям карточки. */
+  beamLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 4 },
+  flashSylLit: {
+    backgroundColor: APP_THEME.flashHighlight,
+    color: APP_THEME.flashOnWarm,
+    borderRadius: 6,
+    textShadowColor: APP_THEME.flashWarmDeep,
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
+  },
   paragraph: { gap: 6 },
   sentence: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, paddingHorizontal: 6, borderRadius: SIZES.radiusSm },
   sentenceRead: { backgroundColor: APP_THEME.successBg },
   sentenceReadNight: { backgroundColor: APP_THEME.nightBgMid },
+  sentenceFlashLit: { backgroundColor: APP_THEME.flashStripe },
+  sentenceKaraoke: { backgroundColor: APP_THEME.karaokeStripe },
+  karaokeSyl: {
+    backgroundColor: APP_THEME.accentYellow,
+    color: APP_THEME.flashOnWarm,
+    borderRadius: 6,
+    textShadowColor: APP_THEME.flashWarmDeep,
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
+  },
   sentenceActive: { borderWidth: 2, borderColor: APP_THEME.accentBlueDark },
   sentenceText: { flex: 1 },
   sentenceFont: { fontSize: 19, lineHeight: 28 },

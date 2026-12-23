@@ -168,7 +168,7 @@ export function buildWeatherField(
         h: 0,
         fontSize: s(rnd(r, 13, 21)),
         glyph: pick(r, ['💧', '💦']),
-        color: APP_THEME.surface,
+        color: APP_THEME.white,
         travelY: pathY,
         dur: rnd(r, opts.dur[0], opts.dur[1]),
         phase: r(),
@@ -191,7 +191,7 @@ export function buildWeatherField(
       h: s(glyph ? 0 : rnd(r, near ? 5 : 2.5, near ? 9 : 5)),
       fontSize: glyph ? s(rnd(r, 12, 22)) : undefined,
       glyph,
-      color: glyph ? APP_THEME.surface : r() > 0.7 ? APP_THEME.snowGlow : APP_THEME.snowFlake,
+      color: glyph ? APP_THEME.white : r() > 0.7 ? APP_THEME.snowGlow : APP_THEME.snowFlake,
       edge: !glyph && near,
       travelY: pathY,
       dur: rnd(r, 3600, 7200),
@@ -235,7 +235,7 @@ export function buildWeatherField(
       sparkle: true,
       dur: rnd(r, 1400, 2600),
       phase: r(),
-      color: APP_THEME.surface,
+      color: APP_THEME.white,
       opacity: rnd(r, 0.7, 1),
     });
   };
@@ -287,7 +287,7 @@ export function buildWeatherField(
           size: s(rnd(r, 2, 5.5)),
           dur: rnd(r, 900, 2400),
           phase: r(),
-          color: r() > 0.8 ? APP_THEME.starWarm : APP_THEME.surface,
+          color: r() > 0.8 ? APP_THEME.starWarm : APP_THEME.white,
           opacity: rnd(r, 0.35, 0.95),
         });
       }

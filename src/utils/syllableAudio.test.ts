@@ -17,16 +17,24 @@ jest.mock('@react-native-async-storage/async-storage', () =>
  * «те»/«ща» - новые tye/shcha.
  */
 describe('syllableAudio - карты', () => {
-  it('SYLLABLE_DURATIONS_MS - те же ключи, что и SYLLABLE_AUDIO (155 + 24 + 19 = 198)', () => {
+  it('SYLLABLE_DURATIONS_MS - те же ключи, что и SYLLABLE_AUDIO (199 прежних + 218 волна логопедии 2026-12-23 = 417)', () => {
     expect(Object.keys(SYLLABLE_DURATIONS_MS).sort()).toEqual(Object.keys(SYLLABLE_AUDIO).sort());
-    expect(Object.keys(SYLLABLE_AUDIO)).toHaveLength(198);
+    expect(Object.keys(SYLLABLE_AUDIO)).toHaveLength(417);
+  });
+
+  it('волна 2026-12-23 (логопедия) - новые и готовые слоги на месте', () => {
+    for (const s of ['аб', 'ащ', 'бё', 'жу', 'лы', 'ру', 'су', 'шу', 'ящ']) {
+      expect(hasSyllableAudio(s)).toBe(true);
+      expect(getSyllableDuration(s)).toBeGreaterThan(0);
+    }
   });
 
   it('длительности кратны 50 мс и в разумных пределах', () => {
     for (const ms of Object.values(SYLLABLE_DURATIONS_MS)) {
       expect(ms % 50).toBe(0);
       expect(ms).toBeGreaterThanOrEqual(400);
-      expect(ms).toBeLessThanOrEqual(1400);
+      // слоги волны 2026-12-23 записаны с протянутой гласной (до 1.85 с, «ит», «фя»)
+      expect(ms).toBeLessThanOrEqual(1900);
     }
   });
 

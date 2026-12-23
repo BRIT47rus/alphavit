@@ -248,7 +248,7 @@ export function CategoryButton({
                   style={{
                     fontSize: labelSize,
                     fontWeight: 'bold',
-                    color: APP_THEME.surface,
+                    color: APP_THEME.white,
                     textAlign: 'left',
                   }}
                   withShadow

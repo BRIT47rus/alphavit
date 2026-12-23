@@ -57,7 +57,7 @@ export function StreakToast({ streak, reduceMotion }: { streak: number; reduceMo
       ]}
       accessibilityLabel={`Серия ${streak} букв подряд`}
     >
-      <Text style={{ fontSize: 22, fontWeight: 'bold', color: APP_THEME.surface }}>
+      <Text style={{ fontSize: 22, fontWeight: 'bold', color: APP_THEME.white }}>
         🔥 ×{streak}
       </Text>
     </Animated.View>
@@ -119,7 +119,7 @@ export function BoardToast({
         style={{
           fontSize: 18,
           fontWeight: 'bold',
-          color: APP_THEME.surface,
+          color: APP_THEME.white,
           textAlign: 'center',
         }}
       >

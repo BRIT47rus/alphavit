@@ -84,5 +84,5 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 18,
   },
-  btnText: { color: APP_THEME.surface, fontWeight: '700', fontSize: 16 },
+  btnText: { color: APP_THEME.white, fontWeight: '700', fontSize: 16 },
 });

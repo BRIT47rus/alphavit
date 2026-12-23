@@ -26,6 +26,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import { MENU_DECOR, MENU_DECOR_AVAILABLE } from '../../utils/menuDecor';
+import { useThemeMode } from '../../utils/themeMode';
 import {
   BACKGROUND_PRESETS,
   type DecorKind,
@@ -59,7 +60,14 @@ const DecorItem = React.memo(function DecorItem({
   active?: boolean;
 }) {
   const { width, height } = useWindowDimensions();
+  const themeMode = useThemeMode();
   const variants = variantsFor(spec.kind);
+  // Как на сайте (.theme-night .decor--sun / .decor--rainbow): ночью солнце
+  // и радуга почти не видны на тёмном фоне.
+  const opacity =
+    themeMode === 'night' && (spec.kind === 'sun' || spec.kind === 'rainbow')
+      ? 0.12
+      : spec.opacity;
 
   // Вариант фиксируется на монтирование (как в прежнем декоре меню); без
   // reduceMotion и при включённой смене - чередуется с crossfade'ом
@@ -145,7 +153,7 @@ const DecorItem = React.memo(function DecorItem({
       style={[
         {
           position: 'absolute',
-          opacity: spec.opacity,
+          opacity,
         },
         spec.left !== undefined
           ? { left: Math.round(spec.left * width) }

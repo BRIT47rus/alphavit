@@ -136,16 +136,16 @@ export const LETTER_VARIANTS: Record<string, LetterVariant[]> = {
     { sound: 'ща', word: 'Щётка', emoji: require('../../assets/images/words/sha2.webp') },
   ],
   Ъ: [
-    { sound: 'твёрдый знак', word: 'Подъезд', emoji: '🏢' },
-    { sound: 'твёрдый знак', word: 'Въезд', emoji: '🚪' },
+    { sound: 'твёрдый знак', word: 'Подъезд', emoji: require('../../assets/images/words/podezd.webp') },
+    { sound: 'твёрдый знак', word: 'Въезд', emoji: require('../../assets/images/words/vyezd.webp') },
   ],
   Ы: [
-    { sound: 'ы', word: 'Сыр', emoji: '🧀' },
-    { sound: 'ы', word: 'Мышь', emoji: '🐁' },
+    { sound: 'ы', word: 'Сыр', emoji: require('../../assets/images/words/syr.webp') },
+    { sound: 'ы', word: 'Мышь', emoji: require('../../assets/images/words/m1.webp') },
   ],
   Ь: [
-    { sound: 'мягкий знак', word: 'Медведь', emoji: '🐻' },
-    { sound: 'мягкий знак', word: 'Лось', emoji: '🫎' },
+    { sound: 'мягкий знак', word: 'Медведь', emoji: require('../../assets/images/words/m2.webp') },
+    { sound: 'мягкий знак', word: 'Лось', emoji: require('../../assets/images/words/los.webp') },
   ],
   Э: [
     { sound: 'э', word: 'Эскимо', emoji: require('../../assets/images/words/ee1.webp') },

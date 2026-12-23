@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { scheduleCloudSync } from './cloudSave';
 
 const DAILY_GIFT_KEY = '@alphabet_daily_gift';
 
@@ -38,4 +39,5 @@ export async function getDailyGiftStatus(): Promise<{
 export async function markDailyGiftClaimed(): Promise<void> {
   const data: GiftData = { lastDate: todayStr() };
   await AsyncStorage.setItem(DAILY_GIFT_KEY, JSON.stringify(data));
+  scheduleCloudSync();
 }

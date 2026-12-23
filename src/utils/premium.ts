@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getStars, spendStars } from './storage';
+import { scheduleCloudSync } from './cloudSave';
 
 const UNLOCKS_KEY = '@alphabet_game_unlocks';
 const DAILY_AD_UNLOCK_KEY = '@alphabet_daily_ad_unlock';
@@ -133,6 +134,7 @@ export async function unlockGameWithStars(
   unlocks[gameId] = newExpiry;
 
   await AsyncStorage.setItem(UNLOCKS_KEY, JSON.stringify(unlocks));
+  scheduleCloudSync();
 
   return { success: true, expiresAt: newExpiry };
 }
@@ -156,6 +158,7 @@ export async function unlockGameWithAd(
   unlocks[gameId] = newExpiry;
 
   await AsyncStorage.setItem(UNLOCKS_KEY, JSON.stringify(unlocks));
+  scheduleCloudSync();
 
   return { success: true, expiresAt: newExpiry };
 }
@@ -192,6 +195,7 @@ export async function markDailyAdUnlock(gameId: string): Promise<void> {
     gameId,
   };
   await AsyncStorage.setItem(DAILY_AD_UNLOCK_KEY, JSON.stringify(data));
+  scheduleCloudSync();
 }
 
 // ─── Форматирование времени ─────────────────────────────

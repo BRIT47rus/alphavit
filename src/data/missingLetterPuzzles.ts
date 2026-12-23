@@ -2,8 +2,8 @@
 // Разнесено из src/app/missing-letter.tsx (2026-11-09), поведение не изменено.
 // emoji - картинка require(...) из assets/images/words (те же, что в «Алфавите»),
 // либо строка-эмодзи как fallback, пока подходящей картинки нет.
-// Волна 2026-11-13: 25 из 26 эмодзи-фолбэков заменены новыми webp
-// (МОЛОКО остаётся эмодзи - файла moloko.webp на диске нет).
+// Волна 2026-11-13: 25 из 26 эмодзи-фолбэков заменены новыми webp.
+// 2026-12-23: добавлен moloko.webp - все 47 пузлов с картинками.
 import type { Lang } from '../i18n/language';
 import * as EN from './missingLetterPuzzlesEn';
 
@@ -18,9 +18,9 @@ export function puzzlesFor(lang: Lang): Puzzle[] {
 }
 
 // Картинки те же, что в «Алфавите» (data/alphabet.ts → LETTER_VARIANTS),
-// плюс новые words/*.webp (волна 2026-11-13). Если подходящей картинки
-// в assets/images/words нет - остаётся строка-эмодзи как fallback
-// (рендер выбран по typeof). Помечены TODO.
+// плюс новые words/*.webp (волна 2026-11-13 и генерация 2026-12-23).
+// Если подходящей картинки в assets/images/words нет - остаётся строка-эмодзи
+// как fallback (рендер выбран по typeof).
 export const PUZZLES: Puzzle[] = [
   // ─── Животные ────────────────────────────────────────
   { emoji: require('../../assets/images/words/k2.webp'), word: 'КОТ', distractors: ['Р', 'М', 'Т'] }, // Кот
@@ -74,7 +74,7 @@ export const PUZZLES: Puzzle[] = [
   { emoji: require('../../assets/images/words/ye2.webp'), word: 'ЕЛЬ', distractors: ['Э', 'И', 'Ю'] }, // Ёлка - та же хвойная ёлочка
   { emoji: require('../../assets/images/words/r1.webp'), word: 'РЫБА', distractors: ['Л', 'М', 'С'] }, // Рыба
   { emoji: require('../../assets/images/words/k1.webp'), word: 'КОРОВА', distractors: ['Л', 'М', 'Н'] }, // Корова
-  { emoji: '🥛', word: 'МОЛОКО', distractors: ['А', 'У', 'Ы'] }, // TODO: нет картинки «Молоко» (moloko.webp на диске отсутствует)
+  { emoji: require('../../assets/images/words/moloko.webp'), word: 'МОЛОКО', distractors: ['А', 'У', 'Ы'] }, // Молоко
   { emoji: require('../../assets/images/words/kurica.webp'), word: 'КУРИЦА', distractors: ['Л', 'М', 'Н'] }, // Курица
   { emoji: require('../../assets/images/words/c3.webp'), word: 'СОБАКА', distractors: ['Р', 'М', 'Т'] }, // Собака
   { emoji: require('../../assets/images/words/kartina.webp'), word: 'КАРТИНА', distractors: ['Л', 'М', 'Н'] }, // Картина

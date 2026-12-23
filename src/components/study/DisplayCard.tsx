@@ -192,11 +192,14 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
     [flashAnim, pulse, carouselX, carouselOpacity, reduceMotion],
   );
 
-  const flashBg = useMemo(
+  // Вспышка карточки - отдельный слой с opacity (раньше анимировали цвет
+  // через Animated.interpolate; на вебе поверхность - CSS-переменная, её
+  // нельзя интерполировать в JS).
+  const flashOverlayOpacity = useMemo(
     () =>
       flashAnim.interpolate({
         inputRange: [0, 1],
-        outputRange: [APP_THEME.surface, APP_THEME.surfaceLight],
+        outputRange: [0, 1],
       }),
     [flashAnim],
   );
@@ -223,7 +226,7 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
         {
           flex: sizes.flex,
           marginRight: sizes.marginRight,
-          backgroundColor: flashBg,
+          backgroundColor: APP_THEME.surface,
           borderColor: hexToRgba(activeColor, 0.5),
           borderWidth: sizes.borderWidth,
           transform: [{ scale: pulse }],
@@ -232,6 +235,10 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
         },
       ]}
     >
+      <Animated.View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: APP_THEME.surfaceLight, opacity: flashOverlayOpacity }]}
+      />
       <Pressable
         onPress={onPress}
         disabled={!hasMultiple}

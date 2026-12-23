@@ -110,9 +110,9 @@ function shakeTranslate(value: Animated.Value): Animated.AnimatedInterpolation<n
 }
 
 // Картинка ЭЛЕМЕНТА шифра: webp (number на native / uri-строка на web)
-// или null → эмодзи-фолбэк из REBUS_EMOJI (ЧАЙ без webp рисуется ☕).
-// Варианты ответа - текст по слогам, картинок там нет (решение владельца
-// 2026-12-15).
+// или null → эмодзи-фолбэк из REBUS_EMOJI (с 2026-12-23 карта пуста - все
+// слова-картинки с webp). Варианты ответа - текст по слогам, картинок там
+// нет (решение владельца 2026-12-15).
 type WordArt = { image: ReturnType<typeof getBuildWordImage>; emoji: string };
 function wordArt(word: string): WordArt {
   return { image: getBuildWordImage(word), emoji: REBUS_EMOJI[word] ?? '❓' };

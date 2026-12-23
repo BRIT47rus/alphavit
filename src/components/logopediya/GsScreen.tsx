@@ -18,6 +18,8 @@ import { Burst, HeaderProgress, LogopediyaBody, Praise, SheetGrid, StatusLine, W
 
 const sayLetterName = (letter: string) => playVoiceSequence([{ kind: 'letter', letter }], { gapMs: 0 });
 const sayTts = (text: string) => playVoiceSequence([{ kind: 'tts', text }], { gapMs: 0 });
+const sayPhrase = (key: string, fallback: string) =>
+  playVoiceSequence([{ kind: 'action', key, fallback }], { gapMs: 0 });
 
 export default function GlasnyeSoglasnyeScreen() {
   const r = useResponsive();
@@ -142,19 +144,20 @@ function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: n
       if (left.length === 0) {
         setTone('win');
         setStatus('🎉 Все буквы разобраны по домикам! Ты молодец!');
-        sayTts('Молодец! Все буквы в домиках!');
+        sayPhrase('logopediya-gs-molodec-vse-bukvy-v-domikah', 'Молодец! Все буквы в домиках!');
       } else {
         setTone('ok');
         setStatus(`${letter} — ${kind === 'vowel' ? 'гласная' : 'согласная'}. Верно! Буква поселилась в ${kind === 'vowel' ? 'красный' : 'синий'} домик.`);
         setSelected(left[0]);
-        sayTts(kind === 'vowel' ? 'Гласный!' : 'Согласный!');
+        if (kind === 'vowel') sayPhrase('logopediya-gs-glasnyj', 'Гласный!');
+        else sayPhrase('logopediya-gs-soglasnyj', 'Согласный!');
       }
     } else {
       setWrongHouse(house);
       setTone('try');
       playSfx('wrong');
       setStatus(`Подумай ещё: буква ${letter} — ${kind === 'vowel' ? 'гласная' : 'согласная'}. В какой домик её поселим?`);
-      sayTts('Подумай ещё!');
+      sayPhrase('logopediya-gs-podumaj-ewyo', 'Подумай ещё!');
       window.setTimeout(() => setWrongHouse(''), 480);
     }
   };
@@ -279,7 +282,7 @@ const styles = StyleSheet.create({
   topZone: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   topZoneCenter: { flex: 2, alignItems: 'center', justifyContent: 'center' },
   topZoneRight: { flex: 1, alignItems: 'flex-end' },
-  title: { fontWeight: 'bold', color: APP_THEME.surface, textAlign: 'center' },
+  title: { fontWeight: 'bold', color: APP_THEME.white, textAlign: 'center' },
   content: { paddingTop: SIZES.paddingSm, paddingBottom: SIZES.paddingXl, alignItems: 'center' },
   column: { width: '100%', alignItems: 'center' },
   stack: { width: '100%', gap: 12 },

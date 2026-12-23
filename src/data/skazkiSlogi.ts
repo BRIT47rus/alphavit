@@ -2409,9 +2409,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -2654,9 +2652,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -2734,9 +2730,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -2817,9 +2811,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -2890,9 +2882,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -3052,9 +3042,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -3155,9 +3143,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -3238,9 +3224,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -3299,9 +3283,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -3461,9 +3443,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -3578,9 +3558,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -3662,9 +3640,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -3735,9 +3711,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -3896,9 +3870,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -4027,9 +3999,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -4125,9 +4095,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -4195,9 +4163,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -4391,9 +4357,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -4477,9 +4441,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -4568,9 +4530,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -4650,9 +4610,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -5327,9 +5285,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -6116,9 +6072,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -6749,9 +6703,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -7418,9 +7370,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -8149,9 +8099,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -8290,9 +8238,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -9538,9 +9484,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -9712,9 +9656,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -10631,9 +10573,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -10872,9 +10812,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -11572,9 +11510,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -11762,9 +11698,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -11842,9 +11776,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -12241,9 +12173,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -14065,9 +13995,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -14153,9 +14081,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "?"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -14470,9 +14396,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -14520,9 +14444,7 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
           },
           {
             "t": "!"
-          }
-        ],
-        [
+          },
           {
             "t": "»"
           }
@@ -15944,7 +15866,8 @@ export const SKAZKI_SLOGI: SkazkaTale[] = [
       ]
     ]
   }
-].map((tale: Omit<SkazkaTale, 'img'>) => ({
+]
+.map((tale: Omit<SkazkaTale, 'img'>) => ({
   ...tale,
   img: IMG[tale.slug],
 }));

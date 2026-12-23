@@ -112,6 +112,6 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: 17,
     fontWeight: '700',
-    color: APP_THEME.surface,
+    color: APP_THEME.white,
   },
 });

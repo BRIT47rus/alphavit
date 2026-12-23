@@ -19,10 +19,12 @@ import {
 import { useDerivedValue } from 'react-native-reanimated';
 import { useReduceMotion } from '../../utils/motion';
 import { APP_THEME } from '../../utils/theme';
+import { useThemePalette } from '../../utils/themeMode';
 
 const RING_PERIOD_MS = 1800;
 
 function AnimatedBadge({ size }: { size: number }) {
+  const palette = useThemePalette();
   const clock = useClock();
   const center = size / 2;
 
@@ -55,7 +57,7 @@ function AnimatedBadge({ size }: { size: number }) {
         <RadialGradient
           c={vec(center, center * 0.8)}
           r={size * 0.42}
-          colors={[APP_THEME.surface, APP_THEME.accentGold]}
+          colors={[palette.surface, APP_THEME.accentGold]}
         />
       </Circle>
     </Group>
@@ -63,6 +65,7 @@ function AnimatedBadge({ size }: { size: number }) {
 }
 
 function StaticBadge({ size }: { size: number }) {
+  const palette = useThemePalette();
   const center = size / 2;
   return (
     <Group>
@@ -77,7 +80,7 @@ function StaticBadge({ size }: { size: number }) {
         <RadialGradient
           c={vec(center, center * 0.8)}
           r={size * 0.42}
-          colors={[APP_THEME.surface, APP_THEME.accentGold]}
+          colors={[palette.surface, APP_THEME.accentGold]}
         />
       </Circle>
     </Group>

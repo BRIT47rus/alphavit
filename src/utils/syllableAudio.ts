@@ -264,6 +264,226 @@ export const SYLLABLE_AUDIO: Record<string, number> = {
   'цап': require('../../assets/audio/slogi/cap.mp3'),
   'под': require('../../assets/audio/slogi/pod.mp3'),
   'конь': require('../../assets/audio/slogi/kon.mp3'),
+  // Набор 2026-12-23 (логопедия, «Тренажёр. Задания по буквам»): 215 новых слогов из temp (96 кбит/с mono).
+  'аб': require('../../assets/audio/slogi/ab.mp3'),
+  'аг': require('../../assets/audio/slogi/ag.mp3'),
+  'ад': require('../../assets/audio/slogi/ad.mp3'),
+  'аж': require('../../assets/audio/slogi/azh.mp3'),
+  'аз': require('../../assets/audio/slogi/az.mp3'),
+  'ай': require('../../assets/audio/slogi/aj.mp3'),
+  'ак': require('../../assets/audio/slogi/ak.mp3'),
+  'ал': require('../../assets/audio/slogi/al.mp3'),
+  'ам': require('../../assets/audio/slogi/am.mp3'),
+  'ан': require('../../assets/audio/slogi/an.mp3'),
+  'ап': require('../../assets/audio/slogi/ap.mp3'),
+  'ас': require('../../assets/audio/slogi/as.mp3'),
+  'ат': require('../../assets/audio/slogi/at.mp3'),
+  'аф': require('../../assets/audio/slogi/af.mp3'),
+  'ах': require('../../assets/audio/slogi/akh.mp3'),
+  'ац': require('../../assets/audio/slogi/ats.mp3'),
+  'ач': require('../../assets/audio/slogi/ach.mp3'),
+  'аш': require('../../assets/audio/slogi/ash.mp3'),
+  'ащ': require('../../assets/audio/slogi/ashch.mp3'),
+  'бё': require('../../assets/audio/slogi/byo.mp3'),
+  'би': require('../../assets/audio/slogi/bi.mp3'),
+  'бо': require('../../assets/audio/slogi/bo.mp3'),
+  'бу': require('../../assets/audio/slogi/bu.mp3'),
+  'бы': require('../../assets/audio/slogi/by.mp3'),
+  'бэ': require('../../assets/audio/slogi/beh.mp3'),
+  'бю': require('../../assets/audio/slogi/byu.mp3'),
+  'бя': require('../../assets/audio/slogi/bya.mp3'),
+  'вё': require('../../assets/audio/slogi/vyo.mp3'),
+  'ву': require('../../assets/audio/slogi/vu.mp3'),
+  'вы': require('../../assets/audio/slogi/vy.mp3'),
+  'вэ': require('../../assets/audio/slogi/veh.mp3'),
+  'вю': require('../../assets/audio/slogi/vyu.mp3'),
+  'вя': require('../../assets/audio/slogi/vya.mp3'),
+  'ге': require('../../assets/audio/slogi/ge.mp3'),
+  'гё': require('../../assets/audio/slogi/gyo.mp3'),
+  'ги': require('../../assets/audio/slogi/gi.mp3'),
+  'гу': require('../../assets/audio/slogi/gu.mp3'),
+  'гы': require('../../assets/audio/slogi/gy.mp3'),
+  'гэ': require('../../assets/audio/slogi/geh.mp3'),
+  'гю': require('../../assets/audio/slogi/gyu.mp3'),
+  'гя': require('../../assets/audio/slogi/gya.mp3'),
+  'дё': require('../../assets/audio/slogi/dyo.mp3'),
+  'ды': require('../../assets/audio/slogi/dy.mp3'),
+  'дэ': require('../../assets/audio/slogi/deh.mp3'),
+  'дю': require('../../assets/audio/slogi/dyu.mp3'),
+  'дя': require('../../assets/audio/slogi/dya.mp3'),
+  'еж': require('../../assets/audio/slogi/ezh.mp3'),
+  'ёж': require('../../assets/audio/slogi/yozh.mp3'),
+  'ец': require('../../assets/audio/slogi/ets.mp3'),
+  'еч': require('../../assets/audio/slogi/ech.mp3'),
+  'еш': require('../../assets/audio/slogi/esh.mp3'),
+  'ёш': require('../../assets/audio/slogi/yosh.mp3'),
+  'ещ': require('../../assets/audio/slogi/eshch.mp3'),
+  'же': require('../../assets/audio/slogi/zhe.mp3'),
+  'жё': require('../../assets/audio/slogi/zhyo.mp3'),
+  'жо': require('../../assets/audio/slogi/zho.mp3'),
+  'жу': require('../../assets/audio/slogi/zhu.mp3'),
+  'жэ': require('../../assets/audio/slogi/zheh.mp3'),
+  'зё': require('../../assets/audio/slogi/zyo.mp3'),
+  'зо': require('../../assets/audio/slogi/zo.mp3'),
+  'зу': require('../../assets/audio/slogi/zu.mp3'),
+  'зы': require('../../assets/audio/slogi/zy.mp3'),
+  'зэ': require('../../assets/audio/slogi/zeh.mp3'),
+  'зю': require('../../assets/audio/slogi/zyu.mp3'),
+  'зя': require('../../assets/audio/slogi/zya.mp3'),
+  'иб': require('../../assets/audio/slogi/ib.mp3'),
+  'ив': require('../../assets/audio/slogi/iv.mp3'),
+  'ид': require('../../assets/audio/slogi/id.mp3'),
+  'иж': require('../../assets/audio/slogi/izh.mp3'),
+  'из': require('../../assets/audio/slogi/iz.mp3'),
+  'ий': require('../../assets/audio/slogi/ij.mp3'),
+  'ил': require('../../assets/audio/slogi/il.mp3'),
+  'им': require('../../assets/audio/slogi/im.mp3'),
+  'ип': require('../../assets/audio/slogi/ip.mp3'),
+  'ир': require('../../assets/audio/slogi/ir.mp3'),
+  'ис': require('../../assets/audio/slogi/is.mp3'),
+  'ит': require('../../assets/audio/slogi/it.mp3'),
+  'иф': require('../../assets/audio/slogi/if.mp3'),
+  'их': require('../../assets/audio/slogi/ikh.mp3'),
+  'иц': require('../../assets/audio/slogi/its.mp3'),
+  'ич': require('../../assets/audio/slogi/ich.mp3'),
+  'иш': require('../../assets/audio/slogi/ish.mp3'),
+  'ищ': require('../../assets/audio/slogi/ishch.mp3'),
+  'кё': require('../../assets/audio/slogi/kyo.mp3'),
+  'кы': require('../../assets/audio/slogi/ky.mp3'),
+  'кэ': require('../../assets/audio/slogi/keh.mp3'),
+  'кю': require('../../assets/audio/slogi/kyu.mp3'),
+  'кя': require('../../assets/audio/slogi/kya.mp3'),
+  'лэ': require('../../assets/audio/slogi/leh.mp3'),
+  'ме': require('../../assets/audio/slogi/me.mp3'),
+  'мё': require('../../assets/audio/slogi/myo.mp3'),
+  'му': require('../../assets/audio/slogi/mu.mp3'),
+  'мы': require('../../assets/audio/slogi/my.mp3'),
+  'мэ': require('../../assets/audio/slogi/meh.mp3'),
+  'мю': require('../../assets/audio/slogi/myu.mp3'),
+  'не': require('../../assets/audio/slogi/ne.mp3'),
+  'нё': require('../../assets/audio/slogi/nyo.mp3'),
+  'ны': require('../../assets/audio/slogi/ny.mp3'),
+  'нэ': require('../../assets/audio/slogi/neh.mp3'),
+  'ню': require('../../assets/audio/slogi/nyu.mp3'),
+  'ов': require('../../assets/audio/slogi/ov.mp3'),
+  'ог': require('../../assets/audio/slogi/og.mp3'),
+  'од': require('../../assets/audio/slogi/od.mp3'),
+  'ож': require('../../assets/audio/slogi/ozh.mp3'),
+  'оз': require('../../assets/audio/slogi/oz.mp3'),
+  'ой': require('../../assets/audio/slogi/oj.mp3'),
+  'ол': require('../../assets/audio/slogi/ol.mp3'),
+  'ом': require('../../assets/audio/slogi/om.mp3'),
+  'он': require('../../assets/audio/slogi/on.mp3'),
+  'оп': require('../../assets/audio/slogi/op.mp3'),
+  'ор': require('../../assets/audio/slogi/or.mp3'),
+  'ос': require('../../assets/audio/slogi/os2.mp3'),
+  'от': require('../../assets/audio/slogi/ot.mp3'),
+  'оф': require('../../assets/audio/slogi/of.mp3'),
+  'ох': require('../../assets/audio/slogi/okh.mp3'),
+  'оц': require('../../assets/audio/slogi/ots.mp3'),
+  'оч': require('../../assets/audio/slogi/och.mp3'),
+  'ош': require('../../assets/audio/slogi/osh.mp3'),
+  'ощ': require('../../assets/audio/slogi/oshch.mp3'),
+  'пё': require('../../assets/audio/slogi/pyo.mp3'),
+  'пи': require('../../assets/audio/slogi/pi.mp3'),
+  'пу': require('../../assets/audio/slogi/pu.mp3'),
+  'пы': require('../../assets/audio/slogi/py.mp3'),
+  'пэ': require('../../assets/audio/slogi/peh.mp3'),
+  'пю': require('../../assets/audio/slogi/pyu.mp3'),
+  'пя': require('../../assets/audio/slogi/pya.mp3'),
+  'рэ': require('../../assets/audio/slogi/reh.mp3'),
+  'ря': require('../../assets/audio/slogi/rya.mp3'),
+  'се': require('../../assets/audio/slogi/se.mp3'),
+  'сё': require('../../assets/audio/slogi/syo.mp3'),
+  'сэ': require('../../assets/audio/slogi/seh.mp3'),
+  'сю': require('../../assets/audio/slogi/syu.mp3'),
+  'ся': require('../../assets/audio/slogi/sya.mp3'),
+  'ты': require('../../assets/audio/slogi/ty.mp3'),
+  'тэ': require('../../assets/audio/slogi/teh.mp3'),
+  'тю': require('../../assets/audio/slogi/tyu.mp3'),
+  'уб': require('../../assets/audio/slogi/ub.mp3'),
+  'ув': require('../../assets/audio/slogi/uv.mp3'),
+  'уг': require('../../assets/audio/slogi/ug.mp3'),
+  'уд': require('../../assets/audio/slogi/ud.mp3'),
+  'уж': require('../../assets/audio/slogi/uzh.mp3'),
+  'уз': require('../../assets/audio/slogi/uz.mp3'),
+  'уй': require('../../assets/audio/slogi/uj.mp3'),
+  'ук': require('../../assets/audio/slogi/uk.mp3'),
+  'ул': require('../../assets/audio/slogi/ul.mp3'),
+  'ум': require('../../assets/audio/slogi/um.mp3'),
+  'ун': require('../../assets/audio/slogi/un.mp3'),
+  'уп': require('../../assets/audio/slogi/up.mp3'),
+  'ур': require('../../assets/audio/slogi/ur.mp3'),
+  'ус': require('../../assets/audio/slogi/us.mp3'),
+  'уф': require('../../assets/audio/slogi/uf.mp3'),
+  'ух': require('../../assets/audio/slogi/ukh.mp3'),
+  'уц': require('../../assets/audio/slogi/uts.mp3'),
+  'уч': require('../../assets/audio/slogi/uch.mp3'),
+  'уш': require('../../assets/audio/slogi/ush.mp3'),
+  'ущ': require('../../assets/audio/slogi/ushch.mp3'),
+  'фе': require('../../assets/audio/slogi/fe.mp3'),
+  'фё': require('../../assets/audio/slogi/fyo.mp3'),
+  'фи': require('../../assets/audio/slogi/fi.mp3'),
+  'фу': require('../../assets/audio/slogi/fu.mp3'),
+  'фы': require('../../assets/audio/slogi/fy.mp3'),
+  'фэ': require('../../assets/audio/slogi/feh.mp3'),
+  'фю': require('../../assets/audio/slogi/fyu.mp3'),
+  'фя': require('../../assets/audio/slogi/fya.mp3'),
+  'хи': require('../../assets/audio/slogi/khi.mp3'),
+  'хо': require('../../assets/audio/slogi/kho.mp3'),
+  'ху': require('../../assets/audio/slogi/khu.mp3'),
+  'хы': require('../../assets/audio/slogi/khy.mp3'),
+  'хэ': require('../../assets/audio/slogi/kheh.mp3'),
+  'ци': require('../../assets/audio/slogi/tsi.mp3'),
+  'цо': require('../../assets/audio/slogi/tso.mp3'),
+  'цу': require('../../assets/audio/slogi/tsu.mp3'),
+  'чё': require('../../assets/audio/slogi/chyo.mp3'),
+  'чи': require('../../assets/audio/slogi/chi.mp3'),
+  'ше': require('../../assets/audio/slogi/she2.mp3'),
+  'шё': require('../../assets/audio/slogi/shyo.mp3'),
+  'шо': require('../../assets/audio/slogi/sho.mp3'),
+  'шу': require('../../assets/audio/slogi/shu2.mp3'),
+  'шэ': require('../../assets/audio/slogi/sheh.mp3'),
+  'щё': require('../../assets/audio/slogi/shchyo.mp3'),
+  'щи': require('../../assets/audio/slogi/shchi.mp3'),
+  'ыб': require('../../assets/audio/slogi/yb.mp3'),
+  'ыв': require('../../assets/audio/slogi/yv.mp3'),
+  'ыг': require('../../assets/audio/slogi/yg.mp3'),
+  'ыд': require('../../assets/audio/slogi/yd.mp3'),
+  'ыз': require('../../assets/audio/slogi/yz.mp3'),
+  'ый': require('../../assets/audio/slogi/yj.mp3'),
+  'ык': require('../../assets/audio/slogi/yk.mp3'),
+  'ыл': require('../../assets/audio/slogi/yl.mp3'),
+  'ым': require('../../assets/audio/slogi/ym.mp3'),
+  'ын': require('../../assets/audio/slogi/yn.mp3'),
+  'ып': require('../../assets/audio/slogi/yp.mp3'),
+  'ыр': require('../../assets/audio/slogi/yr.mp3'),
+  'ыс': require('../../assets/audio/slogi/ys.mp3'),
+  'ыт': require('../../assets/audio/slogi/yt.mp3'),
+  'ыф': require('../../assets/audio/slogi/yf.mp3'),
+  'ых': require('../../assets/audio/slogi/ykh.mp3'),
+  'ыц': require('../../assets/audio/slogi/yts.mp3'),
+  'эб': require('../../assets/audio/slogi/ehb.mp3'),
+  'эв': require('../../assets/audio/slogi/ehv.mp3'),
+  'эг': require('../../assets/audio/slogi/ehg.mp3'),
+  'эд': require('../../assets/audio/slogi/ehd.mp3'),
+  'эз': require('../../assets/audio/slogi/ehz.mp3'),
+  'эй': require('../../assets/audio/slogi/ehj.mp3'),
+  'эк': require('../../assets/audio/slogi/ehk.mp3'),
+  'эл': require('../../assets/audio/slogi/ehl.mp3'),
+  'эм': require('../../assets/audio/slogi/ehm.mp3'),
+  'эн': require('../../assets/audio/slogi/ehn.mp3'),
+  'эп': require('../../assets/audio/slogi/ehp.mp3'),
+  'эр': require('../../assets/audio/slogi/ehr.mp3'),
+  'эт': require('../../assets/audio/slogi/eht.mp3'),
+  'эф': require('../../assets/audio/slogi/ehf.mp3'),
+  'эх': require('../../assets/audio/slogi/ehkh.mp3'),
+  'яч': require('../../assets/audio/slogi/yach.mp3'),
+  'ящ': require('../../assets/audio/slogi/yashch.mp3'),
+  // Набор 2026-12-23: готовые файлы, которые уже лежали в slogi/ (логопедия).
+  'лы': require('../../assets/audio/slogi/ly.mp3'),
+  'ру': require('../../assets/audio/slogi/ru.mp3'),
+  'су': require('../../assets/audio/slogi/su.mp3'),
 };
 
 /** Длительности слогов в мс (ffprobe 2026-10-30, округление вверх до 50).
@@ -341,7 +561,8 @@ export const SYLLABLE_DURATIONS_MS: Record<string, number> = {
   'нарь': 700, // nar.mp3 0.679
   'нас': 700, // nas.mp3 0.679
   'ни': 700, // ni.mp3 0.679
-  'ник': 550, // nik.mp3 0.522  'но': 950, // no.mp3 0.914
+  'ник': 550, // nik.mp3 0.522
+  'но': 950, // no.mp3 0.914
   'ног': 800, // nog.mp3 0.758
   'нож': 1000, // noj.mp3 0.96
   'нок': 700, // nok.mp3 0.679
@@ -475,6 +696,226 @@ export const SYLLABLE_DURATIONS_MS: Record<string, number> = {
   'цап': 850, // cap.mp3 0.836
   'под': 700, // pod.mp3 0.679
   'конь': 700, // kon.mp3 0.679
+  // Набор 2026-12-23 (логопедия: 215 новых слогов, ffprobe после пережима)
+  'аб': 750, // ab.mp3 0.720
+  'аг': 1000, // ag.mp3 0.960
+  'ад': 800, // ad.mp3 0.800
+  'аж': 700, // azh.mp3 0.697
+  'аз': 700, // az.mp3 0.650
+  'ай': 750, // aj.mp3 0.743
+  'ак': 700, // ak.mp3 0.697
+  'ал': 900, // al.mp3 0.882
+  'ам': 700, // am.mp3 0.697
+  'ан': 800, // an.mp3 0.789
+  'ап': 750, // ap.mp3 0.743
+  'ас': 650, // as.mp3 0.604
+  'ат': 700, // at.mp3 0.697
+  'аф': 650, // af.mp3 0.604
+  'ах': 900, // akh.mp3 0.882
+  'ац': 700, // ats.mp3 0.650
+  'ач': 800, // ach.mp3 0.789
+  'аш': 700, // ash.mp3 0.650
+  'ащ': 850, // ashch.mp3 0.836
+  'бё': 650, // byo.mp3 0.640
+  'би': 650, // bi.mp3 0.640
+  'бо': 500, // bo.mp3 0.480
+  'бу': 600, // bu.mp3 0.560
+  'бы': 650, // by.mp3 0.640
+  'бэ': 500, // beh.mp3 0.480
+  'бю': 1000, // byu.mp3 0.960
+  'бя': 650, // bya.mp3 0.640
+  'вё': 650, // vyo.mp3 0.640
+  'ву': 1050, // vu.mp3 1.040
+  'вы': 600, // vy.mp3 0.560
+  'вэ': 650, // veh.mp3 0.640
+  'вю': 750, // vyu.mp3 0.720
+  'вя': 650, // vya.mp3 0.640
+  'ге': 600, // ge.mp3 0.560
+  'гё': 650, // gyo.mp3 0.640
+  'ги': 650, // gi.mp3 0.640
+  'гу': 900, // gu.mp3 0.880
+  'гы': 600, // gy.mp3 0.560
+  'гэ': 650, // geh.mp3 0.640
+  'гю': 600, // gyu.mp3 0.560
+  'гя': 600, // gya.mp3 0.560
+  'дё': 750, // dyo.mp3 0.720
+  'ды': 400, // dy.mp3 0.400
+  'дэ': 650, // deh.mp3 0.640
+  'дю': 600, // dyu.mp3 0.560
+  'дя': 900, // dya.mp3 0.880
+  'еж': 900, // ezh.mp3 0.880
+  'ёж': 750, // yozh.mp3 0.720
+  'ец': 750, // ets.mp3 0.720
+  'еч': 600, // ech.mp3 0.560
+  'еш': 650, // esh.mp3 0.640
+  'ёш': 750, // yosh.mp3 0.720
+  'ещ': 650, // eshch.mp3 0.640
+  'же': 900, // zhe.mp3 0.880
+  'жё': 650, // zhyo.mp3 0.640
+  'жо': 650, // zho.mp3 0.640
+  'жу': 650, // zhu.mp3 0.640
+  'жэ': 750, // zheh.mp3 0.720
+  'зё': 750, // zyo.mp3 0.720
+  'зо': 650, // zo.mp3 0.640
+  'зу': 600, // zu.mp3 0.560
+  'зы': 650, // zy.mp3 0.640
+  'зэ': 650, // zeh.mp3 0.640
+  'зю': 400, // zyu.mp3 0.400
+  'зя': 900, // zya.mp3 0.880
+  'иб': 600, // ib.mp3 0.560
+  'ив': 500, // iv.mp3 0.480
+  'ид': 650, // id.mp3 0.640
+  'иж': 650, // izh.mp3 0.640
+  'из': 650, // iz.mp3 0.640
+  'ий': 1550, // ij.mp3 1.520
+  'ил': 1200, // il.mp3 1.200
+  'им': 1550, // im.mp3 1.520
+  'ип': 1450, // ip.mp3 1.440
+  'ир': 1200, // ir.mp3 1.200
+  'ис': 750, // is.mp3 0.720
+  'ит': 1850, // it.mp3 1.840
+  'иф': 500, // if.mp3 0.480
+  'их': 400, // ikh.mp3 0.400
+  'иц': 750, // its.mp3 0.720
+  'ич': 650, // ich.mp3 0.640
+  'иш': 750, // ish.mp3 0.720
+  'ищ': 1000, // ishch.mp3 0.960
+  'кё': 750, // kyo.mp3 0.720
+  'кы': 600, // ky.mp3 0.560
+  'кэ': 650, // keh.mp3 0.640
+  'кю': 600, // kyu.mp3 0.560
+  'кя': 750, // kya.mp3 0.720
+  'лэ': 600, // leh.mp3 0.560
+  'ме': 650, // me.mp3 0.640
+  'мё': 600, // myo.mp3 0.560
+  'му': 400, // mu.mp3 0.400
+  'мы': 650, // my.mp3 0.640
+  'мэ': 650, // meh.mp3 0.640
+  'мю': 500, // myu.mp3 0.480
+  'не': 650, // ne.mp3 0.640
+  'нё': 750, // nyo.mp3 0.720
+  'ны': 650, // ny.mp3 0.640
+  'нэ': 650, // neh.mp3 0.640
+  'ню': 600, // nyu.mp3 0.560
+  'ов': 650, // ov.mp3 0.640
+  'ог': 650, // og.mp3 0.640
+  'од': 1300, // od.mp3 1.280
+  'ож': 650, // ozh.mp3 0.640
+  'оз': 750, // oz.mp3 0.720
+  'ой': 1050, // oj.mp3 1.040
+  'ол': 1000, // ol.mp3 0.960
+  'ом': 650, // om.mp3 0.640
+  'он': 650, // on.mp3 0.640
+  'оп': 1600, // op.mp3 1.600
+  'ор': 650, // or.mp3 0.640
+  'ос': 650, // os2.mp3 0.640
+  'от': 500, // ot.mp3 0.480
+  'оф': 600, // of.mp3 0.560
+  'ох': 900, // okh.mp3 0.880
+  'оц': 1600, // ots.mp3 1.600
+  'оч': 750, // och.mp3 0.720
+  'ош': 650, // osh.mp3 0.640
+  'ощ': 1000, // oshch.mp3 0.960
+  'пё': 650, // pyo.mp3 0.640
+  'пи': 750, // pi.mp3 0.720
+  'пу': 500, // pu.mp3 0.480
+  'пы': 650, // py.mp3 0.640
+  'пэ': 600, // peh.mp3 0.560
+  'пю': 650, // pyu.mp3 0.640
+  'пя': 650, // pya.mp3 0.640
+  'рэ': 650, // reh.mp3 0.640
+  'ря': 600, // rya.mp3 0.560
+  'се': 1000, // se.mp3 0.960
+  'сё': 650, // syo.mp3 0.640
+  'сэ': 650, // seh.mp3 0.640
+  'сю': 1050, // syu.mp3 1.040
+  'ся': 1050, // sya.mp3 1.040
+  'ты': 650, // ty.mp3 0.640
+  'тэ': 1450, // teh.mp3 1.440
+  'тю': 500, // tyu.mp3 0.480
+  'уб': 1700, // ub.mp3 1.680
+  'ув': 650, // uv.mp3 0.640
+  'уг': 1200, // ug.mp3 1.200
+  'уд': 500, // ud.mp3 0.480
+  'уж': 750, // uzh.mp3 0.720
+  'уз': 650, // uz.mp3 0.640
+  'уй': 600, // uj.mp3 0.560
+  'ук': 500, // uk.mp3 0.480
+  'ул': 650, // ul.mp3 0.640
+  'ум': 600, // um.mp3 0.560
+  'ун': 650, // un.mp3 0.640
+  'уп': 600, // up.mp3 0.560
+  'ур': 750, // ur.mp3 0.720
+  'ус': 1200, // us.mp3 1.200
+  'уф': 650, // uf.mp3 0.640
+  'ух': 750, // ukh.mp3 0.720
+  'уц': 1150, // uts.mp3 1.120
+  'уч': 650, // uch.mp3 0.640
+  'уш': 750, // ush.mp3 0.720
+  'ущ': 750, // ushch.mp3 0.720
+  'фе': 600, // fe.mp3 0.560
+  'фё': 750, // fyo.mp3 0.720
+  'фи': 650, // fi.mp3 0.640
+  'фу': 650, // fu.mp3 0.640
+  'фы': 750, // fy.mp3 0.720
+  'фэ': 500, // feh.mp3 0.480
+  'фю': 500, // fyu.mp3 0.480
+  'фя': 1850, // fya.mp3 1.840
+  'хи': 600, // khi.mp3 0.560
+  'хо': 500, // kho.mp3 0.480
+  'ху': 500, // khu.mp3 0.480
+  'хы': 500, // khy.mp3 0.480
+  'хэ': 650, // kheh.mp3 0.640
+  'ци': 750, // tsi.mp3 0.720
+  'цо': 1300, // tso.mp3 1.280
+  'цу': 600, // tsu.mp3 0.560
+  'чё': 750, // chyo.mp3 0.720
+  'чи': 650, // chi.mp3 0.640
+  'ше': 600, // she2.mp3 0.560
+  'шё': 500, // shyo.mp3 0.480
+  'шо': 750, // sho.mp3 0.720
+  'шу': 600, // shu2.mp3 0.560
+  'шэ': 1000, // sheh.mp3 0.960
+  'щё': 650, // shchyo.mp3 0.640
+  'щи': 600, // shchi.mp3 0.560
+  'ыб': 750, // yb.mp3 0.720
+  'ыв': 600, // yv.mp3 0.560
+  'ыг': 650, // yg.mp3 0.640
+  'ыд': 750, // yd.mp3 0.720
+  'ыз': 750, // yz.mp3 0.720
+  'ый': 900, // yj.mp3 0.880
+  'ык': 1000, // yk.mp3 0.960
+  'ыл': 650, // yl.mp3 0.640
+  'ым': 650, // ym.mp3 0.640
+  'ын': 650, // yn.mp3 0.640
+  'ып': 750, // yp.mp3 0.720
+  'ыр': 1000, // yr.mp3 0.960
+  'ыс': 600, // ys.mp3 0.560
+  'ыт': 750, // yt.mp3 0.720
+  'ыф': 600, // yf.mp3 0.560
+  'ых': 500, // ykh.mp3 0.480
+  'ыц': 900, // yts.mp3 0.880
+  'эб': 500, // ehb.mp3 0.480
+  'эв': 500, // ehv.mp3 0.480
+  'эг': 1050, // ehg.mp3 1.040
+  'эд': 650, // ehd.mp3 0.640
+  'эз': 1150, // ehz.mp3 1.120
+  'эй': 1400, // ehj.mp3 1.360
+  'эк': 650, // ehk.mp3 0.640
+  'эл': 900, // ehl.mp3 0.880
+  'эм': 750, // ehm.mp3 0.720
+  'эн': 650, // ehn.mp3 0.640
+  'эп': 750, // ehp.mp3 0.720
+  'эр': 600, // ehr.mp3 0.560
+  'эт': 900, // eht.mp3 0.880
+  'эф': 500, // ehf.mp3 0.480
+  'эх': 650, // ehkh.mp3 0.640
+  'яч': 900, // yach.mp3 0.880
+  'ящ': 750, // yashch.mp3 0.720
+  // Набор 2026-12-23: готовые файлы slogi/ (ffprobe 2026-12-23)
+  'лы': 900, // ly.mp3 0.880
+  'ру': 800, // ru.mp3 0.800
+  'су': 900, // su.mp3 0.880
 };
 
 /** Есть ли запись слога (регистр не важен: 'ма' и 'МА' - одно и то же). */

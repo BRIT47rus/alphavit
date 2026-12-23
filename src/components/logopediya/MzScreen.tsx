@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import BackButton from '../BackButton';
 import ColoredWord from '../ColoredWord';
 import FlowButton from '../common/FlowButton';
@@ -15,6 +16,13 @@ import { ymGameWin } from '../../utils/metrikaGame';
 import { HeaderProgress, LogopediyaBody, SheetGrid, sayLetter, sayWord, StatusLine, WinConfetti } from './LogopediyaShared';
 
 const PALETTE = [APP_THEME.accentBlue, APP_THEME.accentGreen, APP_THEME.accentOrange, APP_THEME.accentViolet];
+/** Картинки-превью мозаик из assets/images/words (вместо эмодзи на карточках). */
+const MZ_IMAGE: Record<string, number> = {
+  elka: require('../../../assets/images/words/ye2.webp'),
+  domik: require('../../../assets/images/words/d1.webp'),
+  gribok: require('../../../assets/images/words/g1.webp'),
+  raketa: require('../../../assets/images/words/r3.webp'),
+};
 const COLOR_FILL: Record<MzColor, string> = {
   yellow: APP_THEME.accentYellow,
   green: APP_THEME.accentGreen,
@@ -92,7 +100,11 @@ export default function VolshebnayaMozaikaScreen() {
                     accessibilityLabel={`${s.title}. ${s.note}`}
                     style={({ pressed }) => [styles.sheetCard, { borderColor: PALETTE[i % PALETTE.length], opacity: pressed ? 0.85 : 1 }]}
                   >
-                    <Text style={styles.sheetEmoji}>{s.emoji}</Text>
+                    {MZ_IMAGE[s.slug] ? (
+                      <Image source={MZ_IMAGE[s.slug]} style={styles.sheetImage} contentFit="contain" transition={150} accessibilityIgnoresInvertColors />
+                    ) : (
+                      <Text style={styles.sheetEmoji}>{s.emoji}</Text>
+                    )}
                     <View style={{ flex: 1 }}>
                       <Text style={styles.sheetTitle}>{s.short}</Text>
                       <Text style={styles.sheetNote}>{s.note}</Text>
@@ -267,7 +279,14 @@ function SheetView({ sheet, onProgress }: { sheet: MzSheet; onProgress: (done: n
 
       {done ? (
         <View style={styles.winCard}>
-          <Text style={styles.winText}>{sheet.emoji} {sheet.word.toUpperCase()}</Text>
+          <View style={styles.winRow}>
+            {MZ_IMAGE[sheet.slug] ? (
+              <Image source={MZ_IMAGE[sheet.slug]} style={styles.winImage} contentFit="contain" transition={150} accessibilityIgnoresInvertColors />
+            ) : (
+              <Text style={styles.winText}>{sheet.emoji}</Text>
+            )}
+            <Text style={styles.winText}>{sheet.word.toUpperCase()}</Text>
+          </View>
         </View>
       ) : null}
 
@@ -288,7 +307,7 @@ const styles = StyleSheet.create({
   topZone: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   topZoneCenter: { flex: 2, alignItems: 'center', justifyContent: 'center' },
   topZoneRight: { flex: 1, alignItems: 'flex-end' },
-  title: { fontWeight: 'bold', color: APP_THEME.surface, textAlign: 'center' },
+  title: { fontWeight: 'bold', color: APP_THEME.white, textAlign: 'center' },
   content: { paddingTop: SIZES.paddingSm, paddingBottom: SIZES.paddingXl, alignItems: 'center' },
   column: { width: '100%', alignItems: 'center' },
   stack: { width: '100%', gap: 12, alignItems: 'center' },
@@ -306,6 +325,7 @@ const styles = StyleSheet.create({
     ...SIZES.shadowMd,
   },
   sheetEmoji: { fontSize: 40, width: 56, textAlign: 'center' },
+  sheetImage: { width: 56, height: 56 },
   sheetTitle: { fontSize: 18, fontWeight: '800', color: APP_THEME.textPrimary },
   sheetNote: { fontSize: 13, color: APP_THEME.textSecondary, marginTop: 2 },
   progressTrack: { width: '100%', height: 10, borderRadius: 5, backgroundColor: APP_THEME.surfaceMuted, overflow: 'hidden' },
@@ -320,6 +340,8 @@ const styles = StyleSheet.create({
   cell: { alignItems: 'center', justifyContent: 'center' },
   cellText: { fontWeight: '800' },
   winCard: { backgroundColor: APP_THEME.successBg, borderRadius: SIZES.radiusLg, borderWidth: 3, borderColor: APP_THEME.accentGreen, padding: 16, alignItems: 'center' },
+  winRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  winImage: { width: 44, height: 44 },
   winText: { fontSize: 22, fontWeight: '900', color: APP_THEME.greenTextDark, textAlign: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   note: { fontSize: 13, color: APP_THEME.textMuted, textAlign: 'center' },

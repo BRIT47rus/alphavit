@@ -62,6 +62,7 @@ import { RSY_PHONE_ID } from '../utils/rsyConfig';
 import { pickColumns } from '../utils/gameGrid';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
+import { setThemeMode, useThemeMode } from '../utils/themeMode';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
 import { getDailyGiftStatus } from '../utils/dailyGift';
 import { useReduceMotion } from '../utils/motion';
@@ -129,6 +130,20 @@ function openBukvoshaSite() {
     return;
   }
   Linking.openURL(BUKVOSHA_SITE_URL);
+}
+
+function openExternalUrl(url: string) {
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    return;
+  }
+  void Linking.openURL(url).catch(() => {});
 }
 
 /** Коты за карточками категорий (по порядку: Учимся, Играем, Читаем, Тренажер). */
@@ -243,6 +258,18 @@ export default function HomeScreen() {
   const gameList = useMemo(() => getGames(lang), [lang]);
   const gameCategories = useMemo(() => getGameCategories(lang), [lang]);
   const reduceMotion = useReduceMotion();
+  const themeMode = useThemeMode();
+  const themeToggleRow =
+    Platform.OS === 'web' ? (
+      <SheetRow
+        icon={<Text style={{ fontSize: 28 }}>{themeMode === 'night' ? '🌙' : '☀️'}</Text>}
+        label={themeMode === 'night' ? 'Тёмная тема: включена' : 'Тёмная тема: выключена'}
+        onPress={() => {
+          playSfx('click');
+          setThemeMode(themeMode === 'night' ? 'light' : 'night');
+        }}
+      />
+    ) : null;
   const { schedule } = useTimers();
 
   // ─── Двухуровневое меню: категории → игры категории ────
@@ -637,6 +664,16 @@ export default function HomeScreen() {
 
   // ─── Площадь уровня «категории» (для раскладки на телефоне) ──────
   const [catArea, setCatArea] = useState({ w: 0, h: 0 });
+  // Короткий ландшафт телефона (VK: 568×320, 667×375 с баннером): 26 px
+  // «комнаты» сверху и снизу съедают почти всю высоту сетки и карточки
+  // сплющиваются. В таком режиме оставляем 12 px по вертикали (котам-декору
+  // этого хватает), горизонталь не трогаем.
+  const shortPhoneLandscape =
+    isPhoneRole(r.width, r.height, r.isTablet) &&
+    r.width > r.height &&
+    catArea.h > 0 &&
+    catArea.h < 180;
+  const categoryPadY = shortPhoneLandscape ? 12 : CATEGORY_CAT_ROOM;
   // Измеряется синхронно DOM/measure-замером (как сетка игр): onLayout у
   // categoriesFill оказался ненадёжным на вебе (не всегда доставляется -
   // 2026-11-11, разбор в отчёте), а размеры нужны к первому кадру. transform
@@ -805,7 +842,12 @@ export default function HomeScreen() {
     // тренажёре» её mount-эффект при заходе без параметров делает
     // router.replace('/') - prefetch уводил бы меню на главную.
     const timers = gameList
-      .filter((game) => game.route !== '/labyrinth' && game.route !== '/wake-letter')
+      .filter(
+        (game) =>
+          !game.externalUrl &&
+          game.route !== '/labyrinth' &&
+          game.route !== '/wake-letter',
+      )
       .map((game, i) =>
         setTimeout(() => {
           if (!hasAnyGesture()) router.prefetch(game.route as Href);
@@ -1001,6 +1043,12 @@ export default function HomeScreen() {
       showKidAlert('Скоро', 'Эта игра в разработке и появится в следующем обновлении.');
       return;
     }
+    // Внешние мини-игры витрины (2026-12-22, web-only RU): сразу открываем
+    // ссылку в новой вкладке - без голоса/фейда, чтобы браузер не срезал popup.
+    if (game.externalUrl) {
+      openExternalUrl(game.externalUrl);
+      return;
+    }
     // BackButton в игре вернёт нас сюда через router.back() - запоминаем,
     // с какого уровня открыли, чтобы восстановить сетку категории.
     lastGameCategoryRef.current = view === 'games' ? activeCategory : null;
@@ -1151,9 +1199,6 @@ export default function HomeScreen() {
 
   const streakRewardTotal = streakModal.doubled ? streakModal.reward * 2 : streakModal.reward;
 
-  // ─── Записи стартового уровня меню ────────────────────
-  // Трофеи вынесены над шапку (отдельная кнопка, см. разметку ниже); на их месте -
-  // «Тренажер»: карточка-игра без подуровня, открывается сразу (gameId)
   // «Логопедия и игры с буквами» (2026-12-22, web-only RU): карточка категории
   // заняла место «Тренажёра», а сам «Тренажёр» переехал последним в «Учимся».
   const ruWebLogopediya = r.isWeb && lang === 'ru';
@@ -1165,6 +1210,7 @@ export default function HomeScreen() {
         logo: CATEGORY_LOGOS[pathCategory.label],
       })),
       // Тренажёр в обеих версиях: RU - тренировка букв, EN - хаб «Алфавит / Слова»
+      // (в RU-web он уже последней игрой внутри «Учимся»).
       ...(ruWebLogopediya
         ? []
         : [
@@ -1211,7 +1257,7 @@ export default function HomeScreen() {
     // categoriesFill несёт внешние паддинги уровня (горизонталь/вертикаль) -
     // вычитаем их из измеренного размера, чтобы bw/bh были размерами карточек.
     const availW = w - CATEGORY_CAT_ROOM * 2;
-    const availH = h - CATEGORY_CAT_ROOM * 2;
+    const availH = h - categoryPadY * 2;
 
     type Sizing = { cols: number; bw: number; bh: number; score: number; ok: boolean };
     const candidates: Sizing[] = [];
@@ -1236,23 +1282,56 @@ export default function HomeScreen() {
     }
 
     const passing = candidates.filter((c) => c.ok);
-    if (passing.length === 0) return null; // fallback: прежняя гибкая раскладка
-    // Две строки - как раньше (просьба владельца 2026-12-10): карточки крупнее.
-    // Скоринг с целевой пропорцией для 3 категорий выбирал ОДИН ряд узких
-    // карточек. Форсируем раскладку ровно в 2 ряда, если она проходит
-    // детские минимумы; иначе - прежний лучший кандидат.
-    const twoRows = passing.find((c) => Math.ceil(count / c.cols) === 2);
-    const best = twoRows ?? passing.reduce((a, b) => (b.score > a.score ? b : a));
+    let best: Sizing;
+    if (passing.length === 0) {
+      // Очень низкий ландшафт (VK: 667×375 с баннером и резервом). Гибкий
+      // fallback 2×2 сжимал ряды до ~18–32 px и подписи наезжали друг на
+      // друга. В ландшафте вместо этого - один ряд на всю высоту, даже если
+      // карточка ниже детского минимума; в портрете оставляем прежний fallback.
+      if (r.height >= r.width) return null;
+      const cols = Math.min(
+        count,
+        Math.max(1, Math.floor((availW + CATEGORY_GAP) / (CATEGORY_MIN_W + CATEGORY_GAP))),
+      );
+      const rows = Math.ceil(count / cols);
+      best = {
+        cols,
+        bw: (availW - (cols - 1) * CATEGORY_GAP) / cols,
+        bh: (availH - (rows - 1) * CATEGORY_GAP) / rows,
+        score: 0,
+        ok: false,
+      };
+    } else {
+      // Две строки - как раньше (просьба владельца 2026-12-10): карточки крупнее.
+      // Скоринг с целевой пропорцией для 3 категорий выбирал ОДИН ряд узких
+      // карточек. Форсируем раскладку ровно в 2 ряда, если она проходит
+      // детские минимумы; иначе - прежний лучший кандидат.
+      // Только портрет: в ландшафте телефона (VK, 667×375 / 932×430) 2×2
+      // проходил минимум 56 px, но давал плоские полосы 320×73, а один ряд из
+      // 4 карточек на всю высоту - крупные карточки. В ландшафте решает скоринг.
+      const twoRows = r.height >= r.width
+        ? passing.find((c) => Math.ceil(count / c.cols) === 2)
+        : undefined;
+      best = twoRows ?? passing.reduce((a, b) => (b.score > a.score ? b : a));
+    }
     const cardW = Math.min(Math.round(best.bw), r.s(CATEGORY_PHONE_MAX_W));
     const cardH = Math.min(Math.round(best.bh), r.s(CATEGORY_PHONE_MAX_H));
     return {
       cols: best.cols,
       buttonW: cardW,
       buttonH: cardH,
-      /** Подпись по ширине карточки (не по роли экрана): «Учимся» без переноса. */
-      labelSize: Math.round(Math.min(26, Math.max(13, cardW * 0.16))),
+      /** Подпись по ширине карточки (не по роли экрана): «Тренажер» (самое
+       *  длинное слово) в одну строку. Внутренняя ширина = cardW − 30 (рамка 3×2
+       *  + отступы 12×2), Nunito Bold ≈ 5.1 px на 1 px кегля, запас − /5.6.
+       *  Потолок по высоте - чтобы в коротком ландшафте текст не вылезал. */
+      labelSize: Math.round(
+        Math.min(
+          26,
+          Math.max(13, Math.min(cardW * 0.16, (cardW - 30) / 5.6, cardH * 0.32)),
+        ),
+      ),
     };
-  }, [menuEntries, catArea, r]);
+  }, [menuEntries, catArea, r, categoryPadY]);
 
   // Строки уровня «категории»: телефонная роль - число колонок из categorySizing;
   // до первого замера и на планшете/десктопе - по две (2×2), на очень узком
@@ -1631,7 +1710,7 @@ export default function HomeScreen() {
                   }
                 >
                   {adBusy ? (
-                    <ActivityIndicator color={APP_THEME.surface} size="small" />
+                    <ActivityIndicator color={APP_THEME.white} size="small" />
                   ) : adRewardAvailable ? (
                     UI_ICONS_AVAILABLE.ad ? (
                       <Image
@@ -1742,7 +1821,11 @@ export default function HomeScreen() {
               <View
                 ref={categoriesFillRef}
                 collapsable={false}
-                style={[styles.categoriesFill, categorySizing && { justifyContent: 'center' }]}
+                style={[
+                  styles.categoriesFill,
+                  { paddingVertical: categoryPadY },
+                  categorySizing && { justifyContent: 'center' },
+                ]}
                 onLayout={onCatAreaLayout}
               >
                 {categoryRows.map((row, rowIndex) => (
@@ -1801,7 +1884,18 @@ export default function HomeScreen() {
                           // CategoryButton растягивается flex'ом, как раньше.
                           width={singleFlexCard ? singleFlexW : categorySizing?.buttonW}
                           height={singleFlexCard ? singleFlexH : categorySizing?.buttonH}
-                          labelSize={categorySizing?.labelSize}
+                          labelSize={
+                            categorySizing
+                              ? Math.round(
+                                  categorySizing.labelSize *
+                                    (entry.label.length > 16 ? 0.68 : 1),
+                                )
+                              : entry.label.length > 16
+                                ? r.isWeb
+                                  ? Math.round(18 * webScale)
+                                  : r.s(r.isSmall ? 13 : 16)
+                                : undefined
+                          }
                           isWeb={r.isWeb}
                           isSmall={r.isSmall}
                           isTablet={r.isTablet}
@@ -1952,6 +2046,7 @@ export default function HomeScreen() {
                 setMusicOn(!musicOn);
               }}
             />
+            {themeToggleRow}
             <SheetRow
               icon={<Text style={{ fontSize: 28 }}>🔤</Text>}
               label="Версия алфавита"
@@ -2051,6 +2146,7 @@ export default function HomeScreen() {
           anchor={gearMenu}
           onClose={() => setGearMenu(null)}
         >
+          {themeToggleRow}
           <SheetRow
             icon={<Text style={{ fontSize: 28 }}>{dailyDone ? '✅' : '📅'}</Text>}
             label={dailyDone ? 'Задание дня ✓' : 'Задание дня'}
@@ -2181,7 +2277,7 @@ export default function HomeScreen() {
                   accessibilityLabel="Посмотреть видео и удвоить награду"
                 >
                   {streakModal.doubling ? (
-                    <ActivityIndicator color={APP_THEME.surface} />
+                    <ActivityIndicator color={APP_THEME.white} />
                   ) : (
                     <>
                       {UI_ICONS_AVAILABLE.ad ? (
@@ -2466,7 +2562,7 @@ const styles = StyleSheet.create({
   modalDoubleText: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    color: APP_THEME.white,
     flexShrink: 1,
   },
 

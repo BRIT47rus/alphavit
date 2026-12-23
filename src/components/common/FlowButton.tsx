@@ -16,7 +16,7 @@
  * - ховер есть только на web (Pressable): на нативе «перелив» включается
  *   на нажатие - палец получает ту же жизнь, что и курсор.
  */
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -27,7 +27,6 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Reanimated, {
-  interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -109,6 +108,16 @@ export default function FlowButton({
   const hover = useSharedValue(0);
   const press = useSharedValue(0);
   const [focused, setFocused] = useState(false);
+  // Текст outline-кнопки меняет цвет при hover/press. Раньше это был
+  // interpolateColor, но на вебе цвета-токены - CSS-переменные, а Reanimated
+  // не умеет интерполировать var(). Держим флаг обычным состоянием: цвет
+  // меняется мгновенно, градиент/подъём анимируются как прежде.
+  const [textFilled, setTextFilled] = useState(false);
+  const hoveredRef = useRef(false);
+  const pressedRef = useRef(false);
+  const syncTextFilled = useCallback(() => {
+    setTextFilled(hoveredRef.current || pressedRef.current);
+  }, []);
   // Ширина пилюли для сдвига градиента (градиент-слой ровно 2× ширины).
   const [pillWidth, setPillWidth] = useState(0);
 
@@ -122,25 +131,37 @@ export default function FlowButton({
     [reduceMotion, hover],
   );
 
-  const handleHoverIn = useCallback(() => setShift(1, FLOW_IN_MS), [setShift]);
-  const handleHoverOut = useCallback(() => setShift(0, FLOW_OUT_MS), [setShift]);
+  const handleHoverIn = useCallback(() => {
+    hoveredRef.current = true;
+    syncTextFilled();
+    setShift(1, FLOW_IN_MS);
+  }, [setShift, syncTextFilled]);
+  const handleHoverOut = useCallback(() => {
+    hoveredRef.current = false;
+    syncTextFilled();
+    setShift(0, FLOW_OUT_MS);
+  }, [setShift, syncTextFilled]);
 
   const handlePressIn = useCallback(
     (_e: GestureResponderEvent) => {
+      pressedRef.current = true;
+      syncTextFilled();
       if (reduceMotion) return;
       press.value = withTiming(1, { duration: FLOW_IN_MS });
     },
-    [reduceMotion, press],
+    [reduceMotion, press, syncTextFilled],
   );
   const handlePressOut = useCallback(
     (_e: GestureResponderEvent) => {
+      pressedRef.current = false;
+      syncTextFilled();
       if (reduceMotion) {
         press.value = 0;
         return;
       }
       press.value = withTiming(0, { duration: FLOW_OUT_MS });
     },
-    [reduceMotion, press],
+    [reduceMotion, press, syncTextFilled],
   );
 
   // Слой градиента: ширина 2× пилюли, сдвиг до второй половины (копия
@@ -158,14 +179,6 @@ export default function FlowButton({
   // Заливка outline на ховере (opacity 0→1): сайт переключает фон целиком,
   // мягкое появление читается так же и не требует анимировать borderColor.
   const fillStyle = useAnimatedStyle(() => ({ opacity: Math.max(hover.value, press.value) }));
-  // Текст outline темнеет при заливке (accent → textOnLetter, как на сайте).
-  const outlineTextStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(
-      Math.max(hover.value, press.value),
-      [0, 1],
-      [outlineColor, APP_THEME.textOnLetter],
-    ),
-  }));
 
   if (disabled) {
     // .btn--disabled сайта: серый фон, пунктирная обводка, без градиента.
@@ -264,6 +277,10 @@ export default function FlowButton({
                 right: 0,
                 bottom: 0,
                 borderRadius: SIZES.radiusRound,
+                // Без clip дочерний LinearGradient показывает квадратные углы
+                // градиентной заливки при ховере/нажатии (в тёмной теме особенно
+                // заметно: светлый градиент на тёмной карточке).
+                overflow: 'hidden',
               },
               fillStyle,
             ]}
@@ -272,14 +289,14 @@ export default function FlowButton({
               colors={flowColors as [string, string, ...string[]]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
-              style={{ flex: 1 }}
+              style={{ flex: 1, borderRadius: SIZES.radiusRound }}
             />
           </Reanimated.View>
         )}
         {isOutline ? (
-          <Reanimated.Text style={[TEXT_BASE, outlineTextStyle, textStyle]}>
+          <Text style={[TEXT_BASE, { color: textFilled ? APP_THEME.textOnLetter : outlineColor }, textStyle]}>
             {title}
-          </Reanimated.Text>
+          </Text>
         ) : (
           <Text style={[TEXT_BASE, { color: APP_THEME.textOnLetter }, textStyle]}>{title}</Text>
         )}

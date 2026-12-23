@@ -1,7 +1,9 @@
 import React, { useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
 import { alphabetFor } from '../../data/alphabetByLang';
 import { letterWordsFor } from '../../data/bubbles';
+import { getBuildWordImage } from '../../data/buildWordImages';
 import { useLang } from '../../i18n/language';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
@@ -45,9 +47,27 @@ export default function CollectionModal({ visible, collected, onClose }: Props) 
                   <View style={styles.emojis}>
                     {entries.map(({ word, emoji }) => {
                       const on = have.has(`${letter}${emoji}`);
-                      return (
-                        <Text key={word} style={[styles.emoji, !on && styles.emojiOff]}>
-                          {on ? emoji : '❔'}
+                      const img = getBuildWordImage(word);
+                      if (!on) {
+                        return (
+                          <Text key={word} style={[styles.emoji, styles.emojiOff]}>
+                            ❔
+                          </Text>
+                        );
+                      }
+                      return img ? (
+                        <Image
+                          key={word}
+                          source={img}
+                          style={styles.giftImage}
+                          contentFit="contain"
+                          transition={120}
+                          accessibilityLabel={word}
+                          accessibilityIgnoresInvertColors
+                        />
+                      ) : (
+                        <Text key={word} style={styles.emoji}>
+                          {emoji}
                         </Text>
                       );
                     })}
@@ -125,6 +145,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   emoji: { fontSize: 24 },
+  giftImage: { width: 28, height: 28 },
   emojiOff: { opacity: 0.35 },
   closeBtn: {
     marginTop: 16,

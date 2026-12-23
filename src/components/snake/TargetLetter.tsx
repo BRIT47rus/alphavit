@@ -112,7 +112,7 @@ export function TargetLetter({
   });
 
   // Контрастный цвет буквы на цветном фоне (WCAG, utils/contrast.ts)
-  const textColor = readableTextOn(color, APP_THEME.surface, APP_THEME.textDark);
+  const textColor = readableTextOn(color, APP_THEME.white, APP_THEME.textDark);
 
   return (
     <Animated.View

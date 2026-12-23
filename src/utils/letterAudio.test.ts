@@ -2,9 +2,19 @@ import { LETTER_AUDIO, LETTER_DURATIONS_MS, WORD_AUDIO, WORD_DURATIONS_MS, getWo
 
 /** Карты записей: длительности слов покрывают ровно те же ключи, что WORD_AUDIO. */
 describe('letterAudio - карты', () => {
-  it('WORD_DURATIONS_MS - те же ключи, что и WORD_AUDIO (201 + 6 build-word + 1 раскраски/воробей = 208)', () => {
+  it('WORD_DURATIONS_MS - те же ключи, что и WORD_AUDIO (208 прежних + 171 волна логопедии 2026-12-23 = 394)', () => {
     expect(Object.keys(WORD_DURATIONS_MS).sort()).toEqual(Object.keys(WORD_AUDIO).sort());
-    expect(Object.keys(WORD_AUDIO)).toHaveLength(208);
+    expect(Object.keys(WORD_AUDIO)).toHaveLength(394);
+  });
+
+  it('волна 2026-12-23 (логопедия) - новые, готовые и переиспользованные слова на месте', () => {
+    for (const w of [
+      'атом', 'карандаш', 'муравей', 'ёж', 'котик', // новые из temp
+      'ара', 'бизон', 'книга', 'топор', // уже лежали в words/
+      'еда', 'конь', 'шарики', // переиспользованы actions/ и slogi/
+    ]) {
+      expect(getWordDuration(w)).toBeGreaterThan(0);
+    }
   });
 
   it('набор 2026-11-03 (волна build-word) - все 6 слов пула на месте', () => {

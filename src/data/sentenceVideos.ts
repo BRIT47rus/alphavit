@@ -46,7 +46,16 @@ export const SENTENCE_VIDEOS: Record<string, number | { uri: string }> = {
   'myshka-est-syr': require('../../assets/videos/forLive/sentenses/myshka_est_syr.mp4'),
 };
 
-/** Есть ли у предложения видео-петля (нет - карточка с эмодзи). */
+/**
+ * Картинки-карточки для предложений без видео-петли (2026-12-23): две
+ * сюжетные иллюстрации вместо эмодзи-сцены. Эмодзи остаётся страховкой.
+ */
+export const SENTENCE_IMAGES: Record<string, number> = {
+  'olya-est-yabloko': require('../../assets/images/sentences/olya-est-yabloko.webp'),
+  'malchik-lovit-rybu': require('../../assets/images/sentences/malchik-lovit-rybu.webp'),
+};
+
+/** Есть ли у предложения видео-петля (нет - картинка SENTENCE_IMAGES или эмодзи). */
 export function hasSentenceVideo(id: string): boolean {
   return id in SENTENCE_VIDEOS;
 }

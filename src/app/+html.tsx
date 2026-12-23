@@ -1,9 +1,11 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 import { type PropsWithChildren } from 'react';
-import { APP_THEME } from '../utils/theme';
+import { getThemePalette, THEME_CSS } from '../utils/theme';
 import { YM_ALL_COUNTER_IDS } from '../utils/metrikaConfig';
 import { RSY_HOST } from '../utils/rsyConfig';
 import { IS_VK_BUILD } from '../config/platform';
+
+const APP_THEME = getThemePalette('light');
 
 // ─────────────────────────────────────────────────────────
 // Корневой HTML для веб-версии (генерируется при expo export --platform web).
@@ -170,6 +172,14 @@ export default function Root({ children }: PropsWithChildren) {
   return (
     <html lang="ru">
       <head>
+        {/* Тема оформления: CSS-переменные + ранний выбор сохранённой темы до
+            первой отрисовки (иначе при тёмной теме мигнёт светлый сплэш). */}
+        <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(localStorage.getItem('@alphabet_theme')==='night'){document.documentElement.classList.add('theme-night');}}catch(e){}})();`,
+          }}
+        />
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         {/*
@@ -185,7 +195,7 @@ export default function Root({ children }: PropsWithChildren) {
 
         <meta
           name="description"
-          content="Буквоша - детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения. Для детей 2–7 лет."
+          content="Буквоша - спокойная детская игра для знакомства с буквами и чтением: азбука, тренажёр и 15 мини-игр с озвучкой. Для детей 2–7 лет."
         />
 
         <meta
@@ -197,7 +207,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta property="og:title" content="Буквоша - от буквы к слову, играя" />
         <meta
           property="og:description"
-          content="Буквоша - детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения. Для детей 2–7 лет."
+          content="Буквоша - спокойная детская игра для знакомства с буквами и чтением: азбука, тренажёр и 15 мини-игр с озвучкой. Для детей 2–7 лет."
         />
         <meta property="og:type" content="website" />
         {!IS_VK_BUILD && <meta property="og:url" content="https://game.bukwosha.ru/" />}
@@ -208,7 +218,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="twitter:title" content="Буквоша - от буквы к слову, играя" />
         <meta
           name="twitter:description"
-          content="Буквоша - детская игра для обучения чтению: 12 мини-игр, буквы, слоги, слова и предложения. Для детей 2–7 лет."
+          content="Буквоша - спокойная детская игра для знакомства с буквами и чтением: азбука, тренажёр и 15 мини-игр с озвучкой. Для детей 2–7 лет."
         />
         {!IS_VK_BUILD && <meta name="twitter:image" content="https://game.bukwosha.ru/main-logo.png" />}
 
@@ -228,7 +238,7 @@ export default function Root({ children }: PropsWithChildren) {
               applicationCategory: 'GameApplication',
               genre: 'Educational',
               description:
-                'Буквоша - детская игра для обучения чтению: буквы, слоги, слова, предложения. Для детей 2–7 лет.',
+                'Буквоша - спокойная детская игра для знакомства с буквами и чтением: 17 разделов, азбука, тренажёр и 15 мини-игр. Для детей 2–7 лет.',
               inLanguage: 'ru',
               offers: {
                 '@type': 'Offer',
@@ -259,7 +269,9 @@ export default function Root({ children }: PropsWithChildren) {
           без адресной строки - единственный полноценный путь на iOS Safari
           (Fullscreen API там не работает). Android дублирует fullscreen API.
         */}
-        <link rel="manifest" href="/manifest.webmanifest" />
+        {/* VK Mini Apps: приложение должно работать в портрете и не просить
+            повернуть экран - в VK-сборке манифест без orientation: landscape. */}
+        <link rel="manifest" href={IS_VK_BUILD ? '/manifest-vk.webmanifest' : '/manifest.webmanifest'} />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
         {/*
@@ -285,11 +297,28 @@ export default function Root({ children }: PropsWithChildren) {
                 -webkit-tap-highlight-color: transparent;
                 background: linear-gradient(
                   180deg,
-                  ${APP_THEME.backgroundGradient.colors[0]} 0%,
-                  ${APP_THEME.backgroundGradient.colors[1]} 50%,
-                  ${APP_THEME.backgroundGradient.colors[2]} 100%
+                  var(--bk-bg-top) 0%,
+                  var(--bk-bg-mid) 50%,
+                  var(--bk-bg-bottom) 100%
                 );
-                background-color: ${APP_THEME.backgroundGradient.colors[0]};
+                background-color: var(--bk-bg-top);
+              }
+              html.theme-night, html.theme-night body {
+                background: linear-gradient(
+                  180deg,
+                  var(--bk-bg-top) 0%,
+                  var(--bk-bg-mid) 50%,
+                  var(--bk-bg-bottom) 100%
+                );
+                background-color: var(--bk-bg-top);
+              }
+              html.theme-night #boot-splash {
+                background: linear-gradient(
+                  180deg,
+                  var(--bk-bg-top) 0%,
+                  var(--bk-bg-mid) 50%,
+                  var(--bk-bg-bottom) 100%
+                );
               }
               #root, body, html {
                 min-height: 100%;

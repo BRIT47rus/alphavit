@@ -65,3 +65,4 @@ builds/
 # расширения. Держим вне git, как и задумано в шапке файла.
 src/app/skia-demo.web.tsx
 
+.env

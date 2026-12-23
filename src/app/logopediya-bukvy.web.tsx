@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
   topZoneRight: { flex: 1, alignItems: 'flex-end' },
   title: {
     fontWeight: 'bold',
-    color: APP_THEME.surface,
+    color: APP_THEME.white,
     textAlign: 'center',
   },
   scroll: { flex: 1 },

@@ -92,7 +92,7 @@ export function Burst({ trigger }: { trigger: number }) {
     anims.forEach((a) => a.setValue(0));
     Animated.parallel(anims.map((a) => Animated.timing(a, { toValue: 1, duration: 700, useNativeDriver: true }))).start();
   }, [trigger, reduceMotion, anims]);
-  if (reduceMotion) return null;
+  if (!trigger || reduceMotion) return null;
   return (
     <View pointerEvents="none" style={styles.burstWrap}>
       {anims.map((a, i) => {
@@ -105,7 +105,7 @@ export function Burst({ trigger }: { trigger: number }) {
               styles.burstDot,
               {
                 backgroundColor: BURST_COLORS[i % BURST_COLORS.length],
-                opacity: a.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
+                opacity: a.interpolate({ inputRange: [0, 0.08, 0.7, 1], outputRange: [0, 1, 1, 0] }),
                 transform: [
                   { translateX: a.interpolate({ inputRange: [0, 1], outputRange: [0, Math.cos(ang) * dist] }) },
                   { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, Math.sin(ang) * dist] }) },

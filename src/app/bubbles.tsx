@@ -28,6 +28,7 @@ import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
 import { addStars, updateBestScore } from '../utils/storage';
+import { scheduleCloudSync } from '../utils/cloudSave';
 import { isYandexPlatform, onPlatformPause } from '../utils/yandex';
 import {
   letterWordsFor,
@@ -170,6 +171,7 @@ const nextUid = () => uidCounter++;
 async function saveJson(key: string, value: unknown) {
   try {
     await AsyncStorage.setItem(key, JSON.stringify(value));
+    scheduleCloudSync();
   } catch {}
 }
 
@@ -630,12 +632,12 @@ export default function BubblesScreen() {
     saveJson(COLLECTION_KEY, next);
   }, []);
 
-  /** Из места лопнувшего целевого шарика вверх улетает эмодзи «на букву» и попадает в коллекцию */
+  /** Из места лопнувшего целевого шарика вверх улетает подарок «на букву» и попадает в коллекцию */
   const addFlyEmoji = useCallback(
-    (x: number, y: number, letter: string, emoji: string) => {
+    (x: number, y: number, letter: string, emoji: string, word?: string) => {
       collectEmoji(letter, emoji);
       const id = nextUid();
-      setFlyEmojis((prev) => [...prev, { id, x, y, emoji }]);
+      setFlyEmojis((prev) => [...prev, { id, x, y, emoji, word }]);
       // Удаляем после завершения анимации (1100ms в FlyEmojiItem)
       schedule(() => setFlyEmojis((prev) => prev.filter((e) => e.id !== id)), 1150);
     },
@@ -841,7 +843,7 @@ export default function BubblesScreen() {
         );
       }
       const entry = pickWord(big.letter);
-      addFlyEmoji(cx, cy, big.letter, entry.emoji);
+      addFlyEmoji(cx, cy, big.letter, entry.emoji, entry.word);
       // isInflating остаётся true: popStyle сжимает большой шарик в ноль
       // (итоговый scale = winScale × popScale → 0), остальные - обычные
       bubblesRef.current = bubblesRef.current.map((b) => {
@@ -994,7 +996,7 @@ export default function BubblesScreen() {
               const fy = b.y + b.size / 2;
               const fl = b.letter;
               const entry = pickWord(fl);
-              schedule(() => addFlyEmoji(fx, fy, fl, entry.emoji), 250);
+              schedule(() => addFlyEmoji(fx, fy, fl, entry.emoji, entry.word), 250);
               if (handleSpecialTargetHit(b, 1)) return;
               popAndRemoveBubble(b);
               addPopEffect(b.x + b.size / 2, b.y + b.size / 2, APP_THEME.accentGold, '💥');
@@ -1040,7 +1042,7 @@ export default function BubblesScreen() {
                 const fy = b.y + b.size / 2;
                 const fl = b.letter;
                 const entry = pickWord(fl);
-                schedule(() => addFlyEmoji(fx, fy, fl, entry.emoji), 250);
+                schedule(() => addFlyEmoji(fx, fy, fl, entry.emoji, entry.word), 250);
                 if (handleSpecialTargetHit(b, 1)) return;
                 popAndRemoveBubble(b);
                 addPopEffect(b.x + b.size / 2, b.y + b.size / 2, APP_THEME.accentGold, '💥');
@@ -1153,7 +1155,7 @@ export default function BubblesScreen() {
         const flyX = bubble.x + bubble.size / 2;
         const flyY = bubble.y + bubble.size / 2;
         const flyLetter = bubble.letter;
-        schedule(() => addFlyEmoji(flyX, flyY, flyLetter, entry.emoji), 250);
+        schedule(() => addFlyEmoji(flyX, flyY, flyLetter, entry.emoji, entry.word), 250);
 
         // Отчёт родителю: верный тап по целевой букве (2026-12-09)
         void reportLetterAnswer(targetRef.current, true);

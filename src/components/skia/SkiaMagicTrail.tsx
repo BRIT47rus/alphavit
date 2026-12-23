@@ -187,7 +187,7 @@ export default function SkiaMagicTrail({ pointer, enabled, color, reduceMotion =
               <BlurMask blur={16} style="normal" />
             </Path>
             {/* Яркая белая нить внутри свечения */}
-            <Path path={pathD} color={APP_THEME.surface} style="stroke" strokeWidth={5} opacity={coreOpacity} />
+            <Path path={pathD} color={APP_THEME.white} style="stroke" strokeWidth={5} opacity={coreOpacity} />
             {/* Пыльца: цепочка убывающих светящихся точек, каждая четвёртая -
                 вращающаяся искра-звёздочка */}
             {Array.from({ length: DOTS }, (_, i) => (
@@ -198,7 +198,7 @@ export default function SkiaMagicTrail({ pointer, enabled, color, reduceMotion =
                 index={i}
                 total={DOTS}
                 color={trailColor}
-                accent={APP_THEME.surface}
+                accent={APP_THEME.white}
                 reduceMotion={reduceMotion}
                 t={t}
               />

@@ -64,6 +64,10 @@ const MAX_SNAPSHOT_BYTES = 150_000;
 const SYNC_INTERVAL_MS = 60_000;
 /** Сколько ждём облако при старте, прежде чем показать игру без него. */
 const BOOT_TIMEOUT_MS = 2500;
+/** VK: init + VKWebAppStorageGet на мобильном клиенте бывают медленнее 2.5 с. */
+const BOOT_TIMEOUT_VK_MS = 5000;
+/** Задержка повторного чтения VK Storage, если первый запрос не успел/упал. */
+const VK_PULL_RETRY_MS = 4000;
 
 type Snapshot = {
   v: number;
@@ -77,6 +81,9 @@ let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let loopStarted = false;
 let syncing = false;
 let websiteSyncPaused = false;
+/** VK: стартовое чтение облака не успело/упало - нужно перечитать до пуша. */
+let pullPending = false;
+let pullRetryTimer: ReturnType<typeof setTimeout> | null = null;
 /** JSON последнего снимка, который точно лежит в облаке. */
 let lastPushed: string | null = null;
 
@@ -306,7 +313,10 @@ async function readCloudSnapshot(knownTransport?: CloudTransport | null): Promis
   try {
     return parseSnapshot(await transport.read());
   } catch (e) {
-    if (transport.kind === 'website') throw e;
+    // VK: ошибку чтения нельзя выдавать за «облака нет» - иначе новое
+    // устройство (Android после vk.ru) не восстановит прогресс, а старое
+    // может затереть облако локальной копией.
+    if (transport.kind === 'website' || IS_VK_BUILD) throw e;
     return null;
   }
 }
@@ -372,6 +382,35 @@ export async function syncCloudNow(): Promise<void> {
     const data = transportData(transport, local);
     const json = transportDataJson(transport, data);
 
+    // VK: стартовое чтение не удалось (таймаут/сеть) - сначала перечитываем
+    // облако и не отправляем локальную копию, пока не узнаем, что в нём.
+    if (pullPending) {
+      let cloud: Snapshot | null = null;
+      let pullFailed = false;
+      try {
+        cloud = await readCloudSnapshot(transport);
+      } catch (e) {
+        pullFailed = true;
+        console.warn('[Cloud] Не удалось перечитать сохранение:', e);
+      }
+      if (pullFailed) {
+        schedulePullRetry();
+        return;
+      }
+      pullPending = false;
+      if (cloud) {
+        const syncedAtRaw = await AsyncStorage.getItem(SYNCED_AT_KEY).catch(() => null);
+        const syncedAt = Number(syncedAtRaw) || 0;
+        const localEmpty = Object.keys(data).length === 0;
+        if (localEmpty || cloud.savedAt > syncedAt) {
+          const applied = await applySnapshot(cloud);
+          lastPushed = transportDataJson(transport, cloud.data);
+          if (applied) console.log('[Cloud] Прогресс восстановлен из облака');
+          return;
+        }
+      }
+    }
+
     if (json === lastPushed) return;
     // Совсем новый игрок без прогресса - сохранять нечего.
     if (lastPushed === null && Object.keys(local).length === 0) return;
@@ -428,6 +467,14 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   ]);
 }
 
+function schedulePullRetry(delayMs = VK_PULL_RETRY_MS): void {
+  if (pullRetryTimer) return;
+  pullRetryTimer = setTimeout(() => {
+    pullRetryTimer = null;
+    void syncCloudNow();
+  }, delayMs);
+}
+
 function startCloudLoop(): void {
   if (loopStarted) return;
   loopStarted = true;
@@ -452,8 +499,9 @@ function startCloudLoop(): void {
  * стартует на локальных данных.
  */
 export async function bootstrapCloudProgress(): Promise<boolean> {
+  const bootTimeout = IS_VK_BUILD ? BOOT_TIMEOUT_VK_MS : BOOT_TIMEOUT_MS;
   const [transport, local] = await Promise.all([
-    withTimeout(getCloudTransport(), BOOT_TIMEOUT_MS),
+    withTimeout(getCloudTransport(), bootTimeout),
     readLocal(),
   ]);
 
@@ -512,7 +560,7 @@ export async function bootstrapCloudProgress(): Promise<boolean> {
       cloudReadFinished = true;
     });
   const [cloud, syncedAtRaw] = await Promise.all([
-    withTimeout(cloudPromise, BOOT_TIMEOUT_MS),
+    withTimeout(cloudPromise, bootTimeout),
     AsyncStorage.getItem(
       transport.kind === 'website' ? WEBSITE_SYNCED_AT_KEY : SYNCED_AT_KEY,
     ).catch(() => null),
@@ -522,6 +570,14 @@ export async function bootstrapCloudProgress(): Promise<boolean> {
   // могла бы молча затереть сохранение аккаунта.
   if (transport.kind === 'website' && (cloudReadFailed || !cloudReadFinished)) {
     websiteSyncPaused = true;
+    startCloudLoop();
+    return true;
+  }
+  // VK: стартовое чтение не успело/упало - не пишем локальное поверх облака,
+  // перечитаем в фоне (android-клиент ВК после vk.ru, п. 2.3.8).
+  if (IS_VK_BUILD && transport.kind === 'platform' && (cloudReadFailed || !cloudReadFinished)) {
+    pullPending = true;
+    schedulePullRetry(1500);
     startCloudLoop();
     return true;
   }
