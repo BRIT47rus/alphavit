@@ -111,6 +111,53 @@
   var sayFrom = function (el, text, rate) {
     saySrc(el && el.getAttribute('data-audio') || '', text, rate);
   };
+  /* Имя буквы (не звук) — файлы /audio/bukvi/*.mp3, как в игре. */
+  var LETTER_FILE = {
+    'А': 'a', 'Б': 'b', 'В': 'v', 'Г': 'g', 'Д': 'd', 'Е': 'e', 'Ё': 'yo', 'Ж': 'je',
+    'З': 'ze', 'И': 'i', 'Й': 'iii', 'К': 'ka', 'Л': 'l', 'М': 'm', 'Н': 'n', 'О': 'o',
+    'П': 'pe', 'Р': 'r', 'С': 's', 'Т': 't', 'У': 'u', 'Ф': 'f', 'Х': 'kh', 'Ц': 'ts',
+    'Ч': 'ch', 'Ш': 'sha', 'Щ': 'sh', 'Ы': 'iu', 'Э': 'eu', 'Ю': 'yu', 'Я': 'ya',
+  };
+  var letterNameUrl = function (ch) {
+    var file = LETTER_FILE[String(ch || '').toUpperCase()];
+    return file ? '/audio/bukvi/' + file + '.mp3' : '';
+  };
+  var playList = function (urls, text, rate) {
+    stopSay();
+    var seq = saySeq;
+    var list = (urls || []).filter(function (u) { return !!u; });
+    if (!list.length) { speakText(text, rate); return; }
+    var i = 0;
+    var played = 0;
+    var next = function () {
+      if (seq !== saySeq) return;
+      if (i >= list.length) {
+        if (!played) speakText(text, rate);
+        return;
+      }
+      var src = list[i];
+      i += 1;
+      try {
+        var a = new window.Audio(src);
+        a.preload = 'auto';
+        currentAudio = a;
+        var done = false;
+        var after = function (ok) {
+          if (done) return;
+          done = true;
+          if (seq !== saySeq) return;
+          currentAudio = null;
+          if (ok) played += 1;
+          next();
+        };
+        a.onended = function () { after(true); };
+        a.onerror = function () { after(false); };
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(function () { after(false); });
+      } catch (e) { next(); }
+    };
+    next();
+  };
 
   var kindOf = function (btn) { return btn.getAttribute('data-kind') || ''; };
   var letterOf = function (btn) { return btn.getAttribute('data-letter') || ''; };
@@ -236,9 +283,10 @@
       hintTimer = window.setTimeout(function () { house.classList.remove('is-hint'); hintTimer = null; }, 1800);
     }
     setStatus('Подсказка: буква ' + letter + ' — ' + kindWord(kind) + '. Посели её в ' + houseWord(kind) + '.', '');
-    stopSay();
-    saySeq += 1;
-    speakText('Буква ' + letter + ' — ' + kindWord(kind) + '.', 0.9);
+    playList([
+      '/audio/frazy/bukva.mp3', letterNameUrl(letter),
+      kind === 'vowel' ? '/audio/frazy/logopediya-gs-glasnaya.mp3' : '/audio/frazy/logopediya-gs-soglasnaya.mp3',
+    ], 'Буква ' + letter + ' — ' + kindWord(kind) + '.', 0.9);
   };
 
   var celebrate = function () {

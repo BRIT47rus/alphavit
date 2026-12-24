@@ -80,6 +80,43 @@
       overrideRate || (el.hasAttribute('data-bz-syl') ? 0.72 : 0.85),
     );
   };
+  /* Склейка нескольких записей подряд (задание: фрагменты + буква/слово). */
+  var playList = function (urls, text, rate) {
+    stopSay();
+    var seq = saySeq;
+    var list = (urls || []).filter(function (u) { return !!u; });
+    if (!list.length) { speakText(text, rate); return; }
+    var i = 0;
+    var played = 0;
+    var next = function () {
+      if (seq !== saySeq) return;
+      if (i >= list.length) {
+        if (!played) speakText(text, rate);
+        return;
+      }
+      var src = list[i];
+      i += 1;
+      try {
+        var a = new window.Audio(src);
+        a.preload = 'auto';
+        currentAudio = a;
+        var done = false;
+        var after = function (ok) {
+          if (done) return;
+          done = true;
+          if (seq !== saySeq) return;
+          currentAudio = null;
+          if (ok) played += 1;
+          next();
+        };
+        a.onended = function () { after(true); };
+        a.onerror = function () { after(false); };
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(function () { after(false); });
+      } catch (e) { next(); }
+    };
+    next();
+  };
 
   /* ── Переключатель печатных листов ── */
   var sheetTabs = Array.prototype.slice.call(document.querySelectorAll('[data-bz-sheet-tab]'));
@@ -161,6 +198,12 @@
   var initialHTML = root.innerHTML;
   var slug = root.getAttribute('data-bz-slug') || '';
   var letter = root.getAttribute('data-bz-letter') || '';
+  var letterAudio = root.getAttribute('data-bz-letter-audio') || '';
+  var moodAudio = {
+    sad: '/audio/frazy/logopediya-bukvy-self-sad.mp3',
+    neutral: '/audio/frazy/logopediya-bukvy-self-neutral.mp3',
+    happy: '/audio/frazy/logopediya-bukvy-self-happy.mp3',
+  };
   var doneTasks = {};
   var selectedColor = '';
   var winShown = false;
@@ -232,6 +275,10 @@
     writeStore(DONE_KEY, doneMap);
     showDiplomaTab();
     goal('bukvy_zadaniya_done');
+    playList([
+      '/audio/frazy/molodec.mp3', '/audio/frazy/bukva.mp3', letterAudio,
+      '/audio/frazy/logopediya-bukvy-proydena.mp3',
+    ], 'Молодец! Буква ' + letter + ' пройдена!', 0.95);
     if (win && win.scrollIntoView && !reduceMotion) {
       try { win.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) { /* ок */ }
     }
@@ -425,6 +472,10 @@
     card.classList.add('is-on');
     card.setAttribute('aria-pressed', 'true');
     traceSetStatus('Ура! Буква ' + traceLetter + ' обведена!', 'win');
+    playList([
+      '/audio/frazy/ura.mp3', '/audio/frazy/bukva.mp3', letterAudio,
+      '/audio/frazy/logopediya-bukvy-obvedena.mp3',
+    ], 'Ура! Буква ' + traceLetter + ' обведена!', 0.95);
     burst(18);
     var allTr = ttask.querySelectorAll('[data-bz-trace-letter]').length;
     var doneTr = ttask.querySelectorAll('[data-bz-trace-letter].is-on').length;
@@ -479,6 +530,11 @@
     traceReset();
     traceSetStatus('Начни водить по пунктирной букве.', '');
     modal.hidden = false;
+    saySrc(
+      '/audio/frazy/logopediya-bukvy-tracepad-hint.mp3',
+      'Води пальцем или мышкой по пунктирному контуру. Заполни букву целиком!',
+      0.85,
+    );
     var close = modal.querySelector('[data-bz-modal-close]');
     if (close && close.focus) { try { close.focus({ preventScroll: true }); } catch (e) { /* ок */ } }
   };
@@ -494,7 +550,7 @@
     traceCanvas = null;
     traceCtx = null;
     traceDrawing = false;
-    stopSay();
+    if (!traceDone) stopSay();
     if (card && card.focus && !card.classList.contains('is-on')) { try { card.focus({ preventScroll: true }); } catch (e) { /* ок */ } }
   };
   var clearTrace = function () {
@@ -519,6 +575,13 @@
     el = target.closest('[data-bz-reset]');
     if (el) { resetGame(); return; }
 
+    /* Озвучка задания: склейка записей из data-bz-voice (через «|») */
+    el = target.closest('[data-bz-voice]');
+    if (el) {
+      playList((el.getAttribute('data-bz-voice') || '').split('|'), '', 0.85);
+      return;
+    }
+
     /* Озвучка: любая кнопка с data-bz-say */
     var sayEl = target.closest('[data-bz-say]');
     if (sayEl) sayFrom(sayEl);
@@ -540,6 +603,7 @@
           : 'Ничего страшного! Повтори задания, и обязательно получится.';
       var selfStatus = self.querySelector('[data-bz-self-status]');
       if (selfStatus) selfStatus.textContent = moodText;
+      saySrc(moodAudio[mood] || '', moodText, 0.95);
       var moods = readStore(MOOD_KEY, {});
       if (!moods || typeof moods !== 'object') moods = {};
       moods[slug] = mood;

@@ -89,6 +89,44 @@ const syllableAudioUrl = (syl) => {
   return fs.existsSync(path.join(AUDIO_DIR, 'slogi', name + '.mp3')) ? `/audio/slogi/${name}.mp3` : '';
 };
 
+/* ── Голос задания (2026-12-24): записи из игры в /audio/frazy и /audio/bukvi.
+   Шаги склеиваются на клиенте (bukvy-zadaniya.js): массив URL через «|». ── */
+const FRAZY_DIR = path.join(AUDIO_DIR, 'frazy');
+const frazyUrl = (name) => (
+  name && fs.existsSync(path.join(FRAZY_DIR, name + '.mp3')) ? `/audio/frazy/${name}.mp3` : ''
+);
+const LETTER_NAME_FILE = {
+  'А': 'a', 'Б': 'b', 'В': 'v', 'Г': 'g', 'Д': 'd', 'Е': 'e', 'Ё': 'yo', 'Ж': 'je',
+  'З': 'ze', 'И': 'i', 'Й': 'iii', 'К': 'ka', 'Л': 'l', 'М': 'm', 'Н': 'n', 'О': 'o',
+  'П': 'pe', 'Р': 'r', 'С': 's', 'Т': 't', 'У': 'u', 'Ф': 'f', 'Х': 'kh', 'Ц': 'ts',
+  'Ч': 'ch', 'Ш': 'sha', 'Щ': 'sh', 'Ы': 'iu', 'Э': 'eu', 'Ю': 'yu', 'Я': 'ya',
+};
+const letterNameAudio = (letter) => {
+  const file = LETTER_NAME_FILE[String(letter).toUpperCase()];
+  return file && fs.existsSync(path.join(AUDIO_DIR, 'bukvi', file + '.mp3'))
+    ? `/audio/bukvi/${file}.mp3`
+    : '';
+};
+const CHAR_NOTE_SLUGS = new Set([
+  'b', 'v', 'd', 'e', 'zh', 'z', 'j', 'k', 'l', 'm',
+  'n', 'p', 'r', 's', 't', 'f', 'kh', 'ts', 'ch', 'sh', 'shch', 'y', 'yu', 'ya',
+]);
+const VOWEL_NOTE_LETTERS = new Set(['А', 'И', 'О', 'У', 'Э']);
+const charNoteAudio = (b) => {
+  if (VOWEL_NOTE_LETTERS.has(b.letter)) return frazyUrl('logopediya-bukvy-char-note-vowel');
+  if (CHAR_NOTE_SLUGS.has(b.slug)) return frazyUrl(`logopediya-bukvy-char-note-${b.slug}`);
+  return '';
+};
+/* position-title записаны не для всех букв — где файла нет, кнопки голоса нет. */
+const POSITION_TITLE_SLUGS = new Set([
+  'a', 'ch', 'e', 'eh', 'i', 'o', 'sh', 'shch', 't', 'ts', 'u', 'y', 'ya', 'yo', 'yu',
+]);
+const taskVoiceBtn = (urls) => {
+  const list = (urls || []).filter(Boolean);
+  if (!list.length) return '';
+  return `<button class="bz-task__voice" type="button" data-bz-voice="${esc(list.join('|'))}" aria-label="Послушать задание" title="Послушать задание">🔊</button>`;
+};
+
 const syllHtml = (word, letter) => {
   const parts = syllabifyChunk(word).toUpperCase().split('-');
   const up = letter.toUpperCase();
@@ -219,8 +257,9 @@ const charNote = (b) => {
 };
 
 /* ── Онлайн: блоки заданий ── */
-const taskHead = (num, title, star = false) => `        <div class="bz-task__head">
-          <h3 class="bz-task__title"><span class="bz-task__num" aria-hidden="true">${num}</span> ${title}</h3>${star ? '\n          <span class="bz-task__star" data-bz-star aria-hidden="true">☆</span>' : ''}
+const taskHead = (num, title, star = false, voice = '') => `        <div class="bz-task__head">
+          <h3 class="bz-task__title"><span class="bz-task__num" aria-hidden="true">${num}</span> ${title}</h3>
+          <span class="bz-task__tools">${star ? '\n          <span class="bz-task__star" data-bz-star aria-hidden="true">☆</span>' : ''}${voice ? `\n          ${voice}` : ''}</span>
         </div>`;
 
 const onlineCharBlock = (b, n) => {
@@ -238,8 +277,10 @@ const onlineCharBlock = (b, n) => {
               <span class="bz-dot bz-dot--${r.color}" aria-hidden="true"></span>
             </div>`;
   }).join('\n');
+  const noteAudio = charNoteAudio(b);
+  const voice = noteAudio ? taskVoiceBtn([frazyUrl('logopediya-bukvy-char'), noteAudio]) : '';
   return `      <div class="bz-task bz-task--ref" data-bz-task="char">
-${taskHead(n, 'Характеристика звука')}
+${taskHead(n, 'Характеристика звука', false, voice)}
         <div class="bz-char bz-char--${b.kind}">
           <div class="bz-char__big" style="color: var(--letter-deep-${b.slug})" aria-hidden="true">${b.letter}${b.letter.toLowerCase()}</div>
           <div class="bz-char__rows">
@@ -274,8 +315,12 @@ const onlinePresenceBlock = (b, n, t) => {
             <button class="bz-wordcard__circle" type="button" data-bz-mark aria-pressed="false" aria-label="Раскрасить кружок: слово ${esc(it.word)}"></button>
           </div>`;
   }).join('\n');
+  const voice = taskVoiceBtn([
+    frazyUrl(`logopediya-bukvy-presence-title-${b.slug}`),
+    frazyUrl(b.unit === 'letter' ? 'logopediya-bukvy-presence-hint-letter' : 'logopediya-bukvy-presence'),
+  ]);
   return `      <div class="bz-task" data-bz-task="presence" data-bz-game>
-${taskHead(n, t.presenceTitle, true)}
+${taskHead(n, t.presenceTitle, true, voice)}
         <p class="bz-task__hint">${esc(t.presenceHint)}</p>
         <div class="bz-presence" data-bz-presence>
 ${cards}
@@ -292,8 +337,12 @@ const onlineTracePicBlock = (b, n) => {
   const link = hasRaskraska
     ? `<a class="btn btn--outline" href="/raskraski/bukva-${b.slug}/">🎨 Раскрасить онлайн</a>`
     : `<a class="btn btn--outline" href="/pechat/propisi/bukva-${b.slug}/">✏️ Пропись буквы ${b.letter}</a>`;
+  const voice = taskVoiceBtn([
+    frazyUrl('logopediya-bukvy-tracepic'),
+    BZ_WORDS[b.keyword] ? wordAudio(b.keyword) : '',
+  ]);
   return `      <div class="bz-task bz-task--ref" data-bz-task="tracepic">
-${taskHead(n, 'Обведи и раскрась')}
+${taskHead(n, 'Обведи и раскрась', false, voice)}
         <div class="bz-tracepic">
           <button class="bz-tracepic__img" type="button" ${sayAttrs(b.keyword)} aria-label="Послушать слово ${esc(b.keyword)}">
             ${art}
@@ -314,8 +363,13 @@ const onlineFindBlock = (b, n) => {
   const cells = b.grid.map((ch) => (
     `          <button class="bz-findcell" type="button" data-bz-find="${ch === b.letter ? '1' : '0'}" data-letter="${esc(ch)}" aria-pressed="false" aria-label="Буква ${esc(ch)}">${esc(ch)}</button>`
   )).join('\n');
+  const voice = taskVoiceBtn([
+    frazyUrl('logopediya-bukvy-find-before'), letterNameAudio(b.letter),
+    frazyUrl('logopediya-bukvy-find-mid'), letterNameAudio(b.letter),
+    frazyUrl('logopediya-bukvy-find-after'),
+  ]);
   return `      <div class="bz-task" data-bz-task="find" data-bz-game>
-${taskHead(n, `Найди и обведи все буквы ${b.letter}`, true)}
+${taskHead(n, `Найди и обведи все буквы ${b.letter}`, true, voice)}
         <p class="bz-task__hint">Нажимай на буквы ${b.letter} — они обведутся. Другие буквы не трогай: найди все пять.</p>
         <div class="bz-findgrid" role="group" aria-label="Найди все буквы ${b.letter}">
 ${cells}
@@ -343,8 +397,11 @@ const onlinePositionBlock = (b, n, t) => {
             </div>
           </div>`;
   }).join('\n');
+  const voice = POSITION_TITLE_SLUGS.has(b.slug)
+    ? taskVoiceBtn([frazyUrl(`logopediya-bukvy-position-title-${b.slug}`), frazyUrl('logopediya-bukvy-position')])
+    : '';
   return `      <div class="bz-task" data-bz-task="position" data-bz-game>
-${taskHead(n, t.positionTitle, true)}
+${taskHead(n, t.positionTitle, true, voice)}
         <p class="bz-task__hint">${esc(t.positionHint)}</p>
         <div class="bz-position" data-bz-position>
 ${cards}
@@ -366,8 +423,9 @@ const onlineHardSoftBlock = (b, n, t) => {
               <button class="bz-hsbtn bz-hsbtn--soft" type="button" data-bz-hs-choice="soft" aria-pressed="false" aria-label="М — мягкий звук"><b>М</b><span>мягкий</span></button>
             </div>
           </div>`).join('\n');
+  const voice = taskVoiceBtn([frazyUrl('logopediya-bukvy-hardsoft')]);
   return `      <div class="bz-task" data-bz-task="hardsoft" data-bz-game>
-${taskHead(n, t.hardSoftTitle, true)}
+${taskHead(n, t.hardSoftTitle, true, voice)}
         <p class="bz-task__hint">${esc(t.hardSoftHint)}</p>
         <div class="bz-hslist" data-bz-hslist>
 ${cards}
@@ -383,8 +441,12 @@ const onlineTraceBlock = (b, n, t) => {
             <span class="bz-tracecard__cta" aria-hidden="true">✏️ Обвести</span>
             <span class="bz-tracecard__check" aria-hidden="true">✓</span>
           </button>`;
+  const voice = taskVoiceBtn([
+    frazyUrl('logopediya-bukvy-trace-before'), letterNameAudio(b.letter),
+    frazyUrl('logopediya-bukvy-trace-after'),
+  ]);
   return `      <div class="bz-task" data-bz-task="trace" data-bz-game>
-${taskHead(n, t.traceTitle, true)}
+${taskHead(n, t.traceTitle, true, voice)}
         <p class="bz-task__hint">${esc(t.traceHint)}</p>
         <div class="bz-trace" data-bz-trace style="--bz-letter-color: var(--letter-deep-${b.slug})">
 ${card(b.letter, 'заглавная')}
@@ -416,8 +478,9 @@ const onlineSyllablesBlock = (b, n, t) => {
     const audio = syllableAudioUrl(s);
     return `          <button class="bz-syl" type="button" data-bz-syl data-bz-say data-say="${esc(s.toLowerCase())}"${audio ? ` data-audio="${audio}"` : ''} aria-pressed="false" aria-label="Прочитать слог ${esc(s.toLowerCase())}">${esc(s)}</button>`;
   }).join('\n');
+  const voice = taskVoiceBtn([frazyUrl('logopediya-bukvy-syllables')]);
   return `      <div class="bz-task" data-bz-task="syllables" data-bz-game>
-${taskHead(n, t.syllablesTitle, true)}
+${taskHead(n, t.syllablesTitle, true, voice)}
         <p class="bz-task__hint">${esc(t.syllablesHint)}</p>
         <div class="bz-syllables" data-bz-syllables>
 ${items}
@@ -439,8 +502,9 @@ const onlineTrainBlock = (b, n) => {
             <div class="bz-tcount" role="group" aria-label="Сколько слогов в слове ${esc(w)}">${buttons}</div>
           </div>`;
   }).join('\n');
+  const voice = taskVoiceBtn([frazyUrl('logopediya-bukvy-train')]);
   return `      <div class="bz-task" data-bz-task="train" data-bz-game>
-${taskHead(n, 'Сосчитай слоги — едем на поезде', true)}
+${taskHead(n, 'Сосчитай слоги — едем на поезде', true, voice)}
         <p class="bz-task__hint">Нажми на картинку — слово прочитается. Хлопни в ладоши на каждый слог и выбери число: за верный ответ к поезду прицепится вагончик.</p>
         <div class="bz-tcards" data-bz-tcards>
 ${cards}
@@ -467,8 +531,12 @@ const onlineMazeBlock = (b, n) => {
     const token = c.idx === 0 ? '<span class="bz-mz__token" aria-hidden="true">🐱</span>' : '';
     return `            <div class="bz-mz__cell${walls ? ' ' + walls : ''}" data-bz-mz data-i="${c.idx}" data-x="${c.x}" data-y="${c.y}" data-path="${onPath ? 1 : 0}"${attrs}>${tag}${token}<span class="bz-mz__letter">${esc(ch)}</span></div>`;
   }).join('\n');
+  const voice = taskVoiceBtn([
+    frazyUrl('logopediya-bukvy-maze-before'), letterNameAudio(b.letter),
+    frazyUrl('logopediya-bukvy-maze-after'),
+  ]);
   return `      <div class="bz-task" data-bz-task="maze" data-bz-game>
-${taskHead(n, 'Пройди лабиринт пальцем', true)}
+${taskHead(n, 'Пройди лабиринт пальцем', true, voice)}
         <p class="bz-task__hint">Проведи пальцем от старта до финиша только по буквам ${esc(b.letter)}. Заехал на другую букву — путь начнётся сначала.</p>
         <div class="bz-mz">
           <div class="bz-mz__grid" data-bz-mz-grid role="group" aria-label="Лабиринт: от старта до финиша по буквам ${esc(b.letter)}">
@@ -505,8 +573,9 @@ const onlineReadBlock = (b, n, t) => {
     const audio = wordAudio(it.word);
     return `          <button class="bz-readword" type="button" data-bz-read data-bz-say data-say="${esc(it.word)}"${audio ? ` data-audio="${audio}"` : ''} aria-pressed="false" aria-label="Прочитать слово ${esc(it.word)}">${syllHtml(it.word, b.letter)}</button>`;
   }).join('\n');
+  const voice = taskVoiceBtn([frazyUrl('logopediya-bukvy-readwords')]);
   return `      <div class="bz-task" data-bz-task="readwords" data-bz-game>
-${taskHead(n, t.readTitle, true)}
+${taskHead(n, t.readTitle, true, voice)}
         <p class="bz-task__hint">${esc(t.readHint)}</p>
         <div class="bz-readwords" data-bz-readwords>
 ${items}
@@ -535,8 +604,9 @@ const onlineComposeBlock = (b, n, t) => {
             </div>
           </div>`;
   }).join('\n');
+  const voice = taskVoiceBtn([frazyUrl('logopediya-bukvy-compose')]);
   return `      <div class="bz-task" data-bz-task="compose" data-bz-game>
-${taskHead(n, t.composeTitle, true)}
+${taskHead(n, t.composeTitle, true, voice)}
         <p class="bz-task__hint">${esc(t.composeHint)}</p>
         <div class="bz-compose-list" data-bz-compose-list>
 ${cards}
@@ -561,8 +631,9 @@ const onlineAnalysisBlock = (b, n, t) => {
             </div>
           </div>`;
   }).join('\n');
+  const voice = taskVoiceBtn([frazyUrl('logopediya-bukvy-analysis')]);
   return `      <div class="bz-task" data-bz-task="analysis" data-bz-game>
-${taskHead(n, t.analysisTitle, true)}
+${taskHead(n, t.analysisTitle, true, voice)}
         <p class="bz-task__hint">${esc(t.analysisHint)}</p>
         <div class="bz-analysis" data-bz-analysis>
           <div class="bz-palette" role="group" aria-label="Цвет звука">
@@ -579,9 +650,12 @@ ${cards}
 };
 
 const onlineSelfBlock = () => `      <div class="bz-self" data-bz-self>
-        <div>
-          <h3 class="bz-self__title">Оцени себя</h3>
-          <p class="bz-self__sub">Как ты справился с заданиями? Выбери смайлик.</p>
+        <div class="bz-self__head">
+          <div>
+            <h3 class="bz-self__title">Оцени себя</h3>
+            <p class="bz-self__sub">Как ты справился с заданиями? Выбери смайлик.</p>
+          </div>
+          ${taskVoiceBtn([frazyUrl('logopediya-bukvy-self')])}
         </div>
         <div class="bz-self__faces" role="group" aria-label="Оцени себя">
           <button class="bz-face bz-face--sad" type="button" data-bz-face="sad" aria-pressed="false">${faceSvg('sad')}<span>Трудно</span></button>
@@ -1201,7 +1275,7 @@ const letterPage = (site, b, idx) => {
       <section class="section-card accent-edge--blue" id="game" aria-labelledby="game-title">
         <h2 id="game-title">Поиграй на сайте</h2>
         <p class="pb-lead">Выполняй задания по порядку: сайт проверит ответ, назовёт слова и покажет, сколько заданий уже пройдено. Ошибка не страшна — попробуй ещё раз.</p>
-        <div class="bz-game" data-bz data-bz-letter="${esc(b.letter)}" data-bz-slug="${esc(b.slug)}">
+        <div class="bz-game" data-bz data-bz-letter="${esc(b.letter)}" data-bz-slug="${esc(b.slug)}"${letterNameAudio(b.letter) ? ` data-bz-letter-audio="${letterNameAudio(b.letter)}"` : ''}>
           <div class="bz-gamebar" data-bz-bar>
             <div class="pb-progress">
               <div class="pb-progress__track" role="progressbar" aria-label="Пройдено заданий" aria-valuemin="0" aria-valuemax="${totalGames}" aria-valuenow="0">

@@ -53,6 +53,7 @@
   var q = function (sel) { return root.querySelector(sel); };
   var els = {
     intro: q('[data-pz-intro]'),
+    introVoice: q('[data-pz-intro-voice]'),
     start: q('[data-pz-start]'),
     game: q('[data-pz-game]'),
     count: q('[data-pz-count]'),
@@ -438,11 +439,26 @@
       var pos = Number(w.getAttribute('data-pos'));
       els.task.textContent = 'Вагон «' + POS_SHORT[pos] + '»: звук ' + POS_NAMES[pos] + '.';
       stopAllVoice();
-      playFile(PHRASES_BASE, 'v-' + POS_FILE[pos] + '-slova', POS_NAMES[pos], null);
+      playFile(PHRASES_BASE, 'zvuk', 'Звук', function () {
+        playFile(PHRASES_BASE, 'v-' + POS_FILE[pos] + '-slova', POS_NAMES[pos], null);
+      });
     });
   });
 
   /* ── Кнопки ── */
+  if (els.introVoice) {
+    els.introVoice.addEventListener('click', function () {
+      stopAllVoice();
+      playFile(PHRASES_BASE, 'logopediya-parovozik-title', 'Паровоз привёз грузы', function () {
+        playFile(
+          PHRASES_BASE,
+          'logopediya-parovozik-intro',
+          'В каждом грузе спрятался звук. Слушай задание и положи груз в нужный вагон: начало, середина или конец.',
+          null,
+        );
+      });
+    });
+  }
   els.start.addEventListener('click', function () {
     showAdOnce();
     goal('parovozik_start');

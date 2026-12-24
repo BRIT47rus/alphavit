@@ -102,6 +102,53 @@
     }
   };
 
+  var LETTER_FILE = {
+    'А': 'a', 'Б': 'b', 'В': 'v', 'Г': 'g', 'Д': 'd', 'Е': 'e', 'Ё': 'yo', 'Ж': 'je',
+    'З': 'ze', 'И': 'i', 'Й': 'iii', 'К': 'ka', 'Л': 'l', 'М': 'm', 'Н': 'n', 'О': 'o',
+    'П': 'pe', 'Р': 'r', 'С': 's', 'Т': 't', 'У': 'u', 'Ф': 'f', 'Х': 'kh', 'Ц': 'ts',
+    'Ч': 'ch', 'Ш': 'sha', 'Щ': 'sh', 'Ы': 'iu', 'Э': 'eu', 'Ю': 'yu', 'Я': 'ya',
+  };
+  var letterNameUrl = function (ch) {
+    var file = LETTER_FILE[String(ch || '').toUpperCase()];
+    return file ? '/audio/bukvi/' + file + '.mp3' : '';
+  };
+  var playList = function (urls, text, rate) {
+    stopSay();
+    var seq = saySeq;
+    var list = (urls || []).filter(function (u) { return !!u; });
+    if (!list.length) { speakText(text, rate); return; }
+    var i = 0;
+    var played = 0;
+    var next = function () {
+      if (seq !== saySeq) return;
+      if (i >= list.length) {
+        if (!played) speakText(text, rate);
+        return;
+      }
+      var src = list[i];
+      i += 1;
+      try {
+        var a = new window.Audio(src);
+        a.preload = 'auto';
+        currentAudio = a;
+        var done = false;
+        var after = function (ok) {
+          if (done) return;
+          done = true;
+          if (seq !== saySeq) return;
+          currentAudio = null;
+          if (ok) played += 1;
+          next();
+        };
+        a.onended = function () { after(true); };
+        a.onerror = function () { after(false); };
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(function () { after(false); });
+      } catch (e) { next(); }
+    };
+    next();
+  };
+
   var speakDone = function (text, rate, end) {
     if (!text || !window.speechSynthesis) { end(); return; }
     try {
@@ -321,9 +368,12 @@
       var word = card.getAttribute('data-word') || '';
       hintCard(card);
       setStatus('Подсказка: слово «' + word.toLowerCase() + '» начинается на ' + answer + '.', '');
-      stopSay();
-      saySeq += 1;
-      speakText(word.toLowerCase() + ' начинается на ' + answer.toLowerCase() + '.', 0.85);
+      var picEl = card.querySelector('[data-pz-say]');
+      playList([
+        picEl ? (picEl.getAttribute('data-audio') || '') : '',
+        '/audio/frazy/logopediya-pz-nachinaetsya-na.mp3',
+        letterNameUrl(answer),
+      ], word.toLowerCase() + ' начинается на ' + answer.toLowerCase() + '.', 0.85);
     });
   }
 
