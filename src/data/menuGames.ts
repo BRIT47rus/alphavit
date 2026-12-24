@@ -173,6 +173,17 @@ export const GAMES: GameEntry[] = [
     logo: require('../../assets/images/logos/spot.webp'),
   },
   {
+    // «Найди котика» (2026-12-24): большая рисованная кухня, по которой
+    // можно таскать и приближать; коты спрятаны отдельными спрайтами.
+    // Арт сгенерирован через Cloud.ru Foundation Models (docs/find-cats-art.md).
+    id: 'find-cats',
+    title: 'Найди котика',
+    emoji: '🐱',
+    logo: require('../../assets/images/logos/find-cats.webp'),
+    color: APP_THEME.accentOrange,
+    route: '/find-cats',
+  },
+  {
     // Логотип добавлен 2026-11-13 (привезён владельцем как drow-logo.webp -
     // переименован в draw-letter.webp по конвенции <id>.webp); emoji - fallback
     id: 'draw-letter',
@@ -424,7 +435,7 @@ export const GAME_CATEGORIES: CategoryDef[] = [
   // нет, вход - прямой ссылкой /typewriter. Вернуть: добавить 'typewriter'
   // в gameIds «Читаем» (данные и маршрут остаются).
   { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'dorozhka', 'parovozik-zvukov', 'spot-it', 'draw-letter', 'coloring'] },
-  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter' /* + 'labyrinth' когда вернём в меню, см. комментарий в «Учимся» */] },
+  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter', 'find-cats' /* + 'labyrinth' когда вернём в меню, см. комментарий в «Учимся» */] },
   // «Пианино» перенесено в «Читаем» (решение владельца, 2026-11-13 - слоги
   // читаем, не играем); ранее была в «Учимся», в «Играем» никогда не была
   // «Поезд слов» (2026-12-08) пришла сюда же сразу: слова из слогов читаем
@@ -447,7 +458,7 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 // открыт полностью. В нативном APK игр нет - там по-прежнему заглушка.
 export const RU_WIP_GAME_IDS: string[] = ['build-word', 'build-sentence', 'zaitsev-cubes', 'word-train'];
 
-const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', 'rebus', 'dorozhka', 'parovozik-zvukov', 'skazki-po-slogam', ...RU_WIP_GAME_IDS, ...LOGOPEDIYA_GAMES.map((g) => g.id)];
+const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', 'rebus', 'dorozhka', 'parovozik-zvukov', 'skazki-po-slogam', 'find-cats', ...RU_WIP_GAME_IDS, ...LOGOPEDIYA_GAMES.map((g) => g.id)];
 
 export function getGames(lang: Lang): GameEntry[] {
   if (lang === 'ru') {
@@ -538,10 +549,20 @@ export const GAME_VOICE_KEY: Partial<Record<string, string>> = {
   snake: 'zmeyka',
   mosaic: 'mozayka',
   'zaitsev-cubes': 'kubikizayceva', // записи нет - тишина (см. отчёт)
-  'spot-it': 'naydiipokazhi', // записи нет - тишина + reportMissingVoice
-  'draw-letter': 'narisuybukvu', // записи нет - тишина + reportMissingVoice
+  'spot-it': 'naydiipokazhi', // волна 2026-12-24: запись есть
+  'draw-letter': 'narisuybukvu', // волна 2026-12-24: запись есть
   'letter-piano': 'pianino', // записи нет - тишина + reportMissingVoice
-  coloring: 'raskraski', // записи нет - тишина + reportMissingVoice
+  coloring: 'raskraski', // запись есть (actions/raskraski.mp3)
+  // Волна 2026-12-24 (новые игры и логопедия): подключены только записанные названия.
+  dorozhka: 'tyanemdorozhku',
+  'parovozik-zvukov': 'parovozikzvukov',
+  'skazki-po-slogam': 'skazkiposlogam',
+  'logopediya-parol-bukv': 'parolizpervyhbukv',
+  'logopediya-parol-slogi': 'parolizslogov',
+  'logopediya-volshebnaya-bukva': 'volshebnayabukva',
+  'logopediya-glasnye-soglasnye': 'glasnyeisoglasnye',
+  'logopediya-pervyj-zvuk': 'opredelipervyjzvuk',
+  'logopediya-tverdye-myagkie': 'tverdyjilimmyagkij',
 };
 
 // ─── Маппинг рекордов для игр ───────────────────────────
@@ -580,6 +601,7 @@ export const GAME_HINTS: Record<string, string> = {
   mosaic: 'Собери картинку из кусочков',
   'zaitsev-cubes': 'Собери слово из кубиков-слогов',
   'spot-it': 'Найди все предметы на букву',
+  'find-cats': 'Найди спрятанных котиков на кухне или буквы в городе',
   'draw-letter': 'Обведи букву и увидишь сюрприз',
   'letter-piano': 'Читай слоги на пианино',
   coloring: 'Выбирай картинку и раскрашивай',

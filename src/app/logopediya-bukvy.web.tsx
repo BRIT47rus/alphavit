@@ -50,7 +50,7 @@ import { APP_THEME } from '../utils/theme';
 import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
 import { DARK_LETTER_COLORS, DEEP_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
 import { playSfx, refreshSoundSettings, stopActionSound, stopLetterSound, stopSyllableSound, stopWordSound } from '../utils/sounds';
-import { cancelVoiceSequence, playVoiceSequence } from '../utils/voiceSequence';
+import { cancelVoiceSequence, playVoiceSequence, type VoiceStep } from '../utils/voiceSequence';
 import { Speech } from '../utils/speech';
 import { scheduleCloudSync } from '../utils/cloudSave';
 import { isLogopediyaInfoTask, logopediyaTasks, type LogopediyaTaskId } from '../utils/logopediya';
@@ -141,6 +141,102 @@ function taskMeta(b: LogopediyaLetter, id: LogopediyaTaskId): TaskMeta {
   }
 }
 
+/** Пауза между шагами задания: записи идут вплотную, но не слипаются. */
+const TASK_VOICE_GAP_MS = 120;
+
+/** Записаны не все charNote: у Г и Ё файла нет — для них TTS-фолбэк. */
+const CHAR_NOTE_SLUGS = new Set([
+  'b', 'v', 'd', 'e', 'zh', 'z', 'j', 'k', 'l', 'm',
+  'n', 'p', 'r', 's', 't', 'f', 'kh', 'ts', 'ch', 'sh', 'shch', 'y', 'yu', 'ya',
+]);
+const VOWEL_NOTE_LETTERS = new Set(['А', 'И', 'О', 'У', 'Э']);
+/** Записаны не все position-title: остальные пока на TTS. */
+const POSITION_TITLE_SLUGS = new Set([
+  'a', 'ch', 'e', 'eh', 'i', 'o', 'sh', 'shch', 't', 'ts', 'u', 'y', 'ya', 'yo', 'yu',
+]);
+
+/**
+ * Голосовые шаги задания: записи из frazy/ + склейки с уже записанными
+ * буквами/словами (LETTER_AUDIO / WORD_AUDIO). Где записи нет — TTS-фолбэк.
+ */
+function taskVoiceSteps(b: LogopediyaLetter, id: LogopediyaTaskId): VoiceStep[] {
+  const meta = taskMeta(b, id);
+  switch (id) {
+    case 'char': {
+      const noteKey = VOWEL_NOTE_LETTERS.has(b.letter)
+        ? 'logopediya-bukvy-char-note-vowel'
+        : CHAR_NOTE_SLUGS.has(b.slug)
+          ? `logopediya-bukvy-char-note-${b.slug}`
+          : null;
+      return [
+        { kind: 'action', key: 'logopediya-bukvy-char' },
+        noteKey
+          ? { kind: 'action', key: noteKey }
+          : { kind: 'tts', text: b.charNote },
+      ];
+    }
+    case 'presence':
+      return [
+        { kind: 'action', key: `logopediya-bukvy-presence-title-${b.slug}` },
+        {
+          kind: 'action',
+          key: b.unit === 'letter'
+            ? 'logopediya-bukvy-presence-hint-letter'
+            : 'logopediya-bukvy-presence',
+        },
+      ];
+    case 'tracepic':
+      return [
+        { kind: 'action', key: 'logopediya-bukvy-tracepic' },
+        { kind: 'word', word: b.keyword },
+      ];
+    case 'find':
+      return [
+        { kind: 'action', key: 'logopediya-bukvy-find-before' },
+        { kind: 'letter', letter: b.letter },
+        { kind: 'action', key: 'logopediya-bukvy-find-mid' },
+        { kind: 'letter', letter: b.letter },
+        { kind: 'action', key: 'logopediya-bukvy-find-after' },
+      ];
+    case 'position':
+      if (POSITION_TITLE_SLUGS.has(b.slug)) {
+        return [
+          { kind: 'action', key: `logopediya-bukvy-position-title-${b.slug}` },
+          { kind: 'action', key: 'logopediya-bukvy-position' },
+        ];
+      }
+      return [{ kind: 'tts', text: meta.speak }];
+    case 'hardsoft':
+      // Решение владельца: один файл logopediya-bukvy-hardsoft на все буквы.
+      return [{ kind: 'action', key: 'logopediya-bukvy-hardsoft' }];
+    case 'trace':
+      return [
+        { kind: 'action', key: 'logopediya-bukvy-trace-before' },
+        { kind: 'letter', letter: b.letter },
+        { kind: 'action', key: 'logopediya-bukvy-trace-after' },
+      ];
+    case 'analysis':
+      return [{ kind: 'action', key: 'logopediya-bukvy-analysis' }];
+    case 'syllables':
+      return [{ kind: 'action', key: 'logopediya-bukvy-syllables' }];
+    case 'train':
+      return [{ kind: 'action', key: 'logopediya-bukvy-train' }];
+    case 'maze':
+      return [
+        { kind: 'action', key: 'logopediya-bukvy-maze-before' },
+        { kind: 'letter', letter: b.letter },
+        { kind: 'action', key: 'logopediya-bukvy-maze-after' },
+      ];
+    case 'readwords':
+      return [{ kind: 'action', key: 'logopediya-bukvy-readwords' }];
+    case 'compose':
+      return [{ kind: 'action', key: 'logopediya-bukvy-compose' }];
+    case 'self':
+    default:
+      return [{ kind: 'action', key: 'logopediya-bukvy-self' }];
+  }
+}
+
 export default function LogopediyaBukvyScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
@@ -174,11 +270,11 @@ export default function LogopediyaBukvyScreen() {
 
   // ─── Озвучка задания ────────────────────────────────────────────────────
   const speakPrompt = useCallback(
-    (text: string) => {
+    (steps: VoiceStep[]) => {
       cancelVoiceSequence();
       clearAll();
       schedule(() => {
-        Speech.speak(text, { language: 'ru-RU', pitch: 1.1, rate: 0.9 });
+        playVoiceSequence(steps, { gapMs: TASK_VOICE_GAP_MS });
       }, 260);
     },
     [clearAll, schedule],
@@ -230,7 +326,7 @@ export default function LogopediyaBukvyScreen() {
       setLetter(ch);
       setTaskIndex(0);
       setView('tasks');
-      speakPrompt(taskMeta(b, 'char').speak);
+      speakPrompt(taskVoiceSteps(b, 'char'));
     },
     [speakPrompt],
   );
@@ -268,11 +364,15 @@ export default function LogopediyaBukvyScreen() {
     persistDoneLetters(next);
     setView('win');
     schedule(() => {
-      Speech.speak(`Молодец! Буква ${currentLetter.letter} пройдена!`, {
-        language: 'ru-RU',
-        pitch: 1.1,
-        rate: 0.9,
-      });
+      playVoiceSequence(
+        [
+          { kind: 'action', key: 'molodec' },
+          { kind: 'action', key: 'bukva' },
+          { kind: 'letter', letter: currentLetter.letter },
+          { kind: 'action', key: 'logopediya-bukvy-proydena' },
+        ],
+        { gapMs: TASK_VOICE_GAP_MS },
+      );
     }, 220);
   }, [clearAll, currentLetter, persistDoneLetters, schedule]);
 
@@ -286,7 +386,7 @@ export default function LogopediyaBukvyScreen() {
     const nextIndex = taskIndex + 1;
     setTaskIndex(nextIndex);
     const nextId = tasks[nextIndex];
-    if (nextId) speakPrompt(taskMeta(currentLetter, nextId).speak);
+    if (nextId) speakPrompt(taskVoiceSteps(currentLetter, nextId));
   }, [currentLetter, finalizeLetter, isLastTask, speakPrompt, taskIndex, tasks]);
 
   const replayLetter = useCallback(() => {
@@ -296,7 +396,7 @@ export default function LogopediyaBukvyScreen() {
     setDoneTasks({});
     setTaskIndex(0);
     setView('tasks');
-    speakPrompt(taskMeta(currentLetter, 'char').speak);
+    speakPrompt(taskVoiceSteps(currentLetter, 'char'));
   }, [currentLetter, speakPrompt]);
 
   // ─── Раскладка алфавита ─────────────────────────────────────────────────
@@ -521,7 +621,7 @@ export default function LogopediyaBukvyScreen() {
                     {meta.title}
                   </Text>
                   <Pressable
-                    onPress={() => speakPrompt(meta.speak)}
+                    onPress={() => speakPrompt(taskVoiceSteps(currentLetter, taskId))}
                     style={({ pressed }) => [styles.speakBtn, pressed && { opacity: 0.75 }]}
                     accessibilityRole="button"
                     accessibilityLabel="Послушать задание"
@@ -567,7 +667,7 @@ export default function LogopediyaBukvyScreen() {
                     onPress={() => {
                       playSfx('click');
                       goAlphabet();
-                      speakPrompt('Выбери букву');
+                      speakPrompt([{ kind: 'action', key: 'logopediya-bukvy-choose-letter' }]);
                     }}
                     reduceMotion={reduceMotion}
                     pillStyle={{ minHeight: 52, paddingHorizontal: 26 }}

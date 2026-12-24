@@ -33,6 +33,11 @@ export default function PervyjZvukScreen() {
   const r = useResponsive();
   const [sheetIndex, setSheetIndex] = useState<number | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
+  useEffect(() => {
+    if (sheetIndex !== null) return;
+    const h = playVoiceSequence([{ kind: 'action', key: 'logopediya-pz-lead' }], { gapMs: 0 });
+    return () => h.cancel();
+  }, [sheetIndex]);
   const onProgress = useCallback((done: number, total: number) => setProgress({ done, total }), []);
   const sheet = sheetIndex === null ? null : PZ_SHEETS_DATA[sheetIndex];
   const isPhone = r.isMobilePhone || r.isSmall;
@@ -161,7 +166,14 @@ function SheetView({ sheet, fitMany, onProgress }: { sheet: PzSheet; fitMany: bo
     const item = sheet.items[index];
     setHint(index);
     setStatus(`Подсказка: слово «${item.word.toLowerCase()}» начинается на ${item.letter}.`);
-    playVoiceSequence([{ kind: 'tts', text: `${item.word.toLowerCase()} начинается на ${item.letter.toLowerCase()}` }], { gapMs: 0 });
+    playVoiceSequence(
+      [
+        { kind: 'word', word: item.word.toLowerCase() },
+        { kind: 'action', key: 'logopediya-pz-nachinaetsya-na' },
+        { kind: 'letter', letter: item.letter },
+      ],
+      { gapMs: 120 },
+    );
   };
 
   const reset = () => {

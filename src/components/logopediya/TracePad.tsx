@@ -11,6 +11,7 @@ import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import { useResponsive } from '../../utils/responsive';
 import { playSfx } from '../../utils/sounds';
+import { playVoiceSequence } from '../../utils/voiceSequence';
 
 const TR_SIZE = 360;
 const TR_CELL = 6;
@@ -32,6 +33,11 @@ export default function TracePad({ letter, brushColor, reduceMotion, onDone, onC
   const [pct, setPct] = useState(0);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
+
+  useEffect(() => {
+    const h = playVoiceSequence([{ kind: 'action', key: 'logopediya-bukvy-tracepad-hint' }], { gapMs: 0 });
+    return () => h.cancel();
+  }, []);
 
   // Размеры поля: на телефоне/низком ландшафте вписываем в экран.
   const shortHeight = r.height < 460;

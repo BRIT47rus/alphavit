@@ -141,6 +141,22 @@ export default function ParovozikScreen() {
   const round = order[index];
   const isLast = index >= order.length - 1;
 
+  // Интро: заголовок + инструкция записью (один раз на экране).
+  useEffect(() => {
+    if (phase !== 'intro') return;
+    roundVoiceRef.current?.cancel();
+    roundVoiceRef.current = playVoiceSequence(
+      [
+        { kind: 'action', key: 'logopediya-parovozik-title' },
+        { kind: 'action', key: 'logopediya-parovozik-intro' },
+      ],
+      { gapMs: 180 },
+    );
+    return () => {
+      roundVoiceRef.current?.cancel();
+    };
+  }, [phase]);
+
   // ─── Раскладка ───────────────────────────────────────────
   const paddingH = r.padding;
   const isPhone = r.isSmall || r.isMobilePhone;
@@ -373,7 +389,15 @@ export default function ParovozikScreen() {
   /** Тап по вагону без выбранного груза - голосом называем его место. */
   const tapWagonInfo = useCallback((pos: ParovozikPos) => {
     playSfx('click');
-    roundVoiceRef.current = playVoiceSequence([{ kind: 'tts', text: `Звук ${PAROVOZIK_POS_NAMES[pos]}` }], { gapMs: 0 });
+    const posKey =
+      pos === 1 ? 'v-nachale-slova' : pos === 2 ? 'v-seredine-slova' : 'v-konce-slova';
+    roundVoiceRef.current = playVoiceSequence(
+      [
+        { kind: 'action', key: 'zvuk' },
+        { kind: 'action', key: posKey },
+      ],
+      { gapMs: 80 },
+    );
   }, []);
 
   // Тап по грузу: «взять» (потом тап по вагону) - звучит его звук

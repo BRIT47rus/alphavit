@@ -49,6 +49,12 @@ export default function ParolScreen({ kind }: { kind: ParolKind }) {
   const sheets = (kind === 'first' ? PAROL_FIRST_SHEETS : PAROL_SYLLABLE_SHEETS) as Sheet[];
   const [sheetIndex, setSheetIndex] = useState<number | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const leadKey = kind === 'first' ? 'logopediya-parol-first-lead' : 'logopediya-parol-syllables-lead';
+  useEffect(() => {
+    if (sheetIndex !== null) return;
+    const h = playVoiceSequence([{ kind: 'action', key: leadKey }], { gapMs: 0 });
+    return () => h.cancel();
+  }, [sheetIndex, leadKey]);
   const sheet = sheetIndex === null ? null : sheets[sheetIndex];
   const title = kind === 'first' ? 'Пароль из первых букв' : 'Пароль из слогов';
   const compact = r.width < 720;

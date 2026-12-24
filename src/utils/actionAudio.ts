@@ -212,6 +212,135 @@ export const ACTION_AUDIO: Record<string, number> = {
   'logopediya-gs-podumaj-ewyo': require('../../assets/audio/frazy/logopediya-gs-podumaj-ewyo.mp3'),
   'logopediya-tm-tverdyj': require('../../assets/audio/frazy/logopediya-tm-tverdyj.mp3'),
   'logopediya-tm-myagkij': require('../../assets/audio/frazy/logopediya-tm-myagkij.mp3'),
+  // ─── Волна 2026-12-24: задания «Тренажёра по буквам», подсказки логопедии, меню ───
+  'glasnyeisoglasnye': require('../../assets/audio/actions/glasnyeisoglasnye.mp3'),
+  'logopediya-bukvy-analysis': require('../../assets/audio/frazy/logopediya-bukvy-analysis.mp3'),
+  'logopediya-bukvy-char': require('../../assets/audio/frazy/logopediya-bukvy-char.mp3'),
+  'logopediya-bukvy-choose-letter': require('../../assets/audio/frazy/logopediya-bukvy-choose-letter.mp3'),
+  'logopediya-bukvy-compose': require('../../assets/audio/frazy/logopediya-bukvy-compose.mp3'),
+  'logopediya-bukvy-find-after': require('../../assets/audio/frazy/logopediya-bukvy-find-after.mp3'),
+  'logopediya-bukvy-find-before': require('../../assets/audio/frazy/logopediya-bukvy-find-before.mp3'),
+  'logopediya-bukvy-find-mid': require('../../assets/audio/frazy/logopediya-bukvy-find-mid.mp3'),
+  'logopediya-bukvy-hardsoft': require('../../assets/audio/frazy/logopediya-bukvy-hardsoft.mp3'),
+  'logopediya-bukvy-maze-after': require('../../assets/audio/frazy/logopediya-bukvy-maze-after.mp3'),
+  'logopediya-bukvy-maze-before': require('../../assets/audio/frazy/logopediya-bukvy-maze-before.mp3'),
+  'logopediya-bukvy-obvedena': require('../../assets/audio/frazy/logopediya-bukvy-obvedena.mp3'),
+  'logopediya-bukvy-position': require('../../assets/audio/frazy/logopediya-bukvy-position.mp3'),
+  'logopediya-bukvy-presence': require('../../assets/audio/frazy/logopediya-bukvy-presence.mp3'),
+  'logopediya-bukvy-proydena': require('../../assets/audio/frazy/logopediya-bukvy-proydena.mp3'),
+  'logopediya-bukvy-self': require('../../assets/audio/frazy/logopediya-bukvy-self.mp3'),
+  'logopediya-bukvy-self-happy': require('../../assets/audio/frazy/logopediya-bukvy-self-happy.mp3'),
+  'logopediya-bukvy-self-neutral': require('../../assets/audio/frazy/logopediya-bukvy-self-neutral.mp3'),
+  'logopediya-bukvy-self-sad': require('../../assets/audio/frazy/logopediya-bukvy-self-sad.mp3'),
+  'logopediya-bukvy-syllables': require('../../assets/audio/frazy/logopediya-bukvy-syllables.mp3'),
+  'logopediya-bukvy-trace-after': require('../../assets/audio/frazy/logopediya-bukvy-trace-after.mp3'),
+  'logopediya-bukvy-trace-before': require('../../assets/audio/frazy/logopediya-bukvy-trace-before.mp3'),
+  'logopediya-bukvy-tracepic': require('../../assets/audio/frazy/logopediya-bukvy-tracepic.mp3'),
+  'logopediya-gs-glasnaya': require('../../assets/audio/frazy/logopediya-gs-glasnaya.mp3'),
+  'logopediya-gs-soglasnaya': require('../../assets/audio/frazy/logopediya-gs-soglasnaya.mp3'),
+  'logopediya-pz-nachinaetsya-na': require('../../assets/audio/frazy/logopediya-pz-nachinaetsya-na.mp3'),
+  'narisuybukvu': require('../../assets/audio/actions/narisuybukvu.mp3'),
+  'naydiipokazhi': require('../../assets/audio/actions/naydiipokazhi.mp3'),
+  'opredelipervyjzvuk': require('../../assets/audio/actions/opredelipervyjzvuk.mp3'),
+  'skazkiposlogam': require('../../assets/audio/actions/skazkiposlogam.mp3'),
+  'tverdyjilimmyagkij': require('../../assets/audio/actions/tverdyjilimmyagkij.mp3'),
+  'tyanemdorozhku': require('../../assets/audio/actions/tyanemdorozhku.mp3'),
+  'ura': require('../../assets/audio/actions/ura.mp3'),
+  'zvuk': require('../../assets/audio/frazy/zvuk.mp3'),
+  // уже лежали в frazy/ (витрина / тренажёр чтения) — подключены для «Паровозика звуков»
+  'v-nachale-slova': require('../../assets/audio/frazy/v-nachale-slova.mp3'),
+  'v-seredine-slova': require('../../assets/audio/frazy/v-seredine-slova.mp3'),
+  'v-konce-slova': require('../../assets/audio/frazy/v-konce-slova.mp3'),
+  // Волна 2026-12-24, часть 2: charNote/presence/position titles, лиды, 4 названия меню
+  'logopediya-bukvy-char-note-b': require('../../assets/audio/frazy/logopediya-bukvy-char-note-b.mp3'),
+  'logopediya-bukvy-char-note-ch': require('../../assets/audio/frazy/logopediya-bukvy-char-note-ch.mp3'),
+  'logopediya-bukvy-char-note-d': require('../../assets/audio/frazy/logopediya-bukvy-char-note-d.mp3'),
+  'logopediya-bukvy-char-note-e': require('../../assets/audio/frazy/logopediya-bukvy-char-note-e.mp3'),
+  'logopediya-bukvy-char-note-f': require('../../assets/audio/frazy/logopediya-bukvy-char-note-f.mp3'),
+  'logopediya-bukvy-char-note-j': require('../../assets/audio/frazy/logopediya-bukvy-char-note-j.mp3'),
+  'logopediya-bukvy-char-note-k': require('../../assets/audio/frazy/logopediya-bukvy-char-note-k.mp3'),
+  'logopediya-bukvy-char-note-kh': require('../../assets/audio/frazy/logopediya-bukvy-char-note-kh.mp3'),
+  'logopediya-bukvy-char-note-l': require('../../assets/audio/frazy/logopediya-bukvy-char-note-l.mp3'),
+  'logopediya-bukvy-char-note-m': require('../../assets/audio/frazy/logopediya-bukvy-char-note-m.mp3'),
+  'logopediya-bukvy-char-note-n': require('../../assets/audio/frazy/logopediya-bukvy-char-note-n.mp3'),
+  'logopediya-bukvy-char-note-p': require('../../assets/audio/frazy/logopediya-bukvy-char-note-p.mp3'),
+  'logopediya-bukvy-char-note-r': require('../../assets/audio/frazy/logopediya-bukvy-char-note-r.mp3'),
+  'logopediya-bukvy-char-note-s': require('../../assets/audio/frazy/logopediya-bukvy-char-note-s.mp3'),
+  'logopediya-bukvy-char-note-sh': require('../../assets/audio/frazy/logopediya-bukvy-char-note-sh.mp3'),
+  'logopediya-bukvy-char-note-shch': require('../../assets/audio/frazy/logopediya-bukvy-char-note-shch.mp3'),
+  'logopediya-bukvy-char-note-t': require('../../assets/audio/frazy/logopediya-bukvy-char-note-t.mp3'),
+  'logopediya-bukvy-char-note-ts': require('../../assets/audio/frazy/logopediya-bukvy-char-note-ts.mp3'),
+  'logopediya-bukvy-char-note-v': require('../../assets/audio/frazy/logopediya-bukvy-char-note-v.mp3'),
+  'logopediya-bukvy-char-note-vowel': require('../../assets/audio/frazy/logopediya-bukvy-char-note-vowel.mp3'),
+  'logopediya-bukvy-char-note-y': require('../../assets/audio/frazy/logopediya-bukvy-char-note-y.mp3'),
+  'logopediya-bukvy-char-note-ya': require('../../assets/audio/frazy/logopediya-bukvy-char-note-ya.mp3'),
+  'logopediya-bukvy-char-note-yu': require('../../assets/audio/frazy/logopediya-bukvy-char-note-yu.mp3'),
+  'logopediya-bukvy-char-note-z': require('../../assets/audio/frazy/logopediya-bukvy-char-note-z.mp3'),
+  'logopediya-bukvy-char-note-zh': require('../../assets/audio/frazy/logopediya-bukvy-char-note-zh.mp3'),
+  'logopediya-bukvy-position-title-a': require('../../assets/audio/frazy/logopediya-bukvy-position-title-a.mp3'),
+  'logopediya-bukvy-position-title-ch': require('../../assets/audio/frazy/logopediya-bukvy-position-title-ch.mp3'),
+  'logopediya-bukvy-position-title-e': require('../../assets/audio/frazy/logopediya-bukvy-position-title-e.mp3'),
+  'logopediya-bukvy-position-title-eh': require('../../assets/audio/frazy/logopediya-bukvy-position-title-eh.mp3'),
+  'logopediya-bukvy-position-title-i': require('../../assets/audio/frazy/logopediya-bukvy-position-title-i.mp3'),
+  'logopediya-bukvy-position-title-o': require('../../assets/audio/frazy/logopediya-bukvy-position-title-o.mp3'),
+  'logopediya-bukvy-position-title-sh': require('../../assets/audio/frazy/logopediya-bukvy-position-title-sh.mp3'),
+  'logopediya-bukvy-position-title-shch': require('../../assets/audio/frazy/logopediya-bukvy-position-title-shch.mp3'),
+  'logopediya-bukvy-position-title-t': require('../../assets/audio/frazy/logopediya-bukvy-position-title-t.mp3'),
+  'logopediya-bukvy-position-title-ts': require('../../assets/audio/frazy/logopediya-bukvy-position-title-ts.mp3'),
+  'logopediya-bukvy-position-title-u': require('../../assets/audio/frazy/logopediya-bukvy-position-title-u.mp3'),
+  'logopediya-bukvy-position-title-y': require('../../assets/audio/frazy/logopediya-bukvy-position-title-y.mp3'),
+  'logopediya-bukvy-position-title-ya': require('../../assets/audio/frazy/logopediya-bukvy-position-title-ya.mp3'),
+  'logopediya-bukvy-position-title-yo': require('../../assets/audio/frazy/logopediya-bukvy-position-title-yo.mp3'),
+  'logopediya-bukvy-position-title-yu': require('../../assets/audio/frazy/logopediya-bukvy-position-title-yu.mp3'),
+  'logopediya-bukvy-presence-hint-letter': require('../../assets/audio/frazy/logopediya-bukvy-presence-hint-letter.mp3'),
+  'logopediya-bukvy-presence-title-a': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-a.mp3'),
+  'logopediya-bukvy-presence-title-b': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-b.mp3'),
+  'logopediya-bukvy-presence-title-ch': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-ch.mp3'),
+  'logopediya-bukvy-presence-title-d': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-d.mp3'),
+  'logopediya-bukvy-presence-title-e': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-e.mp3'),
+  'logopediya-bukvy-presence-title-eh': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-eh.mp3'),
+  'logopediya-bukvy-presence-title-f': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-f.mp3'),
+  'logopediya-bukvy-presence-title-g': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-g.mp3'),
+  'logopediya-bukvy-presence-title-i': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-i.mp3'),
+  'logopediya-bukvy-presence-title-j': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-j.mp3'),
+  'logopediya-bukvy-presence-title-k': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-k.mp3'),
+  'logopediya-bukvy-presence-title-kh': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-kh.mp3'),
+  'logopediya-bukvy-presence-title-l': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-l.mp3'),
+  'logopediya-bukvy-presence-title-m': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-m.mp3'),
+  'logopediya-bukvy-presence-title-n': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-n.mp3'),
+  'logopediya-bukvy-presence-title-o': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-o.mp3'),
+  'logopediya-bukvy-presence-title-p': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-p.mp3'),
+  'logopediya-bukvy-presence-title-r': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-r.mp3'),
+  'logopediya-bukvy-presence-title-s': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-s.mp3'),
+  'logopediya-bukvy-presence-title-sh': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-sh.mp3'),
+  'logopediya-bukvy-presence-title-shch': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-shch.mp3'),
+  'logopediya-bukvy-presence-title-t': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-t.mp3'),
+  'logopediya-bukvy-presence-title-ts': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-ts.mp3'),
+  'logopediya-bukvy-presence-title-u': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-u.mp3'),
+  'logopediya-bukvy-presence-title-v': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-v.mp3'),
+  'logopediya-bukvy-presence-title-y': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-y.mp3'),
+  'logopediya-bukvy-presence-title-ya': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-ya.mp3'),
+  'logopediya-bukvy-presence-title-yo': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-yo.mp3'),
+  'logopediya-bukvy-presence-title-yu': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-yu.mp3'),
+  'logopediya-bukvy-presence-title-z': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-z.mp3'),
+  'logopediya-bukvy-presence-title-zh': require('../../assets/audio/frazy/logopediya-bukvy-presence-title-zh.mp3'),
+  'logopediya-bukvy-readwords': require('../../assets/audio/frazy/logopediya-bukvy-readwords.mp3'),
+  'logopediya-bukvy-tracepad-hint': require('../../assets/audio/frazy/logopediya-bukvy-tracepad-hint.mp3'),
+  'logopediya-bukvy-train': require('../../assets/audio/frazy/logopediya-bukvy-train.mp3'),
+  'logopediya-gs-lead': require('../../assets/audio/frazy/logopediya-gs-lead.mp3'),
+  'logopediya-kz-lead': require('../../assets/audio/frazy/logopediya-kz-lead.mp3'),
+  'logopediya-mz-lead': require('../../assets/audio/frazy/logopediya-mz-lead.mp3'),
+  'logopediya-parol-first-lead': require('../../assets/audio/frazy/logopediya-parol-first-lead.mp3'),
+  'logopediya-parol-syllables-lead': require('../../assets/audio/frazy/logopediya-parol-syllables-lead.mp3'),
+  'logopediya-parovozik-intro': require('../../assets/audio/frazy/logopediya-parovozik-intro.mp3'),
+  'logopediya-parovozik-title': require('../../assets/audio/frazy/logopediya-parovozik-title.mp3'),
+  'logopediya-pz-lead': require('../../assets/audio/frazy/logopediya-pz-lead.mp3'),
+  'logopediya-tm-lead': require('../../assets/audio/frazy/logopediya-tm-lead.mp3'),
+  'logopediya-vb-lead': require('../../assets/audio/frazy/logopediya-vb-lead.mp3'),
+  'parolizpervyhbukv': require('../../assets/audio/actions/parolizpervyhbukv.mp3'),
+  'parolizslogov': require('../../assets/audio/actions/parolizslogov.mp3'),
+  'parovozikzvukov': require('../../assets/audio/actions/parovozikzvukov.mp3'),
+  'volshebnayabukva': require('../../assets/audio/actions/volshebnayabukva.mp3'),
 };
 
 /**
@@ -376,6 +505,134 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'logopediya-gs-podumaj-ewyo': 1300, // frazy logopediya-gs-podumaj-ewyo.mp3 1.280
   'logopediya-tm-tverdyj': 800, // frazy logopediya-tm-tverdyj.mp3 0.800
   'logopediya-tm-myagkij': 900, // frazy logopediya-tm-myagkij.mp3 0.880
+  // Волна 2026-12-24 (ffprobe после пережима 96k mono 44.1 кГц, ceil до 50 мс)
+  'glasnyeisoglasnye': 1950, // 1.920
+  'logopediya-bukvy-analysis': 12400, // 12.400
+  'logopediya-bukvy-char': 1700, // 1.680
+  'logopediya-bukvy-choose-letter': 1400, // 1.360
+  'logopediya-bukvy-compose': 7450, // 7.440
+  'logopediya-bukvy-find-after': 4800, // 4.800
+  'logopediya-bukvy-find-before': 2500, // 2.480
+  'logopediya-bukvy-find-mid': 1300, // 1.280
+  'logopediya-bukvy-hardsoft': 5600, // 5.600
+  'logopediya-bukvy-maze-after': 3550, // 3.520
+  'logopediya-bukvy-maze-before': 5700, // 5.680
+  'logopediya-bukvy-obvedena': 1200, // 1.200
+  'logopediya-bukvy-position': 7600, // 7.600
+  'logopediya-bukvy-presence': 5300, // 5.280
+  'logopediya-bukvy-proydena': 1050, // 1.040
+  'logopediya-bukvy-self': 4400, // 4.400
+  'logopediya-bukvy-self-happy': 2100, // 2.080
+  'logopediya-bukvy-self-neutral': 3950, // 3.920
+  'logopediya-bukvy-self-sad': 4650, // 4.640
+  'logopediya-bukvy-syllables': 5850, // 5.840
+  'logopediya-bukvy-trace-after': 5700, // 5.680
+  'logopediya-bukvy-trace-before': 1400, // 1.360
+  'logopediya-bukvy-tracepic': 1800, // 1.760
+  'logopediya-gs-glasnaya': 1000, // 0.960
+  'logopediya-gs-soglasnaya': 1050, // 1.040
+  'logopediya-pz-nachinaetsya-na': 1450, // 1.440
+  'narisuybukvu': 1300, // 1.280
+  'naydiipokazhi': 1600, // 1.600
+  'opredelipervyjzvuk': 1700, // 1.680
+  'skazkiposlogam': 1700, // 1.680
+  'tverdyjilimmyagkij': 1800, // 1.760
+  'tyanemdorozhku': 1200, // 1.200
+  'ura': 800, // 0.800
+  'zvuk': 800, // 0.800
+  'v-nachale-slova': 1300, // 1.280
+  'v-seredine-slova': 1450, // 1.440
+  'v-konce-slova': 1300, // 1.280
+  // Волна 2026-12-24, часть 2 (ffprobe после пережима 96k mono 44.1 кГц)
+  'logopediya-bukvy-char-note-b': 12600, // 12.560
+  'logopediya-bukvy-char-note-ch': 9150, // 9.120
+  'logopediya-bukvy-char-note-d': 7950, // 7.920
+  'logopediya-bukvy-char-note-e': 9550, // 9.520
+  'logopediya-bukvy-char-note-f': 8200, // 8.160
+  'logopediya-bukvy-char-note-j': 8900, // 8.880
+  'logopediya-bukvy-char-note-k': 8250, // 8.240
+  'logopediya-bukvy-char-note-kh': 6750, // 6.720
+  'logopediya-bukvy-char-note-l': 6800, // 6.800
+  'logopediya-bukvy-char-note-m': 6750, // 6.720
+  'logopediya-bukvy-char-note-n': 6750, // 6.720
+  'logopediya-bukvy-char-note-p': 8000, // 8.000
+  'logopediya-bukvy-char-note-r': 6650, // 6.640
+  'logopediya-bukvy-char-note-s': 8250, // 8.240
+  'logopediya-bukvy-char-note-sh': 10500, // 10.480
+  'logopediya-bukvy-char-note-shch': 9400, // 9.360
+  'logopediya-bukvy-char-note-t': 8200, // 8.160
+  'logopediya-bukvy-char-note-ts': 9150, // 9.120
+  'logopediya-bukvy-char-note-v': 12350, // 12.320
+  'logopediya-bukvy-char-note-vowel': 5850, // 5.840
+  'logopediya-bukvy-char-note-y': 7400, // 7.360
+  'logopediya-bukvy-char-note-ya': 9800, // 9.760
+  'logopediya-bukvy-char-note-yu': 9600, // 9.600
+  'logopediya-bukvy-char-note-z': 7850, // 7.840
+  'logopediya-bukvy-char-note-zh': 10400, // 10.400
+  'logopediya-bukvy-position-title-a': 1950, // 1.920
+  'logopediya-bukvy-position-title-ch': 1950, // 1.920
+  'logopediya-bukvy-position-title-e': 2000, // 2.000
+  'logopediya-bukvy-position-title-eh': 1950, // 1.920
+  'logopediya-bukvy-position-title-i': 2000, // 2.000
+  'logopediya-bukvy-position-title-o': 2100, // 2.080
+  'logopediya-bukvy-position-title-sh': 2000, // 2.000
+  'logopediya-bukvy-position-title-shch': 2100, // 2.080
+  'logopediya-bukvy-position-title-t': 2500, // 2.480
+  'logopediya-bukvy-position-title-ts': 1850, // 1.840
+  'logopediya-bukvy-position-title-u': 2000, // 2.000
+  'logopediya-bukvy-position-title-y': 1950, // 1.920
+  'logopediya-bukvy-position-title-ya': 1850, // 1.840
+  'logopediya-bukvy-position-title-yo': 1850, // 1.840
+  'logopediya-bukvy-position-title-yu': 1850, // 1.840
+  'logopediya-bukvy-presence-hint-letter': 5700, // 5.680
+  'logopediya-bukvy-presence-title-a': 2500, // 2.480
+  'logopediya-bukvy-presence-title-b': 2500, // 2.480
+  'logopediya-bukvy-presence-title-ch': 2500, // 2.480
+  'logopediya-bukvy-presence-title-d': 2500, // 2.480
+  'logopediya-bukvy-presence-title-e': 2350, // 2.320
+  'logopediya-bukvy-presence-title-eh': 2500, // 2.480
+  'logopediya-bukvy-presence-title-f': 2600, // 2.560
+  'logopediya-bukvy-presence-title-g': 2650, // 2.640
+  'logopediya-bukvy-presence-title-i': 2500, // 2.480
+  'logopediya-bukvy-presence-title-j': 2500, // 2.480
+  'logopediya-bukvy-presence-title-k': 2400, // 2.400
+  'logopediya-bukvy-presence-title-kh': 2600, // 2.560
+  'logopediya-bukvy-presence-title-l': 2750, // 2.720
+  'logopediya-bukvy-presence-title-m': 2600, // 2.560
+  'logopediya-bukvy-presence-title-n': 2750, // 2.720
+  'logopediya-bukvy-presence-title-o': 2650, // 2.640
+  'logopediya-bukvy-presence-title-p': 2400, // 2.400
+  'logopediya-bukvy-presence-title-r': 2600, // 2.560
+  'logopediya-bukvy-presence-title-s': 2600, // 2.560
+  'logopediya-bukvy-presence-title-sh': 2650, // 2.640
+  'logopediya-bukvy-presence-title-shch': 2650, // 2.640
+  'logopediya-bukvy-presence-title-t': 2500, // 2.480
+  'logopediya-bukvy-presence-title-ts': 2650, // 2.640
+  'logopediya-bukvy-presence-title-u': 2400, // 2.400
+  'logopediya-bukvy-presence-title-v': 2650, // 2.640
+  'logopediya-bukvy-presence-title-y': 2600, // 2.560
+  'logopediya-bukvy-presence-title-ya': 2500, // 2.480
+  'logopediya-bukvy-presence-title-yo': 2600, // 2.560
+  'logopediya-bukvy-presence-title-yu': 2600, // 2.560
+  'logopediya-bukvy-presence-title-z': 2650, // 2.640
+  'logopediya-bukvy-presence-title-zh': 2650, // 2.640
+  'logopediya-bukvy-readwords': 6100, // 6.080
+  'logopediya-bukvy-tracepad-hint': 5450, // 5.440
+  'logopediya-bukvy-train': 10600, // 10.560
+  'logopediya-gs-lead': 6400, // 6.400
+  'logopediya-kz-lead': 5000, // 4.960
+  'logopediya-mz-lead': 4000, // 4.000
+  'logopediya-parol-first-lead': 5300, // 5.280
+  'logopediya-parol-syllables-lead': 3450, // 3.440
+  'logopediya-parovozik-intro': 8400, // 8.400
+  'logopediya-parovozik-title': 1850, // 1.840
+  'logopediya-pz-lead': 3450, // 3.440
+  'logopediya-tm-lead': 6100, // 6.080
+  'logopediya-vb-lead': 6500, // 6.480
+  'parolizpervyhbukv': 1700, // 1.680
+  'parolizslogov': 1550, // 1.520
+  'parovozikzvukov': 1550, // 1.520
+  'volshebnayabukva': 1800, // 1.760
 };
 
 /** Длительность записи фразы в мс или null - ключа нет (TTS-фраза).

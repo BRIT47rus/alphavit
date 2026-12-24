@@ -12,6 +12,7 @@ import { useResponsive } from '../../utils/responsive';
 import { APP_THEME } from '../../utils/theme';
 import { SCREEN_STYLES, SIZES } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
+import { playVoiceSequence } from '../../utils/voiceSequence';
 import { ymGameWin } from '../../utils/metrikaGame';
 import { HeaderProgress, LogopediyaBody, SheetGrid, sayLetter, sayWord, StatusLine, WinConfetti } from './LogopediyaShared';
 
@@ -46,6 +47,11 @@ export default function VolshebnayaMozaikaScreen() {
   const r = useResponsive();
   const [sheetIndex, setSheetIndex] = useState<number | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
+  useEffect(() => {
+    if (sheetIndex !== null) return;
+    const h = playVoiceSequence([{ kind: 'action', key: 'logopediya-mz-lead' }], { gapMs: 0 });
+    return () => h.cancel();
+  }, [sheetIndex]);
   const onProgress = useCallback((done: number, total: number) => setProgress({ done, total }), []);
   const sheet = sheetIndex === null ? null : MZ_SHEETS_DATA[sheetIndex];
   const isPhone = r.isMobilePhone || r.isSmall;

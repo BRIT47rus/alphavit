@@ -17,7 +17,6 @@ import { playVoiceSequence } from '../../utils/voiceSequence';
 import { Burst, HeaderProgress, LogopediyaBody, Praise, SheetGrid, StatusLine, WinConfetti } from './LogopediyaShared';
 
 const sayLetterName = (letter: string) => playVoiceSequence([{ kind: 'letter', letter }], { gapMs: 0 });
-const sayTts = (text: string) => playVoiceSequence([{ kind: 'tts', text }], { gapMs: 0 });
 const sayPhrase = (key: string, fallback: string) =>
   playVoiceSequence([{ kind: 'action', key, fallback }], { gapMs: 0 });
 
@@ -25,6 +24,11 @@ export default function GlasnyeSoglasnyeScreen() {
   const r = useResponsive();
   const [sheetIndex, setSheetIndex] = useState<number | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
+  useEffect(() => {
+    if (sheetIndex !== null) return;
+    const h = playVoiceSequence([{ kind: 'action', key: 'logopediya-gs-lead' }], { gapMs: 0 });
+    return () => h.cancel();
+  }, [sheetIndex]);
   const onProgress = useCallback((done: number, total: number) => setProgress({ done, total }), []);
   const sheet = sheetIndex === null ? null : GS_SHEETS[sheetIndex];
   const isPhone = r.isMobilePhone || r.isSmall;
@@ -169,7 +173,14 @@ function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: n
     const kind = gsKind(letter);
     setHintHouse(kind as 'vowel' | 'consonant');
     setStatus(`Подсказка: буква ${letter} — ${kind === 'vowel' ? 'гласная' : 'согласная'}.`);
-    sayTts(`Буква ${letter} — ${kind === 'vowel' ? 'гласная' : 'согласная'}.`);
+    playVoiceSequence(
+      [
+        { kind: 'action', key: 'bukva' },
+        { kind: 'letter', letter },
+        { kind: 'action', key: kind === 'vowel' ? 'logopediya-gs-glasnaya' : 'logopediya-gs-soglasnaya' },
+      ],
+      { gapMs: 120 },
+    );
   };
 
   const reset = () => {

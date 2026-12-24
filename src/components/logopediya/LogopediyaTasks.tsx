@@ -27,6 +27,7 @@ import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import { DEEP_LETTER_COLORS, LETTER_COLORS } from '../../utils/studyColors';
 import { playSfx } from '../../utils/sounds';
+import { playVoiceSequence } from '../../utils/voiceSequence';
 import {
   LOGO_FILL,
   ShakeWrapper,
@@ -34,7 +35,6 @@ import {
   WordPicture,
   sayLetter,
   saySyllable,
-  sayText,
   sayWord,
 } from './LogopediyaShared';
 import TracePad from './TracePad';
@@ -581,7 +581,15 @@ export function TraceTask({ b, r, reduceMotion, done, onComplete }: TaskProps) {
     const next = { ...traced, [kind]: true };
     setTraced(next);
     const count = (next.upper ? 1 : 0) + (next.lower ? 1 : 0);
-    sayText(`Ура! Буква ${kind === 'upper' ? b.letter : b.letter.toLowerCase()} обведена!`);
+    playVoiceSequence(
+      [
+        { kind: 'action', key: 'ura' },
+        { kind: 'action', key: 'bukva' },
+        { kind: 'letter', letter: kind === 'upper' ? b.letter : b.letter.toLowerCase() },
+        { kind: 'action', key: 'logopediya-bukvy-obvedena' },
+      ],
+      { gapMs: 120 },
+    );
     if (count >= 2) {
       setTone('win');
       setStatus('Молодец! Обе буквы обведены.');
@@ -1045,7 +1053,7 @@ export function MazeTask({ b, r, reduceMotion, done, onComplete }: TaskProps) {
         setTone('win');
         setStatus(`Ура! Ты прошёл лабиринт по буквам ${b.letter}!`);
         playSfx('correct');
-        sayText('Молодец!');
+        playVoiceSequence([{ kind: 'action', key: 'molodec' }], { gapMs: 0 });
         complete();
       }
     },
@@ -1465,9 +1473,9 @@ export function ComposeTask({ b, r, reduceMotion, done, onComplete }: TaskProps)
 
 /* ── 14. Оцени себя ────────────────────────────────────────────────────── */
 const MOODS = [
-  { key: 'sad', emoji: '😞', label: 'Трудно', text: 'Ничего страшного! Повтори задания, и обязательно получится.' },
-  { key: 'neutral', emoji: '😐', label: 'Нормально', text: 'Хорошая работа! Попробуй ещё раз — и получится всё.' },
-  { key: 'happy', emoji: '😄', label: 'Получилось!', text: 'Здорово! Ты молодец!' },
+  { key: 'sad', emoji: '😞', label: 'Трудно', text: 'Ничего страшного! Повтори задания, и обязательно получится.', voiceKey: 'logopediya-bukvy-self-sad' },
+  { key: 'neutral', emoji: '😐', label: 'Нормально', text: 'Хорошая работа! Попробуй ещё раз — и получится всё.', voiceKey: 'logopediya-bukvy-self-neutral' },
+  { key: 'happy', emoji: '😄', label: 'Получилось!', text: 'Здорово! Ты молодец!', voiceKey: 'logopediya-bukvy-self-happy' },
 ];
 
 export function SelfTask({ reduceMotion, done, onComplete }: TaskProps) {
@@ -1481,7 +1489,7 @@ export function SelfTask({ reduceMotion, done, onComplete }: TaskProps) {
     playSfx('click');
     setPicked(m.key);
     setStatus(m.text);
-    sayText(m.text);
+    playVoiceSequence([{ kind: 'action', key: m.voiceKey }], { gapMs: 0 });
     complete();
   };
 

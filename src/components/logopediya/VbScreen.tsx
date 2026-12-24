@@ -30,6 +30,11 @@ export default function VolshebnayaBukvaScreen() {
   const reduceMotion = useReduceMotion();
   const [sheetIndex, setSheetIndex] = useState<number | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
+  useEffect(() => {
+    if (sheetIndex !== null) return;
+    const h = playVoiceSequence([{ kind: 'action', key: 'logopediya-vb-lead' }], { gapMs: 0 });
+    return () => h.cancel();
+  }, [sheetIndex]);
   const onProgress = useCallback((done: number, total: number) => setProgress({ done, total }), []);
   const sheet = sheetIndex === null ? null : VB_SHEETS_DATA[sheetIndex];
   const compact = r.width < 720;
