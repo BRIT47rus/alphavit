@@ -49,6 +49,7 @@ const soundBtn = byId('soundBtn');
 
 const foodButtons = [...document.querySelectorAll('.toy-btn--food')];
 const dressButtons = [...document.querySelectorAll('.toy-btn--dress')];
+const toyButtons = [...document.querySelectorAll('.toy-btn--tool')];
 
 /* ------------------------------------------------------------------ */
 /*  Игровые данные                                                     */
@@ -1388,6 +1389,31 @@ function wireHud() {
   viewResetBtn.addEventListener('click', () => {
     world.resetCamera(false);
     audio.pop(480);
+  });
+
+  toyButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (toy.state === 'rest') {
+        // Вынимаем удочку из меню в игру
+        toy.release(); // Сброс любых автоматических режимов
+        toy.state = 'playing';
+        toy.held = true;
+        toy.autoTime = 0;
+        // Устанавливаем приманку перед кота
+        const target = new THREE.Vector3(0, 0.42, 0);
+        toy.grab(target);
+        busy = true;
+        setDockBusy(true);
+        btn.classList.add('is-flying');
+        audio.squeak(820);
+      } else {
+        // Возвращаем удочку в меню
+        stopToyPlay();
+        busy = false;
+        setDockBusy(false);
+        btn.classList.remove('is-flying');
+      }
+    });
   });
 }
 

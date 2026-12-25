@@ -674,6 +674,20 @@ button {
 }
 .toy-btn--food[data-food="apple"]:hover { box-shadow: 0 7px 0 #efb9ac, 0 11px 17px rgba(150, 70, 55, 0.16); }
 
+.toy-btn--tool {
+  background: linear-gradient(135deg, #8e44ad 0, #9b59b6 100%);
+  color: #fff;
+}
+.toy-btn--tool .toy-btn__emoji { color: #fff; }
+.toy-btn--tool:hover { box-shadow: 0 7px 0 #a569c7, 0 11px 17px rgba(109, 68, 155, 0.16); }
+.toy-btn--tool:active { transform: translateY(2px); }
+
+@media (max-width: 1100px) {
+  .toy-btn--tool { width: 70px; height: 68px; border-radius: 20px; }
+  .toy-btn--tool__emoji { font-size: 29px; }
+  .toy-btn--tool__label { font-size: 14px; }
+}
+
 .toy-btn--dress {
   background: linear-gradient(180deg, #fffdf8, #f4ecff);
   box-shadow: 0 4px 0 #cdbce9, 0 7px 13px rgba(95, 65, 145, 0.13);

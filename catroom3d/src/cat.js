@@ -294,17 +294,21 @@ export class Cat {
 
     // Улыбка «w» и вертикальная складочка под носиком.
     const mouthGeo = new THREE.TorusGeometry(0.05, 0.0125, 6, 14, Math.PI);
+    const mouthArcs = [];
     [-0.05, 0.05].forEach((mx) => {
       const arc = new THREE.Mesh(mouthGeo, M.mouth);
       arc.position.set(mx, -0.152, 0.541);
       arc.rotation.z = Math.PI;
       arc.userData.decor = true;
       headGroup.add(arc);
+      mouthArcs.push(arc);
     });
     const philtrum = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.05, 0.012), M.mouth);
     philtrum.position.set(0, -0.118, 0.534);
     philtrum.userData.decor = true;
     headGroup.add(philtrum);
+    this.mouthArcs = mouthArcs;
+    this.mouthPhiltrum = philtrum;
 
     // Большие янтарные глаза с бликами, веком-стрелкой и ресничками.
     const lidGeo = new THREE.TorusGeometry(0.158, 0.0115, 6, 24, Math.PI * 0.82);
@@ -797,6 +801,40 @@ export class Cat {
   wake() {
     this.idleTime = 0;
     this.sleeping = false;
+    this._activityId = undefined;
+    this._activityTimer = 0;
+  }
+
+  /** Запустить автономную деятельность котика. */
+  _runActivity(activityId) {
+    const pos = this.group.position;
+    switch (activityId) {
+      case 0: // Лечь в кровать
+        this._activityTarget = new THREE.Vector3(ROOM_LAYOUT.bed.x, 0, ROOM_LAYOUT.bed.z);
+        this._activityDuration = 4;
+        this._activityStartY = pos.y;
+        this.state = 'walk';
+        this._move = { x: this._activityTarget.x, z: this._activityTarget.z, speed: 2.5, follow: false };
+        break;
+      case 1: // Ходить по комнате
+        // Случайная точка в комнате
+        const randomX = (Math.random() - 0.5) * 5;
+        const randomZ = (Math.random() - 0.5) * 5;
+        this._activityTarget = new THREE.Vector3(randomX, 0, randomZ);
+        this._activityDuration = 8;
+        this.state = 'walk';
+        this._move = { x: this._activityTarget.x, z: this._activityTarget.z, speed: 2.8, follow: false };
+        break;
+      case 2: // Посмотреть в окно
+        this._activityTarget = new THREE.Vector3(0, 0, -3.5); // Приблизительно к окну
+        this._activityDuration = 5;
+        this.state = 'idle';
+        this._sad = false;
+        this.restYaw = 0.1; // Смотрим немного вправо-вниз
+        break;
+    }
+    this._activityStartPos = pos.clone();
+    this._activityStartTime = this.time;
   }
 
   /** Грустное настроение (голоден или скучает) — включается из main по состоянию. */
@@ -906,12 +944,30 @@ export class Cat {
     this.group.rotation.y = this._yaw;
 
     // --- Покой: засыпает, если долго не трогать; грустит по флагу main ---
+    // Также кот может найти себе occupation: лечь в кровать, прогуляться или посмотреть в окно.
     const resting = this.state === 'idle' && !this._eat && !this.happyTime && !this.jump && !walking;
     if (resting && !this._sad) {
       this.idleTime += safeDt;
+      // Чередовать активности: через 8-12 с выбор случайного дела,
+      // через 24 с — сон.
+      if (this.idleTime > 12 && !this._activityTimer) {
+        this._activityTimer = 0;
+        this._activityId = Math.floor(Math.random() * 3); // 0=bed, 1=walk, 2=window
+      }
+      if (this._activityId !== undefined) {
+        this._activityTimer += safeDt;
+        const activityDur = {0: 6, 1: 8, 2: 5}[this._activityId]; // seconds
+        if (this._activityTimer >= activityDur) {
+          this._runActivity(this._activityId);
+          this._activityId = undefined;
+          this._activityTimer = 0;
+        }
+      }
       if (this.idleTime > 24) this.sleeping = true;
     } else if (!resting) {
       this.idleTime = 0;
+      this._activityId = undefined;
+      this._activityTimer = 0;
       if (this.sleeping) this.sleeping = false;
     }
 
@@ -1012,6 +1068,26 @@ export class Cat {
     }
     const twitch = this._earTwitch > 0 ? Math.sin((1 - this._earTwitch / 0.22) * Math.PI * 2) * 0.085 : 0;
 
+    // --- Анимация рта: улыбка при радости, "ах" при стерессе, еда
+    const happy = this.happyTime > 0;
+    const sad = this._sad;
+    const eating = eatWeight > 0;
+    const mouthOpen = eating ? 0.3 : 0;
+    const smile = happy && !eating ? 0.25 : 0;
+    
+    if (this.mouthArcs && this.mouthArcs.length) {
+      const arcOpen = mouthOpen + smile * 0.4;
+      this.mouthArcs.forEach((arc, i) => {
+        const sign = i === 0 ? 1 : -1;
+        arc.scale.y = clamp(0.3 + arcOpen * sign, 0.1, 0.6);
+        arc.rotation.z = Math.PI * (0.5 - arcOpen * 0.3 * sign);
+      });
+      if (this.mouthPhiltrum) {
+        this.mouthPhiltrum.scale.y = clamp(0.3 + mouthOpen * 0.5, 0.1, 0.6);
+        this.mouthPhiltrum.position.z = -0.118 - mouthOpen * 0.05;
+      }
+    }
+    
     // --- Поза процедурного котёнка -----------------------------------
     const rig = this.rig;
     if (this.procedural && rig) {
@@ -1068,14 +1144,19 @@ export class Cat {
       rig.eyeR.scale.y = damp(rig.eyeR.scale.y, eyeScaleY, 20, safeDt);
 
       // Лапки-ручки: шагают при ходьбе, машут от радости и подрагивают во время еды.
+      // Добавим сгибание локтя и поворот запястья.
       const legSwing = walking ? Math.sin(walkPhase) * 0.4 : 0;
       const pawLift = walking ? 0 : (eating ? -0.04 * eatWeight * (0.5 + 0.5 * Math.sin(eatenT * 11)) : 0);
-      rig.frontLegL.rotation.x = damp(rig.frontLegL.rotation.x, legSwing + pawLift, 16, safeDt);
-      rig.frontLegR.rotation.x = damp(rig.frontLegR.rotation.x, -legSwing + pawLift, 16, safeDt);
-      const armRest = rig.armRestZ ?? 0;
-      const waveAmp = happy && !eating && !walking ? 0.16 : 0;
-      rig.frontLegL.rotation.z = damp(rig.frontLegL.rotation.z, -armRest - waveAmp * Math.sin(t * 9), 12, safeDt);
-      rig.frontLegR.rotation.z = damp(rig.frontLegR.rotation.z, armRest + waveAmp * Math.sin(t * 9 + 0.6), 12, safeDt);
+      // Сгибание локтя: при ходьбе мягкий наклон, при радости — больше сгибание
+      const elbowBend = walking ? Math.sin(walkPhase) * 0.25 : (happy && !eating ? -0.12 : 0);
+      const wristRoll = happy && !eating && !walking ? Math.sin(t * 8) * 0.08 : 0;
+      
+      rig.frontLegL.rotation.x = damp(rig.frontLegL.rotation.x, legSwing + pawLift + elbowBend, 16, safeDt);
+      rig.frontLegR.rotation.x = damp(rig.frontLegR.rotation.x, -legSwing + pawLift + elbowBend, 16, safeDt);
+      
+      // Поворот запястья (роль запястья): при радости рисует восьмерку
+      rig.frontLegL.rotation.z = damp(rig.frontLegL.rotation.z, -armRest - waveAmp * Math.sin(t * 9) + wristRoll, 12, safeDt);
+      rig.frontLegR.rotation.z = damp(rig.frontLegR.rotation.z, armRest + waveAmp * Math.sin(t * 9 + 0.6) - wristRoll, 12, safeDt);
 
       // Хвост ходит волной; при ходьбе и радости — быстрее.
       const tailSpeed = walking ? 5.4 : (happy ? 5.6 : (eating ? 3.6 : 2.0));
