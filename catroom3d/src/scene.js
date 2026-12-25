@@ -1,0 +1,233 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/**
+ * Изометрическая сцена комнаты: ортографическая камера, тёплый свет,
+ * OrbitControls с жёсткими лимитами (под пол и за стены не заглянуть).
+ * Реальных теней (shadow maps) нет — только мягкие «блоб»-тени в room.js/cat.js.
+ */
+
+export const CAMERA_LIMITS = Object.freeze({
+  minPolarAngle: 0.74,
+  maxPolarAngle: 1.16,
+  minAzimuthAngle: 0.16,
+  maxAzimuthAngle: 1.26,
+  minZoom: 0.8,
+  maxZoom: 1.55,
+});
+
+const DEFAULT_VIEW = Object.freeze({
+  target: [0.15, 1.45, 0.15],
+  radius: 19,
+  azimuth: 0.68,
+  polar: 0.97,
+  zoom: 1,
+});
+
+// Насколько большой должна быть видимая область, чтобы диорама целиком
+// помещалась в свободной зоне между верхним HUD и нижней панелью.
+const FIT = Object.freeze({ width: 12.7, height: 10.3 });
+// Визуальный центр диорамы смещён вверх относительно target (высокие задние стены):
+// сдвигаем окно ортокамеры вдоль её вертикали, чтобы комната стояла ровно в свободной зоне.
+const SCENE_VERTICAL_OFFSET = 0.56;
+
+function positionFromSpherical(target, radius, azimuth, polar, out = new THREE.Vector3()) {
+  const sinPolar = Math.sin(polar);
+  out.set(
+    target.x + radius * sinPolar * Math.sin(azimuth),
+    target.y + radius * Math.cos(polar),
+    target.z + radius * sinPolar * Math.cos(azimuth),
+  );
+  return out;
+}
+
+export function createScene(canvas) {
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
+  } catch (error) {
+    const wrapped = new Error('WebGL недоступен в этом браузере');
+    wrapped.cause = error;
+    throw wrapped;
+  }
+
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = false;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.5, 60);
+  camera.position.copy(
+    positionFromSpherical(new THREE.Vector3(...DEFAULT_VIEW.target), DEFAULT_VIEW.radius, DEFAULT_VIEW.azimuth, DEFAULT_VIEW.polar),
+  );
+
+  const controls = new OrbitControls(camera, canvas);
+  controls.target.set(...DEFAULT_VIEW.target);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.09;
+  controls.enablePan = false;
+  controls.rotateSpeed = 0.55;
+  controls.zoomSpeed = 0.7;
+  controls.minZoom = CAMERA_LIMITS.minZoom;
+  controls.maxZoom = CAMERA_LIMITS.maxZoom;
+  controls.minPolarAngle = CAMERA_LIMITS.minPolarAngle;
+  controls.maxPolarAngle = CAMERA_LIMITS.maxPolarAngle;
+  controls.minAzimuthAngle = CAMERA_LIMITS.minAzimuthAngle;
+  controls.maxAzimuthAngle = CAMERA_LIMITS.maxAzimuthAngle;
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+  controls.update();
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+
+  // Тёплый трёхточечный свет без теней: небо/земля + ключевой + мягкая заливка + холодный контровой.
+  const hemi = new THREE.HemisphereLight(0xfff5e4, 0xcf9a7d, 1.55);
+  const key = new THREE.DirectionalLight(0xfff0d2, 2.05);
+  key.position.set(6.5, 11, 8);
+  const fill = new THREE.DirectionalLight(0xffc8b0, 0.7);
+  fill.position.set(-7, 5, 5);
+  const rim = new THREE.DirectionalLight(0xc2e3ff, 0.42);
+  rim.position.set(4, 5, -8);
+  scene.add(hemi, key, fill, rim);
+
+  // Экранные отступы под HUD (в пикселях): main.js обновляет их при resize.
+  const insets = { top: 0, bottom: 0 };
+
+  const defaultTarget = new THREE.Vector3(...DEFAULT_VIEW.target);
+  const defaultPosition = positionFromSpherical(defaultTarget, DEFAULT_VIEW.radius, DEFAULT_VIEW.azimuth, DEFAULT_VIEW.polar);
+  let resetTween = null;
+
+  controls.addEventListener('start', () => {
+    resetTween = null;
+  });
+
+  function applyFrustum() {
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
+    const freeHeight = Math.max(180, height - insets.top - insets.bottom);
+    const freeCenterY = insets.top + freeHeight / 2;
+    const shiftY = freeCenterY - height / 2;
+    // pxPerUnit — масштаб мира в пикселях; комната вписывается и по ширине, и в свободную высоту.
+    const pxPerUnit = Math.max(8, Math.min(freeHeight / FIT.height, width / FIT.width));
+    const halfHeight = height / (2 * pxPerUnit);
+    const halfWidth = (width * halfHeight) / height;
+    const verticalShift = shiftY / pxPerUnit + SCENE_VERTICAL_OFFSET;
+
+    camera.left = -halfWidth;
+    camera.right = halfWidth;
+    camera.top = halfHeight + verticalShift;
+    camera.bottom = -halfHeight + verticalShift;
+    camera.updateProjectionMatrix();
+  }
+
+  function resize() {
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(width, height, false);
+    applyFrustum();
+  }
+
+  function setInsets(next = {}) {
+    insets.top = Math.max(0, Number(next.top) || 0);
+    insets.bottom = Math.max(0, Number(next.bottom) || 0);
+    applyFrustum();
+  }
+
+  /** Плавно возвращает камеру в стартовый ракурс. */
+  function resetCamera(immediate = false) {
+    if (immediate) {
+      resetTween = null;
+      camera.position.copy(defaultPosition);
+      controls.target.copy(defaultTarget);
+      camera.zoom = DEFAULT_VIEW.zoom;
+      camera.updateProjectionMatrix();
+      controls.update();
+      return;
+    }
+    resetTween = {
+      elapsed: 0,
+      duration: 0.55,
+      fromPosition: camera.position.clone(),
+      fromTarget: controls.target.clone(),
+      fromZoom: camera.zoom,
+    };
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+  window.visualViewport?.addEventListener('resize', resize);
+
+  let frameCallback = null;
+  let rafId = 0;
+  let lastTime = 0;
+  let running = false;
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function frame(now) {
+    if (!running) return;
+    rafId = requestAnimationFrame(frame);
+    const time = now / 1000;
+    const dt = lastTime ? Math.min(0.05, Math.max(0.001, time - lastTime)) : 0.016;
+    lastTime = time;
+
+    controls.update();
+
+    if (resetTween) {
+      resetTween.elapsed += dt;
+      const t = Math.min(1, resetTween.elapsed / resetTween.duration);
+      const k = easeInOutCubic(t);
+      camera.position.lerpVectors(resetTween.fromPosition, defaultPosition, k);
+      controls.target.lerpVectors(resetTween.fromTarget, defaultTarget, k);
+      camera.zoom = THREE.MathUtils.lerp(resetTween.fromZoom, DEFAULT_VIEW.zoom, k);
+      camera.updateProjectionMatrix();
+      if (t >= 1) resetTween = null;
+    }
+
+    frameCallback?.(dt, time);
+    renderer.render(scene, camera);
+  }
+
+  function start(onFrame) {
+    frameCallback = onFrame;
+    if (running) return;
+    running = true;
+    lastTime = 0;
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function stop() {
+    running = false;
+    cancelAnimationFrame(rafId);
+  }
+
+  function dispose() {
+    stop();
+    window.removeEventListener('resize', resize);
+    window.visualViewport?.removeEventListener('resize', resize);
+    controls.dispose();
+    renderer.dispose();
+  }
+
+  return {
+    scene,
+    camera,
+    renderer,
+    controls,
+    canvas,
+    resize,
+    setInsets,
+    resetCamera,
+    start,
+    stop,
+    dispose,
+  };
+}

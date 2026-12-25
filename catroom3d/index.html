@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffe5cd">
+  <meta name="description" content="Комната котёнка Буквоши: покорми, погладь и наряди котёнка в уютной 3D-комнате.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Комната котёнка — Буквоша</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐱%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "three/addons/": "./vendor/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Мягкий мультяшный фон за прозрачным canvas -->
+    <div class="backdrop" aria-hidden="true">
+      <span class="backdrop__blob backdrop__blob--one"></span>
+      <span class="backdrop__blob backdrop__blob--two"></span>
+      <span class="backdrop__blob backdrop__blob--three"></span>
+      <span class="backdrop__paw backdrop__paw--one">🐾</span>
+      <span class="backdrop__paw backdrop__paw--two">🐾</span>
+      <span class="backdrop__paw backdrop__paw--three">🐾</span>
+    </div>
+
+    <canvas id="scene-canvas" class="scene-canvas" aria-label="3D-комната котёнка: нажми на котика или на миску"></canvas>
+
+    <div id="hud" class="hud">
+      <header id="hudTop" class="hud-top">
+        <div class="brand card">
+          <span class="brand__badge" aria-hidden="true">
+            <svg viewBox="0 0 64 64" focusable="false">
+              <path d="M13 27 11 11l15 8.5c3.8-1.3 8.2-1.3 12 0L53 11l-2 16c2.7 3.6 4.2 7.8 4.2 12.4C55.2 50.6 45 58 32 58S8.8 50.6 8.8 39.4C8.8 34.8 10.3 30.6 13 27Z" fill="#F8B266"/>
+              <path d="M15.5 16.5 21 27.5l-6.4-3.9z" fill="#FFA1B3"/>
+              <path d="M48.5 16.5 43 27.5l6.4-3.9z" fill="#FFA1B3"/>
+              <ellipse cx="32" cy="40" rx="10" ry="7" fill="#FFF3E3"/>
+              <circle cx="23" cy="35" r="3.7" fill="#3A2924"/>
+              <circle cx="41" cy="35" r="3.7" fill="#3A2924"/>
+              <circle cx="21.8" cy="33.8" r="1.25" fill="#fff"/>
+              <circle cx="39.8" cy="33.8" r="1.25" fill="#fff"/>
+              <path d="M29.4 39.4c0-1.3 1.1-2.2 2.6-2.2s2.6.9 2.6 2.2c0 1.2-1.2 2.3-2.6 2.3s-2.6-1.1-2.6-2.3z" fill="#FF8FA3"/>
+              <path d="M27 43.8c1.2 1.6 2.8 2.4 5 2.4s3.8-.8 5-2.4" fill="none" stroke="#6C4133" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M32 28.5v3.3M27.5 29.3l1 2.6M36.5 29.3l-1 2.6" stroke="#DD8A48" stroke-width="2" stroke-linecap="round" fill="none"/>
+            </svg>
+          </span>
+          <div class="brand__text">
+            <span class="brand__kicker">Буквоша</span>
+            <h1 class="brand__title">Комната котёнка</h1>
+          </div>
+        </div>
+
+        <div class="meters card" aria-label="Состояние котёнка">
+          <div class="meter" id="satietyMeter">
+            <div class="meter__head">
+              <span class="meter__icon meter__icon--food" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <path d="M3 11.2h18c0 4.7-3.5 8-9 8s-9-3.3-9-8z" fill="currentColor"/>
+                  <path d="M8.2 8.4c.8-1.7 2.3-2.6 4-2.6s3.2.9 4 2.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+                  <circle cx="12" cy="3.6" r="1.15" fill="currentColor"/>
+                </svg>
+              </span>
+              <span class="meter__name">Сытость</span>
+              <span class="meter__value" id="satietyValue">70</span>
+            </div>
+            <div class="meter__track" id="satietyTrack" role="progressbar" aria-label="Сытость" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70">
+              <div class="meter__fill meter__fill--food" id="satietyFill"></div>
+            </div>
+          </div>
+
+          <div class="meter" id="moodMeter">
+            <div class="meter__head">
+              <span class="meter__icon meter__icon--mood" id="moodIcon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <circle cx="12" cy="12" r="9.2" fill="currentColor"/>
+                  <circle cx="8.8" cy="10" r="1.35" fill="#fff8ee"/>
+                  <circle cx="15.2" cy="10" r="1.35" fill="#fff8ee"/>
+                  <path d="M7.8 14.1c1 2 2.5 3 4.2 3s3.2-1 4.2-3" fill="none" stroke="#fff8ee" stroke-width="1.9" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="meter__name">Настроение</span>
+              <span class="meter__value" id="moodValue">85</span>
+            </div>
+            <div class="meter__track" id="moodTrack" role="progressbar" aria-label="Настроение" aria-valuemin="0" aria-valuemax="100" aria-valuenow="85">
+              <div class="meter__fill meter__fill--mood" id="moodFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <div class="stars card" id="starsPill" role="status" aria-live="polite" title="Звёздочки">
+            <svg class="stars__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 2.4l2.95 6 6.6.95-4.78 4.66 1.13 6.57L12 17.47 6.1 20.58l1.13-6.57L2.45 9.35l6.6-.95L12 2.4z" fill="currentColor" stroke="#E89B1C" stroke-width="1.2" stroke-linejoin="round"/>
+              <path d="M12 5.3l1.75 3.56 3.93.57-2.84 2.77.67 3.9L12 14.2l-3.51 1.9.67-3.9-2.84-2.77 3.93-.57L12 5.3z" fill="#FFE38F" opacity=".75"/>
+            </svg>
+            <span class="stars__value" id="starsValue">100</span>
+          </div>
+          <button class="icon-btn card" id="soundBtn" type="button" aria-label="Выключить звук" aria-pressed="true">
+            <svg class="icon icon--sound-on" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 9.4v5.2h3.5L12 18.4V5.6L7.5 9.4H4z" fill="currentColor"/>
+              <path d="M15.2 8.3a5.2 5.2 0 0 1 0 7.4M17.8 5.6a8.8 8.8 0 0 1 0 12.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <svg class="icon icon--sound-off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 9.4v5.2h3.5L12 18.4V5.6L7.5 9.4H4z" fill="currentColor"/>
+              <path d="M15.6 9.4l5 5.2M20.6 9.4l-5 5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="hint" id="hint">
+        <span class="hint__hand" aria-hidden="true">👆</span>
+        <span>Погладь котика, нажми на миску или возьми удочку 🎣</span>
+      </div>
+
+      <div class="cat-bubble" id="catBubble" role="status" aria-live="polite"></div>
+
+      <button class="view-reset card" id="viewResetBtn" type="button" aria-label="Сбросить ракурс камеры">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4.2 8.6h3.1l1.3-2.1h6.8l1.3 2.1h3.1c.9 0 1.6.7 1.6 1.6v7.1c0 .9-.7 1.6-1.6 1.6H4.2c-.9 0-1.6-.7-1.6-1.6v-7.1c0-.9.7-1.6 1.6-1.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="12" cy="13.6" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M17.4 6.2a7.9 7.9 0 0 1 2.7 3.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M19.2 5.1l1 4.3-4.2-.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Вид</span>
+      </button>
+
+      <footer class="hud-dock" id="hudDock" aria-label="Покормить и нарядить котёнка">
+        <section class="dock-group card" aria-label="Еда">
+          <div class="dock-title">
+            <span class="dock-title__emoji" aria-hidden="true">🍽️</span>
+            <span>Покорми</span>
+          </div>
+          <div class="dock-items">
+            <button class="toy-btn toy-btn--food" type="button" data-food="fish" aria-label="Покормить рыбкой">
+              <span class="toy-btn__emoji" aria-hidden="true">🐟</span>
+              <span class="toy-btn__label">Рыбка</span>
+            </button>
+            <button class="toy-btn toy-btn--food" type="button" data-food="milk" aria-label="Покормить молочком">
+              <span class="toy-btn__emoji" aria-hidden="true">🥛</span>
+              <span class="toy-btn__label">Молоко</span>
+            </button>
+            <button class="toy-btn toy-btn--food" type="button" data-food="apple" aria-label="Покормить яблочком">
+              <span class="toy-btn__emoji" aria-hidden="true">🍎</span>
+              <span class="toy-btn__label">Яблоко</span>
+            </button>
+          </div>
+        </section>
+
+        <div class="dock-divider" aria-hidden="true"></div>
+
+        <section class="dock-group card" aria-label="Одежда">
+          <div class="dock-title">
+            <span class="dock-title__emoji" aria-hidden="true">✨</span>
+            <span>Наряди</span>
+          </div>
+          <div class="dock-items">
+            <button class="toy-btn toy-btn--dress" type="button" data-slot="head" data-item="cap" aria-pressed="false" aria-label="Надеть кепку">
+              <span class="toy-btn__emoji" aria-hidden="true">🧢</span>
+              <span class="toy-btn__label">Кепка</span>
+              <span class="toy-btn__check" aria-hidden="true">✓</span>
+            </button>
+            <button class="toy-btn toy-btn--dress" type="button" data-slot="head" data-item="crown" aria-pressed="false" aria-label="Надеть корону">
+              <span class="toy-btn__emoji" aria-hidden="true">👑</span>
+              <span class="toy-btn__label">Корона</span>
+              <span class="toy-btn__check" aria-hidden="true">✓</span>
+            </button>
+            <button class="toy-btn toy-btn--dress" type="button" data-slot="neck" data-item="bow" aria-pressed="false" aria-label="Надеть бантик">
+              <span class="toy-btn__emoji" aria-hidden="true">🎀</span>
+              <span class="toy-btn__label">Бантик</span>
+              <span class="toy-btn__check" aria-hidden="true">✓</span>
+            </button>
+          </div>
+        </section>
+      </footer>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <div id="loader" class="loader" role="status" aria-live="polite">
+      <div class="loader__paw" aria-hidden="true">🐾</div>
+      <div class="loader__cat" aria-hidden="true">
+        <span class="loader__ear loader__ear--left"></span>
+        <span class="loader__ear loader__ear--right"></span>
+        <span class="loader__eye loader__eye--left"></span>
+        <span class="loader__eye loader__eye--right"></span>
+        <span class="loader__nose"></span>
+      </div>
+      <p class="loader__text">Котёнок просыпается…</p>
+      <div class="loader__dots" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+
+    <noscript>
+      <div class="noscript">Для 3D-комнаты котёнка нужен JavaScript. Включите его и обновите страницу.</div>
+    </noscript>
+  </div>
+
+  <script>
+    // Если ES-модули не загрузились (старый браузер / нет сети), покажем понятное сообщение.
+    window.setTimeout(function () {
+      if (window.__bukwoshaCatRoomBooted) return;
+      var loader = document.getElementById('loader');
+      if (!loader) return;
+      loader.classList.add('is-error');
+      var text = loader.querySelector('.loader__text');
+      if (text) text.textContent = 'Не удалось запустить 3D-комнату. Обновите страницу.';
+      var dots = loader.querySelector('.loader__dots');
+      if (dots) dots.style.display = 'none';
+    }, 9000);
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
