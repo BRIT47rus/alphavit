@@ -92,7 +92,7 @@ const letterPage = (site, p, idx, poemsMap) => {
   const bz = BUKVY_BY_LETTER[p.letter];
   if (bz) paper.push(`<li><a href="/pechat/logopediya/bukvy/${bz.slug}/"><b>Задания «Буква ${p.letter}»</b><span>рабочие листы и онлайн-игры: характеристика звука, место в слове, слоги и слова</span></a></li>`);
   if (hasImage) paper.push(`<li><a href="/raskraski/bukva-${p.slug}/"><b>Раскраска «${p.letter}»</b><span>${esc(p.word)} - раскрасить онлайн или распечатать на А4</span></a></li>`);
-  if (lab) paper.push(`<li><a href="${LABIRINTY_BASE}bukva-${p.slug}/"><b>Лабиринт «${p.letter}»</b><span>провести котёнка к звёздочке и собрать слово по буквам</span></a></li>`);
+  if (lab) paper.push(`<li><a href="${LABIRINTY_BASE}bukva-${p.slug}/"><b>Лабиринт «${p.letter}»</b><span>4 листа: собрать слово по буквам и пройти лабиринты внутри буквы</span></a></li>`);
   /* Посадочные слогов (2026-12-14): согласные и знаки - отдельная страница
      со складами и словами; гласные уже ведут на слоговые таблицы. */
   if (SLOGI_URLS[p.letter]) paper.push(`<li><a href="${SLOGI_URLS[p.letter]}"><b>Слоги с буквой ${p.letter}</b><span>склады со всеми гласными и слова по позициям звука</span></a></li>`);

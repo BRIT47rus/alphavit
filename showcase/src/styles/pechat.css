@@ -581,7 +581,7 @@ html:not(.js) .js-only {
   }
 }
 
-/* Совсем узкий телефон (320 px): одна колонка - в двух подписи «30 лабиринтов»
+/* Совсем узкий телефон (320 px): одна колонка - в двух подписи «120 лабиринтов»
    и «мини-истории» ломаются на две строки. Здесь описание возвращаем. */
 @media (max-width: 380px) {
   .pechat-tiles {
@@ -1088,6 +1088,44 @@ html:not(.js) .js-only {
 .sheet__task b {
   letter-spacing: 0.35em;
   font-weight: 700;
+}
+
+/* Лабиринт-буква (2026-12-24): растровые листы внутри буквы + переключатель */
+.lab-sheet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.lab-sheet-tabs .btn {
+  min-height: 42px;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}
+
+.lab-sheet-tabs .btn.is-active {
+  border-color: var(--accent-blue-dark);
+  background: var(--accent-blue-dark);
+  color: var(--on-btn);
+}
+
+.sheet__maze--letter .sheet__maze-img {
+  background: #ffffff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.lmaze__start {
+  font-size: 1.15em;
+  letter-spacing: 0;
+}
+
+@media print {
+  .page > section[data-sheet-holder] > .sheet-wrap.lab-pane[hidden] {
+    display: none !important;
+  }
 }
 
 /* Подвал листа: QR + подпись */
@@ -7053,6 +7091,30 @@ html:not(.js) .js-only {
   text-shadow: 0 2px 0 var(--accent-orange-dark);
   animation: kz-star-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.4);
 }
+.bz-task__tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bz-task__voice {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--accent-blue-dark);
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--accent-blue-dark);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.bz-task__voice:hover { background: var(--bg-section-alt); transform: translateY(-1px); }
+.bz-task__voice:focus-visible { outline: 3px solid var(--accent-gold); outline-offset: 2px; }
 .bz-task__hint {
   margin: 0 0 10px;
   font-size: 0.9rem;
@@ -7648,6 +7710,7 @@ button.bz-trace__ltr:hover { transform: scale(1.08); }
   border-radius: var(--radius-lg);
   background: var(--bg-section-alt);
 }
+.bz-self__head { flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .bz-self__title { margin: 0; font-size: 1.05rem; }
 .bz-self__sub { margin: 2px 0 0; font-size: 0.88rem; color: var(--text-secondary); }
 .bz-self__faces { display: flex; flex-wrap: wrap; gap: 8px; }

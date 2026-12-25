@@ -12,6 +12,27 @@
 (function () {
   'use strict';
   var YM_ID = 114364041;
+
+  /* Переключатель листов (2026-12-24): вкладки «Лабиринт-буква» на страницах
+     /pechat/labirinty/ (по одной букве) - как у «Рабочих листов по буквам». */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-lab-tab]'));
+  var panes = Array.prototype.slice.call(document.querySelectorAll('[data-lab-pane]'));
+  if (tabs.length && panes.length) {
+    tabs.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-lab-tab');
+        tabs.forEach(function (other) {
+          var on = other === btn;
+          other.classList.toggle('is-active', on);
+          other.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        panes.forEach(function (pane) {
+          pane.hidden = pane.getAttribute('data-lab-pane') !== id;
+        });
+      });
+    });
+  }
+
   var buttons = document.querySelectorAll('[data-print], [data-kalendar-print]');
   if (!buttons.length) return;
 

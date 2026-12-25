@@ -14,6 +14,7 @@ import {
   WORDS_SHORT, WORDS_SYL2, WORDS_SYL3, LABIRINTY, PROPISI_DECO,
 } from '../src/data/pechat.mjs';
 import { LETTER_NOTES, VOWEL_NOTES } from '../src/data/letterNotes.mjs';
+import { LETTER_MAZES } from '../src/data/letterMazes.mjs';
 import { SLOGI_CONSONANT_ORDER, SLOGI_CONSONANT_WORDS } from '../src/data/slogiWords.mjs';
 import { RASKRASKI } from '../src/data/raskraski.mjs';
 import { GAME_URL } from '../src/config.mjs';
@@ -331,7 +332,7 @@ const hubPage = (site) => {
     propisi: '33 листа',
     slogi: '10 таблиц',
     'piramidki-slov': 'генератор',
-    labirinty: '30 лабиринтов',
+    labirinty: '120 лабиринтов',
     raskraski: '30 раскрасок',
     teksty: 'мини-истории',
     english: 'A-Z и первые слова',
@@ -455,7 +456,7 @@ ${cat('cat-parol', 'purple', 'Секретный пароль из слогов'
 ${cat('cat-vb', 'purple', 'Волшебная буква', '/pechat/volshebnaya-bukva/', 'Добавьте одну букву в начале — и «рот» превратится в «крота», а «ель» в «мель». Девять листов по четыре задания: решайте на сайте с проверкой или печатайте А4 с ответами.', 'Волшебная буква')}
 ${cat('cat-mz', 'purple', 'Волшебная мозаика: раскрась буквы', '/pechat/volshebnaya-mozaika/', 'Раскрасьте квадратики с нужными буквами — и появится картинка: ёлка, домик, грибок или ракета. Четыре листа 15×12 онлайн и А4: тренируем внимание, моторику и знание букв.', 'Волшебная мозаика')}
 ${cat('cat-pb', 'purple', 'Секретный пароль из первых букв', '/pechat/parol-iz-pervyh-bukv/', 'Возьмите первые буквы картинок и соберите слово: Санки, Нос, Ель, Гриб → СНЕГ. Девять листов по шесть заданий — решайте на сайте с проверкой или печатайте А4 с ответами.', 'Пароли из первых букв')}
-${cat('cat-labirinty', 'gold', 'Бумажные лабиринты с буквами', '/pechat/labirinty/', '30 лабиринтов: помоги котёнку Буквоше дойти до звёздочки и собери буквы слова по порядку. Слова - те же, что в раскрасках.', 'Лабиринты по буквам')}
+${cat('cat-labirinty', 'gold', 'Бумажные лабиринты с буквами', '/pechat/labirinty/', '120 лабиринтов: на каждую букву — лист «собери слово» и 3 лабиринта внутри контура буквы. Слова - те же, что в раскрасках.', 'Лабиринты по буквам')}
 ${cat('cat-raskraski', 'purple', 'Раскраски-азбука', '/raskraski/', '30 раскрасок от Арбуза до Яблока: раскрасьте онлайн прямо в браузере или распечатайте лист А4. Под каждой буквой - стих и загадка.', 'Смотреть раскраски')}
 ${cat('cat-teksty', 'gold', 'Тексты для чтения по слогам', '/pechat/teksty/', 'Первые тексты, которые ребёнок читает сам: слова по слогам, гласные выделены цветом. Мини-истории и сказка «Репка» на листах А4.', 'Тексты по слогам')}
 ${cat('cat-english', 'blue', 'Английский для печати', '/pechat/english/', 'Алфавит A-Z для обводки, карточки первых слов с переводом, цвета и числа - первый английский в играх на листах А4.', 'Английский для печати')}
@@ -1030,10 +1031,44 @@ const labSheet = (l, site) => {
   return sheetFrame(`Лабиринт · ${esc(l.word)}`, body, `${site}/laberint/`, `Игра «Лабиринт» и другие игры: <b>bukwosha.ru</b>`);
 };
 
+/* Лабиринт-буква (2026-12-24, вариант 2): алгоритмическая картинка
+   scripts/build-letter-mazes.py (буква Arial Bold + лабиринт внутри контура,
+   картинки-слова BZ_WORDS), по 3 варианта на букву; данные — letterMazes.mjs. */
+const labMazeSheet = (l, v, n, site) => {
+  const alt = `Лабиринт-буква ${l.letter}: помоги «${v.start}» добраться до «${v.goal}»`;
+  const body = `      <p class="sheet__title">Лабиринт-буква «${l.letter}»</p>
+      <p class="sheet__sub">Проведи дорожку внутри буквы от картинки слева к картинке справа</p>
+      <div class="sheet__maze sheet__maze--letter">
+        <img class="sheet__maze-img" src="/img/labirinty/bukva-${l.slug}-${n}.webp" width="1024" height="1024" decoding="async" alt="${esc(alt)}">
+      </div>
+      <p class="sheet__task">Дорожка: <span class="lmaze__start" aria-hidden="true">${v.startEmoji}</span> <span aria-hidden="true">→</span> <b>${esc(v.goal.toUpperCase())}</b></p>`;
+  return sheetFrame(`Лабиринт · буква ${l.letter} · вариант ${n}`, body, `${site}/laberint/`, `Игра «Лабиринт» и другие игры: <b>bukwosha.ru</b>`);
+};
+
+/* Вкладки листов: только варианты, для которых есть картинка (защита от пропусков). */
+const labVariantsWithArt = (l, maze) => maze.variants
+  .map((v, i) => ({ v, n: i + 1 }))
+  .filter(({ n }) => fs.existsSync(path.join(LAB_ART_DIR, `bukva-${l.slug}-${n}.webp`)));
+const LAB_ART_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets', 'labirinty');
+const labTabs = (l, maze) => {
+  const tabs = [`<button class="btn btn--outline is-active" type="button" role="tab" id="lab-tab-1" aria-selected="true" aria-controls="lab-pane-1" data-lab-tab="1">🧩 Лист 1. Собери слово</button>`];
+  labVariantsWithArt(l, maze).forEach(({ n }, i) => {
+    const k = n + 1;
+    tabs.push(`<button class="btn btn--outline" type="button" role="tab" id="lab-tab-${k}" aria-selected="false" aria-controls="lab-pane-${k}" data-lab-tab="${k}">🌀 Лист ${i + 2}. Буква-лабиринт ${n}</button>`);
+  });
+  if (tabs.length < 2) return '';
+  return `<div class="lab-sheet-tabs js-only" role="tablist" aria-label="Лист для печати">\n          ${tabs.join('\n          ')}\n        </div>`;
+};
+
+const labPane = (frame, n, hidden = false) => frame.replace(
+  '<div class="sheet-wrap">',
+  `<div class="sheet-wrap lab-pane" data-lab-pane="${n}" id="lab-pane-${n}" role="tabpanel" aria-labelledby="lab-tab-${n}"${hidden ? ' hidden' : ''}>`,
+);
+
 const labCatalog = (site) => {
   const items = [HOME, SECTION, { name: 'Лабиринты', url: LAB_BASE }];
   const title = 'Лабиринты для детей 4–7 лет с буквами — А4 | Буквоша';
-  const description = '30 бумажных лабиринтов: проведи котёнка Буквошу до звёздочки и собери буквы слова по порядку. Распечатайте лист А4 и играйте карандашом.';
+  const description = '120 бумажных лабиринтов: на каждую из 30 букв — лист «собери слово» и 3 лабиринта внутри контура буквы. Распечатайте лист А4 и играйте карандашом.';
   const cards = LABIRINTY.map((l) => `        <li class="pechat-card">
           <a href="${labUrl(l)}">
             <span class="pechat-card__letter" style="color: var(--letter-deep-${l.letter.toLowerCase()})">${l.letter}</span>
@@ -1043,7 +1078,7 @@ const labCatalog = (site) => {
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Лабиринты с буквами</h1>
-        <p class="lead">Каждый лист - лабиринт со словом: пройди дорожку карандашом, называя буквы по порядку. Слова те же, что в раскрасках и прописях.</p>
+        <p class="lead">На каждую букву — четыре листа: лабиринт «собери слово» и три лабиринта внутри контура буквы с картинками-подсказками. Проведи дорожку карандашом, называя буквы по порядку. Слова те же, что в раскрасках и прописях.</p>
       </div>
 
       <div class="mascot-wrap">
@@ -1058,7 +1093,8 @@ ${cards}
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как проходить лабиринт</h2>
-        <p>Начните от котёнка в левом верхнем углу: ведите линию карандашом, не пересекая стен. Буквы на верной дорожке читайте вслух - из них сложится слово, оно записано на листе черточками.</p>
+        <p>На листе «Собери слово» начните от котёнка в левом верхнем углу: ведите линию карандашом, не пересекая стен. Буквы на верной дорожке читайте вслух - из них сложится слово, оно записано на листе черточками.</p>
+        <p>На листах «Лабиринт-буква» проведите дорожку внутри контура буквы от картинки слева к картинке справа. Три варианта отличаются рисунком лабиринта и картинками — распечатайте все и выберите тот, что понравится ребёнку.</p>
         <p>Заодно проговорите, какая буква первая, какая последняя. Потом распечатайте прописи с этой буквой или пройдите уровень в игре - QR-код внизу листа.</p>
       </section>`;
   return {
@@ -1078,11 +1114,13 @@ ${cards}
 
 const labLetterPage = (site, l, idx, poems) => {
   const url = labUrl(l);
+  const maze = LETTER_MAZES.find((m) => m.slug === l.slug);
+  if (!maze || maze.variants.length < 3) throw new Error(`letterMazes: нет 3 вариантов для буквы ${l.letter} (${l.slug})`);
   const items = [HOME, SECTION, { name: 'Лабиринты', url: LAB_BASE }, { name: `Буква ${l.letter}`, url }];
   const prev = LABIRINTY[idx - 1];
   const next = LABIRINTY[idx + 1];
-  const title = `Лабиринт для детей: буква ${l.letter}, слово ${l.word} — А4 | Буквоша`;
-  const description = `Бумажный лабиринт с буквами: помоги котёнку Буквоше дойти до звёздочки и собери слово «${l.word}». Распечатайте лист А4 для детей 4–7 лет.`;
+  const title = `Лабиринты с буквой ${l.letter}: 4 листа А4, слово ${l.word} | Буквоша`;
+  const description = `4 листа-лабиринта на букву ${l.letter}: собери слово «${l.word}» и пройди три лабиринта внутри контура буквы. Распечатайте А4 для детей 4–7 лет.`;
   const gameLink = `${site}/laberint/`;
   const navLinks = [
     prev ? `<a class="btn btn--outline" href="${labUrl(prev)}">← ${prev.letter}, ${esc(prev.word)}</a>` : '<span></span>',
@@ -1114,19 +1152,23 @@ const labLetterPage = (site, l, idx, poems) => {
       </section>` : '';
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
-        <h1>Лабиринт: буква ${l.letter} — ${esc(l.word)}</h1>
-        <p class="lead">Проведите котёнка через лабиринт и соберите буквы слова «${esc(l.word)}» по порядку. Карточка-подсказка с черточками - на листе.</p>
+        <h1>Лабиринты: буква ${l.letter} — ${esc(l.word)}</h1>
+        <p class="lead">Четыре листа А4: лабиринт «собери слово ${esc(l.word)}» и три лабиринта внутри контура буквы ${l.letter} с картинками-подсказками. Переключайте листы и печатайте нужный.</p>
       </div>
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
-        <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
-        ${labSheet(l, site)}
+        <h2 id="sheet" class="visually-hidden">Листы для печати</h2>
+        ${labTabs(l, maze)}
+        ${labPane(labSheet(l, site), 1)}
+        ${labVariantsWithArt(l, maze).map(({ v, n }) => labPane(labMazeSheet(l, v, n, site), n + 1, true)).join('\n        ')}
         ${printActions(gameLink, 'Скоро: игра «Лабиринт»')}
+        <noscript><p class="subscribe__note">Переключатель листов работает с JavaScript. Первый лист доступен для печати и без него.</p></noscript>
       </section>
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как играть</h2>
         <p>Котёнок ждёт в левом верхнем углу. Ведите линию, называя букву на каждой клетке верной дорожки; у звёздочки прочитайте собранное слово «${esc(l.word)}» целиком.</p>
+        <p>На листах «Лабиринт-буква» проведите дорожку внутри контура буквы ${l.letter} от картинки слева к картинке справа, не пересекая стенки. Три варианта отличаются рисунком лабиринта и картинками.</p>
         <p><strong>Типичная ошибка с буквой ${l.letter}.</strong> ${note.mistake}</p>
         <p>Слова, где буква ${l.letter} слышится так же отчётливо: ${note.words.map((w) => highlightLetter(w, l.letter)).join(', ')}.</p>
         <p><strong>Как проверить.</strong> ${note.check}</p>
@@ -1143,11 +1185,11 @@ ${riddleBlock}
     dist: `pechat/labirinty/bukva-${l.slug}/index.html`,
     html: head({
       site, url, title, description,
-      keywords: `лабиринт для детей, лабиринт буква ${l.letter.toLowerCase()}, лабиринты распечатать, слово ${l.word.toLowerCase()}, задания 4-7 лет`,
+      keywords: `лабиринт для детей, лабиринт буква ${l.letter.toLowerCase()}, лабиринт внутри буквы, лабиринты распечатать, слово ${l.word.toLowerCase()}, задания 4-7 лет`,
       ogType: 'article',
       links: prevNextLinks(site, prev ? labUrl(prev) : null, next ? labUrl(next) : null),
       jsonld: [
-        creativeLd(site, url, `Лабиринт: слово ${l.word}`, description, `${l.letter} (${l.word})`),
+        creativeLd(site, url, `Лабиринты: буква ${l.letter}, слово ${l.word}`, description, `${l.letter} (${l.word})`),
         breadcrumbLd(site, items),
       ],
     }) + '\n' + bodyHtml(inner, '  <script src="/js/pechat.js" defer></script>\n'),
