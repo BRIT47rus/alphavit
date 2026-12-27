@@ -89,20 +89,29 @@ export function applyGravity(grid: Grid, tileCount: number): GravityResult {
   return { grid: newGrid, moves, spawned };
 }
 
-export function hasPossibleMoves(grid: Grid): boolean {
+export function adjacent(a: CellPos, b: CellPos): boolean {
+  return Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
+}
+
+// Only count runs produced at an endpoint, never a match elsewhere on a settling board.
+export function findPossibleMove(grid: Grid): [CellPos, CellPos] | null {
   for (let r = 0; r < GRID_SIZE; r++) {
     for (let c = 0; c < GRID_SIZE; c++) {
-      if (c < GRID_SIZE - 1) {
-        const swapped = swapCells(grid, { r, c }, { r, c: c + 1 });
-        if (findMatches(swapped).size > 0) return true;
-      }
-      if (r < GRID_SIZE - 1) {
-        const swapped = swapCells(grid, { r, c }, { r: r + 1, c });
-        if (findMatches(swapped).size > 0) return true;
+      if (grid[r][c] === null) continue;
+      const a = { r, c };
+      for (const b of [{ r, c: c + 1 }, { r: r + 1, c }]) {
+        const other = grid[b.r]?.[b.c];
+        if (other == null || grid[r][c] === other) continue;
+        const matches = findMatches(swapCells(grid, a, b));
+        if (matches.has(String(r) + '-' + c) || matches.has(String(b.r) + '-' + b.c)) return [a, b];
       }
     }
   }
-  return false;
+  return null;
+}
+
+export function hasPossibleMoves(grid: Grid): boolean {
+  return findPossibleMove(grid) !== null;
 }
 
 export function createInitialGrid(tileCount: number): Grid {

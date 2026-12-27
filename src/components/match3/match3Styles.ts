@@ -119,6 +119,14 @@ export const MATCH3_STYLES = StyleSheet.create({
     borderWidth: 2,
     borderColor: APP_THEME.letterGlow,
   },
+  cellPicked: { borderWidth: 4, borderColor: APP_THEME.accentBlueDark, ...SIZES.shadowMd },
+  cellHint: { borderWidth: 3, borderColor: APP_THEME.accentGold },
+  swapMark: {
+    position: 'absolute', width: 30, height: 30, zIndex: 2, alignItems: 'center',
+    justifyContent: 'center', backgroundColor: APP_THEME.accentGold, borderRadius: SIZES.radiusRound,
+    ...SIZES.shadowSm,
+  },
+  swapArrow: { fontSize: 22, lineHeight: 26, fontWeight: '900', color: APP_THEME.textOnAccent },
   cellSelected: {
     borderWidth: 3,
     borderColor: APP_THEME.accentYellow,

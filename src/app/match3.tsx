@@ -64,6 +64,8 @@ import {
   firstTileInMatches,
   getDropTarget,
   hasPossibleMoves,
+  adjacent,
+  findPossibleMove,
   swapCells,
 } from '../utils/match3Grid';
 import { pickRandomSet } from '../utils/randomize';
@@ -433,7 +435,14 @@ export default function Match3Screen() {
   const lang = useLang();
   const match3Data = useMemo(() => match3DataFor(lang), [lang]);
   const [tiles, setTiles] = useState<TileType[]>(() => buildEmojiTiles(match3Data));
-  const [grid, setGrid] = useState<Grid>(() => createInitialGrid(SET_SIZE));
+  const [grid, updateGrid] = useState<Grid>(() => createInitialGrid(SET_SIZE));
+  const [picked, setPicked] = useState<CellPos | null>(null);
+  const [hint, setHint] = useState<[CellPos, CellPos] | null>(null);
+  const setGrid = useCallback((next: Grid) => {
+    updateGrid(next);
+    setHint(null);
+    setPicked(null);
+  }, []);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [score, setScore] = useState(0);
   const [stars, setStars] = useState(0);
@@ -914,7 +923,7 @@ export default function Match3Screen() {
     schedule(() => {
       busyRef.current = false;
     }, 240 + waveMs);
-  }, [clearHover, popInWave, schedule, setBombsSynced, setMegaBombSynced, translations, updateDragging]);
+  }, [clearHover, popInWave, schedule, setBombsSynced, setGrid, setMegaBombSynced, translations, updateDragging]);
 
   // ─── Новая игра: новый случайный набор + свежее поле ─────
   // Вызывается при смене режима, по кнопке «Перемешать» и при входе
@@ -952,7 +961,7 @@ export default function Match3Screen() {
         busyRef.current = false;
       }, 240 + waveMs);
     },
-    [clearHover, match3Data, popInWave, schedule, setBombsSynced, setMegaBombSynced, translations, updateDragging],
+    [clearHover, match3Data, popInWave, schedule, setBombsSynced, setGrid, setMegaBombSynced, translations, updateDragging],
   );
 
   // ─── Очки и прогресс звёзд после очистки клеток ─────────
@@ -1047,7 +1056,7 @@ export default function Match3Screen() {
 
       return g.grid;
     },
-    [cellSize, resetScales, scales, setBombsSynced, translations],
+    [cellSize, resetScales, scales, setBombsSynced, setGrid, translations],
   );
 
   // ─── Появление бомбы (на стабильном поле, после каскада) ───
@@ -1479,6 +1488,7 @@ export default function Match3Screen() {
       schedule,
       scales,
       setBombsSynced,
+      setGrid,
       snapBack,
       translations,
       updateDragging,
@@ -1499,14 +1509,37 @@ export default function Match3Screen() {
     [cellSize, clearHover, snapBack, trySwap],
   );
 
+  // One hint per idle board. Never intercept touches or perform a move for the child.
+  useFocusEffect(useCallback(() => {
+    if (dragging || megaBombVisible || welcomeVisible || popupInfo) return;
+    const timer = setTimeout(() => {
+      if (busyRef.current || draggingRef.current || gridRef.current !== grid) return;
+      if (picked) setPicked(null);
+      else if (!bombs.size) setHint(findPossibleMove(grid));
+    }, picked ? 5000 : 9000);
+    return () => clearTimeout(timer);
+  }, [grid, dragging, picked, bombs, megaBombVisible, welcomeVisible, popupInfo]));
+
   const cellInput = useCellInput(cellSize, {
     canStart: (r, c) => !busyRef.current && !draggingRef.current && gridRef.current[r][c] !== null,
     tap(r, c) {
       hideWelcome(true);
-      if (bombsRef.current.has(`${r}-${c}`)) detonateBomb({ r, c });
-      else playSfx('click');
+      setHint(null);
+      const here = { r, c };
+      if (bombsRef.current.has(`${r}-${c}`)) {
+        setPicked(null);
+        detonateBomb(here);
+      } else if (picked && adjacent(picked, here)) {
+        setPicked(null);
+        trySwap(picked, here);
+      } else {
+        setPicked(picked?.r === r && picked.c === c ? null : here);
+        playSfx('click');
+      }
     },
     lift(r, c) {
+      setPicked(null);
+      setHint(null);
       hideWelcome(true);
       updateDragging({ r, c });
       playSfx('click');
@@ -1890,6 +1923,8 @@ export default function Match3Screen() {
                 >
                   {row.map((tileIdx, colIdx) => {
                     const isDragSource = dragging?.r === rowIdx && dragging?.c === colIdx;
+                    const isPicked = picked?.r === rowIdx && picked.c === colIdx;
+                    const isHint = hint?.some(p => p.r === rowIdx && p.c === colIdx);
                     const isTarget = hover?.r === rowIdx && hover?.c === colIdx;
                     const tile = tileIdx !== null ? tiles[tileIdx] : null;
                     // Кубик-бомба: обычный тайл + флаг бомбы на этой позиции
@@ -1898,6 +1933,7 @@ export default function Match3Screen() {
                       <View
                         key={colIdx}
                         {...cellInput(rowIdx, colIdx)}
+                        accessibilityState={{ selected: isPicked }}
                         accessible
                         accessibilityRole="button"
                         accessibilityLabel={
@@ -1926,6 +1962,8 @@ export default function Match3Screen() {
                               ],
                             },
                             isDragSource && styles.cellSelected,
+                            isPicked && styles.cellPicked,
+                            isHint && styles.cellHint,
                             isTarget && styles.cellHover,
                             isBomb && styles.cellBomb,
                           ]}
@@ -1967,6 +2005,15 @@ export default function Match3Screen() {
                   })}
                 </View>
               ))}
+
+              {hint && (
+                <View pointerEvents="none" accessible={false} aria-hidden style={[styles.swapMark, {
+                  left: cellGap + (hint[0].c + hint[1].c + 1) * cellSize / 2 - 15,
+                  top: cellGap + (hint[0].r + hint[1].r + 1) * cellSize / 2 - 15,
+                }]}>
+                  <Text style={styles.swapArrow}>{hint[0].r === hint[1].r ? '↔' : '↕'}</Text>
+                </View>
+              )}
 
               {/* Слой взрывов - поверх сетки, не мешает касаниям */}
               <View
