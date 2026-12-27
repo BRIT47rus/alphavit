@@ -1,8 +1,8 @@
 # Модели `.glb` для комнаты котёнка
 
-- `cat.glb` — **основная модель котёнка** (2,26 МБ): загружается автоматически и тихо при старте
+- `kitten.glb` — **основная модель котёнка** (2,2 МБ): загружается автоматически и тихо при старте
   (`src/main.js` → `autoLoadCatModel()`), рост нормализуется до 1.7 юнита, лапы на `y = 0`,
-  смотрит в `+Z`. Риггована в Blender (`../blender/cat_rigged.blend`): 23 кости и 6 клипов
+  смотрит в `+Z`. Риггована в Blender (`../blender/kitten.blend`): 23 кости и 7 клипов
   `Idle` / `Walk` / `Eat` / `Happy` / `Sleep` / `Sad`, которые `src/cat.js` переключает по состоянию;
   узлы `Slot_Head` / `Slot_Neck` держат наряды на анимированной голове и шее, а `Eye_L` / `Eye_R` служат
   якорями век для моргания и сна. Текстуры — WebP 1024×1024 (`EXT_texture_webp`); если файла нет,
@@ -24,7 +24,12 @@ await BukwoshaCatRoom.loadAccessoryModels({
 Заменить кота на другую модель вручную (с облачком/искрами/тостом):
 
 ```js
-await BukwoshaCatRoom.loadCatModel('assets/models/cat.glb');
+await BukwoshaCatRoom.loadCatModel('assets/models/kitten.glb');
 ```
 
 Подробности — в `../../README.md`.
+
+Исходная пара cat_rigged.blend и cat.glb сохранена отдельно. В kitten.blend доступны ключи формы Smile, Cheeks, Concern и Chew. Игра смешивает их в Cat.update поверх скелетных клипов. При экспорте включайте Shape Keys.
+
+
+Поза сна в kitten.blend состоит из однократного Curl (1,8 с) и зацикленного Sleep (4 с). Кнопка «Спать» перемещает камеру к лежанке, «Встать» возвращает общий план. Модель панамы — blender/daisy.blend, экспорт — assets/models/daisy.glb. Климат, обстановка, альбом и первый полив сохраняются отдельно для каждого профиля.

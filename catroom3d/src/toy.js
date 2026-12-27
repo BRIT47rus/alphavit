@@ -240,7 +240,7 @@ export class CatToy {
     const len = Math.hypot(dx, dz) || 1;
     this._vel.x += (dx / len) * 2.6;
     this._vel.z += (dz / len) * 2.6;
-    if (!this.held) this.autoTime = Math.max(this.autoTime, 2.4);
+
   }
 
   stop() {

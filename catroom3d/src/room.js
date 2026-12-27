@@ -604,7 +604,7 @@ export function createRoom() {
   });
   createFramedArt(group, {
     x: -1.58,
-    y: 2.3,
+    y: 2.68,
     width: 0.64,
     height: 0.74,
     texture: makeFishArtTexture(),
@@ -621,22 +621,46 @@ export function createRoom() {
   createSnakePlant(group, M, shadowMaterial, -3.32, 0.013, -2.52);
 
   // --- Ковёр, лежанка, кошачий комплекс, миска -----------------------
-  createRug(group, M, ROOM_LAYOUT.rug);
-  createBed(group, M, shadowMaterial, ROOM_LAYOUT.bed);
+  const rug = createRug(group, M, ROOM_LAYOUT.rug);
+  const moonRug = makeMoonRug();
+  moonRug.position.copy(rug.position);
+  moonRug.position.y = .021;
+  group.add(moonRug);
+  const mobile = makeMobile(group, M);
+  const sun = makeSunbeam(group);
+  const lilac = new THREE.MeshLambertMaterial({color:0x967ad8});
+  const bed = createBed(group, M, shadowMaterial, ROOM_LAYOUT.bed);
   createCatTree(group, M, shadowMaterial);
   const bowl = createBowl(group, M, shadowMaterial, ROOM_LAYOUT.bowl);
 
+  const paints={wall:M.wall,panel:M.wainscot,floor:floorMaterial,curtains:M.coral.clone(),rug:M.mint.clone(),bed:M.mint.clone()};
+  windowGroup.traverse(n=>{if(n.material===M.coral)n.material=paints.curtains});
+  rug.traverse(n=>{if(n.material===M.mint)n.material=paints.rug});
+  bed.traverse(n=>{if(n.material===M.mint)n.material=paints.bed});
   function update(dt, time) {
     bowl.update(dt);
+    mobile.rotation.z = Math.sin(time * 1.25) * .055;
+    sun.material.opacity = .29 + Math.cos(time * .65) * .025;
     // Секундная стрелка часов бежит по кругу.
     secondHand.rotation.z = Math.PI / 2 - time * (TAU / 60);
   }
 
   return {
     group,
-    layout: ROOM_LAYOUT,
+    layout: ROOM_LAYOUT,paints,skyMaterial,sun,bed,carpets:[rug,moonRug],
     shadowTexture,
     shadowMaterial,
+    decorate(items) {
+      bed.children.forEach(m=>{
+        if(m.material===paints.bed || m.material===lilac)m.material=items.bed?lilac:paints.bed;
+      });
+      mobile.visible = items.mobile;
+      rug.visible = !items.rug;
+      moonRug.visible = items.rug;
+      bowl.body.material.color.setHex(items.bowl ? 0xffaa32 : 0x62bcae);
+      bowl.rim.material = items.bowl ? M.sun : M.cream;
+      bowl.band.visible = items.bowl;
+    },
     bowlGroup: bowl.group,
     bowlHit: bowl.hit,
     bounceBowl: bowl.bounce,
@@ -1045,6 +1069,10 @@ function createBowl(parent, M, shadowMaterial, bowlPos) {
     new THREE.MeshLambertMaterial({ color: 0x62bcae, side: THREE.DoubleSide }),
   );
   bounceRoot.add(body);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(.704,.027,8,48), M.cream);
+  band.rotation.x = Math.PI / 2;
+  band.position.y = .325;
+  bounceRoot.add(band);
 
   const fill = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32), new THREE.MeshLambertMaterial({ color: 0xecd2a8 }));
   fill.rotation.x = -Math.PI / 2;
@@ -1106,7 +1134,7 @@ function createBowl(parent, M, shadowMaterial, bowlPos) {
   parent.add(g);
   return {
     group: g,
-    hit,
+    hit, body, band, rim,
     bounce() {
       bounceTime = BOUNCE_DURATION;
     },
@@ -1141,4 +1169,68 @@ function createSucculent(M, scale = 1) {
   g.add(bud);
   g.scale.setScalar(scale);
   return g;
+}
+
+function makeSunbeam(parent) {
+  const map = makeCanvasTexture(512,512,ctx => {
+    ctx.filter = 'blur(10px)';
+    ctx.fillStyle = '#fff6b8';
+    for (const x of [38,268]) for (const y of [38,268]) ctx.fillRect(x,y,206,206);
+  });
+  const patch = new THREE.Mesh(new THREE.PlaneGeometry(2.8,3.8),
+    new THREE.MeshBasicMaterial({map, transparent:true, depthWrite:false}));
+  patch.rotation.order = 'YXZ';
+  patch.rotation.set(-Math.PI/2,-.32,0);
+  patch.position.set(.04,.052,-1.77);
+  parent.add(patch);
+  return patch;
+}
+
+function makeMobile(parent, M) {
+  const g = new THREE.Group();
+  g.position.set(3.02,4.14,-3.48);
+  for (const [x,len,r] of [[-.52,.81,.15],[0,1.08,.24],[.52,.62,.18]]) {
+    addCylinder(g,.012,.012,len,6,M.cream,x,-len/2,0);
+    const star = new THREE.Mesh(createStarGeometry(r,r*.54,.054,.012),x ? M.sun : M.coral);
+    star.position.set(x,-len,0);
+    star.rotation.y = .4;
+    g.add(star);
+  }
+  parent.add(g);
+  return g;
+}
+
+function makeMoonRug() {
+  const map = makeCanvasTexture(768,768,ctx => {
+    ctx.translate(384,384);
+    function disc(x,y,r,color) {
+      ctx.fillStyle=color;
+      ctx.beginPath();
+      ctx.arc(x,y,r,0,TAU);
+      ctx.fill();
+    }
+    disc(0,0,384,'#594798');
+    disc(0,0,367,'#ffcf76');
+    disc(0,0,356,'#7662be');
+    disc(0,0,278,'#584b9a');
+    disc(0,0,266,'#494680');
+    for(let i=0;i<24;i++) {
+      ctx.rotate(TAU/24);
+      disc(0,316,15,'#ffdf95');
+      disc(7,311,14,'#7662be');
+    }
+    const rand = rng(17);
+    for(let i=0;i<80;i++) {
+      ctx.rotate(2.4);
+      const y = Math.sqrt(rand())*242;
+      disc(0,y,2+rand()*3,'#fff6dc');
+      if(i%5===0) {
+        ctx.fillRect(-12,y-1,24,2);
+        ctx.fillRect(-1,y-12,2,24);
+      }
+    }
+  });
+  const rug = new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.63,.036,80),
+    [new THREE.MeshLambertMaterial({color:0x594798}),new THREE.MeshLambertMaterial({map}),new THREE.MeshLambertMaterial({color:0x594798})]);
+  return rug;
 }

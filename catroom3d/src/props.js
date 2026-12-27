@@ -359,6 +359,23 @@ export function createPlayProps() {
     }
   }
 
+  function setDown(prop,at) {
+    // When one block is removed the upper blocks settle onto the stack.
+    if(prop.towerId){
+      for(const other of props){
+        if(other===prop||other.towerId!==prop.towerId||other.homePos.y<=prop.homePos.y)continue;
+        other.homePos.y-=BLOCK;
+        if(other.state==='up'){
+          other.state='resetting';other.resetT=.47;other.resetFromPos.copy(other.pos);other.resetFromQuat.copy(other.quat)
+        }
+      }
+      prop.towerId=null
+    }
+    prop.state='up';prop.cooldown=.82;prop.homePos.copy(at);prop.pos.copy(at);
+    prop.quat.copy(prop.homeQuat);prop.object.quaternion.copy(prop.homeQuat);prop.object.position.copy(at);
+    prop.vel.set(0,0,0);prop.angVel.set(0,0,0)
+  }
+
   function resetAll() {
     for (const p of props) {
       if (p.state === 'up') continue;
@@ -377,6 +394,7 @@ export function createPlayProps() {
     hitRadius: 0.55,
     update,
     knockFrom,
+    setDown,
     resetAll,
   };
 }

@@ -13,7 +13,7 @@ export const CAMERA_LIMITS = Object.freeze({
   minAzimuthAngle: 0.16,
   maxAzimuthAngle: 1.26,
   minZoom: 0.8,
-  maxZoom: 1.55,
+  maxZoom: 3.65,
 });
 
 const DEFAULT_VIEW = Object.freeze({
@@ -96,7 +96,7 @@ export function createScene(canvas) {
   scene.add(hemi, key, fill, rim);
 
   // Экранные отступы под HUD (в пикселях): main.js обновляет их при resize.
-  const insets = { top: 0, bottom: 0 };
+  const insets = { top: 0, bottom: 0, normal:true };
 
   const defaultTarget = new THREE.Vector3(...DEFAULT_VIEW.target);
   const defaultPosition = positionFromSpherical(defaultTarget, DEFAULT_VIEW.radius, DEFAULT_VIEW.azimuth, DEFAULT_VIEW.polar);
@@ -113,13 +113,19 @@ export function createScene(canvas) {
     const freeCenterY = insets.top + freeHeight / 2;
     const shiftY = freeCenterY - height / 2;
     // pxPerUnit — масштаб мира в пикселях; комната вписывается и по ширине, и в свободную высоту.
-    const pxPerUnit = Math.max(8, Math.min(freeHeight / FIT.height, width / FIT.width));
+    const portrait=height>width&&width<=760;
+    const sidebar=width>760||height<=560&&!portrait;
+    const margin=insets.normal&&sidebar?(width>760?194:149):0;
+    const playWidth=Math.max(width*.64,width-margin);
+    const topDown=portrait?9.94:11.86;
+    const pxPerUnit = Math.max(8,Math.min(freeHeight/(insets.normal?9.12:FIT.height),playWidth/(insets.normal?topDown:FIT.width)));
     const halfHeight = height / (2 * pxPerUnit);
     const halfWidth = (width * halfHeight) / height;
-    const verticalShift = shiftY / pxPerUnit + SCENE_VERTICAL_OFFSET;
+    const verticalShift = shiftY / pxPerUnit + (insets.normal?.32:SCENE_VERTICAL_OFFSET);
+    const shiftX=margin?(margin>150?42:25)/pxPerUnit:0;
 
-    camera.left = -halfWidth;
-    camera.right = halfWidth;
+    camera.left = -halfWidth-shiftX;
+    camera.right = halfWidth-shiftX;
     camera.top = halfHeight + verticalShift;
     camera.bottom = -halfHeight + verticalShift;
     camera.updateProjectionMatrix();
@@ -134,12 +140,60 @@ export function createScene(canvas) {
   }
 
   function setInsets(next = {}) {
+    insets.normal=!!next.normal;
     insets.top = Math.max(0, Number(next.top) || 0);
     insets.bottom = Math.max(0, Number(next.bottom) || 0);
     applyFrustum();
   }
 
   /** Плавно возвращает камеру в стартовый ракурс. */
+  const offset=new THREE.Vector3(),desired=new THREE.Vector3();
+  function trackKitten(p,dt){
+    if(resetTween||!insets.normal||!controls.enabled)return;
+    const close=THREE.MathUtils.smoothstep(camera.zoom,1.015,1.96);
+    desired.copy(defaultTarget);
+    if(close>0){
+      const blend=close*.92;
+      desired.x+=(p.x-desired.x)*blend;
+      desired.z+=(p.z-desired.z)*blend;
+      desired.y-=.53*blend;
+    }
+    offset.subVectors(desired,controls.target);
+    if(offset.lengthSq()<1e-8)return;
+    offset.multiplyScalar(1-Math.exp(-dt*5.25));controls.target.add(offset);camera.position.add(offset);
+    camera.updateMatrixWorld()
+  }
+  function zoomBy(factor){
+    resetTween=null;
+    camera.zoom=THREE.MathUtils.clamp(camera.zoom*factor,controls.minZoom,2.38);
+    camera.updateProjectionMatrix();controls.update()
+  }
+  function focusTrip(){
+    resetTween=null;
+    const target=new THREE.Vector3(0,.42,0);
+    controls.target.copy(target);
+    camera.position.copy(positionFromSpherical(target,DEFAULT_VIEW.radius,.09,1.24));
+    camera.zoom=1.48;
+    camera.updateProjectionMatrix();controls.update();
+  }
+  function focusMail(at,instant){
+    const target=new THREE.Vector3(at.x-.76,.58,at.z+.61);
+    const position=positionFromSpherical(target,DEFAULT_VIEW.radius,.68,1.14);
+    const zoom=window.innerWidth<650?2.54:2.27;
+    if(instant){
+      resetTween=null;camera.position.copy(position);controls.target.copy(target);
+      camera.zoom=zoom;camera.updateProjectionMatrix();controls.update();return;
+    }
+    resetTween={elapsed:0,duration:1.04,fromPosition:camera.position.clone(),
+      fromTarget:controls.target.clone(),fromZoom:camera.zoom,toPosition:position,toTarget:target,toZoom:zoom};
+  }
+  function focusBed(bed){
+    const target=new THREE.Vector3(bed.x,.45,bed.z);
+    resetTween={elapsed:0,duration:1.55,fromPosition:camera.position.clone(),
+      fromTarget:controls.target.clone(),fromZoom:camera.zoom,
+      toPosition:positionFromSpherical(target,DEFAULT_VIEW.radius,.87,.79),
+      toTarget:target,toZoom:window.innerWidth<650?3.5:2.86};
+  }
   function resetCamera(immediate = false) {
     if (immediate) {
       resetTween = null;
@@ -185,9 +239,9 @@ export function createScene(canvas) {
       resetTween.elapsed += dt;
       const t = Math.min(1, resetTween.elapsed / resetTween.duration);
       const k = easeInOutCubic(t);
-      camera.position.lerpVectors(resetTween.fromPosition, defaultPosition, k);
-      controls.target.lerpVectors(resetTween.fromTarget, defaultTarget, k);
-      camera.zoom = THREE.MathUtils.lerp(resetTween.fromZoom, DEFAULT_VIEW.zoom, k);
+      camera.position.lerpVectors(resetTween.fromPosition, resetTween.toPosition||defaultPosition, k);
+      controls.target.lerpVectors(resetTween.fromTarget, resetTween.toTarget||defaultTarget, k);
+      camera.zoom = THREE.MathUtils.lerp(resetTween.fromZoom, resetTween.toZoom||DEFAULT_VIEW.zoom, k);
       camera.updateProjectionMatrix();
       if (t >= 1) resetTween = null;
     }
@@ -219,13 +273,14 @@ export function createScene(canvas) {
 
   return {
     scene,
+    lights:{hemi,key,fill,rim},
     camera,
     renderer,
     controls,
     canvas,
     resize,
     setInsets,
-    resetCamera,
+    zoomBy,trackKitten,resetCamera,focusBed,focusMail,focusTrip,
     start,
     stop,
     dispose,

@@ -1,3 +1,11 @@
+import {makeWalk} from './walk.js';
+import {buildAtlas} from './atlas.js';
+import {createPost} from './mailroom.js';
+import {buildPlaces,rooms} from './places.js';
+import {parcel} from './book.js';
+import {createLife} from './life.js';
+import {createGarden,makeToy} from './garden.js';
+import {read,write,suffix,award,progress as book,gifts as prizes} from './book.js';
 import * as THREE from 'three';
 import { createScene } from './scene.js';
 import { ROOM_LAYOUT, createRoom } from './room.js';
@@ -12,12 +20,12 @@ import { CatAudio } from './audio.js';
  * полёт еды, гардероб, частицы (сердечки/звёздочки) и публичное API.
  */
 
-const STORAGE_KEY = 'bukwosha_cat_room_v1';
+const STORAGE_KEY = 'bukwosha_cat_room_v1'+suffix;
 const CAT_GROUND_Y = 0.026;
 const TAU = Math.PI * 2;
 // Основная модель котика (лежит в catroom3d/assets/models). Если не загрузилась —
 // остаётся процедурный котёнок.
-const CAT_MODEL_URL = 'assets/models/cat.glb';
+const CAT_MODEL_URL = 'assets/models/kitten.glb';
 // Сколько ждём модель при старте, прежде чем показать комнату с процедурным котёнком.
 const CAT_MODEL_WAIT_MS = 4500;
 
@@ -28,7 +36,6 @@ const CAT_MODEL_WAIT_MS = 4500;
 const byId = (id) => document.getElementById(id);
 
 const canvas = byId('scene-canvas');
-const appEl = byId('app');
 const hudTop = byId('hudTop');
 const hudDock = byId('hudDock');
 const hintEl = byId('hint');
@@ -180,12 +187,25 @@ function disposeObject3D(root) {
 /*  Состояние и localStorage                                           */
 /* ------------------------------------------------------------------ */
 
+const gifts = [
+  ['mobile','🌟','Звёзды у окна','Погладь котёнка',1],
+  ['bowl','🍯','Медовая миска','Покорми котёнка',1],
+  ['wizard','🧙','Звездочёт','Поймай помпон',3],
+  ['rug','🌙','Лунный ковёр','Поймай помпон',8],
+];
+
 function sanitizeState(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const equippedSrc = src.equipped && typeof src.equipped === 'object' ? src.equipped : {};
+  const progress = Object.fromEntries(gifts.map(([id,,,,goal]) =>
+    [id, clampInt(src.progress?.[id],0,goal,0)]));
+  const decor = Object.fromEntries(['mobile','bowl','rug'].map(id =>
+    [id, progress[id] === gifts.find(g => g[0] === id)[4] && src.decor?.[id] === true]));
   const equipped = { head: null, neck: null };
   ACCESSORY_SLOTS.forEach((slot) => {
     const item = equippedSrc[slot];
+    if(item==='daisy'&&!read('watered',false))return;
+    if (item === "wizard" && progress.wizard < 3) return;
     if (typeof item === 'string' && ACCESSORY_ITEMS[item]?.slot === slot) equipped[slot] = item;
   });
   return {
@@ -193,7 +213,8 @@ function sanitizeState(raw) {
     stars: clampInt(src.stars, 0, 999999, DEFAULT_STATE.stars),
     satiety: clampInt(src.satiety, 0, 100, DEFAULT_STATE.satiety),
     mood: clampInt(src.mood, 0, 100, DEFAULT_STATE.mood),
-    equipped,
+    extra:Object.fromEntries(prizes.map(([id])=>[id,!!src.extra?.[id] && book().unlocked.includes(id)])),
+    equipped, progress, decor,
     soundOn: typeof src.soundOn === 'boolean' ? src.soundOn : DEFAULT_STATE.soundOn,
   };
 }
@@ -437,13 +458,14 @@ function spawnParticle({
 function spawnHearts(origin, count = 6) {
   for (let i = 0; i < count; i += 1) {
     const a = Math.random() * TAU;
-    const spread = 0.25 + Math.random() * 0.4;
+    const spread = .25 + Math.random() * .4;
+    const side = (i % 2 ? 1 : -1) * (.57 + Math.random() * .32);
     spawnParticle({
       kind: 'heart',
       position: new THREE.Vector3(
-        origin.x + (Math.random() - 0.5) * 0.4,
+        origin.x + camera.matrixWorld.elements[0] * side,
         origin.y + 0.05 + Math.random() * 0.25,
-        origin.z + (Math.random() - 0.5) * 0.4,
+        origin.z + camera.matrixWorld.elements[2] * side,
       ),
       velocity: new THREE.Vector3(Math.cos(a) * spread, 0.95 + Math.random() * 0.75, Math.sin(a) * spread * 0.6),
       gravity: 0.85,
@@ -767,6 +789,7 @@ function positionBubble() {
   tmpHead.y += 0.38;
   const p = worldToScreen(tmpHead);
   const w = window.innerWidth;
+  const closeUp=document.body.classList.contains('show-post');
   const h = window.innerHeight;
   const topRect = hudTop.getBoundingClientRect();
   const dockRect = hudDock.getBoundingClientRect();
@@ -776,8 +799,9 @@ function positionBubble() {
   const half = Math.min(bw / 2, w / 2 - 8);
   const x = clamp(p.x, half + 8, Math.max(half + 8, w - half - 8));
 
-  const minY = Math.min(h - bh - 8, topRect.bottom + bh + 14);
-  const maxY = Math.max(minY, dockRect.top - 12);
+  const top = w<=760 && w<=h && !closeUp ? document.querySelector('.places').getBoundingClientRect().bottom : topRect.bottom;
+  const minY = Math.min(h - bh - 8, (closeUp?61:top) + bh + 14);
+  const maxY = Math.max(minY, (closeUp?h-68:dockRect.top) - 12);
   const y = clamp(p.y, minY, maxY);
 
   catBubble.style.setProperty('--bx', `${x.toFixed(1)}px`);
@@ -860,6 +884,9 @@ let layoutQueued = false;
 function layoutHud() {
   layoutQueued = false;
   if (!hudTop || !hudDock || !world) return;
+  if(document.body.classList.contains('travelling')){world.setInsets({top:96,bottom:112});return}
+  if(document.body.classList.contains('arranging')){world.setInsets({top:82,bottom:174});return}
+  if(document.body.classList.contains('show-post')){world.setInsets({top:65,bottom:72});return}
   const h = window.innerHeight;
   const topRect = hudTop.getBoundingClientRect();
   const dockRect = hudDock.getBoundingClientRect();
@@ -868,7 +895,8 @@ function layoutHud() {
   document.documentElement.style.setProperty('--top-h', `${topH}px`);
   document.documentElement.style.setProperty('--dock-h', `${dockH}px`);
   world.setInsets({
-    top: Math.round(topRect.bottom + 6),
+    normal:true,
+    top: Math.round(innerWidth<=760&&(innerHeight>560||innerHeight>=innerWidth)?document.querySelector('.places').getBoundingClientRect().bottom+3:topRect.bottom+6),
     bottom: Math.round(h - dockRect.top + 6),
   });
   viewResetBtn.style.bottom = `${Math.round(h - dockRect.top + 12)}px`;
@@ -880,7 +908,12 @@ function scheduleLayoutHud() {
   window.requestAnimationFrame(layoutHud);
 }
 
-function markInteracted() {
+function markInteracted(keepWalk=false) {
+  if(keepWalk!==true)walk?.cancel();
+  places?.stop(cat);habitClock=0;if(cat)cat.habit=null;
+  quietTime=0;bringing=false;
+  if(sleepClose){world.resetCamera(false);sleepClose=false}
+  if(cat)cat.bedtime=false;
   cat?.wake?.();
   if (hasInteracted) return;
   hasInteracted = true;
@@ -899,11 +932,14 @@ function setEquipped(slot, itemId) {
   state.equipped[slot] = itemId;
   cat.equipItem(slot, itemId);
   saveState();
+  if(itemId)remember("Наряд · "+ACCESSORY_ITEMS[itemId].label);
   renderDressButtons();
 }
 
 async function handleFood(foodId, btn) {
   if (busy) return;
+  if(catching)return;
+  if(outdoors||!room.bowlGroup.visible)switchPlace(false,'kitchen');
   const food = FOODS[foodId];
   if (!food || !btn) return;
   markInteracted();
@@ -932,6 +968,7 @@ async function handleFood(foodId, btn) {
     showBubble(pick(food.sounds), 1400);
     await cat.eat(1.3);
 
+    earn('bowl');
     const prevSatiety = state.satiety;
     state.satiety = clamp(state.satiety + food.satiety, 0, 100);
     state.mood = clamp(state.mood + food.mood, 0, 100);
@@ -988,12 +1025,15 @@ function handleBowl() {
 function handlePet() {
   if (!cat) return;
   markInteracted();
+  atlas?.magic.love();
   audio.purr();
+  earn('mobile');
+  cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
   cat.celebrate(1);
 
   const head = cat.getHeadWorldPosition(new THREE.Vector3());
   spawnHearts(head, 7);
-  spawnStars(head, 3);
+  spawnStars(head.clone().setY(head.y + .72), 3);
 
   state.mood = clamp(state.mood + 6, 0, 100);
   saveState();
@@ -1059,6 +1099,7 @@ function addBukwoshaStars(amount) {
 /* ------------------------------------------------------------------ */
 
 function stopToyPlay() {
+  chasing=0;
   if (toy?.isPlaying) toy.stop();
   if (cat?.state === 'play') cat.stopFollow();
   playSwipeTimer = 0;
@@ -1067,6 +1108,7 @@ function stopToyPlay() {
 function updateToyPlay(dt) {
   if (!cat) return;
   if (playSwipeTimer > 0) playSwipeTimer = Math.max(0, playSwipeTimer - dt);
+  if(chasing>0)return;
   if (!toy || !toy.isPlaying) {
     if (cat.state === 'play') cat.stopFollow();
     return;
@@ -1086,6 +1128,8 @@ function updateToyPlay(dt) {
   // Кот догнал приманку — «ловит» её лапками (клип Happy + подскок).
   if (dist < 0.98 && playSwipeTimer <= 0) {
     playSwipeTimer = 0.82 + Math.random() * 0.32;
+    earn('wizard');
+    earn('rug');
     cat.celebrate(0.46);
     const len = dist || 1;
     toy.poke(dist > 0.001 ? dx / len : 0, dist > 0.001 ? dz / len : 1);
@@ -1103,7 +1147,7 @@ function updatePropKnock(dt) {
   const dz = pos.z - prevCatPos.z;
   const moved = Math.hypot(dx, dz);
   prevCatPos.set(pos.x, pos.y, pos.z);
-  if (moved < 0.008 || dt <= 0 || cat._eat) return;
+  if (walk?.protects||cat._move?.autonomous || moved < 0.008 || dt <= 0 || cat._eat) return;
   const speed = moved / dt;
   if (speed < 0.6 || (cat.state !== 'walk' && cat.state !== 'play')) return;
 
@@ -1123,7 +1167,9 @@ function updatePropKnock(dt) {
 /*  Raycasting: клик/тап по коту, миске и удочке                       */
 /* ------------------------------------------------------------------ */
 
+let pickedHit;
 function pickInteractive(clientX, clientY) {
+  pickedHit=null;
   if (!world || !cat || !room) return null;
   const rect = canvas.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return null;
@@ -1133,15 +1179,23 @@ function pickInteractive(clientX, clientY) {
   );
   camera.updateMatrixWorld();
   raycaster.setFromCamera(pointerNdc, camera);
-  const targets = [cat.group, room.bowlHit];
-  if (toy) targets.push(toy.hitGroup);
-  const hits = raycaster.intersectObjects(targets, true);
+  const targets=outdoors?[...yard.outside,...places.targets,cat.group,yard.butterfly]:
+    [places.door,places.areas[area],cat.group,...(room.bowlGroup.visible?[room.bowlHit]:[]),...(area==='hall'?yard.inside:[])];
+  if(mail?.dock.visible)targets.push(mail.dock);
+  if(atlas)targets.push(...atlas.targets);
+  if(walk)targets.push(...walk.targets);
+  if(rolling.ball.visible)targets.push(rolling.ball);
+  if (toy?.root.visible) targets.push(toy.hitGroup);
+  const hits = raycaster.intersectObjects(targets.filter(x=>x.visible), true);
   for (const hit of hits) {
     if (hit.object.userData?.noHit) continue;
+    let visible=hit.object;
+    while(visible?.visible)visible=visible.parent;
+    if(visible)continue;
     let node = hit.object;
     while (node) {
       const interactive = node.userData?.interactive;
-      if (interactive) return interactive;
+      if (interactive){pickedHit=hit;return interactive}
       node = node.parent;
     }
   }
@@ -1150,7 +1204,36 @@ function pickInteractive(clientX, clientY) {
 
 function handleTap(clientX, clientY) {
   const kind = pickInteractive(clientX, clientY);
-  if (kind === 'cat') handlePet();
+  if(mail?.active){mail.touch(kind,raycaster);return}
+  if(atlas?.occupied){atlas.touch(kind,raycaster);return}
+  if(busy||catching||toyPointer.id!==null)return;
+  if(walk?.touch(kind,raycaster,pickedHit))return;
+  runAction(kind)
+}
+function runAction(kind){
+  if(atlas?.touch(kind,raycaster))return;
+  if(kind==='playPost')mail.play();
+  else if(kind==='postbox')mail.open();
+  else if(kind?.startsWith('collect:'))mail.open(kind.slice(8),-1);
+  else if(kind==='bird'){
+    if(busy||catching)return;
+    markInteracted();stopToyPlay();places.details.chirp();audio.squeak(947);
+    cat.moveTo(.31,-.64,{speed:2.33,faceYaw:2.89});showBubble('Чик-чирик!');
+  }
+  else if(kind==='door')roomMenu();
+  else if(kind==='activity')activity();
+  else if(['swing','slide','sand','plant'].includes(kind))playground(kind);
+  else if(kind==='water')waterGarden();
+  else if(kind==='pond'&&yard.pond.visible)feedPond();
+  else if(kind==='mail'){if(mail.pending)mail.open();else location.assign('/zadanie-na-segodnya/')}
+  else if(kind==='tree')showAlbum('tree');
+  else if(kind==='picture')showAlbum('art');
+  else if(kind==='shelf')showAlbum('shelf');
+  else if(kind?.startsWith('story:'))location.assign(kind.slice(6)+'#read');
+  else if(kind?.startsWith('say:'))sayLetter(kind.slice(4));
+  else if (kind === 'fly') catchFly();
+  else if(kind==='roll') roll();
+  else if (kind === 'cat') handlePet();
   else if (kind === 'bowl') handleBowl();
 }
 
@@ -1210,6 +1293,7 @@ function getState() {
     satiety: state.satiety,
     mood: state.mood,
     equipped: { ...state.equipped },
+    extra: {...state.extra}, progress: { ...state.progress }, decor: { ...state.decor },
     soundOn: state.soundOn,
   };
 }
@@ -1225,6 +1309,7 @@ let lastHoverAt = 0;
 function wireCanvas() {
   canvas.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if(pointerState||event.isPrimary===false){pointerState=null;canvas.classList.remove('is-dragging');return}
     pointerState = {
       id: event.pointerId,
       x: event.clientX,
@@ -1261,7 +1346,7 @@ function wireCanvas() {
     const down = pointerState;
     pointerState = null;
     canvas.classList.remove('is-dragging');
-    if (cancelled || down.moved) return;
+    if (cancelled || down.moved||Math.hypot(event.clientX-down.x,event.clientY-down.y)>9) return;
     if (performance.now() - down.time > 700) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     handleTap(event.clientX, event.clientY);
@@ -1329,11 +1414,12 @@ function onToyPointerUp(event) {
 }
 
 function onToyPointerDown(event) {
-  if (!toy || !cat || event.target !== canvas) return;
+  if (walk?.busy||atlas?.occupied||mail?.active||!toy || !cat || event.target !== canvas) return;
   if (event.pointerType === 'mouse' && event.button !== 0) return;
   if (busy || toyPointer.id !== null) return;
   if (!setToyPointerNdc(event)) return;
-  if (!toy.hitTest(toyRaycaster)) return;
+  if (catching || !toy.hitTest(toyRaycaster)) return;
+  chasing=0;
 
   // Забираем событие себе — OrbitControls не должен вращать камеру.
   event.stopPropagation();
@@ -1373,7 +1459,599 @@ function wireToy() {
   window.addEventListener('pointerdown', onToyPointerDown, true);
 }
 
+function earn(id) {
+  const gift = gifts.find(item => item[0] === id);
+  if (state.progress[id] >= gift[4]) return;
+  if (++state.progress[id] === gift[4]) {
+      openParcel([gift]);
+    showToast('🎁 ' + gift[2] + ' — открой подарки!');
+    starsPill.classList.add('has-gift');
+    spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.84,0)), 5);
+  }
+  saveState();
+  if (byId('collection').open) renderCollection();
+}
+
+let life,quietTime=0,greeted=false,bringing=false,tab='all',walkIndex=0;
+const panel=()=>byId('collection');
+const buttons=[['all','Все'],['wear','Наряды'],['play','Игрушки'],['home','Комната'],['garden','Сад'],['weather','Погода'],['album','Память']];
+const extras=[['cap','🧢','Кепка'],['crown','👑','Корона'],['bow','🎀','Бантик'],['daisy','🌼','Панама садовника']];
+function wardrobe(next='all'){
+  if(busy||catching)return;
+  stopToyPlay();tab=next;renderCollection();
+  starsPill.classList.remove('has-gift');
+  if(!panel().open)panel().showModal();
+  panel().scrollTop=0;
+}
+function tile(parent,label,desc,action,on=false){
+  const btn=document.createElement('button');btn.type='button';
+  const strong=document.createElement('strong');strong.textContent=label;
+  const small=document.createElement('small');small.textContent=desc;
+  btn.append(strong,small);btn.onclick=action;parent.append(btn);
+  if(on)btn.setAttribute('aria-pressed','true');return btn;
+}
+function remember(text,picture=false){
+  const entries=read('memories',[]);
+  if(!picture&&entries.some(e=>e.text===text))return;
+  const item={text,day:new Date().toLocaleDateString('ru-RU')};
+  if(picture){
+    const c=document.createElement('canvas'),s=Math.min(1,520/Math.max(canvas.width,canvas.height));
+    c.width=Math.floor(canvas.width*s);c.height=Math.floor(canvas.height*s);
+    const ctx=c.getContext('2d');ctx.fillStyle=life.night?'#252744':outdoors?'#def6db':'#fff0dd';ctx.fillRect(0,0,c.width,c.height);
+    world.renderer.render(world.scene,world.camera);ctx.drawImage(canvas,0,0,c.width,c.height);
+    item.image=c.toDataURL('image/webp',.81);
+  }
+  write('memories',[item,...entries].slice(0,18));
+  return read('memories',[])[0]?.image===item.image;
+}
+function renderCollection(){
+  const tabs=byId('giftTabs'),list=byId('gifts');tabs.replaceChildren();list.replaceChildren();
+  byId('giftTitle').textContent=tab==='all'?'Мои подарки':buttons.find(b=>b[0]===tab)[1];
+  for(const [id,title] of buttons){
+    const b=document.createElement('button');b.textContent=title;b.setAttribute('aria-pressed',String(id===tab));b.onclick=()=>wardrobe(id);tabs.append(b);
+  }
+  const shortcuts={all:['✨ Мои приключения','map'],home:['🛋 Обустроить','sets'],wear:['🎭 Костюмы','wear'],play:['🧸 Новые игрушки','toys'],garden:['🌿 Прогулки','garden'],album:['🏅 Мои успехи','album']};
+  const action=shortcuts[tab];
+  if(action)tile(list,action[0],'Открыть →',()=>{panel().close();atlas.open(action[1])});
+  if(tab==='all'||tab==='play'){
+    tile(list,'📬 Почта котёнка','Подарки из игр',()=>{panel().close();mail.open()});
+  }
+  if(tab==='album'){
+    tile(list,'📷 Сфотографировать','Оставить в альбоме',()=>{
+      const ok=remember((outdoors?'В саду':'Дома')+' · '+(ACCESSORY_ITEMS[state.equipped.head]?.label||'Буквоша'),true);
+      if(ok)wardrobe('album');else showToast('Не хватает места для фото');
+    });
+    for(const entry of read('memories',[])){
+      const a=document.createElement(entry.image?'a':'article');
+      if(entry.image){a.href=entry.image;a.download='bukwosha.webp';const img=new Image();img.src=entry.image;img.alt='';a.append(img)}
+      a.append(document.createTextNode(entry.text+' · '+entry.day));list.append(a);
+    }
+    for(const [key,pic] of Object.entries(read('artwork'))){
+      if(!pic?.image?.startsWith('data:image/'))continue;
+      const b=tile(list,key==='★'?'Мой рисунок':'Буква '+key,'В рамку',()=>{write('frame',key);location.assign(location.pathname)});
+      const img=new Image();img.src=pic.image;img.alt='';b.prepend(img);
+    }
+    return;
+  }
+  if(tab==='weather'){
+    for(const [id,title] of [['auto','📅 Календарь'],['spring','🌸 Весна'],['summer','☀ Лето'],['autumn','🍁 Осень'],['winter','❄ Зима']]){
+      tile(list,title,'Время года',()=>{life.choose('season',id);life.choose('weather','auto');panel().close();if(!outdoors)switchPlace(true)},(life.prefs.season||'auto')===id);
+    }
+    for(const [key,value,label] of [['time','auto','🕒 По часам'],['weather','auto','🍂 По сезону'],['time','day','☀️ День'],['time','night','🌙 Ночь'],['weather','clear','🌤 Ясно'],['weather','rain','🌧 Дождь'],['weather','snow','❄️ Снег']]){
+      tile(list,label,key==='time'?'Время суток':'В саду',()=>{
+        life.choose(key,value);panel().close();if(key==='weather'&&!outdoors)switchPlace(true);
+      },(life.prefs[key]||'auto')===value);
+    }
+    return;
+  }
+  if(tab==='garden'){
+    for(const [id,name,label] of [['swing','Качели','Покачаться'],['slide','Горка','Скатиться'],['sand','Песочница','Построить замок'],['plant',places.stage===4?'Новый цветок':places.stage?'Подсолнух':'Посадить семечко',places.stage&&places.stage<4?'Полить · '+(places.stage-1)+'/3':'Посадить']]){
+      tile(list,name,label,()=>playground(id));
+    }
+    tile(list,'💧 Полить','Цветы и ростки',waterGarden);
+    tile(list,'🐟 Покормить','Рыбки в пруду',feedPond);
+  }
+  if(tab==='home'){
+    for(const [id,name] of [['rug','Ковёр'],['shelf','Полка'],['bed','Лежанка']]){
+      tile(list,name,'Переставить →',()=>{
+        if(outdoors||area!=='hall')switchPlace(false);
+        const layout=read('placements');layout[id]=((layout[id]||0)+1)%3;
+        write('placements',layout);arrange();atlas?.editor.quick(id);panel().close();markInteracted();
+        if(id==='bed')cat.moveTo(cat.bed.x,cat.bed.z,{speed:2,faceYaw:1});
+      });
+    }
+  }
+  if(tab==='all'||tab==='wear'){
+    if(tab==='wear'){
+      for(const [id,title] of [['Wash','🫧 Умыться'],['Scratch','🐾 Почесать ушко'],['Stretch','☀ Потянуться']])
+        tile(list,title,'Попробовать',()=>{panel().close();markInteracted();cat.cancelWalk();cat.gesture(id)});
+    }
+    for(const [id,icon,label] of extras){
+      const slot=ACCESSORY_ITEMS[id].slot,on=state.equipped[slot]===id;
+      const locked=id==='daisy'&&!read('watered',false);
+      const b=tile(list,label,locked?'Полей цветы →':on?'✓ Снять':'Надеть',()=>{
+        if(locked){wardrobe('garden');return}
+        panel().close();markInteracted();setEquipped(slot,on?null:id);cat.celebrate(.74);audio.chime(false);
+      },on);
+      const symbol=document.createElement('span');symbol.textContent=icon;b.prepend(symbol);
+    }
+  }
+  if(tab==='play')tile(list,'🎣 Удочка','Играть',()=>{panel().close();toyButtons[0].click()});
+  const unlocks=document.createElement('div');fillGifts(unlocks);
+  for(const el of [...unlocks.children]){
+    const id=el.dataset.id;
+    const type=ACCESSORY_ITEMS[id]?'wear':outsideItems.includes(id)?'garden':['yarn','ball','rod'].includes(id)?'play':'home';
+    if(tab==='all'||tab===type)list.append(el);
+  }
+}
+function arrange(){
+  const cfg=read('placements'),bedZ=[.72,-.23,1.05][cfg.bed||0];
+  room.bed.position.z=bedZ;cat.bed={x:ROOM_LAYOUT.bed.x,z:bedZ};
+  for(const carpet of room.carpets)carpet.position.z=[.28,-.73,.92][cfg.rug||0];
+  yard.shelf.position.z=[2.59,2.95,2.13][cfg.shelf||0];
+}
+function waterGarden(){
+  panel().close();if(!outdoors)switchPlace(true);
+  if(!outdoors)return;
+  markInteracted();const first=!read('watered',false);
+  const grew=places.grow(false);write('watered',true);yard.water();audio.chime(false);
+  if(first){remember('Первый полив');starsPill.classList.add('has-gift')}
+  showToast(first?'🌼 В шкафу появилась панама!':'🌷 Цветы напились!',3200);
+  if(first)openParcel([['daisy','🌼','Панама садовника']]);
+  if(grew&&places.stage===4){showToast('🌻 Подсолнух расцвёл!');remember('Первый подсолнух');spawnStars(new THREE.Vector3(.24,1.55,-2.38),10)}
+  cat.moveTo(1,-1.18,{speed:2,faceYaw:2.6});
+}
+function feedPond(){
+  if(!yard.pond.visible){
+    if(book().unlocked.includes('pond')){state.extra.pond=true;decorate();saveState()}
+    else {panel().close();showToast('Собери 5 мозаик или раскрась рыбку',3600);return}
+  }
+  panel().close();if(!outdoors)switchPlace(true);markInteracted();
+  yard.feed();audio.pop(480);remember('Покормили рыбок');
+  cat.moveTo(1.34,1.73,{speed:2,faceYaw:.93});showBubble('Рыбки, обед! 🐟');
+}
+let sleepClose=false;
+async function restKitten(){
+  if(busy||catching)return;
+  if(cat.sleeping||cat.bedtime){
+    if(cat.bedtime)cat.cancelWalk();
+    markInteracted();cat.gesture('Stretch');showBubble('Мур-р!');return
+  }
+  stopToyPlay();if(outdoors||!room.bed.visible)switchPlace(false,'bedroom');markInteracted();
+  hideBubble();cat.bedtime=true;
+  const arrived=await cat.moveTo(cat.bed.x,cat.bed.z,{speed:1.75,faceYaw:.97});
+  if(arrived&&cat.bedtime&&!outdoors){
+    cat.sleeping=true;
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      world.focusBed(cat.bed);sleepClose=true;
+    }
+  }
+  cat.bedtime=false;
+}
+function celebrateLetters(){
+  const letters=book().known,known=read('metLetters',[]);
+  const fresh=letters.filter(x=>!known.includes(x));
+  if(!fresh.length)return false;
+  write('metLetters',letters);const text='Новая буква · '+fresh.at(-1);
+  remember(text);cat.celebrate(.92);showBubble(text+' ⭐',3100);
+  spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()),5);return true;
+}
+function companion(dt,t){
+  life.update(dt,t,outdoors);
+  byId('sleepBtn').textContent=cat.sleeping||cat.bedtime?'☀ Встать':'🌙 Спать';
+  if(walk?.protects){
+    audio.atmosphere(dt,cat.state==='walk',outdoors,life.weather,life.night);
+    return
+  }
+  habits(dt);
+  if(places.riding||cat.habit||!loaderHidden||busy||catching||cat.bedtime||cat.sleeping||toy.isPlaying||chasing>0||document.hidden)return;
+  if(document.querySelector('dialog[open]'))return;
+  if(!greeted){
+    greeted=true;
+    if(!hasInteracted&&!outdoors&&area==='hall')cat.moveTo(.76,1.17,{speed:2.55,faceYaw:.68});
+    if(!hasInteracted&&!celebrateLetters()){showBubble(mail?.pending?'Письмо для тебя! 📬':life.night?'Добрый вечер!':'Привет! 🐾',2200);cat.celebrate(.57)}
+  }
+  if(bringing){
+    const p=cat.group.position;
+    rolling.ball.position.set(p.x+.49*Math.sin(cat.group.rotation.y),.72,p.z+.49*Math.cos(cat.group.rotation.y));
+    return;
+  }
+  if(cat.state!=='idle')return;
+  quietTime+=dt;
+  if(outdoors&&quietTime>7){
+    quietTime=0;const [x,z]=[[-1.4,-1.1],[.85,1.36],[-1.13,1.75],[.56,-1.4]][walkIndex++%4];
+    cat.moveTo(x,z,{speed:1.55,faceYaw:.7});return;
+  }
+  if(!outdoors&&quietTime>6&&!cat._outing&&rolling.ball.visible&&!life.night&&!invited){
+    invited=true;const p=rolling.ball.position;
+    cat.moveTo(p.x,p.z,{speed:2.1,faceYaw:.65}).then(ok=>{
+      if(!ok||outdoors||busy||cat.bedtime||!rolling.ball.visible||toy.isPlaying)return;
+      bringing=true;
+      cat.moveTo(.12,1.28,{speed:1.8,faceYaw:.65}).then(arrived=>{
+        if(!bringing)return;
+        bringing=false;if(arrived){rolling.reset(state.extra.yarn?'yarn':'ball');showBubble('Поиграем?',2800)}
+      });
+    });
+  }
+}
+let invited=false;
+
+
+function fillGifts(list) {
+  schoolGifts(list);
+  for (const [id,icon,label,task,goal] of gifts) {
+    const count = state.progress[id];
+    const active = id === 'wizard' ? state.equipped.head === id : state.decor[id];
+    const btn = document.createElement('button');
+    btn.disabled = count < goal;
+    btn.setAttribute('aria-pressed',String(active));
+    const action = active ? '✓ Убрать' : id === 'wizard' ? 'Надеть' : 'Поставить';
+    btn.innerHTML = '<span>' + icon + '</span><strong>' + label + '</strong><small>' +
+      (btn.disabled ? task + ' · ' + count + '/' + goal : action) + '</small>';
+    btn.onclick = () => {
+      if (id === 'wizard') setEquipped('head',active ? null : id);
+      else {
+        state.decor[id] = !active;
+        if(outdoors)switchPlace(false);
+        decorate();
+        saveState();
+      }
+      byId('collection').close();
+      markInteracted();
+      cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
+      cat.celebrate(.65);
+      audio.chime(false);
+    };
+    btn.dataset.id=id;list.append(btn);
+  }
+}
+
+let yard, rolling, outdoors=false, chasing=0, catching=false;
+const outsideItems=['pond','house','lights'];
+function switchPlace(next,key='hall'){
+  if(busy||catching||toyPointer.id!==null)return;
+  stopToyPlay();
+  markInteracted();
+  outdoors=next;
+  area=key;mail?.place();cat.outdoors=next||!['hall','bedroom'].includes(key);
+  room.group.visible=playProps.group.visible=!next;
+  yard.garden.visible=next;
+  playProps.group.visible=!next&&key==='hall';
+  byId('doIt').hidden=next||key==='hall'||key==='bedroom';
+  byId('doIt').textContent=rooms[key][2];
+  if(!next&&key!=='hall')audio.pop(390);
+  decorate();
+  document.body.classList.toggle('outside',next);
+  hideBubble();
+  byId('albumBtn').textContent=next?'🌳 Буквы':'📚 Полка';
+  byId('exit').textContent=next?'🏠 Домой':'🌳 В сад';
+  byId('hunt').hidden=!next;
+  byId('sleepBtn').hidden=next;
+  byId('wardrobe').textContent=next?'🌷 Уход':'👕 Шкаф';
+  document.querySelector('.brand__title').textContent=next?'Сад котёнка':key==='hall'?'Комната котёнка':rooms[key][1];
+  cat.moveTo(0,.35,{speed:3,faceYaw:ROOM_LAYOUT.catFacingYaw});
+  world.resetCamera(false);
+  if(next)showBubble('Лови бабочку! 🦋');
+  scheduleLayoutHud();
+}
+function roll(){
+  if(!rolling.ball.visible||busy||catching)return;
+  stopToyPlay();
+  markInteracted();
+  rolling.kick(cat);
+  chasing=4;
+  audio.pop(565);
+}
+async function catchFly(manual=true){
+  if(!outdoors||busy||catching)return;
+  stopToyPlay();
+  markInteracted();
+  catching=true;
+  const {x,z}=yard.butterfly.position;
+  const arrived=await cat.moveTo(x,z,{speed:3.7,faceYaw:.58});
+  catching=false;
+  if(!arrived||!outdoors)return;
+  cat.celebrate(1.34);
+  spawnSparkles(yard.butterfly.position,12);
+  audio.chime(false);
+  yard.next();
+  if(!manual){showBubble('Поймал! 🦋');return}
+  award('flies');
+  const count=book().flies;
+  if(count===1)remember('Первая бабочка');
+  if(count===5){
+    showToast('🎁 Фонарики для сада! Открой подарки',3500);
+    starsPill.classList.add('has-gift');
+    bump(starsPill);
+  }
+  showBubble('🦋 '+count+(count<5?' / 5':'!'));
+}
+function decorate(){
+  const extra=state.extra;
+  room.decorate({...state.decor,...extra});
+  yard.decorate(extra);
+  places.enter(area);places.lamp.visible=!!extra.lamp&&['hall','bedroom'].includes(area);
+  rolling.reset(extra.yarn?'yarn':extra.ball||area==='games'?'ball':null);
+  byId('kick').hidden=!rolling.ball.visible;
+  byId('kick').textContent=extra.yarn?'🧶 Катить':'⚽ Играть';
+  toy.star.visible=!!extra.rod;
+  toy.original.forEach(m=>m.visible=!extra.rod);
+}
+function schoolGifts(list){
+  const stats=book();
+  for(const [id,icon,label,task,field,goal,url] of prizes){
+    const slot=ACCESSORY_ITEMS[id]?.slot;
+    const active=slot?state.equipped[slot]===id:state.extra[id];
+    const open=stats.unlocked.includes(id);
+    const el=document.createElement(open?'button':'a');
+    el.innerHTML='<span>'+icon+'</span><strong>'+label+'</strong>';
+    const caption=document.createElement('small');
+    caption.textContent=open?(active?'✓ Убрать':slot?'Надеть':outsideItems.includes(id)?'В сад':'Выбрать'):task+' · '+Math.min(stats[field],goal)+'/'+goal+' →';
+    el.append(caption);
+    if(!open){
+      el.href=url.startsWith('/')&&!location.pathname.startsWith('/kot/')?'https://bukwosha.ru'+url:url;
+      if(id==='lights')el.onclick=e=>{e.preventDefault();byId('collection').close();switchPlace(true);};
+    }else{
+      el.setAttribute('aria-pressed',String(!!active));
+      el.onclick=()=>{
+        byId('collection').close();
+        stopToyPlay();
+        if(slot)setEquipped(slot,active?null:id);
+        else {
+          if(id==='yarn'||id==='ball') state.extra.yarn=state.extra.ball=false;
+          state.extra[id]=!active;
+          if(!active && outsideItems.includes(id) && !outdoors)switchPlace(true);
+          if(!active && ['bed','books','lamp'].includes(id) && (outdoors||area!=='hall'))switchPlace(false);
+          decorate();
+          saveState();
+        }
+        markInteracted();
+        cat.celebrate(.8);
+        audio.chime(false);
+      };
+    }
+    el.dataset.id=id;list.append(el);
+  }
+}
+function sayLetter(letter){
+  showBubble(letter+' ✨');
+  if(state.soundOn && 'speechSynthesis' in window){
+    const u=new SpeechSynthesisUtterance(letter);u.lang='ru-RU';u.rate=.8;
+    window.speechSynthesis.cancel();window.speechSynthesis.speak(u);
+  }
+}
+function showAlbum(type){
+  const dialog=byId('album'),body=byId('albumContent');
+  body.replaceChildren();
+  const add=(name,action)=>{
+    const b=document.createElement('button');b.textContent=name;b.onclick=action;body.append(b);return b;
+  };
+  const nav=(name,url)=>add(name,()=>location.assign(url));
+  const title=document.createElement('h2');body.append(title);
+  if(type==='tree'){
+    title.textContent='Дерево азбуки · '+book().letters+'/33';
+    for(const l of book().known)add(l,()=>sayLetter(l));
+    nav('Отметить буквы','/treker-bukv/');nav('Письмо котёнка','/zadanie-na-segodnya/');
+  }else if(type==='shelf'){
+    title.textContent='Моя полка';
+    const books=document.createElement('div');books.className='album-books';body.append(books);
+    const buttons=new Map();
+    for(const [url,name] of Object.entries(read('shelf'))){
+      if(!/^\/skazki\/[\w/-]+\/$/.test(url))continue;
+      const b=add(name,()=>location.assign(url+'#read'));books.append(b);buttons.set(url,b);
+    }
+    if(buttons.size)fetch('/js/tales.json').then(r=>r.json()).then(tales=>{
+      for(const tale of tales){
+        const b=buttons.get(tale.path);
+        if(!b)continue;
+        const img=new Image();img.src=tale.cover;img.alt='';img.loading='lazy';b.prepend(img);
+      }
+    }).catch(()=>{});
+    nav('Выбрать сказку','/skazki/');add('Мои рисунки',()=>showAlbum('art'));
+  }else{
+    title.textContent='Выбери картину для комнаты';
+    for(const [id,pic] of Object.entries(read('artwork'))){
+      if(!pic?.image?.startsWith('data:image/'))continue;
+      const b=add(id==='★'?'Мой рисунок':id,()=>{write('frame',id);location.assign('/kot/')});
+      const img=new Image();img.src=pic.image;img.width=90;img.alt='';b.append(img);
+    }
+    nav('Раскрасить ещё','/raskraski/');add('Мои книги',()=>showAlbum('shelf'));
+  }
+  nav('Карта мира','/#world');
+  if(!dialog.open)dialog.showModal();
+}
+let mail,atlas,walk;
+let places,area='hall',habitClock=0,habitIndex=0;
+function roomMenu(){
+  if(busy||catching)return;
+  const dialog=byId('album'),body=byId('albumContent');
+  body.replaceChildren();
+  const title=document.createElement('h2');title.textContent='Куда пойдём?';body.append(title);
+  for(const [key,text] of [['map','🗺 Карта'],['sets','🛋 Обустроить']]){
+    const b=document.createElement('button');b.textContent=text;
+    b.onclick=()=>{dialog.close();atlas.open(key)};body.append(b)
+  }
+  for(const [id,[icon,label]] of Object.entries(rooms)){
+    const b=document.createElement('button');b.textContent=icon+' '+label;
+    b.setAttribute('aria-pressed',String(!outdoors&&area===id));
+    b.onclick=()=>{dialog.close();switchPlace(false,id)};
+    body.append(b);
+  }
+  dialog.showModal();
+}
+function activity(){
+  if(busy||catching)return;
+  if(area==='kitchen')return handleFood('fish',foodButtons[0]);
+  if(area==='bedroom')return restKitten();
+  if(area==='attic')return wardrobe('all');
+  if(area==='hall')return handlePet();
+  markInteracted();stopToyPlay();cat.cancelWalk();
+  if(area==='bath'){
+    cat.gesture('Wash');audio.pop();showBubble('Моем лапки!');
+    spawnSparkles(cat.getHeadWorldPosition(new THREE.Vector3()),9);
+  }else if(rolling.ball.visible)roll();
+  else{cat.celebrate(1.05);audio.squeak();showBubble('Лови помпон!')}
+}
+async function playground(id){
+  if(busy||catching)return;
+  panel().close();
+  if(!outdoors)switchPlace(true);
+  if(!outdoors)return;
+  markInteracted();stopToyPlay();
+  if(id==='plant'){
+    if(places.grow(true)){showToast('🌱 Семечко посажено. Полей его три раза!');audio.pop(640)}
+    else waterGarden();
+    return;
+  }
+  const [x,z]=({swing:[-2.52,.53],slide:[2.48,-2.04],sand:[-.52,2.1]})[id];
+  const ok=await cat.moveTo(x,z,{speed:2.9,faceYaw:id==='sand'?-1:.32});
+  if(!ok||!outdoors||busy)return;
+  places.start(id);audio.squeak(640);
+  if(id==='sand'){cat.gesture('Wash');showBubble('Мой замок!');spawnStars(new THREE.Vector3(-1.43,1,2.59),6)}
+}
+function openParcel(items){
+  parcel(items,()=>{
+    markInteracted();cat.celebrate(1.3);audio.chime(true);
+    spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()),15);
+    remember('Подарок · '+items.map(item=>item[2]).join(', '));
+  },()=>wardrobe());
+}
+function homeSetup(){
+  places=buildPlaces(room,yard);
+  byId('doors').onclick=roomMenu;byId('doIt').onclick=activity;
+  canvas.addEventListener('pointermove',e=>{
+    if(e.buttons||e.pointerType==='touch')return;
+    const rect=canvas.getBoundingClientRect();
+    const p=worldToScreen(cat.getHeadWorldPosition(tmpHead));
+    cat.gaze={x:clamp((e.clientX-rect.left-p.x)/220,-1,1),y:clamp((e.clientY-rect.top-p.y)/200,-1,1)};
+  });
+  canvas.addEventListener('pointerleave',()=>cat.gaze=null);
+  window.addEventListener('pointerdown',()=>audio._unlock(),{once:true});
+}
+function habits(dt){
+  audio.atmosphere(dt,cat.state==='walk',outdoors,life.weather,life.night);
+  if(document.querySelector('dialog[open]')||!loaderHidden||busy||cat.sleeping||cat.bedtime||places.riding||cat.state!=='idle'||toy.isPlaying||cat.habit||document.hidden)return;
+  habitClock+=dt;
+  if(habitClock>8){
+    habitClock=0;
+    if(outdoors&&habitIndex%3===2&&!life.night){habitIndex++;catchFly(false);return}
+    if(area==='games'&&rolling.ball.visible){roll();return}
+    cat.gesture(habitIndex++%2?'Scratch':'Wash');
+  }
+}
+
+function initWorlds(){
+  yard=createGarden(world.scene,room.group);
+  life=createLife(world,room,yard);
+  homeSetup();
+  window.addEventListener('pet:parcel',e=>openParcel(e.detail));
+  arrange();
+  byId('sleepBtn').onclick=restKitten;
+  byId('wardrobe').onclick=()=>wardrobe(outdoors?'garden':'wear');
+  cat.loadAccessoryModel('daisy','assets/models/daisy.glb').catch(console.warn);
+  window.addEventListener('focus',()=>{if(!busy&&!cat.sleeping)celebrateLetters()});
+  rolling=makeToy(world.scene);
+  toy.original=[...toy.lureGroup.children];
+  toy.star=new THREE.Group();
+  toy.lureGroup.add(toy.star);
+  for(let i=0;i<5;i++){
+    const a=2*Math.PI*i/5;
+    const ray=new THREE.Mesh(new THREE.ConeGeometry(.152,.3,6),lam(0xffc33c));
+    ray.position.set(-Math.sin(a)*.14,Math.cos(a)*.14,0);
+    ray.rotation.z=a;
+    toy.star.add(ray);
+  }
+  toy.star.add(new THREE.Mesh(new THREE.SphereGeometry(.154,10,8),lam(0xffe88a)));
+  decorate();
+  mail=createPost({
+    world,cat,audio,places,shadow:room.shadowMaterial,
+    stage:on=>{
+      toy.root.visible=!on;
+      rolling.ball.visible=!on&&!!(state.extra.yarn||state.extra.ball||area==='games');
+      yard.butterfly.visible=!on;
+      places.frameGift(on);
+    },
+    canStart:()=>!busy&&!catching&&toyPointer.id===null,
+    travel:zone=>switchPlace(zone==='garden',zone==='garden'?'hall':zone),
+    roomNow:()=>outdoors?'garden':area,rest:()=>{stopToyPlay();markInteracted()},
+    remember,stars:spawnStars,bubble:showBubble,hideBubble,layout:layoutHud,
+  });
+  let snapshot;
+  atlas=buildAtlas({
+    world,cat,canvas,room,yard,places,mail,life,audio,tip:showToast,stars:spawnStars,bubble:showBubble,
+    remember,say:sayLetter,rooms:roomMenu,album:()=>wardrobe('album'),layout:layoutHud,
+    zone:()=>outdoors?'garden':area,travel:id=>switchPlace(id==='garden',id==='garden'?'hall':id),
+    weather:v=>life.choose('weather',v),
+    ready:()=>!busy&&!catching&&!mail.active&&toyPointer.id===null,
+    rest:()=>{stopToyPlay();chasing=0;cat.stopFollow();markInteracted();cat.cancelWalk();hideBubble()},
+    dressed:()=>state.equipped,suit:id=>{setEquipped('head',id);setEquipped('neck',id?id+'Vest':null)},
+    hide(){
+      const hidden=[room.group,yard.garden,playProps.group,toy.root,rolling.ball,mail.dock,walk.scene,...atlas.isolated];
+      snapshot={list:hidden.map(o=>[o,o.visible]),position:cat.group.position.clone(),out:cat.outdoors};
+      hidden.forEach(o=>o.visible=false);world.controls.enabled=false;hideBubble()
+    },
+    restore(){
+      if(!snapshot)return;
+      snapshot.list.forEach(([o,v])=>o.visible=v);
+      cat.group.position.copy(snapshot.position);cat.outdoors=snapshot.out;cat.faceYaw(.68);cat.gaze=null;
+      cat.playTime=null;world.controls.enabled=true;hideBubble();markInteracted();snapshot=null
+    },
+    clap:()=>audio.applause()
+  });
+  walk=makeWalk({
+    world,cat,room,yard,props:playProps,atlas,mail,rolling,bubble:showBubble,tip:showToast,stars:spawnStars,audio,
+    zone:()=>outdoors?'garden':area,rooms:roomMenu,action:runAction,sleep:restKitten,
+    rollName:()=>state.extra.yarn?'Клубок':'Мяч',roll,
+    ready:()=>loaderHidden&&!busy&&!catching&&!mail.active&&!atlas.occupied&&toyPointer.id===null,
+    prepare:()=>{stopToyPlay();invited=true;markInteracted(true);cat.cancelWalk();hideBubble()}
+  });
+  const zoom=factor=>{sleepClose=false;world.zoomBy(factor);audio.pop(factor>1?641:464)};
+  byId('near').onclick=()=>zoom(1.235);
+  byId('far').onclick=()=>zoom(1/1.235);
+  byId('exit').onclick=()=>switchPlace(!outdoors);
+  byId('kick').onclick=roll;
+  byId('hunt').onclick=catchFly;
+  if(!location.pathname.startsWith('/kot/'))byId('portal').href='https://bukwosha.ru/igry/';
+  const query=new URLSearchParams(location.search);
+  byId('albumBtn').onclick=()=>showAlbum(outdoors?'tree':'shelf');
+  if(query.has('shelf'))queueMicrotask(()=>showAlbum('shelf'));
+  if(query.has('tree'))queueMicrotask(()=>showAlbum('tree'));
+  if(query.has('pond')&&!state.extra.pond&&!read('artwork').Р)queueMicrotask(()=>starsPill.click());
+  if(query.has('garden'))switchPlace(true);
+  if(query.has('gifts'))queueMicrotask(()=>{
+    const fresh=book().unlocked.filter(id=>!read('seenGifts',[]).includes(id));
+    write('seenGifts',book().unlocked);
+    if(fresh.length){cat.celebrate(1.2);spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()),12);showBubble('Ура! Новые подарки!',2400)}
+    starsPill.click();
+  });
+  window.addEventListener('focus',()=>{if(byId('collection').open)renderCollection();});
+}
+function updateWorlds(dt,t){
+  if(outdoors)yard.update(t);
+  if(!walk?.frozen)rolling.update(dt);
+  if(chasing>0){
+    chasing-=dt;
+    const p=rolling.ball.position;
+    cat.follow(p.x,p.z,{speed:3.55});
+    if(Math.hypot(p.x-cat.group.position.x,p.z-cat.group.position.z)<.83 || chasing<=0){
+      cat.stopFollow();
+      if(chasing>0){
+        rolling.kick(cat);
+        cat.celebrate(.62);
+        spawnSparkles(p,6);
+        audio.pop(660);
+      }
+      chasing=0;
+    }
+  }
+}
+
+
 function wireHud() {
+  initWorlds();
+  starsPill.onclick = () => {
+    wardrobe();
+  };
   foodButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       handleFood(btn.dataset.food, btn);
@@ -1387,31 +2065,21 @@ function wireHud() {
   soundBtn.addEventListener('click', handleSoundToggle);
 
   viewResetBtn.addEventListener('click', () => {
-    world.resetCamera(false);
+    sleepClose=false;world.resetCamera(false);
     audio.pop(480);
   });
 
   toyButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (toy.state === 'rest') {
-        // Вынимаем удочку из меню в игру
-        toy.release(); // Сброс любых автоматических режимов
-        toy.state = 'playing';
-        toy.held = true;
-        toy.autoTime = 0;
-        // Устанавливаем приманку перед кота
-        const target = new THREE.Vector3(0, 0.42, 0);
-        toy.grab(target);
-        busy = true;
-        setDockBusy(true);
-        btn.classList.add('is-flying');
+      if (busy) return;
+      markInteracted();
+      if(catching)return;
+      chasing=0;
+      if (toy.isPlaying) stopToyPlay();
+      else {
+        toy.grab(new THREE.Vector3(0, .42, 0));
+        toy.release();
         audio.squeak(820);
-      } else {
-        // Возвращаем удочку в меню
-        stopToyPlay();
-        busy = false;
-        setDockBusy(false);
-        btn.classList.remove('is-flying');
       }
     });
   });
@@ -1430,6 +2098,7 @@ function wireLayout() {
     const ro = new ResizeObserver(scheduleLayoutHud);
     ro.observe(hudTop);
     ro.observe(hudDock);
+    ro.observe(document.querySelector('.places'));
   }
   document.fonts?.ready?.then(scheduleLayoutHud).catch(() => {});
   window.setTimeout(scheduleLayoutHud, 300);
@@ -1445,7 +2114,12 @@ let startupVisualsReady = false;
 function hideLoader() {
   if (loaderHidden) return;
   loaderHidden = true;
+  window.dispatchEvent(new Event('kitten:ready'));
+  loaderEl.querySelector('button')?.remove();
   loaderEl.classList.add('is-hidden');
+  const q=new URLSearchParams(location.search);
+  if(q.has('mail')&&mail)mail.open(q.get('mail'));
+  else atlas?.boot(q);
 }
 
 function settleStartupVisuals() {
@@ -1482,13 +2156,30 @@ function autoLoadCatModel() {
 }
 
 function frame(dt, time) {
-  room.update(dt, time);
+  if (byId("collection").open) return;
+  if(atlas?.trip.active){
+    atlas.tick(dt,time,false);cat.update(dt);updateParticles(dt);
+    if(bubble.visible){bubble.timer+=dt;if(bubble.timer>=bubble.duration)hideBubble();else positionBubble()}
+    return;
+  }
+  if(mail?.active){
+    cat.idleTime=0;
+    mail.update(dt);
+    life.update(dt,time,outdoors);
+  }else if(!byId('postOffice').open&&!atlas?.occupied&&!byId('atlas').open)companion(dt,time);
+  atlas?.tick(dt,time,!mail?.active&&!walk?.protects&&!busy&&!catching&&!document.querySelector('dialog[open]')&&!toy.isPlaying&&!places.riding);
+  cat.night=life.night;
+  updateWorlds(dt,time);
+  if(!outdoors)room.update(dt, time);
   if (toy) {
     toy.update(dt);
     updateToyPlay(dt);
   }
   cat.update(dt);
-  if (playProps) {
+  places.tick(dt,time,cat,outdoors);
+  walk?.update(dt,time);
+  if(!sleepClose&&!mail?.active&&!atlas?.occupied)world.trackKitten(cat.group.position,dt);
+  if (!mail?.active&&playProps && !outdoors&&area==='hall') {
     playProps.update(dt);
     updatePropKnock(dt);
   }

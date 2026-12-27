@@ -18,6 +18,11 @@
       }
     }
   </script>
+  <link rel="modulepreload" href="./vendor/three.module.js">
+  <link rel="modulepreload" href="./src/main.js">
+  <link rel="stylesheet" href="./src/voyage.css">
+  <link rel="stylesheet" href="./src/mail.css">
+  <link rel="stylesheet" href="./src/playroom.css">
 </head>
 <body>
   <div id="app" class="app">
@@ -31,7 +36,7 @@
       <span class="backdrop__paw backdrop__paw--three">🐾</span>
     </div>
 
-    <canvas id="scene-canvas" class="scene-canvas" aria-label="3D-комната котёнка: нажми на котика или на миску"></canvas>
+    <canvas id="scene-canvas" class="scene-canvas" aria-label="Комната котёнка. Нажми на пол, чтобы идти, или на игрушку, чтобы взять."></canvas>
 
     <div id="hud" class="hud">
       <header id="hudTop" class="hud-top">
@@ -95,13 +100,13 @@
         </div>
 
         <div class="top-actions">
-          <div class="stars card" id="starsPill" role="status" aria-live="polite" title="Звёздочки">
+          <button class="stars card" id="starsPill" aria-haspopup="dialog" title="Мои подарки">
             <svg class="stars__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M12 2.4l2.95 6 6.6.95-4.78 4.66 1.13 6.57L12 17.47 6.1 20.58l1.13-6.57L2.45 9.35l6.6-.95L12 2.4z" fill="currentColor" stroke="#E89B1C" stroke-width="1.2" stroke-linejoin="round"/>
               <path d="M12 5.3l1.75 3.56 3.93.57-2.84 2.77.67 3.9L12 14.2l-3.51 1.9.67-3.9-2.84-2.77 3.93-.57L12 5.3z" fill="#FFE38F" opacity=".75"/>
             </svg>
-            <span class="stars__value" id="starsValue">100</span>
-          </div>
+            <span class="stars__value" id="starsValue">100</span><span aria-label="Мои подарки">🎁</span>
+          </button>
           <button class="icon-btn card" id="soundBtn" type="button" aria-label="Выключить звук" aria-pressed="true">
             <svg class="icon icon--sound-on" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M4 9.4v5.2h3.5L12 18.4V5.6L7.5 9.4H4z" fill="currentColor"/>
@@ -115,12 +120,42 @@
         </div>
       </header>
 
+      <nav class="places" aria-label="Прогулка">
+        <a id="portal" href="/igry/" aria-label="К играм">‹ Игры</a>
+        <button id="postButton" aria-haspopup="dialog">📬 Почта</button>
+        <button id="chooseToy" aria-haspopup="dialog"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><ellipse cx="6" cy="12" rx="3.3" ry="4.6" transform="rotate(-25 6 12)"/><ellipse cx="13" cy="7" rx="3.3" ry="4.4"/><ellipse cx="21" cy="8" rx="3.3" ry="4.7" transform="rotate(13 21 8)"/><ellipse cx="27" cy="14" rx="3" ry="4.4" transform="rotate(28 27 14)"/><path d="M7 22Q10 14 16 14Q20 14 25 22C28 28 23 30 18 28Q16 27 13 28C6 31 4 26 7 22Z"/></svg>Взять</button>
+        <button id="toAtlas" aria-haspopup="dialog">✨ Мир</button>
+        <button id="doors">🚪 Комнаты</button>
+        <button id="doIt" hidden></button>
+        <button id="exit">🌳 В сад</button>
+        <button id="hunt" hidden>🦋 Лови</button>
+        <button id="albumBtn">📚 Полка</button>
+        <button id="wardrobe">👕 Шкаф</button>
+        <button id="sleepBtn">🌙 Спать</button>
+        <button id="kick" hidden>🧶 Катить</button>
+      </nav>
       <div class="hint" id="hint">
         <span class="hint__hand" aria-hidden="true">👆</span>
-        <span>Погладь котика, нажми на миску или возьми удочку 🎣</span>
+        <span>Нажми на пол или игрушку</span>
       </div>
 
       <div class="cat-bubble" id="catBubble" role="status" aria-live="polite"></div>
+
+      <div id="viewTools" role="group" aria-label="Масштаб комнаты">
+        <button id="near" aria-label="Приблизить" title="Ближе">+</button>
+        <button id="far" aria-label="Отдалить" title="Дальше">−</button>
+      </div>
+      <div id="pawBar" role="group" aria-label="Игрушка в лапках" hidden>
+        <div><strong id="pawTitle"></strong><small>Нажми на пол</small></div>
+        <button id="pawPlay">Играть</button>
+        <button id="pawDrop">Положить</button>
+        <button id="pawCancel" aria-label="Вернуть на место" title="Вернуть на место">↶</button>
+      </div>
+      <dialog id="pickToy" class="voyage" aria-labelledby="pickTitle">
+        <header><div><h2 id="pickTitle">Что взять в лапки?</h2><p>Выбери игрушку, потом нажми на пол.</p></div><button id="closePick" aria-label="Закрыть">×</button></header>
+        <div class="voyageGrid" id="pickList"></div>
+      </dialog>
+
 
       <button class="view-reset card" id="viewResetBtn" type="button" aria-label="Сбросить ракурс камеры">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -195,7 +230,67 @@
       </footer>
     </div>
 
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <dialog id="postOffice" aria-labelledby="mailTitle">
+  <header class="mail-header">
+    <div><h2 id="mailTitle">Почта котёнка</h2><p id="mailCount"></p></div>
+    <button id="mailClose" aria-label="Закрыть почту">×</button>
+  </header>
+  <div id="mailBody">
+    <section id="mailTicket" aria-live="polite">
+      <div class="stamp"><img id="mailArt" alt=""><span id="mailStatus"></span></div>
+      <div class="mail-copy">
+        <small id="mailSource"></small>
+        <h3 id="mailName"></h3>
+        <p id="mailDesc"></p>
+        <span id="mailArea"></span>
+      </div>
+      <div class="mail-actions" id="mailActions"></div>
+    </section>
+    <nav id="mailTabs" aria-label="Подарки по разделам"></nav>
+    <div id="mailCards"></div>
+  </div>
+</dialog>
+<section id="toyShow" hidden aria-label="Игра с подарком">
+  <div id="toyLabel" role="status"></div>
+  <div class="toy-controls">
+    <button id="toyReplay">↻ Ещё</button>
+    <button id="toyReturn">📬 Почта</button>
+    <button id="toyFinish">Готово</button>
+  </div>
+</section>
+
+    <dialog id="atlas" aria-labelledby="atlasTitle" class="voyage">
+      <header><div><h2 id="atlasTitle">Мои приключения</h2><p id="atlasScore"></p></div><button id="atlasClose" aria-label="Закрыть приключения">×</button></header>
+      <nav id="atlasNav" aria-label="Разделы приключений"></nav>
+      <div id="atlasBody"></div>
+    </dialog>
+    <div id="travelHud" class="voyage" hidden>
+      <div class="tripHeading"><h2 id="travelName"></h2><p id="travelTask" role="status"></p></div>
+      <footer><div id="travelActions"></div><div><button id="travelBack">‹ К карте</button><button id="travelEnd">Готово</button></div></footer>
+    </div>
+    <div id="editBar" class="voyage" hidden>
+      <header><div><h2>Обустройство</h2><output aria-live="polite"></output></div><button data-act="more">＋ Вещи</button></header>
+      <footer><div><select aria-label="Предмет"></select>
+      <button data-pin data-act="turn" aria-label="Повернуть">↻</button>
+      <button data-pin data-act="drop">Убрать</button></div>
+      <div><button data-move="-1,0" aria-label="Левее">←</button><button data-move="0,-1" aria-label="Выше">↑</button><button data-move="0,1" aria-label="Ниже">↓</button><button data-move="1,0" aria-label="Правее">→</button></div>
+      <div><button data-act="cancel">Отмена</button><button data-act="keep">✓ Сохранить</button></div></footer>
+    </div>
+    <dialog id="diploma" class="voyage" aria-labelledby="diplomaTitle">
+      <section><div>★　🐾　★</div><h2 id="diplomaTitle">Диплом знатока азбуки</h2>
+      <p>Все 33 буквы от А до Я</p><strong id="winner">Друг Буквоши</strong>
+      <p>За любопытство, старание и первые шаги в мир чтения</p><small></small></section>
+      <footer><input maxlength="32" aria-label="Имя на дипломе" placeholder="Имя на дипломе" autocomplete="off">
+      <button id="printMedal">Печать</button><button id="closeMedal">Закрыть</button></footer>
+    </dialog>
+
+    <dialog id="collection" aria-labelledby="giftTitle">
+      <form method="dialog"><button aria-label="Закрыть">×</button></form>
+      <h2 id="giftTitle">Мои подарки</h2>
+      <nav id="giftTabs" aria-label="Разделы шкафа"></nav>
+      <div id="gifts"></div>
+    </dialog>
+    <div id="toast"  class="toast" role="status" aria-live="polite"></div>
 
     <div id="loader" class="loader" role="status" aria-live="polite">
       <div class="loader__paw" aria-hidden="true">🐾</div>
@@ -216,18 +311,43 @@
   </div>
 
   <script>
-    // Если ES-модули не загрузились (старый браузер / нет сети), покажем понятное сообщение.
-    window.setTimeout(function () {
-      if (window.__bukwoshaCatRoomBooted) return;
+    // A slow module graph can still load successfully. Report failure only on an actual error.
+    (function () {
       var loader = document.getElementById('loader');
-      if (!loader) return;
-      loader.classList.add('is-error');
-      var text = loader.querySelector('.loader__text');
-      if (text) text.textContent = 'Не удалось запустить 3D-комнату. Обновите страницу.';
-      var dots = loader.querySelector('.loader__dots');
-      if (dots) dots.style.display = 'none';
-    }, 9000);
+      var label = loader.querySelector('.loader__text');
+      function waiting() {
+        return !window.__bukwoshaCatRoomBooted && !loader.classList.contains('is-error');
+      }
+      function offerRetry() {
+        if (loader.querySelector('button')) return;
+        var retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Загрузить ещё раз';
+        retry.style.cssText = 'background:#087868;color:white;border:0;border-radius:20px;min-height:44px;padding:12px 20px;cursor:pointer;font:inherit';
+        retry.onclick = function () { window.location.reload() };
+        loader.appendChild(retry);
+      }
+      function failed() {
+        if (!waiting()) return;
+        loader.classList.add('is-error');
+        label.textContent = 'Комната не загрузилась. Проверьте подключение и попробуйте ещё раз.';
+        loader.querySelector('.loader__dots').hidden = true;
+        offerRetry();
+      }
+      window.addEventListener('error', function (event) {
+        if (event.target && event.target.id === 'room-module') failed();
+      }, true);
+      window.setTimeout(function () {
+        if (waiting()) label.textContent = 'Ещё немного… Загружаем комнату котёнка.';
+      }, 7000);
+      window.setTimeout(function () {
+        if (!waiting()) return;
+        label.textContent = 'Загрузка занимает больше времени. Можно подождать или попробовать снова.';
+        offerRetry();
+      }, 25000);
+    })();
   </script>
-  <script type="module" src="./src/main.js"></script>
+  <script id="room-module" type="module" src="./src/main.js"></script>
+  <dialog id="album" aria-label="Мир Буквоши"><form method="dialog"><button>Закрыть</button></form><div id="albumContent"></div></dialog>
 </body>
 </html>

@@ -1,6 +1,9 @@
+import {suits} from './passport.js';
+import {outfit,bib} from './craft.js';
+import {makePaws} from './softpaws.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createSoftShadowTexture } from './room.js';
+import { ROOM_LAYOUT, createSoftShadowTexture } from './room.js';
 
 /**
  * Котёнок «Буквоша».
@@ -17,6 +20,14 @@ import { createSoftShadowTexture } from './room.js';
 export const ACCESSORY_SLOTS = Object.freeze(['head', 'neck']);
 
 export const ACCESSORY_ITEMS = Object.freeze({
+  ...Object.fromEntries(suits.flatMap(([id,label])=>[[id,{slot:'head',label}],[id+'Vest',{slot:'neck',label}]])),
+  daisy: {slot:'head',label:'Панама садовника',modelSize:.83},
+  scarf: {slot:'neck',label:'Морской платок',modelSize:.52},
+  redbow:{slot:'neck',label:'Алый бантик',modelSize:.46},
+  cape:{slot:'neck',label:'Праздничная мантия',modelSize:.86},
+  royal: {slot:'head',label:'Корона азбуки',modelSize:.6},
+  space: {slot:'head',label:'Шлем космонавта',modelSize:1.2},
+  wizard: Object.freeze({ slot: 'head', label: 'Звездочёт', modelSize: 0.65 }),
   cap: Object.freeze({ slot: 'head', label: 'Кепка', modelSize: 0.58 }),
   crown: Object.freeze({ slot: 'head', label: 'Корона', modelSize: 0.5 }),
   bow: Object.freeze({ slot: 'neck', label: 'Бантик', modelSize: 0.46 }),
@@ -128,6 +139,7 @@ export class Cat {
     this._earTwitch = 0;
 
     // Покой и настроение: засыпает, если долго не трогать; грустит, если голоден/скучно.
+    this.bed=ROOM_LAYOUT.bed;
     this.idleTime = 0;
     this.sleeping = false;
     this._sad = false;
@@ -596,10 +608,11 @@ export class Cat {
     // Скины с анимацией костей могут выйти за исходный bounding box — не отсекаем.
     source.traverse((obj) => {
       if (obj.isSkinnedMesh) obj.frustumCulled = false;
+      if (obj.morphTargetDictionary?.Smile != null) this._face = obj;
     });
 
     this.visualModel = wrapper;
-    this.model = source;
+    this.model = source;this.headBase=null;this.softPaws=makePaws(source);
     this.modelPivot = pivot;
     this.modelAnchor = anchor;
     this.procedural = null;
@@ -701,6 +714,7 @@ export class Cat {
     this._activeAction = null;
     this._activeActionName = '';
     this._boneSlots = false;
+    this._face = null;
     this._lids = [];
     if (this.procedural) {
       this.motion.remove(this.procedural);
@@ -781,6 +795,8 @@ export class Cat {
     this._moving = false;
   }
 
+  cancelWalk(){if(this._move)this._finishMove(false)}
+
   _finishMove(result) {
     const resolve = this._moveResolve;
     this._moveResolve = null;
@@ -798,43 +814,28 @@ export class Cat {
   }
 
   /** Разбудить котика (любое действие ребёнка). */
+  gesture(name){
+    if(!this.sleeping&&this.state==='idle'){
+      this.habit=name;this.habitTime=2.46;
+    }
+  }
+
+  trackFace(dt,resting){
+    const head=this.model?.getObjectByName('Head');
+    if(!head)return;
+    const watch=resting&&!this.sleeping&&!this.habit&&this.gaze;
+    this.lookX=damp(this.lookX||0,watch?this.gaze.x:0,6,dt);
+    this.lookY=damp(this.lookY||0,watch?this.gaze.y:0,6,dt);
+    this.headBase??=new THREE.Quaternion();this.headBase.copy(head.quaternion);
+    head.rotateY(-.33*this.lookX);head.rotateX(.21*this.lookY+.179*(this.reach||0));head.rotateZ(-.078*this.lookX);
+  }
+
+
   wake() {
     this.idleTime = 0;
     this.sleeping = false;
-    this._activityId = undefined;
-    this._activityTimer = 0;
-  }
-
-  /** Запустить автономную деятельность котика. */
-  _runActivity(activityId) {
-    const pos = this.group.position;
-    switch (activityId) {
-      case 0: // Лечь в кровать
-        this._activityTarget = new THREE.Vector3(ROOM_LAYOUT.bed.x, 0, ROOM_LAYOUT.bed.z);
-        this._activityDuration = 4;
-        this._activityStartY = pos.y;
-        this.state = 'walk';
-        this._move = { x: this._activityTarget.x, z: this._activityTarget.z, speed: 2.5, follow: false };
-        break;
-      case 1: // Ходить по комнате
-        // Случайная точка в комнате
-        const randomX = (Math.random() - 0.5) * 5;
-        const randomZ = (Math.random() - 0.5) * 5;
-        this._activityTarget = new THREE.Vector3(randomX, 0, randomZ);
-        this._activityDuration = 8;
-        this.state = 'walk';
-        this._move = { x: this._activityTarget.x, z: this._activityTarget.z, speed: 2.8, follow: false };
-        break;
-      case 2: // Посмотреть в окно
-        this._activityTarget = new THREE.Vector3(0, 0, -3.5); // Приблизительно к окну
-        this._activityDuration = 5;
-        this.state = 'idle';
-        this._sad = false;
-        this.restYaw = 0.1; // Смотрим немного вправо-вниз
-        break;
-    }
-    this._activityStartPos = pos.clone();
-    this._activityStartTime = this.time;
+    if (this._move?.autonomous) this._finishMove(false);
+    this._outing = false;
   }
 
   /** Грустное настроение (голоден или скучает) — включается из main по состоянию. */
@@ -892,7 +893,10 @@ export class Cat {
     this.time += safeDt;
     const t = this.time;
 
+    this.softPaws?.restore();
+    if(this.headBase)this.model?.getObjectByName('Head')?.quaternion.copy(this.headBase);
     if (this.mixer) this.mixer.update(safeDt);
+    if(this.habit&&(this.sleeping||this.state!=='idle'||(this.habitTime-=safeDt)<=0))this.habit=null;
 
     // --- Перемещение по комнате -------------------------------------
     this._moving = false;
@@ -944,31 +948,19 @@ export class Cat {
     this.group.rotation.y = this._yaw;
 
     // --- Покой: засыпает, если долго не трогать; грустит по флагу main ---
-    // Также кот может найти себе occupation: лечь в кровать, прогуляться или посмотреть в окно.
-    const resting = this.state === 'idle' && !this._eat && !this.happyTime && !this.jump && !walking;
-    if (resting && !this._sad) {
+    const resting = this.state === 'idle' && !this._eat && !this.happyTime && !this.jump;
+    if (resting && !this.habit && !this._sad && !this.sleeping && !this.outdoors) {
       this.idleTime += safeDt;
-      // Чередовать активности: через 8-12 с выбор случайного дела,
-      // через 24 с — сон.
-      if (this.idleTime > 12 && !this._activityTimer) {
-        this._activityTimer = 0;
-        this._activityId = Math.floor(Math.random() * 3); // 0=bed, 1=walk, 2=window
+      if (this.idleTime > (this.night?5:12) && !this._outing) {
+        this._outing = true;
+        this.state = 'walk';
+        this._move = { x: .55, z: -2.25, speed: 1.65, autonomous: true, faceYaw: Math.PI };
+      } else if (this.idleTime > (this.night?10:29) && Math.hypot(this.group.position.x-this.bed.x,this.group.position.z-this.bed.z)>.1) {
+        this.state = 'walk';
+        this._move = { ...this.bed, speed: 1.85, autonomous: true, faceYaw: 1.05 };
+      } else if (this.idleTime > (this.night?12:31)) {
+        this.sleeping = true;
       }
-      if (this._activityId !== undefined) {
-        this._activityTimer += safeDt;
-        const activityDur = {0: 6, 1: 8, 2: 5}[this._activityId]; // seconds
-        if (this._activityTimer >= activityDur) {
-          this._runActivity(this._activityId);
-          this._activityId = undefined;
-          this._activityTimer = 0;
-        }
-      }
-      if (this.idleTime > 24) this.sleeping = true;
-    } else if (!resting) {
-      this.idleTime = 0;
-      this._activityId = undefined;
-      this._activityTimer = 0;
-      if (this.sleeping) this.sleeping = false;
     }
 
     // --- Таймеры ------------------------------------------------------
@@ -1014,10 +1006,16 @@ export class Cat {
         }
       } else if (walking) {
         wanted = 'Walk';
+        timeScale=clamp((this._move?.speed||1.6)*.72, .9, 2.45);
       } else if (happy) {
         wanted = 'Happy';
       } else if (this.sleeping) {
-        wanted = 'Sleep';
+        const curl=this._resolveClipName('Curl');
+        const done=this._activeActionName===curl && this._activeAction?.time>=this._activeAction.getClip().duration-.015;
+        wanted=curl&&!done&&this._activeActionName!==this._resolveClipName('Sleep')?'Curl':'Sleep';
+        once=wanted==='Curl';
+      } else if(this.habit){
+        wanted=this.habit;once=true;
       } else if (this._sad) {
         wanted = 'Sad';
       }
@@ -1031,9 +1029,30 @@ export class Cat {
             this._activeAction?.setEffectiveTimeScale(timeScale);
           }
         } else if (this._activeActionName !== clipName) {
-          this._activateAction(clipName, 0.18);
+          const waking=this._activeActionName==='Sleep'||this._activeActionName==='Curl';
+          this._activateAction(clipName,waking?.48:.2,{timeScale});
+        } else if(wanted==='Walk'){
+          this._activeAction.setEffectiveTimeScale(timeScale);
         }
       }
+    }
+
+    // Мимика накладывается на текущую позу, включая переходы между клипами.
+    const yawn=this.habit==='Stretch'?Math.sin(Math.PI*this.habitTime/2.46):0;
+    if (this._face) {
+      const weights = this._face.morphTargetInfluences;
+      const keys = this._face.morphTargetDictionary;
+      const blend = (name, value, rate = 10) => {
+        const i = keys[name];
+        if (i != null) weights[i] = damp(weights[i], value, rate, safeDt);
+      };
+      const pleased = happy && !eating;
+      const worried = this._sad && !pleased && !eating && !this.sleeping;
+      const bite = eatWeight * (.5 - .5 * Math.cos(6 * Math.PI * eatenT / (this._eat?.duration || 1)));
+      blend('Smile', pleased ? 1 : worried || this.sleeping ? 0 : .12);
+      blend('Cheeks', pleased ? .95 : eating ? .68 - .36 * bite : 0);
+      blend('Concern', worried ? 1 : 0);
+      blend('Chew', Math.max(bite,yawn), 32);
     }
 
     // Моргание.
@@ -1050,12 +1069,16 @@ export class Cat {
 
     // Веки GLB-модели (якоря Eye_L / Eye_R): моргание и закрытые глаза во сне.
     if (this._lids.length) {
-      const cover = this.sleeping ? 1 : blinkAmount;
+      const expression = this.petLove>.15?.93:yawn>.1?yawn*.94:this.habit==='Wash'?.46:happy ? .52 : eating ? .32 : this._sad ? .17 : 0;
+      this._squint = damp(this._squint || 0, expression, 10, safeDt);
+      this._sleepEyes=damp(this._sleepEyes||0,this.sleeping?1:0,5,safeDt);
+      const cover=Math.max(this._sleepEyes,blinkAmount,this._squint);
       const show = cover > 0.02;
       for (const lid of this._lids) {
         lid.mesh.visible = show;
         if (show) {
           const k = Math.max(0.06, cover);
+          lid.mesh.position.y = lid.ry * (1 - cover);
           lid.mesh.scale.set(lid.rx * (0.92 + 0.08 * cover), lid.ry * k, lid.rz);
         }
       }
@@ -1069,9 +1092,7 @@ export class Cat {
     const twitch = this._earTwitch > 0 ? Math.sin((1 - this._earTwitch / 0.22) * Math.PI * 2) * 0.085 : 0;
 
     // --- Анимация рта: улыбка при радости, "ах" при стерессе, еда
-    const happy = this.happyTime > 0;
     const sad = this._sad;
-    const eating = eatWeight > 0;
     const mouthOpen = eating ? 0.3 : 0;
     const smile = happy && !eating ? 0.25 : 0;
     
@@ -1099,7 +1120,7 @@ export class Cat {
       rig.haunchR.scale.set(1, 1 + 0.012 * breath, 1);
 
       // Голова: покой + радость + поедание.
-      const baseX = walking ? 0.04 : (happy ? -0.05 : 0);
+      const baseX = walking ? 0.04 : happy ? -0.05 : sad ? .18 : 0;
       let targetX = baseX;
       let targetY = Math.sin(t * 0.7) * 0.05;
       let targetZ = Math.sin(t * 0.9) * 0.025;
@@ -1155,6 +1176,8 @@ export class Cat {
       rig.frontLegR.rotation.x = damp(rig.frontLegR.rotation.x, -legSwing + pawLift + elbowBend, 16, safeDt);
       
       // Поворот запястья (роль запястья): при радости рисует восьмерку
+      const armRest = rig.armRestZ ?? 0;
+      const waveAmp = happy && !eating && !walking ? 0.16 : 0;
       rig.frontLegL.rotation.z = damp(rig.frontLegL.rotation.z, -armRest - waveAmp * Math.sin(t * 9) + wristRoll, 12, safeDt);
       rig.frontLegR.rotation.z = damp(rig.frontLegR.rotation.z, armRest + waveAmp * Math.sin(t * 9 + 0.6) - wristRoll, 12, safeDt);
 
@@ -1205,10 +1228,24 @@ export class Cat {
       }
     }
 
+    this.slots.head.visible=this.slots.neck.visible=!this.sleeping;
     // --- Прыжок, походка и squash & stretch ---------------------------
     const skeletalClips = this._actions.size > 0;
     const walkBob = walking && !skeletalClips ? Math.abs(Math.sin(t * 13)) * 0.055 : 0;
-    this.motion.position.y = jumpY + walkBob;
+    // Подъём на мягкую лежанку учитывает её овальную форму.
+    const edge = Math.hypot((this.group.position.x - this.bed.x) / .95,
+      (this.group.position.z - this.bed.z) / 1.32);
+    const climb = this.outdoors ? 0 : THREE.MathUtils.smoothstep(1.38 - edge, 0, .66);
+    this.motion.position.y = jumpY + walkBob + .48 * climb + .23 * Math.sin(Math.PI * climb);
+    this.shadow.position.y = .061 + .49 * climb;
+    // Nestle into the cushion as the curl settles. Don't displace the walking target.
+    const doze=resting&&this.sleeping&&climb>.92;
+    this.nest=damp(this.nest||0,doze?1:0,doze?1.64:8,safeDt);
+    this.motion.position.y+=this.nest*(-.054+.013*Math.sin(t*2.08));
+    this.motion.position.x=-.174*this.nest;
+    this.motion.position.z=.123*this.nest;
+    this.shadow.position.x=this.motion.position.x;
+    this.shadow.position.z=this.motion.position.z;
 
     let targetScaleY = 1;
     let targetScaleXZ = 1;
@@ -1216,7 +1253,7 @@ export class Cat {
       targetScaleY *= 1 + 0.12 * jumpK;
       targetScaleXZ *= 1 - 0.045 * jumpK;
     }
-    if (walking) targetScaleY *= 1 + 0.02 * Math.sin(t * 26);
+    if (walking && !skeletalClips) targetScaleY *= 1 + 0.02 * Math.sin(t * 26);
     const scaleK = 1 - Math.exp(-16 * safeDt);
     this.motion.scale.x = THREE.MathUtils.lerp(this.motion.scale.x, targetScaleXZ, scaleK);
     this.motion.scale.y = THREE.MathUtils.lerp(this.motion.scale.y, targetScaleY, scaleK);
@@ -1227,7 +1264,9 @@ export class Cat {
       14,
       safeDt,
     );
-    this.motion.rotation.x = damp(this.motion.rotation.x, 0.07 * eatWeight, 8, safeDt);
+    this.softPaws?.pose(safeDt,t,resting&&!this.habit&&!this.sleeping&&!this._sad,this.playTime,twitch,this.hug||0,this.reach||0);
+    this.trackFace(safeDt,resting);
+    this.motion.rotation.x = damp(this.motion.rotation.x, 0.07 * eatWeight + .272*(this.reach||0), 13, safeDt);
 
     // Тень чуть сжимается и бледнеет, когда кот в прыжке.
     const jumpNorm = clamp(jumpY / 0.55, 0, 1);
@@ -1405,7 +1444,60 @@ function createCatMaterials() {
 /* ------------------------------------------------------------------ */
 
 function buildProceduralAccessory(itemId) {
-  if (itemId === 'cap') return buildCap();
+  if(itemId.endsWith('Vest'))return bib(itemId.slice(0,-4));
+  if(suits.some(row=>row[0]===itemId))return outfit(itemId);
+  if (itemId === 'scarf') {
+    const g=new THREE.Group();
+    const silk=lam(0x2989cd);
+    const collar=addPart(g,new THREE.TorusGeometry(.298,.065,10,28),silk,0,0,-.27);
+    collar.rotation.x=Math.PI/2;
+    const flap=addPart(g,new THREE.ConeGeometry(.216,.31,3),silk,0,-.09,.056);
+    flap.rotation.x=Math.PI;flap.scale.z=.29;
+    addPart(g,new THREE.SphereGeometry(.052,12,8),lam(0xffcc48),0,-.062,.124);
+    return g;
+  }
+  if(itemId==='redbow')return buildBow(true);
+  if(itemId==='cape'){
+    const g=new THREE.Group();
+    addPart(g,new THREE.SphereGeometry(1,24,16),lam(0xa32a65),0,-.35,-.67,.51,.56,.17);
+    addPart(g,new THREE.TorusGeometry(.36,.059,10,36),lam(0xffdf8e),0,0,-.32).rotation.x=Math.PI/2;
+    addPart(g,new THREE.OctahedronGeometry(.104),lam(0xffb52a),0,-.04,.074);
+    return g;
+  }
+  if (itemId === 'royal') {
+    const g=buildCrown();
+    g.scale.setScalar(1.16);
+    for(const sign of [-1,1]) addPart(g,new THREE.OctahedronGeometry(.088),lam(0x54dced),sign*.17,.26,.218);
+    return g;
+  }
+  if (itemId === 'space') {
+    const g=new THREE.Group(), pearl=lam(0xfffaf0), blue=lam(0x4583da);
+    const glass=new THREE.MeshPhongMaterial({color:0x93ebff,transparent:true,opacity:.16,depthWrite:false});
+    addPart(g,new THREE.SphereGeometry(.705,32,20),glass,0,-.39,0);
+    for(const side of [-1,1]){
+      addPart(g,new THREE.SphereGeometry(.2,18,12),pearl,side*.62,-.42,0,.54,1,1);
+      addPart(g,new THREE.SphereGeometry(.13,16,10),blue,side*.71,-.42,0,.45,1,1);
+    }
+    addPart(g,new THREE.TorusGeometry(.62,.042,10,42),pearl,0,-.4,.21);
+    addPart(g,new THREE.CylinderGeometry(.015,.023,.34),blue,.62,-.14,0);
+    addPart(g,new THREE.SphereGeometry(.062),lam(0xff7651),.62,.054,0);
+    return g;
+  }
+  if (itemId === 'wizard') {
+    const hat = new THREE.Group();
+    const violet = lam(0x6552b6), gold = lam(0xffcb53);
+    addPart(hat, new THREE.CylinderGeometry(.41,.43,.045,40), violet,0,.02,0);
+    const cone = addPart(hat,new THREE.CylinderGeometry(.025,.305,.54,32),violet,-.045,.30,0);
+    cone.rotation.z = .17;
+    addPart(hat,new THREE.CylinderGeometry(.272,.304,.075,32),gold,-.01,.094,0);
+    addPart(hat,new THREE.SphereGeometry(.077,16,12),gold,-.092,.58,0);
+    for (const x of [-.11,0,.11]) {
+      const gem = addPart(hat,new THREE.OctahedronGeometry(.048),gold,x-.035,x ? .21 : .31,x ? .185 : .17);
+      gem.scale.y = 1.5;
+    }
+    return hat;
+  }
+  if (itemId === 'cap'||itemId==='daisy') return buildCap();
   if (itemId === 'crown') return buildCrown();
   if (itemId === 'bow') return buildBow();
   throw new Error(`Нет процедурного аксессуара для "${itemId}"`);
@@ -1504,10 +1596,10 @@ function buildCrown() {
   return g;
 }
 
-function buildBow() {
+function buildBow(red=false) {
   const g = new THREE.Group();
-  const pink = lam(0xff86a4);
-  const pinkDark = lam(0xea6a8a);
+  const pink = lam(red?0xe42c3e:0xff86a4);
+  const pinkDark = lam(red?0xab152a:0xea6a8a);
   const pinkLight = lam(0xffc2d1);
   const cream = lam(0xfff3e6);
 

@@ -1,0 +1,84 @@
+.voyage{font:800 16px/1.26 var(--font);color:#40304f;--sea:#077863;--shell:#fffaf0;--line:#eadfd3}
+.voyage button,.voyage a,.voyage select,.voyage input{font:inherit;color:inherit;min-height:44px;background:white;border-radius:16px;border:1px solid var(--line);padding:8px 13px;touch-action:manipulation;cursor:pointer;text-decoration:none}
+.voyage button:active,.voyage a:active{transform:translateY(2px)}
+.voyage button:disabled{opacity:.42}
+.voyage .mainAct,.voyage button[aria-pressed=true],#travelEnd,.voyage [data-act=keep],#printMedal{background:var(--sea);color:white;border-color:transparent}
+.voyage button:focus-visible,.voyage a:focus-visible{outline:3px solid #0064ac;outline-offset:-3px}
+.voyage h2,.voyage p{margin:0}.voyage h2{font-size:clamp(20px,4vw,27px);font-weight:950;line-height:1.13}
+.voyage p,.voyage output{font-size:14px;color:#755146}
+dialog.voyage{margin:auto;padding:0;width:min(94vw,678px);max-width:96vw;max-height:94dvh;background:var(--shell);border-radius:29px;border:4px solid white;box-shadow:0 20px 60px #32234b4a}
+dialog.voyage::backdrop{background:#251d416e;backdrop-filter:blur(5px)}
+#atlas[open]{display:flex;flex-direction:column;overflow:hidden}
+.voyage header{display:flex;align-items:center;justify-content:space-between;padding:15px 19px 10px;gap:7px}
+#atlasClose{font-size:25px;line-height:1;border-radius:50%;width:44px;flex-shrink:0}
+#atlasNav{display:flex;gap:5px;flex-wrap:wrap;padding:3px 14px 10px;border-bottom:1px solid var(--line)}
+#atlasNav button{flex:auto;font-size:14px;padding:6px 10px}
+#atlasBody{overflow:auto;overscroll-behavior:contain;padding:13px 15px 19px;min-height:0}
+.routeMap{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));width:100%;height:clamp(345px,54vh,484px);background:#8ad6e6 url(./atlas.svg) center/100% 100% no-repeat;border-radius:20px;align-items:center;justify-items:center}
+.routeMap button{display:grid;justify-items:center;gap:3px;background:none;border:0;padding:2px;max-width:100%;min-width:0}
+.routeMap span{display:grid;place-items:center;min-width:55px;aspect-ratio:1;border-radius:50%;background:#fffaf1;border:3px solid white;box-shadow:0 4px #aa824b73;font-size:31px}
+.routeMap b{color:#44354d;background:#fff9e8;font-size:14px;border:2px solid white;border-radius:14px;padding:4px 9px;line-height:1.11;box-shadow:0 3px #442e4326}
+.routeMap button[data-locked] span{background:#d6e5f1;filter:saturate(.58)}
+.routeMap small{font-size:12px;background:#534064;color:white;border-radius:10px;padding:3px 5px}
+#atlasBody h3{margin:16px 0 8px;font-size:18px}
+#atlasBody>.journeyLine:first-child{margin:0 0 11px}
+.journeyLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+.journeyLine p{flex:1;min-width:min(165px,100%)}
+.journeyLine .color{padding:0;min-width:44px;border:3px solid white;box-shadow:0 0 0 1px #e1d4ce}
+.voyageGrid{display:grid;gap:9px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.voyageGrid>*{display:flex;flex-direction:column;gap:5px;justify-content:center;align-items:center;text-align:center;min-width:0;overflow-wrap:anywhere;line-height:1.12}
+.voyageGrid img{width:100%;height:92px;object-fit:contain}
+.voyageGrid span{font-size:34px}.voyageGrid small{line-height:1.2;color:#176952;font-weight:800;font-size:13px}
+.voyageGrid [data-locked] small{color:#835438}.voyageGrid [data-locked]{background:#fff3dc}
+.voyageGrid [aria-pressed=true] small{color:white}
+.voyageGrid b{font-size:16px}
+#toAtlas{background:#e2d5ff}
+body:is(.travelling,.arranging) :is(.places,#hint,#hudDock,#hudTop,#viewResetBtn){display:none!important}
+body.travelling{background:radial-gradient(ellipse at 50% 70%,#ffe8b7,#ace9ee)}
+body.trip-night{background:linear-gradient(#292357,#716dc0 68%,#f1b3c2)}
+#travelHud:not([hidden]),#editBar:not([hidden]){position:absolute;inset:0;z-index:91;display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none;padding:max(8px,env(safe-area-inset-top)) 6px max(12px,env(safe-area-inset-bottom))}
+#travelHud .tripHeading,#editBar header,.voyage footer{pointer-events:auto;background:var(--shell);border:3px solid white;border-radius:23px;box-shadow:0 6px 26px #47335a24;text-align:center;padding:10px 14px;max-width:100%}
+#editBar header{padding:8px 12px;text-align:left}#editBar header button{white-space:nowrap}
+#travelTask{font-size:clamp(14px,3vw,19px);margin-top:4px}
+.voyage footer{display:grid;gap:6px;padding:7px}
+.voyage footer>div{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;align-items:center}
+.voyage footer button{flex:1;min-width:44px;padding:7px 10px}
+#travelActions button{background:#ffdf91;color:#49354e;font-size:18px}
+#travelActions button:nth-child(2){background:#b4ecdb}
+#travelActions button:nth-child(3){background:#f9cdd9}
+#editBar select{min-width:68px;flex:1;width:150px;max-width:43vw;font-size:15px}
+#diploma{text-align:center;padding:14px}
+#diploma section{padding:30px 12px;border:6px double #dc9845;border-radius:26px;background:linear-gradient(145deg,#fff1ce,#fffdf0)}
+#diploma section div{font-size:40px;color:#db8248}
+#diploma strong{display:block;color:#076959;font-size:32px;margin:22px 0;overflow-wrap:anywhere}
+#diploma small{display:block;margin:15px}
+#diploma footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#diploma input{min-width:100px;flex:2}
+@media print{body:has(#diploma[open]) *{visibility:hidden!important}body #diploma[open],body #diploma[open] section,body #diploma[open] section *{visibility:visible!important}#diploma[open]{position:fixed;inset:0;width:95%;box-shadow:none}#diploma footer{display:none!important}#diploma::backdrop{background:white!important}}
+@media(max-width:520px){.voyageGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.voyageGrid b{font-size:14px}#atlasNav{padding:3px 8px 7px;gap:4px}#atlasNav button{font-size:13px;padding:4px 7px}.voyage header{padding:10px}#atlasBody{padding:8px}.routeMap b{font-size:12px;padding:4px}.routeMap span{font-size:25px;min-width:45px}.routeMap small{font-size:10px}.voyage button{font-size:14px}#travelActions button{font-size:16px}.voyageGrid button{padding:8px 6px}}
+@media(max-height:500px){#atlas[open]{overflow:auto}#atlasBody{overflow:visible}#editBar footer,#travelHud footer{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}.voyage h2{font-size:17px}#editBar header{padding:5px 9px}#editBar output{font-size:12px}#editBar select{width:112px}#travelActions button{font-size:14px}#travelHud .tripHeading{padding:5px 11px}}
+
+body.travelling #app,body.travelling .backdrop{background:radial-gradient(ellipse at 50% 70%,#ffe8b7,#ace9ee)}
+body.trip-night #app,body.trip-night .backdrop{background:radial-gradient(ellipse at 63% 70%,#9d82c5,#504587 60%,#292357)}
+body.travelling .backdrop__blob,body.travelling .backdrop__paw{display:none}
+#travelHud footer{width:min(390px,96vw)}
+#travelActions button{flex:1 0 auto;white-space:nowrap;line-height:1.13}
+#travelActions button:only-child,#travelActions button:last-child{flex-grow:1.1}
+#travelHud footer>div:last-child button{white-space:nowrap}
+#atlasNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#atlasNav button{min-width:0;padding:5px 3px}
+#atlasBody .journeyLine.notice{border-radius:18px;padding:12px;background:#fff0c4}
+#atlasBody .notice p{font-size:15px}
+@media(min-width:730px){#atlasNav{display:flex}#atlasNav button{font-size:13px;padding:5px 7px}}
+@media(max-width:370px){#atlasNav button{font-size:11.5px}.routeMap b{font-size:11px}}
+@media(max-width:480px){#diploma input{min-width:100%}#travelActions button{font-size:15px;padding-inline:8px}}
+@media(max-height:500px){#travelHud footer{width:fit-content}#travelActions button{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){
+ .routeMap button:hover span,.routeMap button:focus-visible span{transform:translateY(-3px) rotate(5deg)}
+ .routeMap span,.voyageGrid button{transition:transform .19s,box-shadow .19s}
+ .voyageGrid button:hover{transform:translateY(-2px);box-shadow:0 3px 0 #74452424}
+}
+
+#travelActions button{white-space:normal;max-width:100%}
+#travelActions button:nth-last-child(3):first-child~button,#travelActions button:nth-last-child(3):first-child{font-size:15px}
+#travelName{max-width:min(91vw,615px);overflow-wrap:anywhere}
