@@ -13,7 +13,7 @@ declare const __dirname: string;
  * из src/app как веб-чанк (грабли game-волны 2026-11-16).
  */
 describe('build-sentence: шапка без счётчиков (страж)', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'build-sentence.tsx'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'archive', 'build-sentence.tsx'), 'utf8');
 
   it('чипы-счётчики удалены: ScoreChip нигде не используется', () => {
     expect(src).not.toMatch(/ScoreChip/);

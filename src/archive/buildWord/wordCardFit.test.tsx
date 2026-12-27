@@ -37,7 +37,7 @@ jest.mock('expo-video', () => ({
 }));
 jest.mock('expo-asset', () => ({ Asset: { fromModule: () => ({}) } }));
 // AnimatedWord гоняет RN Animated-таймеры после teardown - в этом тесте он не нужен
-jest.mock('../study/AnimatedWord', () => ({ __esModule: true, default: () => null }));
+jest.mock('../../components/study/AnimatedWord', () => ({ __esModule: true, default: () => null }));
 
 // jest.mock обязан стоять до импорта компонента (hoisting); import/first ругается намеренно
 // eslint-disable-next-line import/first

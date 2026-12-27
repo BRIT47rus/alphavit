@@ -23,15 +23,15 @@ declare const __dirname: string;
  */
 describe('шапка build-word чистая (волна v3)', () => {
   const screenSrc = fs.readFileSync(
-    path.join(__dirname, '..', '..', 'app', 'build-word.tsx'),
+    path.join(__dirname, '..', '..', 'archive', 'build-word.tsx'),
     'utf8',
   );
   const backButtonSrc = fs.readFileSync(
-    path.join(__dirname, '..', 'BackButton.tsx'),
+    path.join(__dirname, '..', '..', 'components', 'BackButton.tsx'),
     'utf8',
   );
   const musicButtonSrc = fs.readFileSync(
-    path.join(__dirname, '..', 'MusicButton.tsx'),
+    path.join(__dirname, '..', '..', 'components', 'MusicButton.tsx'),
     'utf8',
   );
 

@@ -14,7 +14,7 @@ declare const __dirname: string;
  * из src/app как веб-чанк (грабли game-волны 2026-11-16).
  */
 describe('zaitsev-cubes: шапка без счётчиков (страж)', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'zaitsev-cubes.tsx'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'archive', 'zaitsev-cubes.tsx'), 'utf8');
 
   it('нет эмодзи-счётчиков ✅ / 🏅 нигде в файле (блок A)', () => {
     expect(src).not.toMatch(/✅/);

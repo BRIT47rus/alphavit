@@ -14,7 +14,7 @@ declare const __dirname: string;
 describe('WordCard/экран без медали и бейджа «🏆»', () => {
   const cardSrc = fs.readFileSync(path.join(__dirname, 'WordCard.tsx'), 'utf8');
   const screenSrc = fs.readFileSync(
-    path.join(__dirname, '..', '..', 'app', 'build-word.tsx'),
+    path.join(__dirname, '..', '..', 'archive', 'build-word.tsx'),
     'utf8',
   );
 

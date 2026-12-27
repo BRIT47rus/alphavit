@@ -17,7 +17,7 @@ declare const __dirname: string;
  * spot-it: boolean-состояние discoOn, снимает себя по onDone.
  */
 describe('zaitsev-cubes: диско при собранном слове (страж)', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'zaitsev-cubes.tsx'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'archive', 'zaitsev-cubes.tsx'), 'utf8');
 
   it('общий DiscoBackdrop импортирован, WordWinDisco НЕ подключён', () => {
     expect(src).toMatch(/import DiscoBackdrop from '\.\.\/components\/common\/DiscoBackdrop'/);

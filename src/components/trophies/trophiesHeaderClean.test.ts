@@ -53,9 +53,13 @@ describe('trophies: шапка на общих компонентах + счёт
     expect(src).toMatch(/🥇 Личные рекорды/);
     expect(src).toMatch(/RECORD_CARDS\.map/);
     expect(src).toMatch(/ACHIEVEMENTS\.map/);
-    // Набор карточек рекордов не съёжился (аудит 2026-11-05: 14 полей,
-    // включая змейку/мозаику/кубики/серию «Буквы потерялась»)
-    expect((src.match(/field: '/g) || []).length).toBe(14);
+    const fields = Array.from(src.matchAll(/field: '([^']+)'/g), match => match[1]);
+    expect(fields.sort()).toEqual([
+      'memoryMoves', 'gameStreak', 'match3Score', 'bubblesScore', 'snakeWords',
+      'mosaicWords', 'buildWords', 'buildSentences', 'zaitsevWords', 'missingLetters',
+      'missingStreak', 'traceLetters', 'spotItRounds', 'drawLetters', 'rebusWords',
+      'dorozhkaSyllables', 'parovozikWords',
+    ].sort());
   });
 
   it('кнопка «Получить» - роль/лейбл/state (ревью 2026-11-17 P2-4)', () => {
