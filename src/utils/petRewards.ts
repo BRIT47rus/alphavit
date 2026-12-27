@@ -1,7 +1,9 @@
+import { Asset } from 'expo-asset';
+import { ROOM_TOYS } from '../data/roomToys';
 import { recordScene } from '../../catroom3d/src/passport';
 import { APP_THEME } from './theme';
 import { award, syncGameProfile, profile, saveArt } from '../../catroom3d/src/book';
-import { deliver, deliverPath, isGame, visitRoom } from '../../catroom3d/src/mailstore';
+import { deliver, deliverPath, deliveries, isGame, visitRoom } from '../../catroom3d/src/mailstore';
 import { cardFor, roomUrl } from '../../catroom3d/src/post';
 import { getLang } from '../i18n/language';
 
@@ -15,6 +17,18 @@ export function petRoom() {
   if (petAvailable()) visitRoom();
 }
 
+export function petCollection(): string[] | null {
+  if (!petAvailable()) return null;
+  try {
+    syncGameProfile();
+    return deliveries();
+  } catch { return null; }
+}
+
+export function petVisitGift(id: string) {
+  if (petAvailable() && cardFor(id)) visitRoom(id);
+}
+
 let timeout: ReturnType<typeof setTimeout> | undefined;
 function notify(id: string, extra = false) {
   const item = cardFor(id);
@@ -25,10 +39,20 @@ function notify(id: string, extra = false) {
   el.id = 'pet-letter';
   el.setAttribute('role','status');
   el.style.cssText = `position:fixed;z-index:320;top:max(env(safe-area-inset-top),6px);left:50%;transform:translateX(-50%);display:flex;align-items:center;max-width:min(90vw,395px);width:max-content;background:${APP_THEME.surface};color:${APP_THEME.textPrimary};border:2px solid ${APP_THEME.accentGold};border-radius:26px;font:800 15px/1.2 system-ui`;
+  // Keep the 44 px navigation controls reachable even on a 320 px screen.
+  el.style.boxSizing = 'border-box';
+  el.style.maxWidth = 'min(395px, calc(100vw - 120px))';
   const link = document.createElement('a');
   link.href = roomUrl(id);
-  link.textContent = '🎁 '+(extra ? 'Новый подарок' : item.name)+' · К коту →';
-  link.style.cssText = 'display:flex;align-items:center;min-height:44px;padding:4px 4px 4px 16px;color:inherit;text-decoration:none';
+  link.style.cssText = 'display:flex;align-items:center;min-height:44px;padding:4px 0 4px 8px;gap:6px;color:inherit;text-decoration:none;font-size:clamp(12px,3.8vw,15px)';
+  if (!extra && ROOM_TOYS[id]) {
+    const toy = document.createElement('img');
+    toy.alt = '';
+    toy.src = Asset.fromModule(ROOM_TOYS[id]).uri;
+    toy.style.cssText = 'width:clamp(36px,11vw,56px);aspect-ratio:1;object-fit:contain;flex:none';
+    link.append(toy);
+  }
+  link.append((extra ? '🎁 Новый подарок' : item.name) + ' · К коту →');
   const dismiss = document.createElement('button');
   dismiss.type = 'button';
   dismiss.textContent = '×';
@@ -38,7 +62,11 @@ function notify(id: string, extra = false) {
   el.append(link,dismiss);
   document.body.append(el);
   if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    el.animate?.([{ opacity: 0, top: '38%', scale: '.8' }, { opacity: 1, top: '6px', scale: '1' }], { duration: 540, easing: 'ease-out' });
+    el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
+    link.querySelector('img')?.animate?.([
+      { transform: 'scale(.65) rotate(-12deg)' }, { transform: 'scale(1.13) rotate(6deg)' },
+      { transform: 'scale(1) rotate(0deg)' },
+    ], { duration: 480, easing: 'ease-out' });
   }
   timeout = setTimeout(() => el.remove(), id === 'coloring' ? 14000 : 4800);
 }

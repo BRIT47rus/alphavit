@@ -22,6 +22,7 @@ import { APP_THEME } from '../../utils/theme';
 import { SIZES, textShadowStyle, shadowTint } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
 import { useIdleBreathScale } from '../../hooks/useIdlePulse';
+import { ROOM_TOYS } from '../../data/roomToys';
 import { GAME_HINTS, type GameEntry } from '../../data/menuGames';
 import { UI_ICONS, UI_ICONS_AVAILABLE } from '../../utils/uiIcons';
 import { pickPrimary } from '../../utils/pickVariant';
@@ -31,6 +32,8 @@ export function GameButton({
   isLocked,
   bestScore,
   onPress,
+  onGift,
+  earned,
   width,
   height,
   margin,
@@ -47,6 +50,8 @@ export function GameButton({
   isLocked: boolean;
   bestScore: number;
   onPress: () => void;
+  onGift?: () => void;
+  earned?: boolean;
   width: number;
   height: number;
   margin: number;
@@ -430,6 +435,16 @@ export function GameButton({
             />
           ) : null}
         </Pressable>
+        {onGift && ROOM_TOYS[game.route.slice(1)] && (
+          <Pressable onPress={onGift} accessibilityRole="button"
+            accessibilityLabel={(earned ? 'Подарок у котёнка. ' : 'Узнать про подарок. ') + game.title}
+            style={({ pressed }) => [styles.giftHit, pressed && { opacity: 0.75 }]}>
+            <View style={[styles.gift, earned && { borderColor: APP_THEME.accentGreen }]}>
+              <Image source={ROOM_TOYS[game.route.slice(1)]} contentFit="contain" style={{ width: 30, height: 30 }} />
+              {earned && <Text style={styles.check}>✓</Text>}
+            </View>
+          </Pressable>
+        )}
       </Reanimated.View>
     </Animated.View>
   );
@@ -437,6 +452,14 @@ export function GameButton({
 
 // Стили, использовавшиеся только GameButton (перенесены с index.tsx без изменений)
 const styles = StyleSheet.create({
+  giftHit: { position: 'absolute', top: 2, left: 2, width: 44, height: 44,
+    alignItems: 'center', justifyContent: 'center' },
+  gift: { width: 36, height: 36, borderRadius: SIZES.radiusRound, borderWidth: 2,
+    borderColor: APP_THEME.accentGold, backgroundColor: APP_THEME.white,
+    alignItems: 'center', justifyContent: 'center', ...SIZES.shadowSm },
+  check: { position: 'absolute', bottom: -3, right: -5, width: 17, lineHeight: 17,
+    textAlign: 'center', borderRadius: SIZES.radiusRound, color: APP_THEME.textPrimary,
+    fontSize: 13, fontWeight: '900', backgroundColor: APP_THEME.accentGreen },
   button: {
     justifyContent: 'center',
     alignItems: 'center',

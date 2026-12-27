@@ -1,4 +1,4 @@
-import { petAvailable, petRoom } from '../utils/petRewards';
+import { petAvailable, petRoom, petCollection } from '../utils/petRewards';
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import ScreenBackground from '../components/ScreenBackground';
@@ -12,6 +12,7 @@ import { IS_VK_BUILD, IS_RUSTORE_BUILD } from '../config/platform';
 import { MENU_LOGO } from '../utils/menuLogo';
 import HeaderSheet, { SheetRow } from '../components/HeaderSheet';
 import PremiumLockModal from '../components/PremiumLockModal';
+import { GiftPreview } from '../components/menu/GiftPreview';
 import { GameButton } from '../components/menu/GameButton';
 import { CategoryButton, type MenuCat } from '../components/menu/CategoryButton';
 // Данные главного меню (перенос в src/data/menuGames.ts, поведение не менялось)
@@ -256,6 +257,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const r = useResponsive();
   const lang = useLang();
+  const [delivered, setDelivered] = useState<string[] | null>(null);
+  const [giftGame, setGiftGame] = useState<GameEntry | null>(null);
   const gameList = useMemo(() => getGames(lang), [lang]);
   const gameCategories = useMemo(() => getGameCategories(lang), [lang]);
   const reduceMotion = useReduceMotion();
@@ -387,9 +390,10 @@ export default function HomeScreen() {
     setActiveCategory('');
     setGearMenu(null);
     setMenuHint(null);
+    setGiftGame(null);
     transition.value = 0;
     gameExit.value = 0;
-  }, [lang]);
+  }, [lang, transition, gameExit]);
 
   /** Responder-обёртка: capture-фаза обязана вернуть boolean (false - не захватываем). */
   const handleInteractionCapture = useCallback(() => {
@@ -755,6 +759,7 @@ export default function HomeScreen() {
 
   // ─── Обновление данных ────────────────────────────────
   const refreshAll = useCallback(async () => {
+    setDelivered(petCollection());
     const result = await updateStreak();
     const currentStars = await getStars();
     setStars(currentStars);
@@ -798,7 +803,7 @@ export default function HomeScreen() {
         useNativeDriver: true,
       }).start();
     }
-  }, [streakScale]);
+  }, [gameList, streakScale]);
 
   // ─── Живой отсчёт кулдауна 🎬 (2026-11-11: кулдаун 1 мин, формат «Nс») ──
   // Один setInterval на экран (других в index.tsx нет): тик раз в секунду
@@ -855,7 +860,7 @@ export default function HomeScreen() {
         }, 600 + i * 220),
       );
     return () => timers.forEach(clearTimeout);
-  }, []);
+  }, [gameList, router]);
 
   useFocusEffect(
     useCallback(() => {
@@ -894,6 +899,7 @@ export default function HomeScreen() {
       };
     }, [
       refreshAll,
+      gameCategories,
       transition,
       measureGamesArea,
       measureCategoriesArea,
@@ -1243,7 +1249,7 @@ export default function HomeScreen() {
       // (шторка HeaderSheet / дропдаун HeaderDropdown) - решением владельца:
       // меню снова 4 карточки, карта кампании открывается из списка ⚙️.
     ],
-    [gameCategories, lang, ruWebLogopediya],
+    [gameCategories, ruWebLogopediya],
   );
 
   // ─── Раскладка категорий на телефоне («категории горизонтально») ─────
@@ -1368,6 +1374,7 @@ export default function HomeScreen() {
     if (view === 'games' && !activeCategoryDef) setView('categories');
   }, [view, activeCategoryDef]);
   const activeCategoryEmoji = activeCategoryDef?.emoji ?? '';
+  const gamesInOrder = (ids: string[]) => ids.flatMap(id => gameList.filter(entry => entry.id === id));
   const activeCategoryGames = useMemo(
     () => activeCategoryDef?.gameIds ?? [],
     [activeCategoryDef],
@@ -1395,7 +1402,7 @@ export default function HomeScreen() {
       };
     }
     return { buttonW: pick.buttonW, buttonH: pick.buttonH, fits: pick.fits };
-  }, [activeCategoryGames, gamesArea, buttonMargin, r.width, r.height, r.isTablet, phoneRole, r]);
+  }, [activeCategoryGames, gamesArea, buttonMargin, phoneRole, r]);
 
   // Прокрутка игр на телефоне (запрос владельца 2026-12-16: игр в категории
   // стало много, плитки сплющивались). Если сетка даёт плитки меньше
@@ -1442,6 +1449,8 @@ export default function HomeScreen() {
         isLocked={unlockedLoading ? false : isLocked}
         bestScore={bestScore}
         onPress={() => handleGamePress(game)}
+        onGift={delivered && view === 'games' ? () => setGiftGame(game) : undefined}
+        earned={delivered?.includes(game.route.slice(1))}
         width={gamesScrollMode || !gamesSizing ? gamesScrollTile.w : gamesSizing.buttonW}
         height={gamesScrollMode || !gamesSizing ? gamesScrollTile.h : gamesSizing.buttonH}
         margin={buttonMargin}
@@ -1886,6 +1895,9 @@ export default function HomeScreen() {
                         <CategoryButton
                           key={entry.label}
                           category={entry}
+                          giftCount={delivered && entry.gameIds.length
+                            ? gamesInOrder(entry.gameIds).filter(game => delivered.includes(game.route.slice(1))).length
+                            : undefined}
                           onPress={() => handleEntryPress(entry)}
                           isLocked={
                             entry.gameId
@@ -2001,6 +2013,7 @@ export default function HomeScreen() {
                       /* Телефон в ландшафте: одна строка плиток с горизонтальной прокруткой
                          (крупные плитки, не сжимаем до нечитаемых) */
                       <MenuScroller
+                        key={activeCategory}
                         axis="x"
                         style={{ width: '100%', height: gamesArea.h }}
                         contentContainerStyle={styles.gamesScrollRow}
@@ -2010,6 +2023,7 @@ export default function HomeScreen() {
                     ) : (
                       /* Телефон в портрете: одна колонка плиток с вертикальной прокруткой */
                       <MenuScroller
+                        key={activeCategory}
                         axis="y"
                         style={{ width: '100%', height: gamesArea.h }}
                         contentContainerStyle={styles.gamesScrollGrid}
@@ -2348,6 +2362,19 @@ export default function HomeScreen() {
           </View>
         </Modal>
       </SafeAreaView>
+      {giftGame && delivered && view === 'games' && (
+        <GiftPreview
+          game={giftGame}
+          games={gamesInOrder(activeCategoryGames)}
+          delivered={delivered}
+          reduceMotion={reduceMotion}
+          loading={unlockedLoading}
+          locked={!subscriptionActive && unlocked[giftGame.id] === false}
+          onChange={setGiftGame}
+          onClose={() => setGiftGame(null)}
+          onPlay={() => { setGiftGame(null); handleGamePress(giftGame); }}
+        />
+      )}
     </ScreenBackground>
   );
 }

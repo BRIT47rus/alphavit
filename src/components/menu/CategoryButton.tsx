@@ -26,6 +26,7 @@ export type MenuCat = {
 
 export function CategoryButton({
   category,
+  giftCount,
   attachedCat,
   onPress,
   isWeb,
@@ -45,6 +46,7 @@ export function CategoryButton({
   isWip = false,
 }: {
   category: MenuEntry;
+  giftCount?: number;
   attachedCat?: MenuCat;
   onPress: () => void;
   isWeb: boolean;
@@ -218,7 +220,7 @@ export function CategoryButton({
               {/* Скрим под подписью: затемнение к низу - текст читается на любой картинке */}
               <LinearGradient
                 pointerEvents="none"
-                colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
+                colors={[APP_THEME.scrimTransparent, APP_THEME.overlayDeep]}
                 locations={[0, 1]}
                 style={{
                   position: 'absolute',
@@ -230,29 +232,18 @@ export function CategoryButton({
                   borderBottomRightRadius: SIZES.radiusXl,
                 }}
               />
-              {/* Подпись поверх картинки - слева внизу, крупный шрифт.
-                  Буквы - цветом «Буквоши» с тенью, как заголовок меню (2026-12-09) */}
-              <View
-                accessible
-                accessibilityLabel={category.label}
-                pointerEvents="none"
-                style={{
-                  position: 'absolute',
-                  left: SIZES.paddingMd,
-                  right: SIZES.paddingMd,
-                  bottom: SIZES.paddingMd,
-                }}
-              >
-                <ColoredWord
-                  text={category.label}
-                  style={{
-                    fontSize: labelSize,
-                    fontWeight: 'bold',
-                    color: APP_THEME.white,
-                    textAlign: 'left',
-                  }}
-                  withShadow
-                />
+              {giftCount != null && (
+                <View pointerEvents="none" style={styles.giftCounter}>
+                  <Text style={styles.counterText}>🎁 {giftCount}/{category.gameIds.length}</Text>
+                </View>
+              )}
+              <View pointerEvents="none" style={styles.caption}>
+                <Text style={{
+                  fontSize: Math.max(category.label.length > 16 ? 12 : 14, labelSize),
+                  fontWeight: '900',
+                  color: APP_THEME.white,
+                  textAlign: 'left',
+                }}>{category.label}</Text>
               </View>
             </>
           ) : (
@@ -351,6 +342,12 @@ export function CategoryButton({
 
 // Стили, использовавшиеся только CategoryButton (перенесены с index.tsx без изменений)
 const styles = StyleSheet.create({
+  caption: { position: 'absolute', left: 9, right: 7, bottom: 12 },
+  giftCounter: {
+    position: 'absolute', top: 8, right: 8, paddingVertical: 3, paddingHorizontal: 7,
+    borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surface, ...SIZES.shadowSm,
+  },
+  counterText: { fontSize: 13, fontWeight: '800', color: APP_THEME.textPrimary },
   categoryButtonWrap: {
     flex: 1,
   },
