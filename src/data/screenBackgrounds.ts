@@ -57,6 +57,7 @@ export type ScreenPresetKey =
   | 'parents'
   | 'parentZone'
   | 'wordAlbum'
+  | 'findCats'
   | 'spotIt'
   | 'drawLetter'
   | 'letterPiano'
@@ -226,6 +227,13 @@ export const BACKGROUND_PRESETS: Record<ScreenPresetKey, ScreenPreset> = {
   },
 
   // «Найди и покажи»: облачко + звёзды
+  findCats: {
+    variantSwitchMs: 45000,
+    items: [
+      { kind: 'cloud', left: -0.04, top: 0.08, size: 0.2, opacity: 0.1 },
+      { kind: 'stars', right: 0.03, bottom: 0.06, size: 0.12, opacity: 0.09 },
+    ],
+  },
   spotIt: {
     variantSwitchMs: 45000,
     items: [
