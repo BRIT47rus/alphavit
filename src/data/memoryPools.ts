@@ -10,7 +10,7 @@ import * as EN from './memoryPoolsEn';
 // ─── Режимы игры: эмодзи ↔ буквы ↔ малыш ────────────────
 // «Малыш» (2026-12-07): те же картинки, но 3 пары вместо 6 - раунд по силам
 // двухлетке; карточки крупнее автоматически (сетка 3×2 делит ту же площадь).
-export type GameMode = 'emoji' | 'letter' | 'baby';
+export type GameMode = 'emoji' | 'letter' | 'baby' | 'toys';
 
 // Элемент пула: эмодзи со словом и слогами - или просто буква
 export type PoolEntry = {
@@ -124,11 +124,27 @@ export function createDeckFor(
   lang: Lang,
   mode: GameMode,
 ): { deck: Card[]; roundSet: PoolEntry[] } {
-  return lang === 'en' ? EN.createDeck(mode) : createDeck(mode);
+  return lang === 'en' ? EN.createDeck(mode === 'toys' ? 'emoji' : mode) : createDeck(mode);
 }
 
+// All twelve models have a recorded Russian word. The deck never grants room ownership.
+export const TOY_POOL: PoolEntry[] = [
+  { value: 'find-cats', word: 'КОТЁНОК' },
+  { value: 'game', word: 'ФОНАРЬ' },
+  { value: 'dorozhka', word: 'РАДУГА' },
+  { value: 'draw-letter', word: 'КАРАНДАШ' },
+  { value: 'mosaic', word: 'ДОМИК' },
+  { value: 'snake', word: 'ЗМЕЯ' },
+  { value: 'word-train', word: 'ПАРОВОЗ' },
+  { value: 'rebus', word: 'СУНДУК' },
+  { value: 'logopediya-parol-bukv', word: 'КЛЮЧ' },
+  { value: 'logopediya-mozaika', word: 'РЫБА' },
+  { value: 'skazki-po-slogam', word: 'КНИГА' },
+  { value: 'path33', word: 'РАКЕТА' },
+];
+
 export function createDeck(mode: GameMode): { deck: Card[]; roundSet: PoolEntry[] } {
-  const pool = mode === 'letter' ? LETTER_POOL : EMOJI_POOL;
+  const pool = mode === 'letter' ? LETTER_POOL : mode === 'toys' ? TOY_POOL : EMOJI_POOL;
   // «Малыш» - короткий раунд из 3 пар (2026-12-07)
   const roundSet = pickRandomSet(pool, mode === 'baby' ? UNIQUE_PAIRS_BABY : UNIQUE_PAIRS);
   const doubled: PoolEntry[] = [...roundSet, ...roundSet];

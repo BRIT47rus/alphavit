@@ -9,6 +9,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { ROOM_TOYS } from '../../data/roomToys';
 import { getBuildWordImage } from '../../data/buildWordImages';
 import { CARD_BACK_COLORS, type Card } from '../../data/memoryPools';
 import { APP_THEME } from '../../utils/theme';
@@ -216,13 +217,14 @@ function CardView({
               {card.kind === 'letter' ? (
                 <Text style={[styles.cardLetter, { fontSize: emojiSize }]}>{card.value}</Text>
               ) : (() => {
-                const img = card.word ? getBuildWordImage(card.word) : null;
+                const img = card.kind === 'toys' ? ROOM_TOYS[card.value]
+                  : card.word ? getBuildWordImage(card.word) : null;
                 return img ? (
                   <Image
                     source={img}
                     style={{ width: size * 0.8, height: size * 0.8 }}
                     contentFit="contain"
-                    transition={120}
+                    transition={reduceMotion ? 0 : 120}
                   />
                 ) : (
                   <Text style={[styles.cardEmoji, { fontSize: emojiSize }]}>{card.value}</Text>

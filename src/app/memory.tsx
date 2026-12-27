@@ -23,6 +23,7 @@ import { WORD_DURATIONS_MS, getWordDuration } from '../utils/letterAudio';
 import { addStars, updateBestScore } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { createDeckFor, type Card, type GameMode, type PoolEntry } from '../data/memoryPools';
+import { ROOM_TOYS } from '../data/roomToys';
 import { getBuildWordImage } from '../data/buildWordImages';
 import { Image } from 'expo-image';
 import { useLang } from '../i18n/language';
@@ -86,6 +87,7 @@ export default function MemoryScreen() {
 
   const flippedRef = useRef<number[]>([]);
   flippedRef.current = flipped;
+  const interacted = useRef(false);
   const modeRef = useRef<GameMode>('emoji');
   modeRef.current = mode;
   const checkingRef = useRef(false);
@@ -99,7 +101,7 @@ export default function MemoryScreen() {
   const bannerChainRef = useRef(0);
 
   // ─── Адаптивные размеры ────────────────────────────────
-  const paddingH = r.padding;
+  const paddingH = r.width <= 360 ? 6 : r.padding;
   // Волна D3: компактные панели раньше включались только нативному
   // `isSmall` (shortest < 360). На вебе/крупных телефонах (`isMobilePhone`)
   // панели были «взрослыми» и не влезали по высоте (аудит P2-4: «Начать
@@ -133,7 +135,7 @@ export default function MemoryScreen() {
 
   // Кнопки шапки по центру (2026-11-16): режим 🍉/АБВ + «Заново» - по образцу
   // match3 (иконки, тап-зона ≥ 44 px); правая панель удалена, место - сетке
-  const headerBtnSize = Math.max(44, r.s(isPhone ? 44 : 48));
+  const headerBtnSize = r.width <= 360 ? 44 : Math.max(44, r.s(isPhone ? 44 : 48));
   const headerIconSize = r.s(isPhone ? 20 : 24);
 
   const availW = r.width - paddingH * 2;
@@ -142,11 +144,13 @@ export default function MemoryScreen() {
   // Gap между карточками увеличен, чтобы сетка «дышала» (задача 5.5);
   // на телефонах - компактнее, чтобы карточки не съёжились
   const gap = isPhone ? 6 : 10;
-  // «Малыш» - своя сетка (3×2): mode в замыкании, размеры пересчитываются
-  const cols = mode === 'baby' ? BABY_COLS : COLS;
-  const rows = mode === 'baby' ? BABY_ROWS : ROWS;
-  const cardByW = (availW - gap * (cols - 1)) / cols;
-  const cardByH = (availH - gap * (rows - 1)) / rows;
+  // Rotate the grid, never the deck. Each card contributes two half-gap margins.
+  const wide = mode === 'baby' ? BABY_COLS : COLS;
+  const narrow = mode === 'baby' ? BABY_ROWS : ROWS;
+  const cols = availH > availW ? narrow : wide;
+  const rows = availH > availW ? wide : narrow;
+  const cardByW = availW / cols - gap;
+  const cardByH = availH / rows - gap;
   // Узкое окно: сетка не влезает по ширине даже в 40 px - считаем честно
   // по ширине и НЕ обрезаем `overflow: hidden` (аудит P1-1, узкий веб)
   const gridUnfit = Math.min(cardByW, cardByH) < 40;
@@ -160,6 +164,8 @@ export default function MemoryScreen() {
   const bannerValueSize = r.s(isPhone ? 34 : r.isTablet ? 80 : 60);
   // Маскот снизу-справа (R4): размер по образцу zaitsev-cubes
   const mascotSize = r.s(isPhone ? 40 : 56);
+  const mascotFits = (availW - cols * (cardSize + gap)) / 2 >= mascotSize + 6
+    || (availH - rows * (cardSize + gap)) / 2 >= mascotSize + r.s(16);
   const bannerWordSize = r.s(isPhone ? 16 : r.isTablet ? 32 : 24);
   const bannerSyllSize = r.s(isPhone ? 20 : r.isTablet ? 38 : 28);
   const bannerPadding = r.s(r.isSmall ? 20 : r.isTablet ? 36 : 28);
@@ -334,6 +340,7 @@ export default function MemoryScreen() {
             useNativeDriver: true,
           }),
         ]).start(() => {
+          if (bannerChainRef.current !== chain) return;
           setBannerItem(null);
           setActiveSyllable(null);
           onComplete();
@@ -344,7 +351,9 @@ export default function MemoryScreen() {
   );
 
   const startNewGame = useCallback(
-    (m: GameMode = modeRef.current) => {
+    (m: GameMode = modeRef.current, announce = true) => {
+      pendingTimeoutsRef.current.forEach(clearTimeout);
+      pendingTimeoutsRef.current = [];
       // Остановки голосов ДО старта раунда (A4): доигрывающие каналы и
       // баннер не должны наложиться на фразу задания «Найди пары…»
       bannerVoiceRef.current?.cancel();
@@ -352,7 +361,10 @@ export default function MemoryScreen() {
       bannerChainRef.current += 1; // гасит отложенные слоги/слово старого баннера
       cancelVoiceSequence();
       stopAllVoice();
-      playSfx('click');
+      if (announce) {
+        interacted.current = true;
+        playSfx('click');
+      }
       setBoard(createDeckFor(lang, m));
       setRoundId((id) => id + 1); // перезапуск каскадного появления
       setFlipped([]);
@@ -365,6 +377,7 @@ export default function MemoryScreen() {
       setBannerItem(null);
       setWrongIds([]);
       checkingRef.current = false;
+      if (!announce) return;
       schedule(() => {
         const actionKey = m === 'letter' ? 'naidiparybukv' : 'naidiparikartinok';
         void playActionSound(actionKey).then((played) => {
@@ -372,7 +385,7 @@ export default function MemoryScreen() {
         });
       }, 250);
     },
-    [schedule, stopAllVoice, reportMissingVoice],
+    [lang, schedule, stopAllVoice, reportMissingVoice],
   );
 
   // ─── Переключение режима: эмодзи ↔ буквы (задача 1) ──────
@@ -381,9 +394,6 @@ export default function MemoryScreen() {
   const handleModeChange = useCallback(
     (newMode: GameMode) => {
       if (newMode === modeRef.current) return;
-      // playSfx('click') внутри уже даёт лёгкую вибрацию (см. sounds.ts),
-      // отдельный haptic не дублируем
-      playSfx('click');
       setMode(newMode);
       modeRef.current = newMode;
       AsyncStorage.setItem(MODE_KEY, newMode).catch(() => {});
@@ -392,22 +402,22 @@ export default function MemoryScreen() {
     [startNewGame],
   );
 
-  // Загрузка сохранённого режима при монтировании - РОВНО один раз
-  // (паттерн match3: защита от повторного запуска в StrictMode на web)
-  const boardInitRef = useRef(false);
+  // Do not replace a board already touched while storage was loading.
   useEffect(() => {
-    if (boardInitRef.current) return;
-    boardInitRef.current = true;
+    let active = true;
     AsyncStorage.getItem(MODE_KEY)
       .then((saved) => {
-        if ((saved === 'letter' || saved === 'emoji' || saved === 'baby') && saved !== modeRef.current) {
+        if (!active || interacted.current) return;
+        if ((saved === 'letter' || saved === 'emoji' || saved === 'baby' ||
+             (lang === 'ru' && saved === 'toys')) && saved !== modeRef.current) {
           setMode(saved);
           modeRef.current = saved;
-          startNewGame(saved);
+          startNewGame(saved, false);
         }
       })
       .catch(() => {});
-  }, [startNewGame]);
+    return () => { active = false; };
+  }, [lang, startNewGame]);
 
   // Пружинка победной модалки: scale 0 → 1.1 → 1 (задача 5.9)
   useEffect(() => {
@@ -434,6 +444,7 @@ export default function MemoryScreen() {
 
   const handleCardTap = useCallback(
     (card: Card) => {
+      interacted.current = true;
       if (checkingRef.current) return;
       if (flippedRef.current.includes(card.id)) return;
       if (matchedPairs.has(card.pairId)) return;
@@ -533,7 +544,7 @@ export default function MemoryScreen() {
   );
 
   // Разбиваем колоду на строки: обычный режим - 3×4, «малыш» - 2×3
-  const chunkCols = mode === 'baby' ? BABY_COLS : COLS;
+  const chunkCols = cols;
   const rowsOfCards: Card[][] = [];
   for (let i = 0; i < deck.length; i += chunkCols) {
     rowsOfCards.push(deck.slice(i, i + chunkCols));
@@ -572,7 +583,7 @@ export default function MemoryScreen() {
 
           <View style={{ flex: 1 }} />
 
-          <View style={[styles.headerCenter, { gap: r.s(8) }]}>
+          <View style={[styles.headerCenter, { gap: r.width <= 360 ? 4 : r.s(8) }]}>
             <TouchableOpacity
               style={[
                 styles.headerBtn,
@@ -620,6 +631,19 @@ export default function MemoryScreen() {
               </Text>
             </TouchableOpacity>
 
+            {lang === 'ru' && (
+              <TouchableOpacity
+                style={[styles.headerBtn, { width: headerBtnSize, height: headerBtnSize,
+                  backgroundColor: mode === 'toys' ? APP_THEME.accentGold : APP_THEME.surfaceMuted }]}
+                onPress={() => handleModeChange('toys')}
+                disabled={mode === 'toys'}
+                accessibilityRole="button"
+                accessibilityLabel="Играть с игрушками котёнка"
+                accessibilityState={{ selected: mode === 'toys' }}
+              >
+                <Image source={ROOM_TOYS['find-cats']} style={{ width: headerBtnSize - 6, height: headerBtnSize - 6 }} contentFit="contain" />
+              </TouchableOpacity>
+            )}
             {/* «Малыш» (2026-12-07): 3 пары, крупнее карточки - режим двухлетки */}
             <TouchableOpacity
               style={[
@@ -660,6 +684,9 @@ export default function MemoryScreen() {
 
           <View style={{ flex: 1 }} />
 
+          {isPhone && !mascotFits && <View pointerEvents="none">
+            <Mascot pose={allDone ? 'win' : mascotPose} size={r.width < 350 ? 22 : 30} reduceMotion={reduceMotion} />
+          </View>}
           <MusicButton hideOnPhone />
         </View>
 
@@ -749,7 +776,8 @@ export default function MemoryScreen() {
               ]}
             >
               {(() => {
-                const img = bannerItem.word ? getBuildWordImage(bannerItem.word) : null;
+                const img = mode === 'toys' ? ROOM_TOYS[bannerItem.value]
+                  : bannerItem.word ? getBuildWordImage(bannerItem.word) : null;
                 const imgSize = Math.round(bannerValueSize * 1.35);
                 return img ? (
                   <Image
@@ -850,7 +878,7 @@ export default function MemoryScreen() {
             win на полной победе. pointerEvents="none" - тапы проходят мимо.
             На портрете с полосой РСЯ маскот поднят выше bannerArea, чтобы
             не перекрывать заглушку */}
-        <View
+        {mascotFits && <View
           pointerEvents="none"
           style={[styles.mascot, { right: paddingH, bottom: rsyShown ? rsyAreaH + r.s(16) : r.s(8) }]}
         >
@@ -859,7 +887,7 @@ export default function MemoryScreen() {
             size={mascotSize}
             reduceMotion={reduceMotion}
           />
-        </View>
+        </View>}
 
         {/* Победный экран: пружинная модалка с ходами и наградой (5.9) */}
         {allDone && !bannerItem && (
@@ -954,8 +982,8 @@ export default function MemoryScreen() {
 
       {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна
           (сетка связана высотой 4×3) - сами скрываются, если места нет. */}
-      <SideAdBanners side="left" contentWidth={COLS * cardSize + gap * (COLS - 1)} blockId={RSY_SIDE_ID} />
-      <SideAdBanners side="right" contentWidth={COLS * cardSize + gap * (COLS - 1)} blockId={RSY_SIDE_ID} />
+      <SideAdBanners side="left" contentWidth={cols * (cardSize + gap)} blockId={RSY_SIDE_ID} />
+      <SideAdBanners side="right" contentWidth={cols * (cardSize + gap)} blockId={RSY_SIDE_ID} />
     </ScreenBackground>
   );
 }
