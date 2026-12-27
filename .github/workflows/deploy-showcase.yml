@@ -1,6 +1,7 @@
 name: Deploy showcase to bukwosha.ru
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -9,6 +10,10 @@ on:
       - 'catroom3d/**'
       - 'assets/images/logos/**'
       - '.github/workflows/deploy-showcase.yml'
+
+concurrency:
+  group: deploy-showcase
+  cancel-in-progress: false
 
 jobs:
   build-and-deploy:
@@ -49,6 +54,8 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
+          # The site includes 3D models and print layouts. Allow slow FTP transfers.
+          timeout: 180000
           local-dir: ./showcase/dist/
           server-dir: /www/bukwosha.ru/
           exclude: |
