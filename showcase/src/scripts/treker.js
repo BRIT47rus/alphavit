@@ -3,10 +3,15 @@
    Без JS страница остаётся списком букв с чекбоксами (стандартные input). */
 (function () {
   'use strict';
+  var familySuffix = '';
+  try {
+    var familyId = localStorage.getItem('bukwosha_family');
+    if (/^[123]$/.test(familyId)) familySuffix = '_' + familyId;
+  } catch (e) {}
   var grid = document.querySelector('[data-treker-grid]');
   if (!grid) return;
 
-  var KEY = 'bukwosha_treker';
+  var KEY = 'bukwosha_treker'+familySuffix;
   /* Формат 2026-12-09: { "А": "2026-12-05", ... } - буква = дата отметки.
      Даты нужны отчёту для родителей (/otchet/). Старый формат - массив ["А", ...]:
      читается без дат (в отчёте попадают в «всего», но не в неделю), при первой
@@ -81,6 +86,7 @@
       var known = load();
       if (box.checked && known[letter] === undefined) known[letter] = localDate();
       if (!box.checked && known[letter] !== undefined) delete known[letter];
+      if(box.checked)document.dispatchEvent(new CustomEvent('pet:earn',{detail:{kind:'letter',letter:letter}}));
       save(known);
       var n = render();
       if (n === boxes.length && typeof window.ym === 'function') {

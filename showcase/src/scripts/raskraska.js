@@ -124,6 +124,10 @@
     return out;
   };
 
+  root.paintedSheet = function (size) {
+    return lines.complete && lines.naturalWidth ? painted(size) : null;
+  };
+
   var sheetCanvas = function (logo) {
     var W = 1240;
     var H = 1754;

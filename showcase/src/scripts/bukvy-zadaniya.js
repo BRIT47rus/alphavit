@@ -10,6 +10,11 @@
    Без JS остаются листы для печати и статичный текст заданий. */
 (function () {
   'use strict';
+  var familySuffix = '';
+  try {
+    var familyId = localStorage.getItem('bukwosha_family');
+    if (/^[123]$/.test(familyId)) familySuffix = '_' + familyId;
+  } catch (e) {}
 
   var YM_ID = 114364041;
   var DONE_KEY = 'bukwosha_bukvy_done';
@@ -18,12 +23,12 @@
 
   var readStore = function (key, fallback) {
     try {
-      var v = window.localStorage.getItem(key);
+      var v = window.localStorage.getItem(key+familySuffix);
       return v === null ? fallback : JSON.parse(v);
     } catch (e) { return fallback; }
   };
   var writeStore = function (key, value) {
-    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ок */ }
+    try { window.localStorage.setItem(key+familySuffix, JSON.stringify(value)); } catch (e) { /* ок */ }
   };
   var goal = function (name) {
     if (typeof window.ym === 'function') {
@@ -213,6 +218,10 @@
     var el = scope.querySelector('[data-bz-status]');
     if (!el) return;
     el.textContent = text || '';
+    if(tone==='win' && !scope.dataset.prizeGiven){
+      scope.dataset.prizeGiven='1';
+      document.dispatchEvent(new CustomEvent('pet:earn',{detail:{kind:'letter',letter:letter}}));
+    }
     el.setAttribute('data-tone', tone || '');
   };
   var shake = function (el) {

@@ -451,6 +451,7 @@ const PAGES = [
   { file: 'igry/narisuy-bukvu.html', dist: 'igry/narisuy-bukvu/index.html', url: '/igry/narisuy-bukvu/' },
   /* «Рисуй-ка» (2026-12-14): отдельная игра game.bukwosha.ru/risuika - рисовалка
      и угадайки для 2–7 лет, плюс комната с друзьями по ссылке до 4 человек. */
+  { file: 'igry/komnata-kotenka.html', dist: 'igry/komnata-kotenka/index.html', url: '/igry/komnata-kotenka/' },
   { file: 'igry/risuyka.html', dist: 'igry/risuyka/index.html', url: '/igry/risuyka/' },
   /* «Словарные слова» — бета (2026-11-29): открытая страница с записью на тестирование */
   { file: 'igry/slovarnye-slova.html', dist: 'igry/slovarnye-slova/index.html', url: '/igry/slovarnye-slova/' },
@@ -983,6 +984,7 @@ const THEME_INIT = `<script>(function(){var d=document.documentElement,t=null;tr
 const adBannerWarnings = [];
 
 /* Индекс поиска по сайту (2026-12-08): [url, title, description, раздел]. */
+const TALES = [];
 const SEARCH_ROWS = [];
 const SEARCH_SECTIONS = {
   pechat: 'Распечатай и играй',
@@ -1890,6 +1892,25 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
     );
   }
 
+  if (page.url.startsWith('/skazki/') && html.includes(' tale-text')) {
+    const story = html.split(' tale-text')[1]?.split('</section>')[0] || '';
+    const words = story.replace(/<[^>]*>/g, '').trim().split(/\s+/).length;
+    const title = html.match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]*>/g,'').trim();
+    const cover = html.match(/<figure class="tale-ill">\s*<img[^>]*?src="([^"]+)"/)?.[1] || '/img/skazki/skazki-dorogami-hero.webp';
+    const slug = page.url.split('/').filter(Boolean).pop();
+    const thumb = '/img/og-thumbs/'+slug+'.webp';
+    if (title) TALES.push({path:page.url,title,cover,thumb:fs.existsSync(path.join(SRC,'assets','og-thumbs',slug+'.webp'))?thumb:cover,time:Math.max(1,Math.ceil(words/105))});
+  }
+  if (page.lang !== 'en' && !/^\/(?:en|igry|play|privacy|oferta|vozvrat|subscription)(\/|$)/.test(page.url) && html.includes('<main')) {
+    html = html.replace('</head>', '<link rel="stylesheet" href="/css/world.css"></head>')
+      .replace('</body>', '<script type="module" src="/js/world.js"></script></body>');
+  }
+  const playPage = ['/', '/igry/', '/tropa/', '/otchet/', '/zadanie-na-segodnya/'].includes(page.url);
+  if (playPage || /src="\/js\/(?:tropa|treker|bukvy-zadaniya|daily|karaoke|trenazher|parovozik-zvukov|sliyanie)\.js/.test(html)) {
+    html = html.replace('</body>', '<script type="module" src="/js/portal.js"></script></body>');
+    if (playPage) html = html.replace('</head>', '<link rel="stylesheet" href="/css/portal.css"></head>')
+      .replace('<body>', '<body class="pet-page">');
+  }
   write(path.join(DIST, page.dist), bust(stripHtmlComments(lazyImages(html))));
 
   /* Поиск по сайту (2026-12-08): строка индекса из финального HTML страницы.
@@ -1910,9 +1931,37 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
 
 /* Статический индекс поиска: грузится только на /poisk/, обновляется каждой
    сборкой (SW отдаст свежую версию при первом заходе, офлайн - из кэша). */
+write(path.join(DIST, 'js', 'tales.json'), JSON.stringify(TALES));
 write(path.join(DIST, 'js', 'search-index.js'), 'window.BUKWOSHA_SEARCH=' + JSON.stringify({ pages: SEARCH_ROWS }) + ';\n');
 
 /* ── 3. Стили, скрипты, ассеты ── */
+// Publish only the runtime files, excluding Blender sources and backups.
+const petRoot = path.resolve(SHOWCASE, '..', 'catroom3d');
+const petDist = path.join(DIST, 'kot');
+for (const part of ['src', 'vendor', 'style.css', 'assets/models/kitten.glb','assets/models/daisy.glb']) {
+  mkdir(path.dirname(path.join(petDist,part)));
+  copy(path.join(petRoot,part), path.join(petDist,part));
+}
+let petHtml = read(path.join(petRoot,'index.html'))
+  .replace(/<link rel="icon" [^>]+>/, '<link rel="icon" href="/img/logo-360.webp">')
+  .replace('href="./style.css"', 'href="/kot/style.css"')
+  .replace('href="./vendor/three.module.js"', 'href="/kot/vendor/three.module.js"')
+  .replace('href="./src/main.js"', 'href="/kot/src/main.js"')
+  .replace('href="./src/playroom.css"', 'href="/kot/src/playroom.css"')
+  .replace('href="./src/voyage.css"', 'href="/kot/src/voyage.css"')
+  .replace('href="./src/mail.css"', 'href="/kot/src/mail.css"')
+  .replace('src="./src/main.js"', 'src="/kot/src/main.js"')
+  .replace('  <title>', '  <meta name="robots" content="noindex, follow">\n  <title>');
+// Сама игра и ссылки с параметрами не конкурируют со страницей для родителей.
+if (cfg.YM_COUNTER_ID) {
+  const id = cfg.YM_COUNTER_ID;
+  const tag = metrikaSnippet(id).replace('clickmap:true', 'clickmap:false')
+    .replace('<script>', '<script>\n    if (location.hostname === "' + new URL(SITE_URL).hostname + '") {')
+    .replace('</script>', `window.addEventListener('kitten:ready', function () { ym(${id}, 'reachGoal', 'kitten_ready'); }, {once:true});\n    }\n  </script>`);
+  petHtml = petHtml.replace('</head>', tag + '\n</head>')
+    .replace('</body>', metrikaPixel(id) + '\n</body>');
+}
+write(path.join(petDist,'index.html'), petHtml);
 copy(path.join(SRC, 'styles'), path.join(DIST, 'css'));
 // CSS: убираем комментарии и пробелы (без внешних минификаторов)
 for (const f of fs.readdirSync(path.join(DIST, 'css'))) {
@@ -1933,6 +1982,25 @@ if (fs.existsSync(path.join(SRC, 'fonts'))) {
 }
 if (fs.existsSync(path.join(SRC, 'assets'))) {
   copy(path.join(SRC, 'assets'), path.join(DIST, 'img'));
+  // Keep the catalogue and home shortcuts in sync with the artwork in src/data/menuGames.ts.
+  const menuDir = path.join(DIST, 'img', 'game-menu');
+  mkdir(menuDir);
+  const fileByRoute = {
+    bubbles:'bubbles-logo',memory:'memory-logo',match3:'match3-logo','missing-letter':'missing-letter-logo',
+    'spot-it':'spot','zaitsev-cubes':'zaitsev','letter-piano':'piano',coloring:'paints-logo',
+    'logopediya-mozaika':'logopediya-volshebnaya-mozaika'
+  };
+  const routes = [
+    'study','game','missing-letter','spot-it','draw-letter','coloring','dorozhka','parovozik-zvukov','trainer',
+    'bubbles','match3','memory','trace-letter','snake','mosaic','zaitsev-cubes','letter-piano','build-word',
+    'build-sentence','rebus','skazki-po-slogam','word-train','typewriter',
+    'logopediya-parol-bukv','logopediya-parol-slogi','logopediya-volshebnaya-bukva','logopediya-kruzhochki',
+    'logopediya-glasnye-soglasnye','logopediya-pervyj-zvuk','logopediya-tverdye-myagkie','logopediya-mozaika','logopediya-bukvy'
+  ];
+  for (const id of routes) {
+    const file = fileByRoute[id] || id;
+    copy(path.join(SHOWCASE,'..','assets','images','logos',file+'.webp'),path.join(menuDir,id+'.webp'));
+  }
   /* Озвучка тренажёра (2026-12-08) живёт в /audio/, а не в /img/: из общей
      копии ассетов её вырезаем, ниже - отдельная копия в dist/audio. */
   rm(path.join(DIST, 'img', 'audio'));
@@ -2025,6 +2093,11 @@ const gitLastmod = (rel) => {
   return gitLastmodCache.get(rel);
 };
 const GENERATED_SOURCES = [
+  { test: u => u === '/novogodniy-advent/' || u === '/pismo-dedu-morozu/', file: 'showcase/scripts/novogodnie-pages.mjs' },
+  { test: u => u.startsWith('/bukva/'), file: 'showcase/scripts/bukva-pages.mjs' },
+  { test: u => u === '/word-album/', file: 'showcase/scripts/ekrany-pages.mjs' },
+  { test: u => u === '/poleznoe/trenazher-scheta/', file: 'showcase/scripts/cifry-pages.mjs' },
+  { test: u => u.startsWith('/poleznoe/trafarety-'), file: 'showcase/src/data/trafarety.mjs' },
   { test: (url) => url.startsWith('/skazki/po-slogam/'), file: 'showcase/scripts/skazki-pages.mjs' },
   { test: (url) => url.startsWith('/skazki/'), file: 'showcase/src/data/skazki.mjs' },
   { test: (url) => url.startsWith('/en/skazki/'), file: 'showcase/src/data/skazki.en.mjs' },
@@ -2075,7 +2148,12 @@ const lastmodFor = (page) => {
     const gen = GENERATED_SOURCES.find((g) => g.test(page.url));
     rel = gen ? gen.file : null;
   }
-  return (rel && gitLastmod(rel)) || new Date().toISOString().slice(0, 10);
+  const files = [rel];
+  if (page.url === '/changelog/') files.push('showcase/src/partials/devlog.html');
+  if (page.url.startsWith('/bukva/')) files.push('showcase/src/data/letterFacts.mjs');
+  if (page.url.startsWith('/poleznoe/trafarety-')) files.push('showcase/scripts/trafarety-pages.mjs');
+  // Без истории git дату лучше пропустить, чем выдавать дату сборки за правку.
+  return files.filter(Boolean).map(gitLastmod).filter(Boolean).sort().at(-1);
 };
 
 write(
@@ -2092,9 +2170,11 @@ write(
 const sitemap = [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  ...INDEXED.map((p) =>
-    `  <url><loc>${SITE_URL_TRAILING}${p.url}</loc><lastmod>${lastmodFor(p)}</lastmod></url>`
-  ),
+  ...INDEXED.map((p) => {
+    const date = lastmodFor(p);
+    const stamp = date ? `<lastmod>${date}</lastmod>` : '';
+    return `  <url><loc>${SITE_URL_TRAILING}${p.url}</loc>${stamp}</url>`;
+  }),
   '</urlset>',
   '',
 ].join('\n');

@@ -5,10 +5,15 @@
    Без JS остаётся текст-заглушка и список типов заданий. */
 (function () {
   'use strict';
+  var familySuffix = '';
+  try {
+    var familyId = localStorage.getItem('bukwosha_family');
+    if (/^[123]$/.test(familyId)) familySuffix = '_' + familyId;
+  } catch (e) {}
   var root = document.querySelector('[data-daily]');
   if (!root) return;
 
-  var KEY = 'bukwosha_daily';
+  var KEY = 'bukwosha_daily'+familySuffix;
   var YM = 114364041;
   /* Домен игры - синхронно с src/config.mjs (GAME_URL). Ссылки вида
      /game?daily=1&letter=М открывают В ИГРЕ «задание дня» с той же буквой
@@ -239,12 +244,14 @@
       if (!data.days) data.days = {};
       var today = new Date();
       var doneTask = taskFor(today);
+      if(!data.days[dateStr(today)])document.dispatchEvent(new CustomEvent('pet:earn',{detail:{kind:'daily'}}));
       data.days[dateStr(today)] = doneTask.kind;
       save(data);
+      document.dispatchEvent(new Event("daily:saved"));
       /* Отметка задания дня - шаг на «Тропе Буквоши»: сказка/чтение идут
          в «почитал», буква/игра - в «поиграл». */
       if (window.BukwoshaTropa) {
-        try { window.BukwoshaTropa.step(doneTask.kind === 'skazka' || doneTask.kind === 'trener' ? 'read' : 'play'); } catch (e) { /* ок */ }
+        try { window.BukwoshaTropa.stepDaily(doneTask.kind === 'skazka' || doneTask.kind === 'trener' ? 'read' : 'play'); } catch (e) { /* ок */ }
       }
       var streak = render();
       goal('daily_done');

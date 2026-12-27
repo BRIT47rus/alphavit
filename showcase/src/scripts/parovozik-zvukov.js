@@ -199,7 +199,7 @@
     }
   };
 
-  /* Полноэкранная видеореклама РСЯ - один раз за сессию, при первом «Начать» */
+  /* Полноэкранная видеореклама РСЯ - один раз за сессию, при повторной игре */
   var adShown = false;
   var showAdOnce = function () {
     if (adShown || !window.showFullscreenAd) return;
@@ -460,7 +460,6 @@
     });
   }
   els.start.addEventListener('click', function () {
-    showAdOnce();
     goal('parovozik_start');
     startRun();
   });

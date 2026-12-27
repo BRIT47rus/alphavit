@@ -12,7 +12,12 @@
    Без JS на страницах остаётся статичная разметка и ссылки. */
 (function () {
   'use strict';
-  var KEY = 'bukwosha_tropa';
+  var familySuffix = '';
+  try {
+    var familyId = localStorage.getItem('bukwosha_family');
+    if (/^[123]$/.test(familyId)) familySuffix = '_' + familyId;
+  } catch (e) {}
+  var KEY = 'bukwosha_tropa'+familySuffix;
   var YM = 114364041;
   var TOTAL = 7;
   var ITEMS = [
@@ -202,7 +207,7 @@
   var syncGameCookie = function () {
     var value = '';
     try {
-      var m = doc.cookie.match(/(?:^|;\s*)bukwosha_tropa_game=([^;]+)/);
+      var m = doc.cookie.match(new RegExp('(?:^|; *)bukwosha_tropa_game'+familySuffix+'=([^;]+)'));
       value = m ? decodeURIComponent(m[1]) : '';
     } catch (e) { value = ''; }
     if (!value || value !== todayStr()) return false;
@@ -501,7 +506,11 @@
   }
 
   window.BukwoshaTropa = {
-    step: function (kind) { return complete(kind); },
+    step: function (kind) {
+      if(kind==='play'||kind==='read')doc.dispatchEvent(new CustomEvent('pet:earn',{detail:{kind:kind}}));
+      return complete(kind);
+    },
+    stepDaily: complete,
     getState: function () {
       var s = load();
       if (normalize(s)) save(s);

@@ -178,7 +178,7 @@ const gymSheetPage = (site, sheet) => {
   const description = `${sheet.title} для детей 3-7 лет: ${list.length} упражнений (${groups}). Распечатайте А4 и занимайтесь перед зеркалом.`;
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
-        <h1>Карточки артикуляционной гимнастики</h1>
+        <h1>${sheet.title}</h1>
         <p class="lead">Восемь упражнений на листе: губы, язык, щёки и дыхание. Вырежьте карточки, выбирайте 5-6 на занятие - 5 минут перед зеркалом.</p>
       </div>
 

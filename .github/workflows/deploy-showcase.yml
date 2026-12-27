@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - 'showcase/**'
+      - 'catroom3d/**'
+      - 'assets/images/logos/**'
       - '.github/workflows/deploy-showcase.yml'
 
 jobs:
@@ -28,6 +30,18 @@ jobs:
       - name: Собираем витрину
         working-directory: showcase
         run: npm run build
+
+      - name: Проверяем sitemap, canonical и Метрику
+        working-directory: showcase
+        run: node scripts/seo-audit.mjs
+
+      - name: Сравниваем карту сайта до публикации
+        id: indexnow
+        working-directory: showcase
+        continue-on-error: true
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: node scripts/indexnow.mjs --prepare "$RUNNER_TEMP/indexnow.txt"
 
       - name: Загружаем витрину на bukwosha.ru
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -75,3 +89,14 @@ jobs:
             **/config.example.php
             **/*.sql
             **/config.php
+
+      - name: IndexNow после успешной публикации
+        if: steps.indexnow.outcome == 'success'
+        working-directory: showcase
+        run: node scripts/indexnow.mjs --file "$RUNNER_TEMP/indexnow.txt"
+
+      - name: Сообщаем о пропуске IndexNow
+        if: steps.indexnow.outcome != 'success'
+        run: |
+          echo "::error::Previous sitemap unavailable. Run IndexNow manually after checking the deployment."
+          exit 1

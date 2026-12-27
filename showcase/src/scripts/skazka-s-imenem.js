@@ -178,6 +178,9 @@
       textEl.appendChild(p);
     });
 
+    var friend = document.createElement('p');
+    friend.textContent = 'А котёнок Буквоша тихонько мурлыкнул и нарисовал лапкой в воздухе букву «' + ctx.letter + '». Теперь у друзей был свой тайный знак.';
+    textEl.appendChild(friend);
     out.hidden = false;
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });

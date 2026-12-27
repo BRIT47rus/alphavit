@@ -7,11 +7,16 @@
    Без JS страница показывает подсказку включить JavaScript. */
 (function () {
   'use strict';
+  var familySuffix = '';
+  try {
+    var familyId = localStorage.getItem('bukwosha_family');
+    if (/^[123]$/.test(familyId)) familySuffix = '_' + familyId;
+  } catch (e) {}
   var root = document.querySelector('[data-report]');
   if (!root) return;
 
-  var TREKER_KEY = 'bukwosha_treker';
-  var DAILY_KEY = 'bukwosha_daily';
+  var TREKER_KEY = 'bukwosha_treker'+familySuffix;
+  var DAILY_KEY = 'bukwosha_daily'+familySuffix;
 
   var LETTERS = [
     ['А', 'a'], ['Б', 'b'], ['В', 'v'], ['Г', 'g'], ['Д', 'd'], ['Е', 'e'], ['Ё', 'yo'],
@@ -65,7 +70,7 @@
 
   var knownLetters = Object.keys(marks);
   var today = new Date();
-  var weekAgo = addDays(today, -7);
+  var weekAgo = addDays(today, -6);
   var weekStart = dateStr(weekAgo);
 
   var weekLetters = knownLetters

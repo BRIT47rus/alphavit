@@ -1,77 +1,89 @@
-/* Отправка изменённых URL в IndexNow (Яндекс, Bing и др. принимают этот API).
-   Ключ уже лежит в src/root/<ключ>.txt и после деплоя доступен по
-   https://bukwosha.ru/<ключ>.txt (keyLocation проверяется по этому адресу).
-
-   Использование (из папки showcase/):
-     node scripts/indexnow.mjs /poleznoe/ /raskraski/      # URL аргументами
-     node scripts/indexnow.mjs --file ../docs/indexnow-2026-12-04.txt
-     node scripts/indexnow.mjs --dry-run /raskraski/       # показать и не отправлять
-
-   Правила:
-   - отправлять только открытые индексируемые страницы (хабы, категории, статьи);
-   - консолидированные дубли и скрытые экраны НЕ отправлять (noindex, см.
-     CONSOLIDATED в build.mjs и docs/articles-for-indexing.txt);
-   - отправка имеет смысл после деплоя: по keyLocation робот должен найти
-     свежие файлы на хостинге.
-*/
+/* From showcase/: node scripts/indexnow.mjs --dry-run /igry/
+   CI compares the published sitemap before FTP, then submits only after publication. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { parseArgs } from 'node:util';
+import { site, base, read, pages, checkPage } from './seo-audit.mjs';
 
-const ROOT = path.dirname(fileURLToPath(import.meta.url)); // showcase/scripts
-const SHOWCASE = path.resolve(ROOT, '..');
-const SRC = path.join(SHOWCASE, 'src');
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    'dry-run': { type: 'boolean' }, file: { type: 'string' },
+    prepare: { type: 'string' }, previous: { type: 'string' },
+  },
+});
+const map = pages(read('sitemap.xml'));
+const keyFile = fs.readdirSync(path.join(base,'src/root')).find(f => /^[a-f0-9]{32}\.txt$/.test(f));
+if (!keyFile || read(keyFile).trim() !== keyFile.slice(0,-4)) throw Error('IndexNow verification file missing or invalid');
+const key = keyFile.slice(0,-4);
+const keyLocation = new URL(keyFile, site).href;
 
-const DRY = process.argv.includes('--dry-run');
-const fileIdx = process.argv.indexOf('--file');
-const args = fileIdx === -1 ? process.argv.slice(2).filter((a) => !a.startsWith('--')) : [];
+async function get(url) {
+  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20000), cache: 'no-store' });
+  if (response.status !== 200) throw Error('Site check: HTTP ' + response.status);
+  return response.text();
+}
 
-let urls = [];
-if (fileIdx !== -1) {
-  const listPath = path.resolve(SHOWCASE, process.argv[fileIdx + 1]);
-  urls = fs.readFileSync(listPath, 'utf8')
-    .split(/\r?\n/)
-    .map((s) => s.trim())
-    .filter((s) => s && !s.startsWith('#'));
+async function changed() {
+  const before = pages(values.previous ? fs.readFileSync(values.previous, 'utf8') : await get(site.href + 'sitemap.xml'));
+  // An edit on the same day does not advance lastmod. Include changed page sources too.
+  const paths = new Set();
+  const sha = process.env.BEFORE_SHA;
+  if (sha && /^[0-9a-f]{40}$/.test(sha) && !/^0+$/.test(sha)) {
+    const diff = execFileSync('git', ['diff', '--name-only', sha, 'HEAD', '--', 'showcase/src'], {
+      cwd: path.dirname(base), encoding: 'utf8',
+    });
+    for (const filename of diff.split(/\r?\n/)) {
+      const match = filename.match(/^showcase\/src\/pages\/(.+)\.html$/);
+      if (match) paths.add(match[1] === 'index' ? '/' : '/' + match[1].replace(/\/index$/, '') + '/');
+      if (filename === 'showcase/src/partials/devlog.html') paths.add('/changelog/');
+    }
+  }
+  return [...map].filter(([url,date]) => !before.has(url) || date > before.get(url) || paths.has(new URL(url).pathname))
+    .map(([url]) => url);
+}
+
+if (values.prepare) {
+  // File is outside dist; no candidate list is published by FTP.
+  const next = await changed();
+  fs.writeFileSync(values.prepare, next.join('\n'), 'utf8');
+  console.log('IndexNow candidates: ' + next.length);
 } else {
-  urls = args.map((u) => (u.startsWith('http') ? u : 'https://bukwosha.ru' + (u.startsWith('/') ? u : '/' + u)));
+  let inputs = positionals;
+  if (values.file) inputs = inputs.concat(fs.readFileSync(path.resolve(base, values.file), 'utf8').split(/\r?\n/));
+  if (!values.file && !inputs.length) throw Error('Specify URL paths or --file');
+  const urls = new Set();
+  for (const line of inputs) {
+    const text = line.trim();
+    if (!text || text.startsWith('#')) continue;
+    const url = new URL(text, site);
+    if (!map.has(url.href)) throw Error('Not in the canonical sitemap: ' + url.pathname);
+    checkPage(url.href, read(url.pathname.slice(1) + 'index.html'));
+    urls.add(url.href);
+  }
+  const list = [...urls];
+  console.log('IndexNow: ' + list.length + ' URL', list.slice(0, 25));
+  if (!list.length || values['dry-run']) {
+    console.log('No request sent.');
+  } else {
+    if ((await get(keyLocation)).trim() !== key) throw Error('Published key mismatch');
+    const live = pages(await get(site.href + 'sitemap.xml'));
+    for (const url of list) {
+      if (!live.has(url) || live.get(url) !== map.get(url)) throw Error('Sitemap not published yet: ' + url);
+    }
+    for (let i=0; i<list.length; i+=10000) {
+      const urlList = list.slice(i, i + 10000);
+      const response = await fetch('https://api.indexnow.org/indexnow', {
+        method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({ host: site.hostname, key, keyLocation, urlList }),
+        signal: AbortSignal.timeout(30000), redirect: 'error',
+      });
+      console.log('IndexNow HTTP ' + response.status);
+      if (![200,202].includes(response.status)) throw Error('IndexNow rejected the request');
+      if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+        'IndexNow HTTP ' + response.status + ' · ' + urlList.length + ' URL\n\n' + urlList.map(u => '- ' + u).join('\n') + '\n');
+    }
+  }
 }
 
-if (!urls.length) {
-  console.error('Нет URL. Пример: node scripts/indexnow.mjs /poleznoe/ --file docs/indexnow-2026-12-04.txt');
-  process.exit(1);
-}
-
-/* Ключ IndexNow = имя 32-hex файла в src/root (тот же, что лежит на хостинге). */
-const keyFile = fs.readdirSync(path.join(SRC, 'root')).find((f) => /^[0-9a-f]{32}\.txt$/.test(f));
-if (!keyFile) {
-  console.error('Не найден ключ IndexNow в src/root/ (файл <32hex>.txt)');
-  process.exit(1);
-}
-const key = keyFile.replace(/\.txt$/, '');
-const host = 'bukwosha.ru';
-const keyLocation = `https://${host}/${keyFile}`;
-
-console.log(`IndexNow: ${urls.length} URL, host=${host}, key=${key.slice(0, 8)}…`);
-for (const u of urls) console.log('  ' + u);
-if (DRY) { console.log('dry-run: отправка пропущена'); process.exit(0); }
-
-const body = JSON.stringify({ host, key, keyLocation, urlList: urls });
-try {
-  const res = await fetch('https://api.indexnow.org/indexnow', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body,
-  });
-  console.log(`Ответ IndexNow: HTTP ${res.status} ${res.statusText}`);
-  const text = await res.text().catch(() => '');
-  if (text) console.log(text.slice(0, 300));
-  if (res.status === 202 || res.status === 200) console.log('OK: URL приняты в очередь на переобход.');
-  else if (res.status === 400) console.log('Ошибка запроса: проверьте формат URL и ключ.');
-  else if (res.status === 403) console.log('Ключ отклонён: проверьте, что https://' + host + '/' + keyFile + ' доступен на хостинге.');
-  else if (res.status === 422) console.log('URL не приняты: проверьте, что все адреса относятся к host.');
-  else if (res.status === 429) console.log('Слишком много запросов: повторить позже (лимит 10 000 URL в сутки).');
-} catch (e) {
-  console.error('Сеть недоступна:', e.message);
-  process.exit(1);
-}

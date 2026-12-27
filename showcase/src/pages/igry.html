@@ -105,25 +105,23 @@
       <nav class="crumbs" aria-label="Навигация по разделу">
         <a href="/">Главная</a><span aria-hidden="true">›</span><span>Все игры</span>
       </nav>
-      <div class="page-panel hero-panel pechat-hero" aria-labelledby="igry-title">
-        <div class="pechat-hero__text">
-          <h1 id="igry-title">Все мини-игры «Буквоши»</h1>
-          <p class="lead">{{COUNT_GAMES}} мини-игра и короткие тренажёры, все задания озвучены по-русски. Выбирайте, открывайте - и не забудьте включить звук.</p>
-          <p class="pechat-hero__chips" aria-label="Коротко о разделе">
-            <span>{{COUNT_GAMES}} мини-игра</span>
-            <span>Всё озвучено по-русски</span>
-            <span>Без регистрации</span>
-          </p>
-        </div>
-        <div class="pechat-hero__side">
-          <img class="pechat-hero__art" src="/img/og/og-igry-hero.webp" width="1200" height="630" alt="Котёнок Буквоша играет: воздушный шарик, кубики и пазл" loading="eager" fetchpriority="high" decoding="async">
-          <p class="pechat-hero__actions">
-            <a class="btn" href="https://game.bukwosha.ru/" target="_blank" rel="noopener" data-game-link>▶ Играть в «Буквошу»</a>
-            <a class="btn btn--outline" href="/podbor/">Подобрать по возрасту</a>
-          </p>
+
+      <div class="pet-row"><h1 id="igry-title">Игры Буквоши</h1><a href="/kot/">🐾 К коту</a></div>
+      <p><a href="/igry/komnata-kotenka/">Как играть с котёнком и получать подарки</a></p>
+      <div class="pet-tools">
+        <button id="kids" aria-pressed="false">Детский режим</button>
+        <select id="pet-age" aria-label="Возраст ребёнка">
+          <option value="9">Любой возраст</option>
+          <option value="2">2 года</option><option value="3">3 года</option><option value="4">4 года</option>
+          <option value="5">5 лет</option><option value="6">6 лет</option><option value="7">7 лет</option>
+        </select>
+        <a href="/podbor/">Подбор занятия</a>
+        <div id="pet-filters" role="group" aria-label="Выбор игры">
+          <button aria-pressed="true">Все</button><button>Буквы</button><button>Чтение</button><button>Логика</button><button>Рисование</button><button>Логопедия</button><button>За подарком</button><button>Любимые</button><button>Недавние</button>
         </div>
       </div>
-
+      <div id="all-games" class="pet-grid"></div>
+      <p id="none" hidden role="status">Пока пусто. Выбери «Все» или добавь игру сердечком.</p>
       <!-- Баннер РСЯ под заголовком (второй - внизу страницы, после секций) -->
       <!--AD_SLOT-->
 
@@ -133,7 +131,7 @@
       <details class="pechat-cat pechat-cat--green has-mascot" name="igry-cats" open id="igry-trenazhery">
         <summary class="pechat-cat__summary">
           <span class="pechat-cat__head">
-            <h2 class="pechat-cat__title" id="igry-trenazhery-heading">Потренироваться без наград и таймеров</h2>
+            <h2 class="pechat-cat__title" id="igry-trenazhery-heading">Ещё тренажёры</h2>
             <span class="pechat-cat__intro">Короткая практика на 3–5 минут: разминка между играми, без прогресса и спешки.</span>
           </span>
           <span class="pechat-cat__toggle">
