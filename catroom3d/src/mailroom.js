@@ -1,7 +1,7 @@
 import {echoes} from './passport.js';
 import * as T from 'three';
 import {read,write,profile,currentProfile} from './book.js';
-import {cards,cardFor,sections,zones,playUrl} from './post.js';
+import {gameCount,cards,cardFor,sections,zones,playUrl} from './post.js';
 import {deliveries,unopened,openMail} from './mailstore.js';
 import {createToy,giftBox,makePreviews,makeEffects} from './toymaker.js';
 
@@ -64,7 +64,7 @@ export function createPost({world,cat,audio,places,shadow,stage,canStart,travel,
     if(pending.size)by('postButton').dataset.new=pending.size;
     else delete by('postButton').dataset.new;
     const count=cards.filter(c=>c.section!==4&&owned.has(c.id)).length;
-    by('mailCount').textContent='Подарки из игр · '+count+' из 32'+(pending.size?' · К открытию — '+pending.size:'');
+    by('mailCount').textContent='Подарки из игр · '+count+' из '+gameCount+(pending.size?' · К открытию — '+pending.size:'');
   }
   function display(card){
     if(model)dock.remove(model.root);

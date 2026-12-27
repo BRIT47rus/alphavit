@@ -17,10 +17,10 @@ globalThis.document={
 const {deliver,deliveries,unopened,openMail,deliverPath,mailboxProgress}=await import('../src/mailstore.js');
 const {syncGameProfile,award,progress}=await import('../src/book.js');
 const select=n=>{cookies.set('bukwosha_family',n);syncGameProfile()};
-assert.equal(cards.length,35);
+assert.equal(cards.length,36);
 assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);
 assert.equal(new Set(cards.map(c=>c.model)).size,cards.length);
-assert.deepEqual([0,1,2,3,4].map(section=>cards.filter(c=>c.section===section).length),[9,6,8,9,3]);
+assert.deepEqual([0,1,2,3,4].map(section=>cards.filter(c=>c.section===section).length),[9,7,8,9,3]);
 select(1);
 assert.equal(deliver('unknown'),false);
 assert.equal(openMail('study'),false);
@@ -45,19 +45,19 @@ for(const c of cards){
   assert.equal(new URL(roomUrl(c.id)).searchParams.get('mail'),c.id);
   deliver(c.id);
 }
-assert.equal(mailboxProgress().count,32);
+assert.equal(mailboxProgress().count,33);
 assert.ok(cookies.get('bukwosha_post_1').length<1024);
 // Simulate a visit to the other origin, with shared cookies but fresh local storage.
 storage.clear();
 globalThis.location=new URL('https://bukwosha.ru/kot/');
 cookies.set('bukwosha_post_1',cookies.get('bukwosha_post_1')+'.fake.study');
-assert.deepEqual(mailboxProgress(),{count:32,pending:32});
+assert.deepEqual(mailboxProgress(),{count:33,pending:33});
 assert.ok(!deliveries().includes('fake'));
 assert.ok(!deliver('path33'));
 assert.ok(openMail('study'));
-assert.equal(unopened().length,31);
+assert.equal(unopened().length,32);
 cookies.delete('bukwosha_post_1');
-assert.deepEqual(mailboxProgress(),{count:32,pending:31});
+assert.deepEqual(mailboxProgress(),{count:33,pending:32});
 select(2);
 assert.deepEqual(deliveries(),['path10','path20','path33']);
 assert.deepEqual(mailboxProgress(),{count:0,pending:3});
@@ -86,7 +86,7 @@ for(const card of cards){
   assert.ok(Math.max(extent.x,extent.y,extent.z)>.5,card.id);
   dock.remove(toy.root)
 }
-console.log('OK: 35 toys × 45 poses');
+console.log('OK: '+cards.length+' toys × 45 poses');
 const {GLTFLoader}=await import('../vendor/addons/loaders/GLTFLoader.js');
 const {makePaws}=await import('../src/softpaws.js');
 const file=readFileSync(new URL('assets/models/kitten.glb',base));

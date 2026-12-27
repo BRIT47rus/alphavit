@@ -434,10 +434,40 @@ function lights(g,run,type){
   }
 }
 const mathWave=p=>sin(TAU*p);
+// A little tabby pops over the rim of its toy box, then hides again.
+function peekaboo(g,run){
+  const cat=group(g);
+  ball(cat,gold,0,0,0,.427,.37,.325);
+  for(const s of [-1,1]){
+    cyl(cat,gold,s*.272,.315,0,.153,.31,.025).rotation.z=-s*.23;
+    cyl(cat,pink,s*.287,.315,.074,.098,.198,.013).rotation.z=-s*.23;
+    ball(cat,navy,s*.155,.031,.298,.061,.079,.034);
+    ball(cat,white,s*.155-.014,.06,.33,.017);
+    ball(cat,milk,s*.07,-.091,.30,.103,.08,.04);
+    ball(cat,milk,s*.25,-.24,.381,.12,.099,.108);
+  }
+  ball(cat,rose,0,-.055,.351,.048,.036,.027);
+  for(const s of [-1,1]){
+    box(g,teal,0,.37,s*.449,1.15,.74,.086);
+    box(g,teal,s*.54,.37,0,.087,.74,.936);
+    box(g,mint,0,.705,s*.465,1.19,.084,.093);
+    box(g,mint,s*.56,.705,0,.093,.084,.981);
+  }
+  box(g,mint,0,.06,0,1.185,.12,1.01);
+  star(g,0,.35,.502,.221,gold);
+  run((t,p)=>{
+    const peek=.5+.5*cos(p*TAU*2);
+    cat.position.y=.494+.617*peek;
+    cat.rotation.z=.19*sin(p*TAU*2);
+    cat.rotation.y=.27*sin(p*TAU*3);
+  });
+}
+
 export function createToy(type){
   const root=new T.Group(),body=group(root),moves=[];
   const run=fn=>moves.push(fn);
-  if(type==='train')train(body,run);
+  if(type==='peekaboo')peekaboo(body,run);
+  else if(type==='train')train(body,run);
   else if(['blocks','tower'].includes(type))blocks(body,run,type==='tower');
   else if(['mail','type'].includes(type))mailbox(body,run,type);
   else if(['snake','mice','fish'].includes(type))critters(body,run,type);

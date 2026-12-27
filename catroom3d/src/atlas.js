@@ -4,7 +4,7 @@ import {ambience} from './magic.js';
 import {createJourneys} from './journeys.js';
 import {makePiece,sets,friend,outfit} from './craft.js';
 import {read,write,saveArt,profile} from './book.js';
-import {cardFor,playUrl} from './post.js';
+import {cardFor,playUrl,gameCount} from './post.js';
 import {unopened,deliveries} from './mailstore.js';
 import {makePreviews,createToy} from './toymaker.js';
 import {suits,lands,gardenTrips,friends,playthings,themes,passport,itemInfo,echoes,classify,condition} from './passport.js';
@@ -158,7 +158,7 @@ export function buildAtlas(ctx){
  }
  function success(p){
    const g=grid();
-   for(const [ico,title,count] of [['🔠','Буквы',p.letters+' из 33'],['🎁','Игры',p.prizes.length+' из 32'],['🐾','Прогулки',p.activities.size],['📖','Сказки',p.stories],['🧩','Слова',p.words],['💌','Друзья',p.met+' из 5']]){
+   for(const [ico,title,count] of [['🔠','Буквы',p.letters+' из 33'],['🎁','Игры',p.prizes.length+' из '+gameCount],['🐾','Прогулки',p.activities.size],['📖','Сказки',p.stories],['🧩','Слова',p.words],['💌','Друзья',p.met+' из 5']]){
      const m=el('article');m.append(el('span',ico),el('b',title),el('small',String(count)));g.append(m)
    }
    if(p.letters>=33)line(btn('🎉 Праздник Азбуки',()=>depart('festival'),'mainAct'),btn('🏅 Диплом',diploma));
@@ -173,7 +173,7 @@ export function buildAtlas(ctx){
    tab=Object.hasOwn(tabs,next)?next:'map';
    const p=passport();
    $('atlasTitle').textContent=tab==='map'?'Мои приключения':tabs[tab];
-   $('atlasScore').textContent=p.letters+' из 33 букв　·　'+p.prizes.length+' из 32 игр';
+   $('atlasScore').textContent=p.letters+' из 33 букв　·　'+p.prizes.length+' из '+gameCount+' игр';
    nav.replaceChildren();body.replaceChildren();
    if(!editor.editing)for(const [id,label] of Object.entries(tabs)){
      const b=btn(label,()=>open(id));b.setAttribute('aria-pressed',String(id===tab));nav.append(b)

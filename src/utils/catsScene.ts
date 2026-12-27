@@ -11,13 +11,22 @@ export type HitPlacement = {
   hitR: number;
 };
 
-export const CATS_ZOOM_MIN = 1;
+// Поиск начинается крупным планом. Полный обзор доступен после последней находки.
+export const CATS_ZOOM_MIN = 1.6;
 export const CATS_ZOOM_MAX = 2.6;
-/** Ступени кнопки 🔍 (как в дизайне: 1× → 1.8× → 2.6×). */
-export const CATS_ZOOM_STEPS = [1, 1.8, 2.6] as const;
-/** Десктоп (мышь + колесо): больше приближений, чтобы тянуть картинку во все стороны. */
+export const CATS_ZOOM_STEPS = [CATS_ZOOM_MIN, 2.1, CATS_ZOOM_MAX] as const;
 export const CATS_ZOOM_MAX_DESKTOP = 4.2;
-export const CATS_ZOOM_STEPS_DESKTOP = [1, 1.8, 2.6, 3.4, 4.2] as const;
+export const CATS_ZOOM_STEPS_DESKTOP = [...CATS_ZOOM_STEPS, 3.4, CATS_ZOOM_MAX_DESKTOP] as const;
+
+/** Масштаб применяется относительно центра слоя, перевод — в пикселях экрана. */
+export function overviewTransform(viewW: number, viewH: number, layerW: number, layerH: number) {
+  return {
+    tx: (viewW - layerW) / 2,
+    ty: (viewH - layerH) / 2,
+    scale: Math.min(viewW / layerW, viewH / layerH),
+  };
+}
+
 /** Тап vs драг: смещение меньше — находка, больше — панорама. */
 export const CATS_TAP_SLOP_PX = 8;
 /** Минимальный радиус хитбокса на экране, px (детская доступность). */

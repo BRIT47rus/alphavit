@@ -69,6 +69,14 @@ export const GAMES: GameEntry[] = [
     route: '/match3',
   },
   {
+    id: 'find-cats',
+    title: 'Найди котика',
+    emoji: '🐱',
+    logo: require('../../assets/images/logos/find-cats.webp'),
+    color: APP_THEME.accentOrange,
+    route: '/find-cats',
+  },
+  {
     id: 'game',
     title: 'Найди букву',
     emoji: '🎮',
@@ -424,7 +432,7 @@ export const GAME_CATEGORIES: CategoryDef[] = [
   // нет, вход - прямой ссылкой /typewriter. Вернуть: добавить 'typewriter'
   // в gameIds «Читаем» (данные и маршрут остаются).
   { emoji: '📚', label: 'Учимся', gameIds: ['study', 'game', 'missing-letter', 'dorozhka', 'parovozik-zvukov', 'spot-it', 'draw-letter', 'coloring'] },
-  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'mosaic', 'memory', 'snake', 'trace-letter' /* + 'labyrinth' когда вернём в меню, см. комментарий в «Учимся» */] },
+  { emoji: '🎮', label: 'Играем', gameIds: ['bubbles', 'match3', 'find-cats', 'mosaic', 'memory', 'snake', 'trace-letter' /* + 'labyrinth' когда вернём в меню, см. комментарий в «Учимся» */] },
   // «Пианино» перенесено в «Читаем» (решение владельца, 2026-11-13 - слоги
   // читаем, не играем); ранее была в «Учимся», в «Играем» никогда не была
   // «Поезд слов» (2026-12-08) пришла сюда же сразу: слова из слогов читаем
@@ -447,7 +455,7 @@ export const GAME_CATEGORIES: CategoryDef[] = [
 // открыт полностью. В нативном APK игр нет - там по-прежнему заглушка.
 export const RU_WIP_GAME_IDS: string[] = ['build-word', 'build-sentence', 'zaitsev-cubes', 'word-train'];
 
-const EN_HIDDEN_GAME_IDS = ['build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', 'rebus', 'dorozhka', 'parovozik-zvukov', 'skazki-po-slogam', ...RU_WIP_GAME_IDS, ...LOGOPEDIYA_GAMES.map((g) => g.id)];
+const EN_HIDDEN_GAME_IDS = ['find-cats', 'build-word', 'build-sentence', 'zaitsev-cubes', 'letter-piano', 'labyrinth', 'wake-letter', 'typewriter', 'word-train', 'rebus', 'dorozhka', 'parovozik-zvukov', 'skazki-po-slogam', ...RU_WIP_GAME_IDS, ...LOGOPEDIYA_GAMES.map((g) => g.id)];
 
 export function getGames(lang: Lang): GameEntry[] {
   if (lang === 'ru') {
@@ -580,6 +588,7 @@ export const GAME_HINTS: Record<string, string> = {
   study: 'Изучай буквы, смотри видео и читай стихи',
   bubbles: 'Лопай шарики с буквами',
   match3: 'Собирай три в ряд',
+  'find-cats': 'Ищи котят и буквы за предметами',
   game: 'Найди нужную букву',
   'build-word': 'Собери слово из букв',
   'build-sentence': 'Сложи слова по порядку - получится предложение',

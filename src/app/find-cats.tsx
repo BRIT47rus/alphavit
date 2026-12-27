@@ -1,35 +1,12 @@
-/**
- * «Найди котика» (/find-cats) — hidden-object сцены для детей 2–7 лет.
- *
- * При входе открывается экран выбора уровней (две карточки), «Назад» из
- * уровня возвращает к выбору; снизу на выборе и уровнях зарезервировано
- * место под баннер РСЯ. Два уровня:
- *  1. «Котики на кухне» — большая кухня (1200×896), 8 котов отдельными
- *     спрайтами; нашёл — кот подпрыгивает и получает ✨; рядом со спрятанным
- *     котом — тихое мурр (`pet`), мимо — `pop`.
- *  2. «Буквы в городе» — детализированная улица, 11 букв спрятаны за
- *     предметами, с которых начинаются их слова (за машиной — М, за домом — Д,
- *     за автобусом — А...). Неоткрытая буква выглядывает из-за силуэта
- *     предмета пастельным полупрозрачным краешком (`peek-*.png`); тап по
- *     краешку или предмету открывает на этом месте букву-кружок с подписью
- *     и озвучивает букву + слово (`playVoiceSequence`: letter → word);
- *     повторный тап по букве слушает ещё раз.
- *
- * Обе сцены: перетаскивание пальцем/мышью (PanResponder), зум кнопками 🔍
- * (телефон 1× → 1.8× → 2.6×, десктоп 1 → 1.8 → 2.6 → 3.4 → 4.2×), двойной
- * тап/клик — зум к точке, колесо мыши на web — зум к курсору, 👀 ×3 — подсказка
- * золотым кольцом (с доводкой сцены, если цель за кадром), победа — карточка и
- * ⭐ +1. Старт молчит (правило приложения); пользовательские фразы-задания пока
- * не озвучены — «Найди всех котиков!» / «Найди все буквы!» (запись за владельцем).
- */
+/** Одиннадцать сцен с панорамой, параллаксом и предметами перед фигурками. */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import {
   AccessibilityInfo,
-  Animated,
   LayoutChangeEvent,
   PanResponder,
   Platform,
+  ScrollView,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -44,8 +21,10 @@ import MusicButton from '../components/MusicButton';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import ScreenBackground from '../components/ScreenBackground';
-import CatSprite from '../components/cats/CatSprite';
-import LetterBadge from '../components/cats/LetterBadge';
+import DepthStage from '../components/cats/DepthStage';
+import { ROUNDS, chooseSpots, touchTargets, type Hideout } from '../data/hideouts';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { petWin } from '../utils/petRewards';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
@@ -53,9 +32,6 @@ import { useReduceMotion } from '../utils/motion';
 import { refreshSoundSettings, playSfx, stopActionSound, stopLetterSound, stopWordSound } from '../utils/sounds';
 import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { addStars } from '../utils/storage';
-import { LETTER_COLORS } from '../utils/studyColors';
-import { CAT_SPRITES, FIND_CATS_SCENE, type CatPlacement } from '../data/catsScenes';
-import { CITY_SCENE, type CityLetterPlacement } from '../data/cityScene';
 import {
   CATS_ZOOM_MAX,
   CATS_ZOOM_MAX_DESKTOP,
@@ -69,35 +45,16 @@ import {
   clampTranslation,
   computeCoverScale,
   zoomAtPoint,
+  overviewTransform,
 } from '../utils/catsScene';
 
-const SCENE_W = FIND_CATS_SCENE.width;
-const SCENE_H = FIND_CATS_SCENE.height;
-/** Сколько подсказок-«глазков» можно потратить за раунд. */
+// Общая система координат. Маска и панорама используют одну проекцию.
+const SCENE_W = 1200;
+const SCENE_H = 896;
 const HINT_LIMIT = 3;
-/** Сколько держится золотое кольцо подсказки, мс. */
 const HINT_MS = 2600;
-
-type LevelId = 'kitchen' | 'city';
+const progressKey = '@alphabet_find_cats_';
 type TapStart = { x: number; y: number; tx: number; ty: number };
-type LevelCard = { id: LevelId; title: string; subtitle: string; emoji: string; bg: number };
-
-const LEVEL_CARDS: LevelCard[] = [
-  {
-    id: 'kitchen',
-    title: 'Котики на кухне',
-    subtitle: 'Найди 8 спрятанных котиков',
-    emoji: '🐾',
-    bg: FIND_CATS_SCENE.bg,
-  },
-  {
-    id: 'city',
-    title: 'Буквы в городе',
-    subtitle: 'Найди 11 букв за предметами',
-    emoji: '🔤',
-    bg: CITY_SCENE.bg,
-  },
-];
 
 function nextZoomStep(current: number, dir: 1 | -1, steps: readonly number[], max: number): number {
   if (dir > 0) {
@@ -115,13 +72,26 @@ function nextZoomStep(current: number, dir: 1 | -1, steps: readonly number[], ma
 
 export default function FindCatsScreen() {
   const r = useResponsive();
-  const router = useRouter();
+  const [area, setBox] = useState({ w: 0, h: 0 });
+  const [completed, setCompleted] = useState<string[]>([]);
+  const [hard, setHard] = useState(false);
+  const [placements, setPlacements] = useState<Hideout[]>([]);
+  const cameraX = useSharedValue(0);
+  const cameraY = useSharedValue(0);
+  useEffect(() => {
+    let alive = true;
+    AsyncStorage.multiGet(ROUNDS.map(round => progressKey + round.id)).then(entries => {
+      const wins = entries.filter(([, value]) => value === '1').map(([key]) => key.slice(progressKey.length));
+      if (alive) setCompleted(prev => Array.from(new Set([...prev, ...wins])));
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const reduceMotion = useReduceMotion();
 
   const [layout, setLayout] = useState({ w: 0, h: 0 });
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState<number>(CATS_ZOOM_MIN);
   // null — экран выбора уровней (входим в игру через него, не сразу в котиков).
-  const [levelId, setLevelId] = useState<LevelId | null>(null);
+  const [levelId, setLevelId] = useState<string | null>(null);
   const [foundIds, setFoundIds] = useState<Set<string>>(() => new Set());
   const [hintsLeft, setHintsLeft] = useState(HINT_LIMIT);
   const [hintId, setHintId] = useState<string | null>(null);
@@ -131,7 +101,7 @@ export default function FindCatsScreen() {
   const viewportRef = useRef<View>(null);
   const layoutRef = useRef({ w: 0, h: 0 });
   const baseRef = useRef(1);
-  const zoomRef = useRef(1);
+  const zoomRef = useRef<number>(CATS_ZOOM_MIN);
   const foundRef = useRef<Set<string>>(new Set());
   const startRef = useRef<TapStart>({ x: 0, y: 0, tx: 0, ty: 0 });
   const movedRef = useRef(false);
@@ -146,26 +116,36 @@ export default function FindCatsScreen() {
   const txRef = useRef(0);
   const tyRef = useRef(0);
 
-  const winScale = useRef(new Animated.Value(0.85)).current;
-  const winOpacity = useRef(new Animated.Value(0)).current;
-
-  const translateStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: tx.value }, { translateY: ty.value }],
-  }));
-
-  const isCity = levelId === 'city';
-  const scene = isCity ? CITY_SCENE : FIND_CATS_SCENE;
-  const placements = scene.placements;
-  const hitTargets = useMemo(
-    () => placements as readonly (CatPlacement | CityLetterPlacement)[],
-    [placements],
-  );
+  // На финише уменьшаем всю диораму вокруг её центра и одновременно
+  // возвращаем камеру из произвольного угла. Движение не меняет зоны поиска.
+  const overview = useSharedValue(0);
+  const [clean, setClean] = useState(false);
+  const scene = ROUNDS.find(round => round.id === levelId) ?? ROUNDS[0];
+  const letters = scene.letters;
+  const hitTargets = placements;
   const totalCount = placements.length;
-  const allFound = foundIds.size === totalCount;
+  const allFound = totalCount > 0 && foundIds.size === totalCount;
   const baseScale = layout.w > 0 ? computeCoverScale(layout.w, layout.h, SCENE_W, SCENE_H) : 1;
   const kTotal = baseScale * zoom;
   const layerW = SCENE_W * kTotal;
   const layerH = SCENE_H * kTotal;
+  const fit = overviewTransform(layout.w, layout.h, layerW, layerH);
+  const translateStyle = useAnimatedStyle(() => {
+    const t = overview.value;
+    return {
+      transform: [
+        { translateX: tx.value * (1-t) + fit.tx * t },
+        { translateY: ty.value * (1-t) + fit.ty * t },
+        { scale: 1 + (fit.scale - 1) * t },
+      ],
+    };
+  });
+  const mapWidth = 136;
+  const mapHeight = mapWidth * SCENE_H / SCENE_W;
+  const mapStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: -tx.value * mapWidth / layerW }, { translateY: -ty.value * mapHeight / layerH }],
+  }));
+
 
   // ─── Раскладка сцены ─────────────────────────────────────
   const handleLayout = useCallback(
@@ -178,13 +158,13 @@ export default function FindCatsScreen() {
       setLayout({ w: width, h: height });
       const base = computeCoverScale(width, height, SCENE_W, SCENE_H);
       baseRef.current = base;
-      const c = centerTranslation(width, height, base, SCENE_W, SCENE_H);
+      const c = centerTranslation(width, height, base * CATS_ZOOM_MIN, SCENE_W, SCENE_H);
       txRef.current = c.tx;
       tyRef.current = c.ty;
       tx.value = c.tx;
       ty.value = c.ty;
-      zoomRef.current = 1;
-      setZoom(1);
+      zoomRef.current = CATS_ZOOM_MIN;
+      setZoom(CATS_ZOOM_MIN);
       setHintId(null);
     },
     [tx, ty],
@@ -231,7 +211,7 @@ export default function FindCatsScreen() {
 
   // Колесо мыши на web: плавный зум к курсору (кнопки/двойной тап — базовые).
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web' || !levelId || allFound) return;
     const node: any = viewportRef.current;
     if (!node || typeof node.addEventListener !== 'function') return;
     const onWheel = (e: any) => {
@@ -246,7 +226,7 @@ export default function FindCatsScreen() {
     };
     node.addEventListener('wheel', onWheel, { passive: false });
     return () => node.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [levelId, allFound]);
 
   // ─── Находки и тапы ──────────────────────────────────────
   const clearHintTimer = useCallback(() => {
@@ -279,14 +259,7 @@ export default function FindCatsScreen() {
     ]);
   }, []);
 
-  // В городе нажать можно и по краешку буквы, и по предмету, за которым она спрятана.
-  const tapTargets = useMemo(
-    () =>
-      isCity
-        ? CITY_SCENE.placements.flatMap((q) => [{ id: q.id, hitX: q.peek.x, hitY: q.peek.y, hitR: 0.065 }, q])
-        : hitTargets,
-    [isCity, hitTargets],
-  );
+  const tapTargets = useMemo(() => touchTargets(placements), [placements]);
 
   const handleTapRef = useRef<(x: number, y: number) => void>(() => {});
 
@@ -305,9 +278,9 @@ export default function FindCatsScreen() {
     };
 
     const anyHit = findCatHit(tapTargets, new Set<string>(), search);
-    const hitLetter = isCity && anyHit ? CITY_SCENE.placements.find((q) => q.id === anyHit.id) : undefined;
+    const hitLetter = letters && anyHit ? placements.find((q) => q.id === anyHit.id) : undefined;
     if (anyHit) {
-      // Уже открытая буква в городе: повторный тап слушает букву и слово снова.
+      // Уже открытая буква: повторный тап слушает букву и слово снова.
       if (foundRef.current.has(anyHit.id)) {
         if (hitLetter) {
           speakLetterWord(hitLetter.letter, hitLetter.word);
@@ -324,12 +297,13 @@ export default function FindCatsScreen() {
       setNudge(null);
       lastTapRef.current = null;
       const all = next.size === totalCount;
-      if (all) {
+      if (all || hintId === anyHit.id) {
         clearHintTimer();
         setHintId(null);
       }
 
       if (hitLetter) {
+        setPulse({ id: hitLetter.id, n: 1 });
         speakLetterWord(hitLetter.letter, hitLetter.word);
         AccessibilityInfo.announceForAccessibility(
           all
@@ -341,7 +315,7 @@ export default function FindCatsScreen() {
           winSoundTimerRef.current = setTimeout(() => {
             playSfx('win');
             winSoundTimerRef.current = null;
-          }, 650);
+          }, 1550);
         }
       } else {
         playSfx(all ? 'win' : 'correct');
@@ -352,7 +326,7 @@ export default function FindCatsScreen() {
       return;
     }
 
-    if (!isCity) {
+    if (!letters) {
       const near = findCatNear(hitTargets, foundRef.current, search);
       if (near) {
         playSfx('pet');
@@ -366,7 +340,7 @@ export default function FindCatsScreen() {
     const last = lastTapRef.current;
     if (last && now - last.t < 320 && Math.hypot(x - last.x, y - last.y) < 36) {
       lastTapRef.current = null;
-      const next = zoomRef.current > 1.05 ? 1 : 1.8;
+      const next = zoomRef.current > CATS_ZOOM_MIN + 0.05 ? CATS_ZOOM_MIN : 2.1;
       applyZoomRef.current(next, x, y);
       playSfx('click');
       return;
@@ -422,8 +396,8 @@ export default function FindCatsScreen() {
     if (hintsLeft <= 0 || allFound) return;
     const { w, h } = layoutRef.current;
     if (w <= 0 || h <= 0) return;
-    const undound = hitTargets.filter((p) => !foundRef.current.has(p.id));
-    if (undound.length === 0) return;
+    const unfound = hitTargets.filter((p) => !foundRef.current.has(p.id));
+    if (unfound.length === 0) return;
     clearHintTimer();
 
     const k = baseRef.current * zoomRef.current;
@@ -431,21 +405,12 @@ export default function FindCatsScreen() {
       x: txRef.current + p.hitX * SCENE_W * k,
       y: tyRef.current + p.hitY * SCENE_H * k,
     });
-    const visible = undound.filter((p) => {
+    const visible = unfound.filter((p) => {
       const s = screenOf(p);
       return s.x > w * 0.08 && s.x < w * 0.92 && s.y > h * 0.1 && s.y < h * 0.9;
     });
-    const candidates = visible.length > 0 ? visible : undound;
-    // В кухне чаще подсказываем тем, кто «спрятан» сложнее.
-    const hard = candidates.filter((p) => 'tier' in p && p.tier === 'hard');
-    const medium = candidates.filter((p) => 'tier' in p && p.tier === 'peek');
-    const pool =
-      hard.length > 0 && Math.random() < 0.7
-        ? hard
-        : medium.length > 0 && Math.random() < 0.5
-          ? medium
-          : candidates;
-    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const candidates = visible.length > 0 ? visible : unfound;
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
 
     // Если кот за пределами экрана — подвигаем сцену к нему, чтобы кольцо
     // подсказки было видно (особенно на телефоне в портрете).
@@ -490,14 +455,12 @@ export default function FindCatsScreen() {
     if (!rewardedRef.current) {
       rewardedRef.current = true;
       void addStars(1);
+      petWin('find-cats');
+      setCompleted(prev => prev.includes(scene.id) ? prev : [...prev, scene.id]);
+      void AsyncStorage.setItem(progressKey + scene.id, '1').catch(() => {});
     }
-    winScale.setValue(reduceMotion ? 1 : 0.85);
-    winOpacity.setValue(0);
-    Animated.parallel([
-      Animated.timing(winOpacity, { toValue: 1, duration: 220, useNativeDriver: true }),
-      Animated.spring(winScale, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }),
-    ]).start();
-  }, [allFound, reduceMotion, winOpacity, winScale]);
+    overview.value = reduceMotion ? 1 : withTiming(1, { duration: 920 });
+  }, [allFound, overview, reduceMotion, scene.id]);
 
   useEffect(
     () => () => {
@@ -522,11 +485,17 @@ export default function FindCatsScreen() {
   );
 
   const resetRound = useCallback(
-    (nextLevel?: LevelId | null) => {
+    (nextLevel?: string | null) => {
       clearHintTimer();
       clearWinTimer();
       cancelVoice();
       cancelVoiceSequence();
+      const selected = nextLevel === undefined ? scene : ROUNDS.find(round => round.id === nextLevel);
+      setPlacements(selected ? chooseSpots(selected, hard) : []);
+      overview.value = 0;
+      setClean(false);
+      cameraX.value = 0;
+      cameraY.value = 0;
       const empty = new Set<string>();
       foundRef.current = empty;
       setFoundIds(empty);
@@ -534,7 +503,7 @@ export default function FindCatsScreen() {
       setHintId(null);
       setNudge(null);
       setPulse(null);
-      setZoom(1);
+      setZoom(CATS_ZOOM_MIN);
       lastTapRef.current = null;
       rewardedRef.current = false;
       if (nextLevel !== undefined) setLevelId(nextLevel);
@@ -542,15 +511,15 @@ export default function FindCatsScreen() {
       if (w > 0 && h > 0) {
         const base = computeCoverScale(w, h, SCENE_W, SCENE_H);
         baseRef.current = base;
-        zoomRef.current = 1;
-        const c = centerTranslation(w, h, base, SCENE_W, SCENE_H);
+        zoomRef.current = CATS_ZOOM_MIN;
+        const c = centerTranslation(w, h, base * CATS_ZOOM_MIN, SCENE_W, SCENE_H);
         txRef.current = c.tx;
         tyRef.current = c.ty;
         tx.value = c.tx;
         ty.value = c.ty;
       }
     },
-    [cancelVoice, clearHintTimer, clearWinTimer, tx, ty],
+    [cancelVoice, clearHintTimer, clearWinTimer, tx, ty, cameraX, cameraY, scene, hard, overview],
   );
 
   const restart = useCallback(() => {
@@ -559,17 +528,13 @@ export default function FindCatsScreen() {
   }, [resetRound]);
 
   const selectLevel = useCallback(
-    (id: LevelId) => {
+    (id: string) => {
       resetRound(id);
-      playSfx('click');
+      const target = ROUNDS.find(round => round.id === id);
+      voiceHandleRef.current = playVoiceSequence([{ kind: 'tts', text: target?.letters ? 'Двигай картинку и ищи буквы за предметами!' : 'Двигай картинку и ищи котят!' }]);
     },
     [resetRound],
   );
-
-  const goHome = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
-  }, [router]);
 
   // ─── Геометрия рендера ──────────────────────────────────
   const hintPlacement = hintId ? placements.find((p) => p.id === hintId) ?? null : null;
@@ -583,720 +548,232 @@ export default function FindCatsScreen() {
     };
   }, [hintPlacement, kTotal, layout.w]);
 
-  const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
-  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
-  const topBarH = topBarPadTop + topBarBtnH + r.s(6);
-  const paddingH = r.padding;
-  const zoomInDisabled = zoom >= zoomMax - 0.01;
-  const zoomOutDisabled = zoom <= CATS_ZOOM_MIN + 0.01;
-  const controlSize = r.s(r.isSmall ? 48 : 52);
-  const controlFont = Math.round(controlSize * 0.44);
-  // Баннер РСЯ под сценой (как в «Найди и покажи»): место резервируется всегда,
-  // RsyPlaceholder сам решает, показывать ли блок (домен/подписка/VK).
-  const rsySize = adaptiveRsySize(r, r.isMobilePhone && r.height > r.width);
-  const rsyAreaH = isRsySurfaceEnabled() ? BANNER_SAFE_GAP + rsySize.height : 0;
-  const compactPicker = r.isMobilePhone || r.isSmall;
-  const screenTitle = isCity ? 'Буквы в городе' : 'Найди котика';
-  const counterIcon = isCity ? '🔤' : '🐾';
-  const taskText = isCity ? '🔍 Найди все буквы!' : '🔍 Найди всех котиков!';
+  const portrait = r.height > r.width;
+  const rsySize = adaptiveRsySize(r, r.isMobilePhone && portrait);
+  const footer = isRsySurfaceEnabled() ? (
+    <View style={{ paddingTop: BANNER_SAFE_GAP, alignItems: 'center' }}>
+      <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+    </View>
+  ) : null;
+  const cols = r.width >= 780 ? 4 : r.width >= 558 ? 3 : 2;
+  const compact = r.width < 540;
+  const cardWidth = Math.floor((Math.min(1100, r.width - 44) - (cols - 1) * 12) / cols);
+  const back = () => { playSfx('click'); resetRound(null); };
+  const top = (
+    <View style={[SCREEN_STYLES.topBar, { height: r.height < 500 ? 52 : 62, paddingHorizontal: 10, paddingVertical: 4 }]}>
+      {levelId ? <BackButton size={44} noBack onPress={back} label="К выбору уровней" /> : <BackButton size={44} />}
+      <View style={styles.topCenter}>
+        <Text style={[styles.title, { fontSize: compact ? 17 : 22 }]} numberOfLines={1}>
+          {levelId ? scene.title : 'Найди котика'}
+        </Text>
+        <Text style={styles.sub} accessibilityLiveRegion="polite">
+          {allFound ? (letters ? 'Все буквы найдены!' : 'Все котята найдены!') : levelId ? (letters ? 'Буквы' : 'Котята') + '   ' + foundIds.size + ' / ' + totalCount : 'Пройдено   ' + completed.length + ' / ' + ROUNDS.length}
+        </Text>
+      </View>
+      <View style={{ width: 44, alignItems: 'flex-end' }}><MusicButton hideOnPhone /></View>
+    </View>
+  );
 
-  if (levelId === null) {
+  if (!levelId) {
     return (
       <ScreenBackground preset="findCats">
         <SafeAreaView style={SCREEN_STYLES.safeArea}>
           <Stack.Screen options={{ title: 'Найди котика' }} />
-          <View
-            style={[
-              SCREEN_STYLES.topBar,
-              { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH },
-            ]}
-          >
-            <View style={{ width: topBarBtnH, alignItems: 'flex-start' }}>
-              <BackButton />
-            </View>
-            <View style={styles.topCenter}>
-              <Text style={styles.title} numberOfLines={1}>
-                Найди котика
-              </Text>
-            </View>
-            <View style={{ width: topBarBtnH, alignItems: 'flex-end' }}>
-              <MusicButton hideOnPhone />
-            </View>
+          {top}
+          <View key="difficulty" style={styles.tools}>
+            {[false, true].map(mode => (
+              <TouchableOpacity key={String(mode)} accessibilityRole="button"
+                accessibilityLabel={mode ? 'Сложнее' : 'Легко'} accessibilityState={{ selected: hard === mode }}
+                onPress={() => { setHard(mode); playSfx('click'); }}
+                style={[styles.control, SIZES.shadowSm, { paddingHorizontal: 16,
+                  backgroundColor: hard === mode ? APP_THEME.accentYellow : APP_THEME.surface }]}>
+                <Text style={[styles.title, hard === mode && { color: APP_THEME.flashOnWarm }]}>
+                  {mode ? '🔎  Сложнее' : '🐾  Легко'}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </View>
-          <View style={[styles.pickerScreen, { paddingHorizontal: paddingH }]}>
-            <Text style={[styles.pickerTitle, compactPicker && styles.pickerTitleCompact]}>Выбери уровень</Text>
-            <View style={[styles.levelRow, compactPicker && styles.levelRowCompact]}>
-              {LEVEL_CARDS.map((lvl) => (
-                <TouchableOpacity
-                  key={lvl.id}
-                  onPress={() => selectLevel(lvl.id)}
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.picker}>
+            {ROUNDS.map((round, i) => {
+              const finished = completed.includes(round.id);
+              const label = round.letters ? round.count + ' букв' : round.count + ' котят';
+              return (
+                <TouchableOpacity key={round.id} onPress={() => selectLevel(round.id)}
+                  accessibilityLabel={round.title + ', ' + label + (finished ? ', пройдено' : '')}
                   accessibilityRole="button"
-                  accessibilityLabel={lvl.title}
-                  style={[styles.levelCard, SIZES.shadowMd, compactPicker && styles.levelCardCompact]}
-                >
-                  <Image
-                    source={lvl.bg}
-                    style={[styles.levelImage, compactPicker && styles.levelImageCompact]}
-                    contentFit="cover"
-                  />
-                  <View style={[styles.levelTitleRow, compactPicker && styles.levelTitleRowCompact]}>
-                    <Text style={[styles.levelEmoji, compactPicker && styles.levelEmojiCompact]}>{lvl.emoji}</Text>
-                    <Text style={[styles.levelTitle, compactPicker && styles.levelTitleCompact]} numberOfLines={2}>
-                      {lvl.title}
-                    </Text>
+                  style={[styles.card, SIZES.shadowMd, { width: cardWidth, borderColor: finished ? APP_THEME.accentGold : APP_THEME.surface }]}>
+                  <Image source={round.bg} style={{ width: '100%', aspectRatio: 1.65 }} contentFit="cover" />
+                  <View style={styles.tag}><Text style={styles.tagText}>{finished ? '⭐' : i+1}</Text></View>
+                  <View style={styles.caption}>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { fontSize: compact ? 14 : 18 }]}>{round.title}</Text>
+                    <Text style={styles.sub}>{round.letters ? 'А Б В' : '🐾'}   ·   {label}</Text>
                   </View>
-                  <Text style={[styles.levelSub, compactPicker && styles.levelSubCompact]} numberOfLines={3}>
-                    {lvl.subtitle}
-                  </Text>
                 </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-          {rsyAreaH > 0 && (
-            <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
-              <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
-            </View>
-          )}
+              );
+            })}
+          </ScrollView>
+          {footer}
         </SafeAreaView>
       </ScreenBackground>
     );
   }
 
+  // При смене экранов React Native Web наблюдает размер узла только с момента
+  // его монтирования. Поле получает отдельный ключ и начальный размер до замера.
+  const box = area.w && area.h ? area : {
+    w: r.width,
+    h: Math.max(130, r.height - (r.height < 500 ? 52 : 62) - (footer ? rsySize.height + BANNER_SAFE_GAP : 0)),
+  };
+  const side = box.w > box.h * 1.62 && box.w > 550;
+  const h = Math.max(0, box.h - (side ? 0 : 65));
+  const w = Math.max(0, box.w - (side ? Math.min(232, Math.max(184, box.w * 0.26)) : 0));
+  const frameW = Math.min(w, h * SCENE_W / SCENE_H);
+  const frameH = Math.min(h, frameW * (portrait ? 1.02 : SCENE_H / SCENE_W));
+  const last = pulse && placements.find(p => p.id === pulse.id);
+  const task = letters ? 'Двигай картинку и ищи буквы' : 'Двигай картинку и ищи котят';
+  const next = ROUNDS[(ROUNDS.indexOf(scene) + 1) % ROUNDS.length];
+  const moveCamera = (x: number, y: number) => {
+    if (reduceMotion || !layout.w || !layout.h || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    cameraX.value = withTiming(Math.max(-1, Math.min(1, 2*x/layout.w-1)), { duration: 190 });
+    cameraY.value = withTiming(Math.max(-1, Math.min(1, 2*y/layout.h-1)), { duration: 190 });
+  };
+  const panelStyle = [styles.panel, side && styles.panelSide, side && { width: Math.min(218, Math.max(172, box.w * 0.26 - 12)) }];
+  const winText = letters ? 'Все буквы найдены!' : 'Все котята найдены!';
+  const controls = allFound ? (
+    <View style={panelStyle}>
+      {side && box.h > 240 && <Text style={styles.winTitle}>{winText}</Text>}
+      <Text style={styles.title}>⭐ +1</Text>
+      <View style={styles.tools}>
+        <TouchableOpacity onPress={() => setClean(prev => !prev)} accessibilityRole="button"
+          accessibilityLabel={clean ? 'Показать находки' : 'Показать только картинку'} style={styles.control}>
+          <Text style={styles.title}>{clean ? '🔎' : '🖼️'}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={restart} accessibilityRole="button" accessibilityLabel="Играть ещё раз" style={styles.control}>
+          <Text style={styles.title}>↻</Text>
+        </TouchableOpacity>
+      </View>
+      <TouchableOpacity onPress={() => selectLevel(next.id)} accessibilityRole="button"
+        accessibilityLabel={'Дальше, ' + next.title} style={[styles.control, { backgroundColor: APP_THEME.accentYellow }]}>
+        <Text style={[styles.title, { color: APP_THEME.flashOnWarm }]}>Дальше →</Text>
+      </TouchableOpacity>
+    </View>
+  ) : (
+    <View style={panelStyle}>
+      {side && box.h > 405 && (
+        <View style={{ width: mapWidth, height: mapHeight, overflow: 'hidden', borderRadius: SIZES.radiusSm }}>
+          <Image source={scene.bg} style={StyleSheet.absoluteFill} contentFit="fill" />
+          <Reanimated.View style={[styles.mapWindow, { width: mapWidth * layout.w/layerW, height: mapHeight * layout.h/layerH }, mapStyle]} />
+        </View>
+      )}
+
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={last ? 'Повторить ' + last.word : task}
+        onPress={() => last ? speakLetterWord(last.letter, last.word) : playVoiceSequence([{ kind: 'tts', text: task }])}
+        style={[styles.prompt, !side && { flex: 1 }]}>
+        <Text style={[styles.title, { textAlign: 'center', fontSize: side ? 19 : compact ? 13 : 16 }]} numberOfLines={2}>
+          {last ? last.letter + ' · ' + last.word : compact ? '↔ Двигай картинку' : task}
+        </Text>
+      </TouchableOpacity>
+      {side && box.h > 290 && (
+        <View style={styles.track}>
+          {placements.map((p, index) => (
+            <View key={p.id} style={[styles.dot, foundIds.has(p.id) && { backgroundColor: APP_THEME.accentGold }]}>
+              <Text style={styles.tagText}>{foundIds.has(p.id) ? p.letter || '✓' : index + 1}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+      <View style={styles.tools}>
+        <TouchableOpacity onPress={handleHint} disabled={!hintsLeft || allFound} accessibilityRole="button"
+          accessibilityLabel={'Подсказка, осталось ' + hintsLeft} style={[styles.control, { opacity: hintsLeft ? 1 : 0.52 }]}>
+          <Text style={styles.title}>👀 {hintsLeft}</Text>
+        </TouchableOpacity>
+        {([-1, 1] as const).map(dir => {
+          const disabled = dir < 0 ? zoom <= CATS_ZOOM_MIN + 0.01 : zoom >= zoomMax - 0.01;
+          return (
+            <TouchableOpacity key={dir} accessibilityRole="button" disabled={disabled}
+              accessibilityLabel={dir > 0 ? 'Приблизить картинку' : 'Отдалить картинку'}
+              onPress={() => { playSfx('click'); applyZoom(nextZoomStep(zoomRef.current, dir, zoomSteps, zoomMax)); }}
+              style={[styles.control, { opacity: disabled ? 0.46 : 1 }]}>
+              <Text style={[styles.title, { fontSize: 24 }]}>{dir > 0 ? '+' : '−'}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+
   return (
     <ScreenBackground preset="findCats">
       <SafeAreaView style={SCREEN_STYLES.safeArea}>
-        <Stack.Screen options={{ title: screenTitle }} />
-
-        {/* Шапка: «Назад» · название и счётчик · выбор уровня + музыка */}
-        <View
-          style={[
-            SCREEN_STYLES.topBar,
-            { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH },
-          ]}
-        >
-          <View style={{ width: topBarBtnH, alignItems: 'flex-start' }}>
-            <BackButton
-              noBack
-              label="К выбору уровней"
-              onPress={() => {
-                playSfx('click');
-                resetRound(null);
-              }}
-            />
-          </View>
-          <View style={styles.topCenter}>
-            <Text style={styles.title} numberOfLines={1}>
-              {screenTitle}
-            </Text>
-            <View style={styles.counterPill} accessibilityLiveRegion="polite">
-              <Text style={styles.counterText}>
-                {counterIcon} {foundIds.size} / {totalCount}
-              </Text>
-            </View>
-          </View>
-          <View style={{ width: topBarBtnH, alignItems: 'flex-end' }}>
-            <MusicButton hideOnPhone />
-          </View>
-        </View>
-
-        {/* Сцена-вьюпорт */}
-        <View style={[styles.sceneOuter, { paddingHorizontal: paddingH, paddingBottom: r.s(6) }]}>
-          <View ref={viewportRef} style={[styles.sceneFrame, SIZES.shadowLg]} onLayout={handleLayout}>
-            <View style={styles.sceneClip}>
-              {layout.w > 0 ? (
-                <Reanimated.View style={[styles.sceneLayer, { width: layerW, height: layerH }, translateStyle]}>
-                  <Image source={scene.bg} style={StyleSheet.absoluteFill} contentFit="fill" />
-                  {isCity
-                    ? CITY_SCENE.placements.map((p) => {
-                        if (foundIds.has(p.id)) {
-                          const dPx = (p.badgeSize ?? 0.1) * layerH;
-                          const boxW = dPx * 1.9;
-                          return (
-                            <LetterBadge
-                              key={p.id}
-                              placement={p}
-                              left={p.peek.x * layerW - boxW / 2}
-                              top={p.peek.y * layerH - dPx / 2}
-                              width={boxW}
-                              diameter={dPx}
-                              pulseTick={pulse && pulse.id === p.id ? pulse.n : 0}
-                              reduceMotion={reduceMotion}
-                            />
-                          );
-                        }
-                        // Неоткрытая буква: из-за предмета выглядывает её краешек
-                        // (PNG без фона и обводки, уже обрезанный по контуру предмета).
-                        const pSize = p.peek.size * layerH;
-                        return (
-                          <Image
-                            key={`peek-${p.id}`}
-                            source={p.peek.source}
-                            style={{
-                              position: 'absolute',
-                              left: p.peek.x * layerW - pSize / 2,
-                              top: p.peek.y * layerH - pSize / 2,
-                              width: pSize,
-                              height: pSize,
-                              zIndex: 5,
-                            }}
-                            contentFit="fill"
-                          />
-                        );
-                      })
-                    : FIND_CATS_SCENE.placements.map((p) => {
-                        const sprite = CAT_SPRITES[p.sprite];
-                        const hPx = p.size * layerH;
-                        const wPx = hPx * sprite.aspect;
-                        return (
-                          <CatSprite
-                            key={p.id}
-                            placement={p}
-                            left={p.x * layerW - wPx / 2}
-                            top={p.y * layerH - hPx / 2}
-                            width={wPx}
-                            height={hPx}
-                            found={foundIds.has(p.id)}
-                            nudgeTick={nudge && nudge.id === p.id ? nudge.n : 0}
-                            reduceMotion={reduceMotion}
-                          />
-                        );
-                      })}
-                  {hintRing ? (
-                    <View
-                      pointerEvents="none"
-                      style={[
-                        styles.hintRing,
-                        {
-                          left: hintRing.left,
-                          top: hintRing.top,
-                          width: hintRing.size,
-                          height: hintRing.size,
-                          borderRadius: hintRing.size / 2,
-                        },
-                      ]}
-                    />
-                  ) : null}
-                </Reanimated.View>
-              ) : null}
-            </View>
-
-            {/* Прозрачный слой жестов поверх сцены (под кнопками) */}
-            <View style={StyleSheet.absoluteFill} {...panResponder.panHandlers} />
-
-            {/* Подсказка-плашка до первой находки */}
-            {foundIds.size === 0 && !allFound ? (
-              <View pointerEvents="none" style={styles.taskPill}>
-                <Text style={styles.taskText} numberOfLines={1}>
-                  {taskText}
-                </Text>
-              </View>
-            ) : null}
-
-            {/* Плавающие кнопки: 👀 слева снизу, 🔍± справа снизу */}
-            <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-              <TouchableOpacity
-                onPress={handleHint}
-                disabled={hintsLeft <= 0 || allFound}
-                accessibilityRole="button"
-                accessibilityLabel={hintsLeft > 0 ? `Подсказка, осталось ${hintsLeft}` : 'Подсказки закончились'}
-                style={[
-                  styles.hintButton,
-                  SIZES.shadowMd,
-                  {
-                    width: controlSize + r.s(18),
-                    height: controlSize,
-                    borderRadius: SIZES.radiusRound,
-                    opacity: hintsLeft > 0 && !allFound ? 1 : 0.45,
-                  },
-                ]}
-              >
-                <Text style={{ fontSize: controlFont, lineHeight: controlFont * 1.15 }}>👀</Text>
-                <Text style={styles.hintCount}>{hintsLeft}</Text>
-              </TouchableOpacity>
-
-              <View style={styles.zoomColumn} pointerEvents="box-none">
-                <TouchableOpacity
-                  onPress={() => {
-                    playSfx('click');
-                    applyZoom(nextZoomStep(zoomRef.current, 1, zoomSteps, zoomMax));
-                  }}
-                  disabled={zoomInDisabled}
-                  accessibilityRole="button"
-                  accessibilityLabel="Приблизить картинку"
-                  style={[
-                    styles.ctrlButton,
-                    SIZES.shadowMd,
-                    { width: controlSize, height: controlSize, borderRadius: SIZES.radiusRound, opacity: zoomInDisabled ? 0.45 : 1 },
-                  ]}
-                >
-                  <Text style={{ fontSize: controlFont, lineHeight: controlFont * 1.15, color: APP_THEME.textPrimary }}>＋</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => {
-                    playSfx('click');
-                    applyZoom(nextZoomStep(zoomRef.current, -1, zoomSteps, zoomMax));
-                  }}
-                  disabled={zoomOutDisabled}
-                  accessibilityRole="button"
-                  accessibilityLabel="Отдалить картинку"
-                  style={[
-                    styles.ctrlButton,
-                    SIZES.shadowMd,
-                    { width: controlSize, height: controlSize, borderRadius: SIZES.radiusRound, opacity: zoomOutDisabled ? 0.45 : 1 },
-                  ]}
-                >
-                  <Text style={{ fontSize: controlFont, lineHeight: controlFont * 1.15, color: APP_THEME.textPrimary }}>－</Text>
-                </TouchableOpacity>
+        <Stack.Screen options={{ title: scene.title }} />
+        {top}
+        <View key="panorama" onLayout={e => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+          style={[styles.board, side && { flexDirection: 'row' }]}>
+          {frameW > 0 && (
+            <View style={[styles.frame, { width: frameW, height: frameH },
+              allFound && portrait ? { backgroundColor: 'transparent' } : SIZES.shadowLg]}>
+              <View ref={viewportRef} style={styles.clip} onLayout={handleLayout}>
+                {layout.w > 0 && (
+                  <Reanimated.View pointerEvents="none" style={[styles.layer,
+                    { width: layerW, height: layerH }, translateStyle,
+                    allFound && portrait && { overflow: 'hidden', borderRadius: SIZES.radiusLg / fit.scale }]}>
+                    {clean ? (
+                      <Image source={scene.bg} style={StyleSheet.absoluteFill} contentFit="fill" />
+                    ) : <DepthStage key={scene.id} round={scene} spots={placements} found={foundIds}
+                      width={layerW} height={layerH} camera={{ x: cameraX, y: cameraY }}
+                      still={reduceMotion || allFound} hint={hintId} nudge={nudge} pulse={pulse} />}
+                    {allFound && portrait && <View style={[StyleSheet.absoluteFill, {
+                      borderColor: APP_THEME.surface, borderRadius: SIZES.radiusLg / fit.scale, borderWidth: 3 / fit.scale,
+                    }]} />}
+                    {hintRing && <View style={[styles.hintRing, { left: hintRing.left, top: hintRing.top,
+                      width: hintRing.size, height: hintRing.size, borderRadius: hintRing.size/2 }]} />}
+                  </Reanimated.View>
+                )}
+                {!allFound && <View style={[StyleSheet.absoluteFill, Platform.OS === 'web' && { touchAction: 'none', cursor: 'pointer' }]}
+                  {...(Platform.OS === 'web' ? { dataSet: { fullscreenOnRelease: 'true' } } : {})}
+                  onPointerMove={e => moveCamera(e.nativeEvent.offsetX, e.nativeEvent.offsetY)}
+                  onPointerLeave={() => moveCamera(layout.w/2, layout.h/2)}
+                  {...panResponder.panHandlers} />}
               </View>
             </View>
-          </View>
+          )}
+          {controls}
         </View>
-        {rsyAreaH > 0 && (
-          <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
-            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
-          </View>
-        )}
+        {footer}
       </SafeAreaView>
-
-      {/* Победа: все коты / буквы найдены */}
-      {allFound ? (
-        <Animated.View style={[styles.winBackdrop, { opacity: winOpacity }]}>
-          <Animated.View style={[styles.winCard, SIZES.shadowXl, { transform: [{ scale: winScale }] }]}>
-            <Text style={styles.winEmoji}>{isCity ? '🎉🔤' : '🎉🐱'}</Text>
-            <Text style={styles.winTitle}>{isCity ? 'Все буквы найдены!' : 'Все котики найдены!'}</Text>
-            <Text style={styles.winText}>
-              {isCity ? 'Молодец! Ты нашёл все буквы в городе.' : 'Молодец! Ты нашёл всех котиков на кухне.'}
-            </Text>
-            {isCity ? (
-              <View style={styles.winLetters}>
-                {CITY_SCENE.placements.map((p) => (
-                  <View
-                    key={p.id}
-                    style={[
-                      styles.winLetterChip,
-                      { backgroundColor: LETTER_COLORS[p.letter] ?? APP_THEME.accentGold },
-                    ]}
-                  >
-                    <Text style={styles.winLetterText}>{p.letter}</Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-            <View style={styles.winReward}>
-              <Text style={styles.winRewardText}>⭐ +1</Text>
-            </View>
-            <View style={styles.winButtons}>
-              <TouchableOpacity
-                onPress={restart}
-                accessibilityRole="button"
-                accessibilityLabel="Играть ещё раз"
-                style={[styles.winBtn, SIZES.shadowMd, styles.winBtnPrimary]}
-              >
-                <Text style={styles.winBtnPrimaryText}>Ещё раз</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => {
-                  playSfx('click');
-                  resetRound(null);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Выбрать другой уровень"
-                style={[styles.winBtn, SIZES.shadowSm, styles.winBtnSecondary]}
-              >
-                <Text style={styles.winBtnSecondaryText}>Уровни</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={goHome}
-                accessibilityRole="button"
-                accessibilityLabel="Вернуться в меню"
-                style={[styles.winBtn, SIZES.shadowSm, styles.winBtnSecondary]}
-              >
-                <Text style={styles.winBtnSecondaryText}>В меню</Text>
-              </TouchableOpacity>
-            </View>
-          </Animated.View>
-        </Animated.View>
-      ) : null}
-
     </ScreenBackground>
   );
 }
 
+
 const styles = StyleSheet.create({
-  topCenter: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: APP_THEME.textPrimary,
-  },
-  counterPill: {
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusRound,
-    paddingHorizontal: 12,
-    paddingVertical: 3,
-    ...SIZES.shadowSm,
-  },
-  counterText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: APP_THEME.textPrimary,
-  },
-  topRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 8,
-  },
-  iconButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-  },
-
-  sceneOuter: {
-    flex: 1,
-  },
-  rsyArea: {
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-  },
-  pickerScreen: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 16,
-    paddingVertical: 8,
-  },
-  sceneFrame: {
-    flex: 1,
-    borderRadius: SIZES.radiusXl,
-    overflow: 'hidden',
-    backgroundColor: APP_THEME.surfaceMuted,
-    borderWidth: 3,
-    borderColor: APP_THEME.surface,
-  },
-  sceneClip: {
-    flex: 1,
-    overflow: 'hidden',
-  },
-  sceneLayer: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-  },
-
-  hintRing: {
-    position: 'absolute',
-    borderWidth: 4,
-    borderColor: APP_THEME.accentGold,
-    backgroundColor: APP_THEME.glassFaint,
-    zIndex: 25,
-  },
-
-  taskPill: {
-    position: 'absolute',
-    top: 8,
-    alignSelf: 'center',
-    backgroundColor: APP_THEME.glassSolid,
-    borderRadius: SIZES.radiusRound,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    ...SIZES.shadowSm,
-  },
-  taskText: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: APP_THEME.textPrimary,
-  },
-
-  hintButton: {
-    position: 'absolute',
-    left: 10,
-    bottom: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-  },
-  hintCount: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: APP_THEME.textPrimary,
-  },
-
-  zoomColumn: {
-    position: 'absolute',
-    right: 10,
-    bottom: 10,
-    gap: 8,
-  },
-  ctrlButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-  },
-
-  winBackdrop: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    backgroundColor: APP_THEME.overlaySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-    zIndex: 100,
-    elevation: 100,
-  },
-  winCard: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusXl,
-    padding: 22,
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 3,
-    borderColor: APP_THEME.accentGold,
-  },
-  winEmoji: {
-    fontSize: 44,
-    lineHeight: 52,
-  },
-  winTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: APP_THEME.textPrimary,
-    textAlign: 'center',
-  },
-  winText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-    textAlign: 'center',
-    lineHeight: 21,
-  },
-  winLetters: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
-  winLetterChip: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  winLetterText: {
-    fontSize: 16,
-    lineHeight: 19,
-    fontWeight: '900',
-    color: APP_THEME.textOnAccent,
-  },
-  winReward: {
-    backgroundColor: APP_THEME.surfaceLight,
-    borderRadius: SIZES.radiusRound,
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    marginTop: 2,
-  },
-  winRewardText: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: APP_THEME.goldTextDark,
-  },
-  winButtons: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 10,
-    marginTop: 8,
-  },
-  winBtn: {
-    minHeight: 48,
-    minWidth: 128,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: SIZES.radiusLg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  winBtnPrimary: {
-    backgroundColor: APP_THEME.accentGreen,
-  },
-  winBtnPrimaryText: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: APP_THEME.textOnAccent,
-  },
-  winBtnSecondary: {
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-  },
-  winBtnSecondaryText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: APP_THEME.textPrimary,
-  },
-
-  pickerBackdrop: {
-    zIndex: 110,
-    elevation: 110,
-  },
-  pickerBackdropCompact: {
-    padding: 12,
-  },
-  pickerCard: {
-    width: '100%',
-    maxWidth: 620,
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusXl,
-    padding: 20,
-    alignItems: 'center',
-    gap: 14,
-    borderWidth: 3,
-    borderColor: APP_THEME.accentGold,
-  },
-  pickerCardCompact: {
-    padding: 12,
-    gap: 10,
-  },
-  pickerTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: APP_THEME.textPrimary,
-    textAlign: 'center',
-  },
-  pickerTitleCompact: {
-    fontSize: 18,
-  },
-  levelRow: {
-    width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  levelRowCompact: {
-    flexWrap: 'nowrap',
-    gap: 8,
-  },
-  levelCard: {
-    flexGrow: 1,
-    flexBasis: 210,
-    maxWidth: 270,
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusLg,
-    padding: 10,
-    borderWidth: 3,
-    borderColor: APP_THEME.borderWarm,
-    gap: 4,
-  },
-  levelCardCompact: {
-    flexBasis: 0,
-    flexShrink: 1,
-    maxWidth: '48%',
-    padding: 8,
-    borderRadius: SIZES.radiusMd,
-    borderWidth: 2,
-    gap: 2,
-  },
-  levelCardActive: {
-    borderColor: APP_THEME.accentGold,
-    backgroundColor: APP_THEME.surfaceLight,
-  },
-  levelImage: {
-    width: '100%',
-    aspectRatio: 4 / 3,
-    borderRadius: SIZES.radiusMd,
-    backgroundColor: APP_THEME.surfaceMuted,
-  },
-  levelImageCompact: {
-    borderRadius: SIZES.radiusSm,
-  },
-  levelTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 4,
-  },
-  levelTitleRowCompact: {
-    gap: 3,
-    marginTop: 3,
-    alignItems: 'flex-start',
-  },
-  levelEmoji: {
-    fontSize: 20,
-    lineHeight: 24,
-  },
-  levelEmojiCompact: {
-    fontSize: 14,
-    lineHeight: 17,
-  },
-  levelTitle: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: '900',
-    color: APP_THEME.textPrimary,
-  },
-  levelTitleCompact: {
-    fontSize: 13,
-    lineHeight: 16,
-  },
-  levelSub: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-  },
-  levelSubCompact: {
-    fontSize: 10,
-    lineHeight: 13,
-  },
-  levelActiveMark: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: APP_THEME.goldTextDark,
-  },
-  levelActiveMarkCompact: {
-    fontSize: 10,
-    lineHeight: 13,
-  },
-  pickerClose: {
-    minHeight: 48,
-    minWidth: 160,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: SIZES.radiusLg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-  },
-  pickerCloseCompact: {
-    minHeight: 44,
-    paddingVertical: 9,
-  },
-  pickerCloseText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: APP_THEME.textPrimary,
-  },
+  topCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  title: { fontWeight: '900', color: APP_THEME.textPrimary, fontSize: 16 },
+  sub: { fontWeight: '700', fontSize: 13, color: APP_THEME.textSecondary },
+  picker: { flexGrow: 1, width: '100%', maxWidth: 1124, padding: 12, alignSelf: 'center',
+    flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', alignContent: 'center' },
+  card: { backgroundColor: APP_THEME.surface, borderRadius: SIZES.radiusLg, overflow: 'hidden', borderWidth: 3 },
+  caption: { alignItems: 'center', gap: 2, paddingHorizontal: 2, paddingVertical: 8 },
+  tag: { position: 'absolute', top: 6, left: 6, width: 30, height: 30, alignItems: 'center', justifyContent: 'center',
+    borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surface, ...SIZES.shadowSm },
+  tagText: { color: APP_THEME.textPrimary, fontWeight: '800', fontSize: 14 },
+  board: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  frame: { backgroundColor: APP_THEME.surface, padding: 3, borderRadius: SIZES.radiusLg },
+  clip: { flex: 1, overflow: 'hidden', borderRadius: SIZES.radiusMd },
+  layer: { position: 'absolute', left: 0, top: 0 },
+  panel: { padding: 5, maxWidth: '100%', flexDirection: 'row', gap: 6, alignItems: 'center',
+    justifyContent: 'center', backgroundColor: APP_THEME.surface, borderRadius: SIZES.radiusLg, ...SIZES.shadowMd },
+  panelSide: { flexDirection: 'column', paddingVertical: 12, gap: 12 },
+  prompt: { justifyContent: 'center', alignItems: 'center', minHeight: 44, paddingHorizontal: 4 },
+  tools: { flexDirection: 'row', gap: 5, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap' },
+  control: { alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44,
+    backgroundColor: APP_THEME.surfaceLight, borderRadius: SIZES.radiusMd, paddingHorizontal: 8 },
+  track: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, justifyContent: 'center', paddingHorizontal: 10 },
+  dot: { width: 29, height: 29, borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surfaceMuted,
+    alignItems: 'center', justifyContent: 'center' },
+  hintRing: { position: 'absolute', borderWidth: 5, borderColor: APP_THEME.accentGold,
+    backgroundColor: APP_THEME.glassFaint, ...SIZES.shadowLg },
+  mapWindow: { position: 'absolute', top: 0, left: 0, borderWidth: 3, borderColor: APP_THEME.white,
+    backgroundColor: APP_THEME.glassFaint, ...SIZES.shadowSm },
+  winTitle: { fontSize: 18, fontWeight: '900', color: APP_THEME.textPrimary, textAlign: 'center' },
 });
