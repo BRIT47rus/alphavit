@@ -1,5 +1,4 @@
-import { petScene } from '../utils/petRewards';
-import { petWin } from '../utils/petRewards';
+import { petScene, petWin } from '../utils/petRewards';
 /**
  * «Печатная машинка» (typewriter) - диктант по СЛОВАМ для старших
  * (5-7 лет, подготовка к школе): ребёнок «печатает» слово целиком,
@@ -36,12 +35,17 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
+  Platform,
   Pressable,
   SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { Image } from 'expo-image';
+import { getBuildWordImage } from '../data/buildWordImages';
+import { printKey, typewriterLayout } from '../utils/typewriterLayout';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
@@ -121,7 +125,7 @@ export default function TypewriterScreen() {
   // Тряска неверной клавиши (rotate-покачивание по токену pressedWrong).
   const shakeAnim = useRef(new Animated.Value(0)).current;
   // Печать буквы на ленте: пружинка появления.
-  const printAnim = useRef(new Animated.Value(0)).current;
+  const printAnim = useRef(new Animated.Value(1)).current;
   // «Лист уезжает»: сдвиг ленты вправо с затуханием (после «Далее»).
   const sheetSlide = useRef(new Animated.Value(0)).current;
   // Подсветка верной клавиши: мягкий пульс.
@@ -389,28 +393,37 @@ export default function TypewriterScreen() {
   }, []);
 
   // ─── Геометрия клавиатуры ────────────────────────────────
-  const paddingH = r.padding;
-  // Keep the game centered and leave genuine side gutters for ads on wide
-  // desktop screens. The keyboard uses this same measured content width.
-  const contentW = Math.max(0, Math.min(r.width - paddingH * 2, 1100));
-  const availW = Math.max(0, contentW - SIZES.paddingSm * 2);
-  const compactLandscape = r.isMobilePhone && r.isLandscape;
-  const compactPortrait = r.isMobilePhone && r.isPortrait && availW < 340;
-  // A phone in landscape gets 11 columns (3 rows instead of 5-6), freeing
-  // vertical space for the paper and the completion controls. On a narrow
-  // portrait phone, 5 columns keep each key close to the 44px child-friendly
-  // tap target; the taller viewport has room for the extra row.
-  const cols = compactLandscape ? 11 : compactPortrait ? 5 : availW >= 700 ? 11 : availW >= 480 ? 8 : 6;
-  const keyGap = compactLandscape
-    ? Math.max(3, r.s(5))
-    : compactPortrait
-      ? Math.max(3, r.s(4))
-      : r.s(6);
-  const keyW = Math.max(38, Math.floor((availW - keyGap * (cols - 1)) / cols));
-  const keyH = compactLandscape
-    ? Math.max(40, Math.min(Math.round(keyW * 0.92), r.s(42)))
-    : Math.max(44, Math.round(keyW * 0.92));
-  const keyFont = Math.round(keyH * 0.52);
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const type = (e: KeyboardEvent) => {
+      if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      if (e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
+      const letter = printKey(e.key, alphabet);
+      if (letter) handleKey(letter);
+    };
+    window.addEventListener('keydown', type);
+    return () => window.removeEventListener('keydown', type);
+  }, [alphabet, handleKey]));
+
+  const compactPortrait = r.width < 380;
+  const wordLetters = useMemo(() => word ? Array.from(word.word.toUpperCase()) : [], [word]);
+  const { gap: keyGap, cols, keyW, keyH, bodyW: contentW, paperW, paperH, railH, pitch, start,
+    icon, hammer } = typewriterLayout(r.width, r.height, alphabet.length, wordLetters.length);
+  const keyFont = Math.round(keyH * .53);
+  const paperFont = Math.floor(pitch * .85);
+  const illustration = word ? getBuildWordImage(word.word) : null;
+  const carriage = useRef(new Animated.Value(0)).current;
+  const cursor = Math.min(typedCount, Math.max(0, wordLetters.length - 1));
+  useEffect(() => {
+    if (reduceMotion || !cursor) {
+      carriage.setValue(cursor);
+      return;
+    }
+    const slide = Animated.spring(carriage, { toValue: cursor, speed: 28, bounciness: 3, useNativeDriver: true });
+    slide.start();
+    return () => slide.stop();
+  }, [carriage, cursor, reduceMotion]);
+
   const rows = useMemo(() => {
     const out: string[][] = [];
     for (let i = 0; i < alphabet.length; i += cols) {
@@ -418,15 +431,6 @@ export default function TypewriterScreen() {
     }
     return out;
   }, [alphabet, cols]);
-
-  const wordLetters = useMemo(
-    () => (word ? word.word.toUpperCase().split('') : []),
-    [word],
-  );
-  const paperW = wordLetters.length
-    ? Math.min(availW, keyW * wordLetters.length + keyGap * (wordLetters.length + 1) + SIZES.paddingMd * 2 + r.s(44))
-    : Math.min(availW, r.s(280));
-  const paperFont = Math.round(keyH * 0.6);
 
   const hintScale = hintPulse.interpolate({
     inputRange: [0, 1],
@@ -475,169 +479,155 @@ export default function TypewriterScreen() {
           <MusicButton hideOnPhone />
         </View>
 
-        <View
-          style={[
-            styles.stage,
-            {
-              width: contentW,
-              gap: compactLandscape ? r.s(6) : compactPortrait ? SIZES.paddingSm : SIZES.paddingMd,
-            },
-          ]}
-        >
-          {/* Бумажная лента: эмодзи-подсказка + слоты слова. Слово целиком
-              НЕ показано (это диктант): напечатанные буквы проявляются. */}
-          <Animated.View
-            style={[
-              styles.paper,
-              { width: paperW, transform: [{ translateX: sheetTranslate }], opacity: sheetOpacity },
-            ]}
-            accessibilityLabel={`Напечатано ${typedCount} из ${wordLetters.length}`}
-          >
+        <View style={[styles.stage, { width: contentW }]}>
+          <Animated.View style={[styles.paper, { width: paperW, height: paperH,
+            transform: [{ translateX: sheetTranslate }], opacity: sheetOpacity }]}
+            accessibilityLabel={'Напечатано ' + typedCount + ' из ' + wordLetters.length}>
             {word && (
-              <Text style={[styles.paperEmoji, { fontSize: Math.round(paperFont * 0.9) }]} aria-hidden>
-                {word.emoji}
-              </Text>
+              <Pressable onPress={repeatTask} accessibilityRole="button" accessibilityLabel="Послушать картинку"
+                style={{ width: icon, height: icon, alignItems: 'center', justifyContent: 'center' }}
+                hitSlop={Math.max(0, (44 - icon) / 2)}>
+                {illustration
+                  ? <Image source={illustration} contentFit="contain" style={{ width: icon, height: icon }} />
+                  : <Text style={{ fontSize: icon * .8 }}>{word.emoji}</Text>}
+              </Pressable>
             )}
-            <View style={[styles.paperRow, { gap: keyGap }]}>
+            <View style={styles.paperRow}>
               {wordLetters.map((l, i) => (
-                i < typedCount ? (
-                  <Animated.Text
-                    key={`${l}-${i}`}
-                    style={[
-                      styles.paperLetter,
-                      {
-                        fontSize: paperFont,
-                        color: DEEP_LETTER_COLORS[l] ?? APP_THEME.textPrimary,
-                        // Последняя буква появляется пружинкой печати
-                        ...(i === typedCount - 1 ? { transform: [{ scale: printScale }] } : null),
-                      },
-                    ]}
-                  >
-                    {l}
-                  </Animated.Text>
-                ) : (
-                  <Text key={`slot-${i}`} style={[styles.paperSlot, { fontSize: paperFont }]}>
-                    {'_'}
-                  </Text>
-                )
+                <View key={i} style={{ width: pitch, alignItems: 'center' }}>
+                  <Animated.Text style={[styles.paperLetter, {
+                    fontSize: paperFont, lineHeight: Math.floor(pitch * 1.06),
+                    color: DEEP_LETTER_COLORS[l] ?? APP_THEME.machineInk,
+                    ...(i === typedCount - 1 ? { transform: [{ scale: printScale }] } : null),
+                  }]}>{i < typedCount ? l : ' '}</Animated.Text>
+                  <View style={{ width: pitch * .78, height: 3, borderRadius: SIZES.radiusRound,
+                    backgroundColor: i === typedCount ? APP_THEME.accentRed : APP_THEME.borderWarm }} />
+                </View>
               ))}
-              {wordLetters.length === 0 && (
-                <Text style={[styles.paperHint, { fontSize: Math.round(paperFont * 0.5) }]}>
-                  печатай слово
-                </Text>
-              )}
             </View>
-            {/* Каретка - где появится следующая буква */}
-            <View style={styles.carriage} />
           </Animated.View>
-
-          {/* Победа занимает место в потоке, не перекрывает напечатанное слово. */}
-          {phase === 'won' && celebration && (
-            <View
-              style={[
-                styles.winControls,
-                r.isLandscape && styles.winControlsLandscape,
-                compactPortrait && styles.winControlsCompact,
-              ]}
-            >
-              <LinearGradient
-                colors={APP_THEME.LETTER_FLOW}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={[styles.celebrationChip, r.isLandscape && styles.celebrationChipLandscape]}
-              >
-                <Text
-                  style={[styles.celebrationText, { fontSize: r.s(r.isSmall ? 16 : 18) }]}
-                  numberOfLines={r.isLandscape ? 1 : 2}
-                >
-                  {celebration.emoji} {celebration.text}
-                </Text>
-              </LinearGradient>
-              <FlowButton
-                title="Далее ➡"
-                onPress={handleNext}
-                reduceMotion={reduceMotion}
-                accessibilityLabel="Дальше - новое слово"
-                pillStyle={{
-                  minHeight: Math.max(44, r.s(48)),
-                  paddingHorizontal: r.s(20),
-                  paddingVertical: r.s(8),
-                  borderRadius: SIZES.radiusRound,
-                }}
-                textStyle={{ fontSize: r.s(18) }}
-              />
-            </View>
-          )}
-
-          {/* Клавиатура: весь алфавит рядами */}
-          <View style={[styles.keyboard, { gap: keyGap }]}>
-            {rows.map((row, ri) => (
-              <View key={ri} style={[styles.keyRow, { gap: keyGap }]}>
-                {row.map((letter) => {
-                  const targetLetter = wordLetters[typedCount];
-                  const isWrong = pressedWrong === letter;
-                  const isRight = pressedRight === letter;
-                  const isHint = phase === 'typing' && hintOn && letter === targetLetter;
-                  return (
-                    <Animated.View
-                      key={letter}
-                      style={[
-                        { transform: [{ rotate: isWrong ? shakeRotate : '0deg' }] },
-                        isHint ? { transform: [{ scale: hintScale }] } : null,
-                      ]}
-                    >
-                      <Pressable
-                        onPress={() => handleKey(letter)}
-                        disabled={locked}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Буква ${letter}`}
-                        accessibilityState={{ disabled: locked }}
-                        onHoverIn={() => setHoveredLetter(letter)}
-                        onHoverOut={() => setHoveredLetter((current) => current === letter ? null : current)}
-                        hitSlop={keyGap > 4 ? undefined : { top: 3, bottom: 3, left: 3, right: 3 }}
-                        style={({ pressed }) => [
-                          styles.key,
-                          {
-                            width: keyW,
-                            height: keyH,
-                            borderRadius: SIZES.radiusSm,
-                            borderColor: DEEP_LETTER_COLORS[letter] ?? APP_THEME.borderWarm,
-                          },
-                          pressed && styles.keyPressed,
-                          hoveredLetter === letter && !locked && !pressed && styles.keyHovered,
-                          isRight && styles.keyRight,
-                          isWrong && styles.keyWrong,
+          <View pointerEvents="none" style={{ width: contentW, height: railH, zIndex: 2 }}>
+            <Image source={require('../../assets/images/playsets/platen.webp')} style={StyleSheet.absoluteFill}
+              contentFit="fill" />
+            <Animated.View style={{ position: 'absolute', top: (railH - hammer) / 2,
+              width: hammer, height: hammer, left: start + (pitch - hammer) / 2,
+              transform: [
+                { translateX: Animated.multiply(carriage, pitch) },
+                { translateY: printAnim.interpolate({ inputRange: [0, 1], outputRange: [-railH * .24, 0] }) },
+              ] }}>
+              <Image source={require('../../assets/images/playsets/hammer.webp')} style={StyleSheet.absoluteFill} contentFit="contain" />
+            </Animated.View>
+          </View>
+          <LinearGradient style={[styles.keyboard, { width: contentW, gap: keyGap }]}
+            colors={[APP_THEME.machineTop, APP_THEME.machineFace, APP_THEME.machineEdge]}>
+            <View style={[styles.keyboardFace, { gap: keyGap, opacity: phase === 'won' ? .22 : 1 }]}
+              pointerEvents={phase === 'won' ? 'none' : 'auto'}>
+              {rows.map((row, ri) => (
+                <View key={ri} style={[styles.keyRow, { gap: keyGap }]}>
+                  {row.map((letter) => {
+                    const targetLetter = wordLetters[typedCount];
+                    const isWrong = pressedWrong === letter;
+                    const isRight = pressedRight === letter;
+                    const isHint = phase === 'typing' && hintOn && letter === targetLetter;
+                    return (
+                      <Animated.View
+                        key={letter}
+                        style={[
+                          { transform: [{ rotate: isWrong ? shakeRotate : '0deg' }] },
+                          isHint ? { transform: [{ scale: hintScale }] } : null,
                         ]}
                       >
-                        {hoveredLetter === letter && !locked && (
-                          <LinearGradient
-                            pointerEvents="none"
-                            colors={APP_THEME.LETTER_FLOW}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 0 }}
-                            style={StyleSheet.absoluteFill}
-                          />
-                        )}
-                        <Text
-                          style={[
-                            styles.keyLetter,
+                        <Pressable
+                          onPress={() => handleKey(letter)}
+                          disabled={locked}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Буква ${letter}`}
+                          accessibilityState={{ disabled: locked }}
+                          onHoverIn={() => setHoveredLetter(letter)}
+                          onHoverOut={() => setHoveredLetter((current) => current === letter ? null : current)}
+                          hitSlop={keyGap > 4 ? undefined : { top: 3, bottom: 3, left: 3, right: 3 }}
+                          style={({ pressed }) => [
+                            styles.key,
                             {
-                              fontSize: keyFont,
-                              color: hoveredLetter === letter && !locked
-                                ? APP_THEME.textOnLetter
-                                : DEEP_LETTER_COLORS[letter] ?? APP_THEME.textPrimary,
+                              width: keyW,
+                              height: keyH,
+                              borderRadius: SIZES.radiusRound,
+                              borderColor: DEEP_LETTER_COLORS[letter] ?? APP_THEME.borderWarm,
                             },
+                            pressed && styles.keyPressed,
+                            hoveredLetter === letter && !locked && !pressed && styles.keyHovered,
+                            isRight && styles.keyRight,
+                            isWrong && styles.keyWrong,
                           ]}
                         >
-                          {letter}
-                        </Text>
-                      </Pressable>
-                    </Animated.View>
-                  );
-                })}
+                          {hoveredLetter === letter && !locked && (
+                            <LinearGradient
+                              pointerEvents="none"
+                              colors={APP_THEME.LETTER_FLOW}
+                              start={{ x: 0, y: 0 }}
+                              end={{ x: 1, y: 0 }}
+                              style={StyleSheet.absoluteFill}
+                            />
+                          )}
+                          <Text
+                            style={[
+                              styles.keyLetter,
+                              {
+                                fontSize: keyFont,
+                                color: hoveredLetter === letter && !locked
+                                  ? APP_THEME.textOnLetter
+                                  : DEEP_LETTER_COLORS[letter] ?? APP_THEME.textPrimary,
+                              },
+                            ]}
+                          >
+                            {letter}
+                          </Text>
+                        </Pressable>
+                      </Animated.View>
+                    );
+                  })}
+                </View>
+              ))}
+            </View>
+            {phase === 'won' && celebration && (
+              <View
+                style={[
+                  StyleSheet.absoluteFill,
+                  styles.winControls,
+                  r.isLandscape && styles.winControlsLandscape,
+                  compactPortrait && styles.winControlsCompact,
+                ]}
+              >
+                <LinearGradient
+                  colors={[APP_THEME.surface, APP_THEME.surfaceLight]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={[styles.celebrationChip, r.isLandscape && styles.celebrationChipLandscape]}
+                >
+                  <Text
+                    style={[styles.celebrationText, { fontSize: r.s(r.isSmall ? 16 : 18) }]}
+                    numberOfLines={r.isLandscape ? 1 : 2}
+                  >
+                    {celebration.emoji} {celebration.text}
+                  </Text>
+                </LinearGradient>
+                <FlowButton
+                  title="Далее ➡"
+                  onPress={handleNext}
+                  reduceMotion={reduceMotion}
+                  accessibilityLabel="Дальше - новое слово"
+                  pillStyle={{
+                    minHeight: Math.max(44, r.s(48)),
+                    paddingHorizontal: r.s(20),
+                    paddingVertical: r.s(8),
+                    borderRadius: SIZES.radiusRound,
+                  }}
+                  textStyle={{ fontSize: r.s(18) }}
+                />
               </View>
-            ))}
-          </View>
+            )}
+
+          </LinearGradient>
         </View>
 
         {/* 240×600 РСЯ только в свободных боковых полях широкого экрана.
@@ -660,47 +650,16 @@ export default function TypewriterScreen() {
 const styles = StyleSheet.create({
   safeArea: { ...SCREEN_STYLES.safeArea },
   topBar: { height: 52, paddingHorizontal: SIZES.paddingSm, alignItems: 'center' },
-  stage: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SIZES.paddingSm,
-    alignSelf: 'center',
-  },
+  stage: { flex: 1, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
   paper: {
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusMd,
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    paddingHorizontal: SIZES.paddingMd,
-    paddingVertical: SIZES.paddingSm,
-    position: 'relative',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SIZES.paddingMd,
-    minHeight: 44 + SIZES.paddingSm * 2,
-    ...SIZES.shadowMd,
+    backgroundColor: APP_THEME.machinePaper, borderTopLeftRadius: SIZES.radiusMd, borderTopRightRadius: SIZES.radiusMd,
+    borderWidth: 2, borderColor: APP_THEME.borderWarm, flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'center', gap: 6, ...SIZES.shadowMd,
   },
-  paperEmoji: { /* размер инлайном */ },
-  paperRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    flexShrink: 1,
-  },
+  paperRow: { flexDirection: 'row', alignItems: 'center' },
   paperLetter: { fontWeight: '900', ...textShadowStyle(0, 1, 2, APP_THEME.inkShadow) },
-  paperSlot: { fontWeight: '900', color: APP_THEME.borderWarm },
-  paperHint: { color: APP_THEME.textSoft },
-  carriage: {
-    position: 'absolute',
-    bottom: 2,
-    left: SIZES.paddingMd,
-    width: 14,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: APP_THEME.accentRed,
-  },
   winControls: {
+    paddingHorizontal: 10,
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
@@ -718,11 +677,15 @@ const styles = StyleSheet.create({
     ...SIZES.shadowSm,
   },
   celebrationChipLandscape: { flex: 1, minWidth: 0 },
-  keyboard: { alignItems: 'center' },
+  keyboard: { alignItems: 'center', justifyContent: 'center', marginTop: -4, paddingTop: 10,
+    paddingBottom: 10, borderBottomWidth: 6, borderBottomColor: APP_THEME.machineEdge,
+    borderRadius: SIZES.radiusLg, ...SIZES.shadowXl },
+  keyboardFace: { alignItems: 'center' },
   keyRow: { flexDirection: 'row', justifyContent: 'center' },
   key: {
-    backgroundColor: APP_THEME.surface,
+    backgroundColor: APP_THEME.machinePaper,
     borderWidth: 2,
+    borderBottomWidth: 5,
     overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
@@ -730,6 +693,7 @@ const styles = StyleSheet.create({
   },
   keyPressed: {
     backgroundColor: APP_THEME.surfaceMuted,
+    borderBottomWidth: 2,
     transform: [{ translateY: 2 }],
   },
   keyHovered: {

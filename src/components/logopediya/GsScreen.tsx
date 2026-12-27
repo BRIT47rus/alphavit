@@ -1,5 +1,6 @@
 import { petWin } from '../../utils/petRewards';
-import React, { useCallback, useEffect, useState } from 'react';
+import LetterHouse from './LetterHouse';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import BackButton from '../BackButton';
 import ColoredWord from '../ColoredWord';
@@ -50,11 +51,11 @@ export default function GlasnyeSoglasnyeScreen() {
               <BackButton label="Назад в меню" />
             )}
           </View>
-          <View style={styles.topZoneCenter}>
+          <View style={[styles.topZoneCenter, isPhone && { flex: 4 }]}>
             {sheet ? (
-              <HeaderProgress done={progress.done} total={progress.total} />
+              <HeaderProgress toy="logopediya-glasnye-soglasnye" done={progress.done} total={progress.total} />
             ) : (
-              <ColoredWord text="Гласный или согласный?" accessibilityRole="header" style={[styles.title, { fontSize: r.s(isPhone ? 19 : 25) }]} withShadow />
+              <ColoredWord wrapWords text="Гласный или согласный?" accessibilityRole="header" style={[styles.title, { fontSize: r.width < 380 ? 15 : r.s(isPhone ? 19 : 25) }]} withShadow />
             )}
           </View>
           <View style={styles.topZoneRight}>
@@ -62,7 +63,7 @@ export default function GlasnyeSoglasnyeScreen() {
           </View>
         </View>
 
-        <LogopediyaBody r={r} contentStyle={[styles.content, { paddingHorizontal: r.padding }]}>
+        <LogopediyaBody scrollKey={sheet?.slug} r={r} contentStyle={[styles.content, { paddingHorizontal: r.padding }]}>
           <View style={[styles.column, { maxWidth: 760 }]}>
             {sheet === null ? (
               <View style={styles.stack}>
@@ -101,6 +102,13 @@ export default function GlasnyeSoglasnyeScreen() {
 function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: number, total: number) => void }) {
   const reduceMotion = useReduceMotion();
   const r = useResponsive();
+  const review = useRef<ReturnType<typeof playVoiceSequence> | null>(null);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [arrival, setArrival] = useState('');
+  useEffect(() => () => {
+    review.current?.cancel();
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+  }, []);
   const [placed, setPlaced] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState<string>(sheet.letters[0]);
   const [wrongHouse, setWrongHouse] = useState<'vowel' | 'consonant' | ''>('');
@@ -112,6 +120,7 @@ function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: n
   const count = Object.keys(placed).length;
   const done = count === total;
   const landscapePhone = r.isMobilePhone && r.width > r.height;
+  const narrow = r.width < 720 || landscapePhone;
   useEffect(() => {
     onProgress(count, total);
   }, [count, total, onProgress]);
@@ -143,6 +152,7 @@ function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: n
     if (kind === house) {
       const next = { ...placed, [letter]: true };
       setPlaced(next);
+      setArrival(letter);
       setBurst((b) => b + 1);
       setSelected('');
       setWrongHouse('');
@@ -151,7 +161,7 @@ function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: n
       const left = sheet.letters.filter((l) => !next[l]);
       if (left.length === 0) {
         setTone('win');
-        setStatus('🎉 Все буквы разобраны по домикам! Ты молодец!');
+        setStatus('Нажми на домик, чтобы послушать его буквы.');
         sayPhrase('logopediya-gs-molodec-vse-bukvy-v-domikah', 'Молодец! Все буквы в домиках!');
       } else {
         setTone('ok');
@@ -166,7 +176,8 @@ function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: n
       playSfx('wrong');
       setStatus(`Подумай ещё: буква ${letter} — ${kind === 'vowel' ? 'гласная' : 'согласная'}. В какой домик её поселим?`);
       sayPhrase('logopediya-gs-podumaj-ewyo', 'Подумай ещё!');
-      window.setTimeout(() => setWrongHouse(''), 480);
+      if (flashTimer.current) clearTimeout(flashTimer.current);
+      flashTimer.current = setTimeout(() => setWrongHouse(''), 480);
     }
   };
 
@@ -188,6 +199,9 @@ function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: n
   };
 
   const reset = () => {
+    review.current?.cancel();
+    review.current = null;
+    setArrival('');
     setPlaced({});
     setSelected(sheet.letters[0]);
     setWrongHouse('');
@@ -202,30 +216,35 @@ function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: n
     const base = isVowel ? APP_THEME.accentRed : APP_THEME.accentBlue;
     const flash = wrongHouse === kind;
     const hinted = hintHouse === kind;
+    const chips = houseChips(kind);
+    const houseName = isVowel ? 'Домик гласных' : 'Домик согласных';
+    const listen = () => {
+      review.current = playVoiceSequence(chips.map(letter => ({ kind: 'letter', letter })), { gapMs: 180 });
+    };
     return (
       <Pressable
-        onPress={() => pickHouse(kind)}
-        disabled={done}
+        onPress={done ? listen : () => pickHouse(kind)}
         accessibilityRole="button"
-        accessibilityLabel={isVowel ? 'Домик гласных' : 'Домик согласных'}
+        accessibilityLabel={done ? houseName + '. Послушать буквы' : houseName}
         style={({ pressed }) => [
           styles.house,
-          landscapePhone && { minHeight: 96, padding: 8 },
+          narrow && { padding: 5, gap: 2, borderWidth: 3 },
           {
-            width: r.width < 720 ? '100%' : 300,
+            width: narrow ? '48%' : 300,
             borderColor: base,
             backgroundColor: flash ? APP_THEME.surfaceMuted : hinted ? APP_THEME.surfaceLight : APP_THEME.surface,
             opacity: pressed ? 0.85 : 1,
           },
         ]}
       >
-        <Text style={styles.houseEmoji}>🏠</Text>
-        <Text style={[styles.houseTitle, { color: DEEP_LETTER_COLORS[isVowel ? 'А' : 'Б'] ?? APP_THEME.textPrimary }]}>
-          {isVowel ? 'Гласные' : 'Согласные'}
+        <LetterHouse vowel={isVowel} size={landscapePhone ? 74 : narrow ? Math.min(140, r.width * 0.3) : 184}
+          arrival={chips.includes(arrival) ? arrival : undefined} occupied={chips.length > 0} reduced={reduceMotion} />
+        <Text style={[styles.houseTitle, { fontSize: narrow ? 14 : 20, color: DEEP_LETTER_COLORS[isVowel ? 'А' : 'Б'] ?? APP_THEME.textPrimary }]}>
+          {done ? '🔊 ' : ''}{isVowel ? 'Гласные' : 'Согласные'}
         </Text>
         <View style={styles.chips}>
-          {houseChips(kind).map((l) => (
-            <View key={l} style={[styles.chip, { backgroundColor: LETTER_COLORS[l] ?? base }]}>
+          {chips.map((l) => (
+            <View key={l} style={[styles.chip, narrow && { width: 24, height: 24 }, { backgroundColor: LETTER_COLORS[l] ?? base }]}>
               <Text style={styles.chipText}>{l}</Text>
             </View>
           ))}
@@ -241,7 +260,7 @@ function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: n
       <WinConfetti done={done} />
 
       <View style={landscapePhone ? styles.landRow : undefined}>
-      <View style={landscapePhone ? styles.landLetters : styles.letters}>
+      <View style={[landscapePhone ? styles.landLetters : styles.letters, narrow && { gap: 6 }]}>
         {sheet.letters.map((l) => {
           const isPlaced = !!placed[l];
           const on = selected === l && !isPlaced;
@@ -255,6 +274,7 @@ function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: n
               accessibilityState={{ selected: on, disabled: isPlaced }}
               style={[
                 styles.letter,
+                narrow && { width: 46, height: 46, borderRadius: SIZES.radiusMd },
                 {
                   backgroundColor: isPlaced ? APP_THEME.surfaceMuted : pastel,
                   borderColor: on ? APP_THEME.accentBlueDark : APP_THEME.surface,
@@ -268,7 +288,7 @@ function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: n
         })}
       </View>
 
-      <View style={[styles.houses, r.width < 720 ? { flexDirection: 'column' } : null, landscapePhone ? styles.landHouses : null]}>
+      <View style={[styles.houses, narrow && { gap: 6 }, landscapePhone && styles.landHouses]}>
         {houseCard('vowel')}
         {houseCard('consonant')}
       </View>
@@ -312,15 +332,14 @@ const styles = StyleSheet.create({
   letters: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   landRow: { width: '100%', flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   landLetters: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
-  landHouses: { width: '46%', flexDirection: 'column', gap: 8 },
+  landHouses: { width: '52%' },
   letter: { width: 62, height: 62, borderRadius: 16, borderWidth: 3, alignItems: 'center', justifyContent: 'center', ...SIZES.shadowSm },
   letterText: { fontSize: 28, fontWeight: '900' },
   houses: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14 },
   house: { borderRadius: SIZES.radiusXl, borderWidth: 4, padding: 14, alignItems: 'center', gap: 6, minHeight: 170, ...SIZES.shadowMd },
-  houseEmoji: { fontSize: 44 },
   houseTitle: { fontSize: 20, fontWeight: '900' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 4 },
-  chip: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 3, minHeight: 26, marginTop: 3 },
+  chip: { width: 36, height: 36, borderRadius: SIZES.radiusSm, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontSize: 18, fontWeight: '900', color: APP_THEME.textOnAccent },
   winCard: { backgroundColor: APP_THEME.successBg, borderRadius: SIZES.radiusLg, borderWidth: 3, borderColor: APP_THEME.accentGreen, padding: 16, alignItems: 'center' },
   winText: { fontSize: 20, fontWeight: '900', color: APP_THEME.greenTextDark, textAlign: 'center' },

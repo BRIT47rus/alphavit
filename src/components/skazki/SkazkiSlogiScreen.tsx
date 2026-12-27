@@ -1,6 +1,7 @@
 import { petWin } from '../../utils/petRewards';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { Asset } from 'expo-asset';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -57,8 +58,13 @@ function karaokeSyllablesFor(key: string, parts: SkazkaPart[]): KaraokeSyllable[
   return out;
 }
 
+type Bookmark = { read: Set<string>; line: number; total: number };
+
 export default function SkazkiSlogiScreen() {
   const r = useResponsive();
+  // Keep the family's place when switching books in the current library session.
+  const [shelf, setShelf] = useState<Record<string, Bookmark>>({});
+  const reduced = useReduceMotion();
   const [index, setIndex] = useState<number | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const tale = index === null ? null : SKAZKI_SLOGI[index];
@@ -68,7 +74,10 @@ export default function SkazkiSlogiScreen() {
   const topBarPadTop = r.s(isPhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
-  const onProgress = useCallback((done: number, total: number) => setProgress({ done, total }), []);
+  const onProgress = useCallback((slug: string, mark: Bookmark) => {
+    setShelf(prev => ({ ...prev, [slug]: mark }));
+    setProgress({ done: mark.read.size, total: mark.total });
+  }, []);
 
   return (
     <ScreenBackground preset="study">
@@ -81,11 +90,11 @@ export default function SkazkiSlogiScreen() {
               <BackButton label="Назад в меню" />
             )}
           </View>
-          <View style={styles.topZoneCenter}>
+          <View style={[styles.topZoneCenter, isPhone && { flex: 4 }]}>
             {tale ? (
-              <HeaderProgress done={progress.done} total={progress.total} />
+              <HeaderProgress toy="skazki-po-slogam" verb="Прочитано" done={progress.done} total={progress.total} />
             ) : (
-              <ColoredWord text="Сказки по слогам" accessibilityRole="header" style={[styles.title, { fontSize: r.s(isPhone ? 19 : 25) }]} withShadow />
+              <ColoredWord wrapWords text="Сказки по слогам" accessibilityRole="header" style={[styles.title, { fontSize: r.width < 380 ? 15 : r.s(isPhone ? 19 : 25) }]} withShadow />
             )}
           </View>
           <View style={styles.topZoneRight}>
@@ -93,32 +102,53 @@ export default function SkazkiSlogiScreen() {
           </View>
         </View>
 
-        <LogopediyaBody r={r} contentStyle={[styles.content, { paddingHorizontal: r.padding }]}>
+        <LogopediyaBody scrollKey={tale?.slug} r={r} contentStyle={[styles.content, { paddingHorizontal: r.padding }]}>
           <View style={[styles.column, { maxWidth: 760 }]}>
             {tale === null ? (
               <View style={styles.stack}>
                 <Text style={styles.lead}>Знакомые сказки: слова разбиты на слоги, гласные выделены цветом. Читай сам или слушай по строчкам.</Text>
                 <SheetGrid landscapePhone={landscapePhone} compact={compact}>
-                  {SKAZKI_SLOGI.map((t, i) => (
-                    <Pressable
-                      key={t.slug}
-                      onPress={() => {
+                  {SKAZKI_SLOGI.map((t, i) => {
+                    const mark = shelf[t.slug];
+                    const color = PALETTE[i % PALETTE.length];
+                    const complete = mark && mark.read.size === mark.total;
+                    const label = complete ? '★ Прочитано' : mark?.line ? 'Закладка · ' + (mark.line + 1) : '';
+                    return (
+                      <Pressable key={t.slug} onPress={() => {
                         playSfx('click');
                         setIndex(i);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${t.title}. ${t.description}`}
-                      style={({ pressed }) => [styles.taleCard, { borderColor: PALETTE[i % PALETTE.length], opacity: pressed ? 0.85 : 1 }]}
-                    >
-                      <Image source={t.img} style={styles.cover} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
-                      <Text style={styles.taleTitle}>{t.title}</Text>
-                      <Text style={styles.taleNote} numberOfLines={2}>{t.description}</Text>
-                    </Pressable>
-                  ))}
+                      }} accessibilityRole="button"
+                        accessibilityLabel={t.title + '. ' + t.description + (label ? '. ' + label : '')}
+                        style={({ pressed }) => [styles.bookSlot, pressed && !reduced && { transform: [{ translateY: -4 }] }]}>
+                        {({ pressed }) => <>
+                          <View style={[styles.pageEdges, { borderColor: color }]}>
+                            <View style={[styles.taleCard, { borderColor: color },
+                              pressed && !reduced && { transform: [{ perspective: 700 }, { rotateY: '-9deg' }] }]}>
+                              <Image source={t.img} style={styles.cover} contentFit="cover"
+                                transition={reduced ? 0 : 150} accessibilityIgnoresInvertColors />
+                              <LinearGradient style={[styles.spine, { backgroundColor: color }]}
+                                colors={[APP_THEME.overlaySoft, APP_THEME.glassLight, APP_THEME.glassFaint, APP_THEME.overlayLight]}
+                                locations={[0, .32, .64, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+                                <Text style={styles.spineStar}>✦</Text>
+                                <Text style={styles.spineStar}>✦</Text>
+                              </LinearGradient>
+                              <View style={styles.bookLabel}>
+                                <Text style={styles.taleTitle}>{t.title}</Text>
+                                <Text style={styles.taleNote} numberOfLines={2}>{t.description}</Text>
+                              </View>
+                              {!!label && <Text style={styles.bookmark}>{label}</Text>}
+                            </View>
+                          </View>
+                          <Image source={require('../../../assets/images/playsets/shelf.webp')}
+                            style={{ width: '100%', height: 24, marginTop: -4 }} contentFit="fill" />
+                        </>}
+                      </Pressable>
+                    );
+                  })}
                 </SheetGrid>
               </View>
             ) : (
-              <TaleView key={tale.slug} tale={tale} onProgress={onProgress} />
+              <TaleView key={tale.slug} tale={tale} saved={shelf[tale.slug]} onProgress={onProgress} />
             )}
           </View>
         </LogopediyaBody>
@@ -216,11 +246,17 @@ function plainOf(sentence: SkazkaPart[]): string {
 /** Ключ записи строки на витрине: skazka-<slug>-NN, NN - номер предложения в сказке (с 1). */
 const lineKey = (slug: string, n: number) => `skazka-${slug}-${String(n).padStart(2, '0')}`;
 
-function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: number, total: number) => void }) {
+function TaleView({ tale, saved, onProgress }: {
+  tale: SkazkaTale;
+  saved?: Bookmark;
+  onProgress: (slug: string, mark: Bookmark) => void;
+}) {
   const reduceMotion = useReduceMotion();
   const sentences = tale.paragraphs.flatMap((p, pi) => p.map((s, si) => ({ key: `${pi}-${si}`, parts: s })));
   const total = sentences.length;
-  const [read, setRead] = useState<Set<string>>(() => new Set());
+  const [read, setRead] = useState<Set<string>>(() => new Set(saved?.read));
+  const [line, setLine] = useState(saved?.line ?? 0);
+  const completed = useRef(!!saved && saved.read.size === saved.total);
   const [flash, setFlash] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [beam, setBeam] = useState<{ x: number; y: number } | null>(null);
@@ -246,10 +282,11 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
   const beamR = beamRadiusFor(cardSize.w || 360);
 
   useEffect(() => {
-    onProgress(read.size, total);
-  }, [read.size, total, onProgress]);
+    onProgress(tale.slug, { read, total, line });
+  }, [tale.slug, read, total, line, onProgress]);
   useEffect(() => {
-    if (done) {
+    if (done && !completed.current) {
+      completed.current = true;
       ymGameWin();
       petWin('skazki-po-slogam', 'read');
     }
@@ -327,6 +364,7 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
       stopPlayback();
       return;
     }
+    setLine(auto ? index : (index + 1) % sentences.length);
     // Одиночное прослушивание выключает режим «Прочесть всё».
     if (!auto) {
       autoAllRef.current = false;
@@ -344,7 +382,7 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
       setPlayingKey(item.key);
       setPlayingSyl(null);
       const steps = auto
-        ? sentences.map((s, i) => ({ kind: 'action' as const, key: lineKey(tale.slug, i + 1) }))
+        ? sentences.slice(index).map((_, i) => ({ kind: 'action' as const, key: lineKey(tale.slug, index + i + 1) }))
         : [{ kind: 'action' as const, key }];
       playVoiceSequence(steps, { gapMs: auto ? 250 : 0 });
       return;
@@ -423,7 +461,10 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
         setAutoAll(false);
         setPlayingKey(null);
         currentSylsRef.current = [];
-        if (wasAuto) setStatus('Сказка прочитана вслух.');
+        if (wasAuto) {
+          setLine(0);
+          setStatus('Сказка прочитана вслух.');
+        }
       }
     };
 
@@ -478,7 +519,7 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
     playSentenceAt(i, false, false);
   };
 
-  const readAll = () => {
+  const readAll = (from = 0) => {
     if (autoAllRef.current) {
       stopPlayback();
       setStatus('Чтение остановлено.');
@@ -489,11 +530,13 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
     setAutoAll(true);
     setTone('');
     setStatus('Читаю всю сказку вслух.');
-    playSentenceAt(0, true, true);
+    playSentenceAt(from, true, true);
   };
 
   const reset = () => {
     stopPlayback();
+    completed.current = false;
+    setLine(0);
     setRead(new Set());
     setActive(null);
     setTone('');
@@ -592,7 +635,9 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
 
       <View style={styles.actions}>
         <FlowButton title={flash ? '🌙 Ночь: вкл' : '🔦 Фонарик'} variant={flash ? 'primary' : 'outline'} outlineColor={APP_THEME.accentBlueDark} onPress={toggleFlash} reduceMotion={reduceMotion} />
-        <FlowButton title={autoAll ? '⏹ Остановить' : '▶ Прочесть всё'} variant="outline" outlineColor={APP_THEME.accentViolet} onPress={readAll} reduceMotion={reduceMotion} />
+        {line > 0 && !done && !autoAll && <FlowButton title={'🔖 Со строки ' + (line + 1)}
+          onPress={() => readAll(line)} reduceMotion={reduceMotion} />}
+        <FlowButton title={autoAll ? '⏹ Остановить' : '▶ Прочесть всё'} variant="outline" outlineColor={APP_THEME.accentViolet} onPress={() => readAll(0)} reduceMotion={reduceMotion} />
         <FlowButton title="↺ Заново" variant="outline" outlineColor={APP_THEME.accentGreen} onPress={reset} reduceMotion={reduceMotion} />
       </View>
 
@@ -729,16 +774,19 @@ const styles = StyleSheet.create({
   column: { width: '100%', alignItems: 'center' },
   stack: { width: '100%', gap: 12 },
   lead: { fontSize: 15, lineHeight: 21, color: APP_THEME.textSecondary, textAlign: 'center' },
-  taleCard: {
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusLg,
-    borderWidth: 3,
-    padding: 10,
-    gap: 6,
-    width: '100%',
-    ...SIZES.shadowMd,
-  },
-  cover: { width: '100%', height: 120, borderRadius: SIZES.radiusMd },
+  bookSlot: { width: '100%', alignItems: 'center', paddingTop: 4 },
+  pageEdges: { width: '92%', backgroundColor: APP_THEME.machinePaper, paddingBottom: 5, paddingRight: 4,
+    borderRadius: SIZES.radiusMd, borderWidth: 2, ...SIZES.shadowLg },
+  taleCard: { width: '100%', backgroundColor: APP_THEME.surface, borderRadius: SIZES.radiusSm,
+    borderWidth: 3, paddingLeft: 21, overflow: 'hidden', ...SIZES.shadowSm },
+  cover: { width: '100%', height: 125 },
+  spine: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 21, justifyContent: 'space-between',
+    alignItems: 'center', paddingVertical: 13 },
+  spineStar: { color: APP_THEME.white, fontSize: 15 },
+  bookLabel: { gap: 3, paddingHorizontal: 10, paddingVertical: 8 },
+  bookmark: { position: 'absolute', top: 0, right: 12, borderBottomLeftRadius: SIZES.radiusSm,
+    borderBottomRightRadius: SIZES.radiusSm, padding: 8, backgroundColor: APP_THEME.accentGold,
+    color: APP_THEME.textOnAccent, fontSize: 13, fontWeight: '800' },
   taleTitle: { fontSize: 18, fontWeight: '800', color: APP_THEME.textPrimary },
   taleNote: { fontSize: 13, color: APP_THEME.textSecondary },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },

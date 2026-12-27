@@ -335,7 +335,7 @@ export default function GameScreen() {
     }
 
     return { target, options: shuffle([target, ...wrong]) };
-  }, []);
+  }, [fullAlphabet]);
 
   // Старт раунда = смена задания + ambient-эмодзи его буквы (Фаза 3).
   // Без отдельного эффекта на [round]: setState в эффекте даёт каскадный
@@ -348,7 +348,7 @@ export default function GameScreen() {
     // Пасхалка «золотая буква»: бросок на каждый раунд (2026-12-07)
     goldenRoundRef.current = Math.random() < GOLDEN_ROUND_CHANCE;
     setRound(next);
-  }, [generateRound]);
+  }, [generateRound, lang]);
 
   // Случайное слово на букву без повтора подряд (задача 3):
   // храним последний индекс на каждую букву и сдвигаем, если выпал он же.
@@ -432,7 +432,7 @@ export default function GameScreen() {
         stopActionSound();
         Speech.stop();
       };
-    }, [startRound, trainerLetter, dailyLetter, journeyLetter]),
+    }, [startRound, trainerLetter, dailyLetter, journeyLetter, fullAlphabet]),
   );
 
   /** P2-4: анонс результата для VoiceOver/TalkBack. RNW 0.86: announceForAccessibility
@@ -937,7 +937,15 @@ export default function GameScreen() {
   // Резина (владелец 2026-12-04): до 1600 px кап 240 («не арбуз»), на широких
   // окнах кнопки растут до 300 - 4K без пустоты по вертикали.
   const buttonCap = r.width >= 1600 ? 300 : 240;
-  const buttonSize = Math.max(60, Math.min(buttonByW, buttonByH, buttonCap));
+  // Hot-air balloons need height for the basket. Use two rows on portrait phones.
+  const stacked = !en && r.height > r.width && round.options.length > 2;
+  const columns = stacked ? 2 : Math.max(1, round.options.length);
+  const balloonSize = Math.floor(Math.max(60, Math.min(
+    (availW / columns - optionsGap - 2) / 0.76,
+    (availH - 12) / Math.max(1, Math.ceil(round.options.length / columns)) * 0.9,
+    buttonCap * 1.34,
+  )));
+  const buttonSize = en ? Math.max(60, Math.min(buttonByW, buttonByH, buttonCap)) : balloonSize;
   const buttonFont = Math.floor(buttonSize * 0.55);
 
   // «Повторить» icon-only в центре шапки (v2, блок A): размер кнопки ≥ 44
@@ -1070,6 +1078,7 @@ export default function GameScreen() {
         <View
           style={[
             styles.optionsRow,
+            stacked && { flexWrap: 'wrap', alignContent: 'center', rowGap: optionsGap },
             {
               paddingHorizontal: paddingH,
               paddingVertical: r.s(6),
@@ -1089,6 +1098,7 @@ export default function GameScreen() {
             return (
               <View
                 key={letter}
+                style={stacked ? { width: '50%', alignItems: 'center' } : undefined}
                 ref={(el) => {
                   optionRefs.current[letter] = el;
                 }}
@@ -1108,6 +1118,8 @@ export default function GameScreen() {
                   isWrong={pressedWrong === letter}
                   isRight={pressedRight === letter}
                   locked={locked}
+                  balloon={!en}
+                  balloonOffset={round.options[0].charCodeAt(0)}
                   size={buttonSize}
                   font={buttonFont}
                   gap={optionsGap}

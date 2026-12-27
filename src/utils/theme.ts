@@ -18,6 +18,11 @@ const LIGHT_THEME = {
   },
 
   // ─── Базовые цвета ────────────────────────────────────
+  machineTop: '#37C7BC',
+  machineFace: '#158E91',
+  machineEdge: '#11646F',
+  machineInk: '#183448',
+  machinePaper: '#FFFCED',
   white: '#FFFFFF', // «белый» как цвет текста/иконок (не зависит от темы)
   surface: '#FFFFFF', // карточки, панели
   surfaceLight: '#FFF3C4', // светлые акценты (бейджи)

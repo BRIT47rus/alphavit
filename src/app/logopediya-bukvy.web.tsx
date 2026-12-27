@@ -1,3 +1,4 @@
+import { ToyTrail } from '../components/logopediya/LogopediyaShared';
 import { petWin } from '../utils/petRewards';
 /**
  * «Тренажёр. Задания по буквам» (/logopediya-bukvy, 2026-12-22) — web-only RU.
@@ -594,16 +595,8 @@ export default function LogopediyaBukvyScreen() {
                   {currentLetter.letter.toLowerCase()}
                 </Text>
               </View>
-              <View style={styles.progressTrack}>
-                <View
-                  style={[
-                    styles.progressFill,
-                    {
-                      width: `${Math.round(((taskIndex + 1) / tasks.length) * 100)}%`,
-                      backgroundColor: deep,
-                    },
-                  ]}
-                />
+              <View style={{ width: '100%', marginBottom: 8 }}>
+                <ToyTrail toy="logopediya-bukvy" done={taskIndex + Number(taskDone)} total={tasks.length} color={deep} />
               </View>
 
               <View
@@ -786,18 +779,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '900',
     color: APP_THEME.textPrimary,
-  },
-  progressTrack: {
-    width: '100%',
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: APP_THEME.surfaceMuted,
-    overflow: 'hidden',
-    marginBottom: 12,
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 5,
   },
   taskCard: {
     width: '100%',

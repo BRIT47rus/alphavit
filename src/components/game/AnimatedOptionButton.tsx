@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Image } from 'expo-image';
 import Animated, {
+  cancelAnimation,
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -17,6 +19,14 @@ import { playSfx } from '../../utils/sounds';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import type { WordEntry } from '../../data/bubbles';
+
+const BALLOONS = [
+  require('../../../assets/images/playsets/berry.webp'),
+  require('../../../assets/images/playsets/ocean.webp'),
+  require('../../../assets/images/playsets/mango.webp'),
+  require('../../../assets/images/playsets/iris.webp'),
+  require('../../../assets/images/playsets/lime.webp'),
+];
 
 const OPTION_COLOR_WRONG = APP_THEME.accentRed;
 const OPTION_COLOR_RIGHT = APP_THEME.accentGreen;
@@ -95,6 +105,8 @@ function AnimatedOptionButton({
   hintEpoch,
   word,
   showWordText = false,
+  balloon = false,
+  balloonOffset = 0,
   celebrationState,
 }: {
   letter: string;
@@ -127,6 +139,8 @@ function AnimatedOptionButton({
    * (пауза 200 мс → fade 450 мс + сдвиг 10→0). RU: только эмодзи (прежде).
    */
   showWordText?: boolean;
+  balloon?: boolean;
+  balloonOffset?: number;
   /**
    * Праздник угаданной буквы: правильная остаётся (correct-revealed, scale 1.1
    * + свечение), неправильные мягко гаснут (wrong-fading, 250 мс). По умолчанию
@@ -295,6 +309,21 @@ function AnimatedOptionButton({
     }
   }, [celebrationState, reduceMotion, celebFade, celebScale]);
 
+  const lift = useSharedValue(0);
+  useEffect(() => {
+    if (!balloon || reduceMotion) {
+      lift.value = 0;
+      return;
+    }
+    const altitude = index % 2 ? 0.031 : -0.031;
+    lift.value = isRight
+      ? withSpring(-0.075, { damping: 12, stiffness: 95 })
+      : withRepeat(withTiming(altitude, {
+          duration: 1350 + index * 138, easing: Easing.inOut(Easing.sin),
+        }), -1, true);
+    return () => cancelAnimation(lift);
+  }, [balloon, isRight, reduceMotion, lift, index]);
+
   const animStyle = useAnimatedStyle(() => {
     const bg = interpolateColor(
       colorProgress.value,
@@ -302,19 +331,20 @@ function AnimatedOptionButton({
       [baseColor, OPTION_COLOR_WRONG, OPTION_COLOR_RIGHT],
     );
     return {
-      width: size,
+      width: balloon ? size * 0.76 : size,
       height: size,
       borderRadius: size * 0.28,
       marginHorizontal: gap / 2,
-      backgroundColor: bg,
+      backgroundColor: balloon ? 'transparent' : bg,
       // Подсветка верного ответа: белое кольцо 3 px поверх зелёной вспышки
       // (волна B, B2 - «рамка тем же токеном»; фон уже accentGreen, кольцо
       // делает pop читаемым на любой пастельной плитке). Ширина рамки
       // ступенчатая (внутри размера - layout не прыгает).
-      borderWidth: isRight ? 3 : 0,
+      borderWidth: !balloon && isRight ? 3 : 0,
       borderColor: APP_THEME.surface,
       transform: [
         { translateX: shake.value },
+        { translateY: lift.value * size },
         { scale: enterScale.value * pressScale.value * hintScale.value * celebScale.value },
       ],
       opacity: enterOpacity.value * celebFade.value,
@@ -369,15 +399,25 @@ function AnimatedOptionButton({
       <Animated.View
         style={[
           styles.optionButtonBase,
+          !balloon && SIZES.shadowLg,
           animStyle,
           // Праздник: мягкое свечение угаданной буквы (токен sparkGlow, не литерал;
           // статично - анимация boxShadow в worklet на web даёт deprecation-варнинг)
-          celebrationState === 'correct-revealed'
+          !balloon && celebrationState === 'correct-revealed'
             ? { boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 18, color: APP_THEME.sparkGlow }] }
             : null,
         ]}
       >
-        <Text style={[styles.optionText, { fontSize: font }]}>{letter}</Text>
+        {balloon ? (
+          <>
+            <Image source={BALLOONS[(index + balloonOffset) % BALLOONS.length]} pointerEvents="none"
+              style={{ width: size, height: size, position: 'absolute' }} contentFit="contain" />
+            <Text style={[styles.optionText, { position: 'absolute', top: size * 0.143,
+              fontSize: size * 0.315, lineHeight: size * 0.413, textAlign: 'center',
+              color: isWrong ? APP_THEME.redTextDark : isRight ? APP_THEME.greenTextDark : APP_THEME.textOnAccent,
+            }]}>{letter}</Text>
+          </>
+        ) : <Text style={[styles.optionText, { fontSize: font }]}>{letter}</Text>}
 
         {/* мягкий пульс рамки подсказки после 3 ошибок (волна B, B4):
             кольцо 3 px accentGreen поверх кнопки, opacity 1↔0.6; reduceMotion -
@@ -394,6 +434,10 @@ function AnimatedOptionButton({
                 height: size + 4,
                 borderRadius: size * 0.28 + 2,
               },
+              balloon && {
+                width: size * 0.51, height: size * 0.51, left: size * 0.125, top: size * 0.096,
+                borderRadius: SIZES.radiusRound,
+              },
               ringStyle,
             ]}
           />
@@ -409,8 +453,8 @@ function AnimatedOptionButton({
               styles.wordBadge,
               showWordText && styles.wordBadgePill,
               {
-                top: -font * 0.5,
-                right: -font * 0.28,
+                top: balloon ? size * 0.58 : -font * 0.5,
+                right: balloon ? 0 : -font * 0.28,
                 ...(showWordText ? null : { width: font * 0.66, height: font * 0.66 }),
                 borderRadius: font * 0.33,
               },
@@ -452,7 +496,6 @@ const styles = StyleSheet.create({
   optionButtonBase: {
     justifyContent: 'center',
     alignItems: 'center',
-    ...SIZES.shadowLg,
   },
   // Буква на пастельной плитке: тёмный `textOnAccent` (3.9–9.5:1), белый давал 1.7–4.2:1.
   // На вспышках «верно/неверно» (accentGreen/accentRed) тёмный тоже читается (8.2/5.9:1).

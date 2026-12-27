@@ -8,6 +8,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { InspectObject } from '../components/spotIt/InspectObject';
+import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { ymGameWin } from '../utils/metrikaGame';
 import Reanimated, {
@@ -91,6 +93,8 @@ export default function SpotItScreen() {
   // Неверно тапнутые (в раунде): их подпись полупрозрачная.
   const [wrongTappedIds, setWrongTappedIds] = useState<Set<string>>(new Set());
   const [wrongId, setWrongId] = useState<string | null>(null);
+  const [inspect, setInspect] = useState(false);
+  const [detail, setDetail] = useState<SpotObjectType | null>(null);
   const [hintId, setHintId] = useState<string | null>(null);
   const [sessionRound, setSessionRound] = useState(0);
   const [celebration, setCelebration] = useState<{ text: string } | null>(null);
@@ -153,6 +157,8 @@ export default function SpotItScreen() {
     (nextIndex: number) => {
       const next = buildRoundFor(lang, nextIndex);
       setRound(next);
+      setInspect(false);
+      setDetail(null);
       setFoundIds(new Set());
       setRevealedIds(new Set());
       setWrongTappedIds(new Set());
@@ -346,6 +352,15 @@ export default function SpotItScreen() {
     startRound(nextIndex);
   }, [sessionRound, startRound]);
 
+  // The lens is a single exploratory tap. No score, wrong answers or hints are changed.
+  const listen = (item: SpotObjectType) => {
+    taskVoiceRef.current = playVoiceSequence([{ kind: 'word', word: item.word }]);
+  };
+  const dismissDetail = () => {
+    taskVoiceRef.current?.cancel();
+    taskVoiceRef.current = null;
+    setDetail(null);
+  };
   const handlePress = useCallback(
     (object: SpotObjectType) => {
       // Раунд завершён (EN-режим, как в en-game): тап по ЛЮБОЙ карточке
@@ -631,6 +646,24 @@ export default function SpotItScreen() {
             только буква (прежде). */}
         <View style={[styles.taskBar, { height: taskBarH, gap: r.s(12) }]}>
           <SpotTaskBar letter={round.targetLetter} />
+          {!en && !roundComplete && (
+            <TouchableOpacity accessibilityRole="button"
+              accessibilityLabel={inspect ? 'Выключить лупу' : 'Рассмотреть картинку под лупой'}
+              accessibilityState={{ selected: inspect }} aria-pressed={inspect}
+              onPress={() => {
+                if (!inspect) {
+                  if (answerLockRef.current) return;
+                  if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
+                  taskVoiceRef.current = playVoiceSequence([{ kind: 'tts', text: 'Нажми на картинку, чтобы рассмотреть её.' }]);
+                } else taskVoiceRef.current?.cancel();
+                setInspect(!inspect);
+              }}
+              style={{ width: 48, height: 44, alignItems: 'center', justifyContent: 'center',
+                borderRadius: SIZES.radiusMd, borderWidth: 2, borderColor: APP_THEME.accentGold,
+                backgroundColor: inspect ? APP_THEME.accentGold : APP_THEME.surface, ...SIZES.shadowSm }}>
+              <Image source={require('../../assets/images/playsets/lens.webp')} style={{ width: 39, height: 39 }} />
+            </TouchableOpacity>
+          )}
           {en ? (
             roundComplete ? (
               <TouchableOpacity
@@ -682,7 +715,12 @@ export default function SpotItScreen() {
                     wrong={wrongId === obj.id}
                     hint={hintId === obj.id}
                     reduceMotion={reduceMotion}
-                    onPress={() => handlePress(obj)}
+                    onPress={() => {
+                      if (!inspect || en) return handlePress(obj);
+                      setInspect(false);
+                      setDetail(obj);
+                      listen(obj);
+                    }}
                     containerStyle={{ width: cellSize, height: cellSize }}
                     emojiSize={emojiSize}
                     // Подпись «EN · перевод» (EN-режим): лёгкий режим - всегда;
@@ -692,7 +730,7 @@ export default function SpotItScreen() {
                     captionOpacity={en ? captionOpacityFor(obj) : 1}
                     // EN: раунд завершён - найденные карточки снова нажимаются
                     // (тап озвучивает слово, см. handlePress).
-                    tapFound={en && roundComplete}
+                    tapFound={inspect || (en && roundComplete)}
                   />
                 </View>
               ))}
@@ -753,6 +791,7 @@ export default function SpotItScreen() {
           <Text key={liveMsg.n}>{liveMsg.text}</Text>
         </View>
       </SafeAreaView>
+      {detail && <InspectObject item={detail} reduced={reduceMotion} close={dismissDetail} repeat={() => listen(detail)} />}
     </ScreenBackground>
   );
 }

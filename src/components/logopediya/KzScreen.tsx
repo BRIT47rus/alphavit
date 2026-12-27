@@ -54,11 +54,11 @@ export default function KruzhochkiScreen() {
               <BackButton label="Назад в меню" />
             )}
           </View>
-          <View style={styles.topZoneCenter}>
+          <View style={[styles.topZoneCenter, isPhone && { flex: 4 }]}>
             {sheet ? (
-              <HeaderProgress done={progress.done} total={progress.total} />
+              <HeaderProgress toy="logopediya-kruzhochki" done={progress.done} total={progress.total} />
             ) : (
-              <ColoredWord text="Логопедические кружочки" accessibilityRole="header" style={[styles.title, { fontSize: r.s(isPhone ? 19 : 25) }]} withShadow />
+              <ColoredWord wrapWords text="Логопедические кружочки" accessibilityRole="header" style={[styles.title, { fontSize: r.width < 380 ? 15 : r.s(isPhone ? 19 : 25) }]} withShadow />
             )}
           </View>
           <View style={styles.topZoneRight}>

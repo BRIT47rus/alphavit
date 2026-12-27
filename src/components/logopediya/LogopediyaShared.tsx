@@ -8,6 +8,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useReduceMotion } from '../../utils/motion';
 import { Image } from 'expo-image';
+import { ROOM_TOYS } from '../../data/roomToys';
 import { LOGOPEDIYA_WORD_ART, type LogopediyaColor } from '../../data/logopediyaBukvy';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
@@ -32,20 +33,47 @@ export const taskLayout = StyleSheet.create({
   single: { width: '100%' },
 });
 
-/** Прогресс в шапке вместо названия игры/выпуска: освобождает место по высоте. */
-export function HeaderProgress({ done, total }: { done: number; total: number }) {
-  const pct = total ? Math.round((done / total) * 100) : 0;
+type TrailProps = { done: number; total: number; toy: string; color?: string };
+
+export function ToyTrail({ done, total, toy, color = APP_THEME.accentGreen }: TrailProps) {
+  const ratio = total ? Math.min(1, Math.max(0, done / total)) : 0;
+  const reduceMotion = useReduceMotion();
+  const position = useRef(new Animated.Value(ratio)).current;
+  useEffect(() => {
+    if (reduceMotion || ratio === 0) {
+      position.setValue(ratio);
+      return;
+    }
+    const slide = Animated.timing(position, { toValue: ratio, duration: 380, useNativeDriver: false });
+    slide.start();
+    return () => slide.stop();
+  }, [position, ratio, reduceMotion]);
+
+  return (
+    <View pointerEvents="none" style={styles.trail} aria-hidden>
+      <View style={styles.hpTrack}>
+        <Animated.View style={[styles.hpFill, { backgroundColor: color,
+          width: position.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]}>
+          <Image source={ROOM_TOYS['find-cats']} style={styles.traveller} contentFit="contain" />
+        </Animated.View>
+      </View>
+      <View style={[styles.prize, ratio === 1 && { borderColor: APP_THEME.accentGold }]}>
+        <Image source={ROOM_TOYS[toy]} style={{ width: 25, height: 25 }} contentFit="contain" />
+      </View>
+    </View>
+  );
+}
+
+export function HeaderProgress({ done, total, toy, verb = 'Разгадано' }: TrailProps & { verb?: string }) {
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel={`Разгадано ${done} из ${total}`}
+      accessibilityLabel={verb + ' ' + done + ' из ' + total}
       accessibilityValue={{ min: 0, max: total, now: done }}
       style={styles.headerProgress}
     >
-      <View style={styles.hpTrack}>
-        <View style={[styles.hpFill, { width: `${pct}%` }]} />
-      </View>
-      <Text style={styles.hpText}>Разгадано {done} из {total}</Text>
+      <ToyTrail done={done} total={total} toy={toy} />
+      <Text style={styles.hpText}>{verb} {done} из {total}</Text>
     </View>
   );
 }
@@ -160,10 +188,14 @@ function RsyBottom({ width }: { width: number }) {
  */
 export function LogopediyaBody({
   r,
+  scrollRef,
+  scrollKey,
   contentStyle,
   children,
 }: {
   r: { width: number; height: number; padding: number };
+  scrollRef?: React.RefObject<ScrollView | null>;
+  scrollKey?: string;
   contentStyle: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }) {
@@ -173,7 +205,8 @@ export function LogopediyaBody({
   const sideShown = adsOn && sideBannersFit(r.width, r.height, colW);
   return (
     <>
-      <ScrollView style={styles.body} contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false}>
+      <ScrollView key={scrollKey} ref={scrollRef} style={styles.body} contentContainerStyle={contentStyle}
+        keyboardShouldPersistTaps={scrollRef ? 'handled' : undefined} showsVerticalScrollIndicator={false}>
         {children}
       </ScrollView>
       {sideShown ? (
@@ -324,9 +357,13 @@ const styles = StyleSheet.create({
     ...SIZES.shadowMd,
   },
   praiseText: { fontSize: 24, fontWeight: '900', color: APP_THEME.greenTextDark },
-  headerProgress: { width: '100%', alignItems: 'center', gap: 2 },
-  hpTrack: { width: '100%', height: 10, borderRadius: 5, backgroundColor: APP_THEME.surfaceMuted, overflow: 'hidden' },
-  hpFill: { height: '100%', borderRadius: 5, backgroundColor: APP_THEME.accentGreen },
+  headerProgress: { width: '100%', alignItems: 'center' },
+  trail: { width: '100%', flexDirection: 'row', alignItems: 'center', height: 28, paddingLeft: 14, gap: 14 },
+  traveller: { position: 'absolute', right: -14, top: -10, width: 28, height: 28 },
+  prize: { width: 28, height: 28, borderRadius: SIZES.radiusRound, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: APP_THEME.surfaceMuted, backgroundColor: APP_THEME.white },
+  hpTrack: { flex: 1, height: 8, borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surfaceMuted },
+  hpFill: { height: '100%', borderRadius: SIZES.radiusRound },
   hpText: { fontSize: 12, fontWeight: '700', color: APP_THEME.textSecondary, textAlign: 'center' },
   sheetGrid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 },
   sheetRow: { gap: 12, paddingVertical: 4, paddingRight: 8 },

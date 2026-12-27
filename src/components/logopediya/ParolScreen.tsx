@@ -1,7 +1,8 @@
 import { petWin } from '../../utils/petRewards';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ymGameWin } from '../../utils/metrikaGame';
-import { StyleSheet, Text, TextInput, View, Pressable, SafeAreaView } from 'react-native';
+import { StyleSheet, Text, TextInput, Keyboard, type ScrollView, View, Pressable, SafeAreaView } from 'react-native';
+import { Vault } from './Vault';
 import BackButton from '../BackButton';
 import ColoredWord from '../ColoredWord';
 import FlowButton from '../common/FlowButton';
@@ -14,7 +15,7 @@ import { APP_THEME } from '../../utils/theme';
 import { SCREEN_STYLES, SIZES } from '../../utils/sharedStyles';
 import { LETTER_COLORS, DEEP_LETTER_COLORS } from '../../utils/studyColors';
 import { playSfx } from '../../utils/sounds';
-import { Burst, LogopediyaBody, SheetGrid, sayWord, WordPicture, StatusLine } from './LogopediyaShared';
+import { Burst, HeaderProgress, LogopediyaBody, SheetGrid, sayWord, WordPicture, StatusLine } from './LogopediyaShared';
 import { playVoiceSequence } from '../../utils/voiceSequence';
 
 export type ParolKind = 'first' | 'syllables';
@@ -48,6 +49,11 @@ export default function ParolScreen({ kind }: { kind: ParolKind }) {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
   const sheets = (kind === 'first' ? PAROL_FIRST_SHEETS : PAROL_SYLLABLE_SHEETS) as Sheet[];
+  const scrollRef = useRef<ScrollView>(null);
+  const showVault = () => {
+    Keyboard.dismiss();
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
   const [sheetIndex, setSheetIndex] = useState<number | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const leadKey = kind === 'first' ? 'logopediya-parol-first-lead' : 'logopediya-parol-syllables-lead';
@@ -77,11 +83,11 @@ export default function ParolScreen({ kind }: { kind: ParolKind }) {
               <BackButton label="Назад в меню" />
             )}
           </View>
-          <View style={styles.topZoneCenter}>
+          <View style={[styles.topZoneCenter, isPhone && { flex: 4 }]}>
             {sheet ? (
-              <HeaderProgress done={progress.done} total={progress.total} />
+              <HeaderProgress toy={kind === 'first' ? 'logopediya-parol-bukv' : 'logopediya-parol-slogi'} done={progress.done} total={progress.total} />
             ) : (
-              <ColoredWord text={title} accessibilityRole="header" style={[styles.title, { fontSize: r.s(isPhone ? 19 : 25) }]} withShadow />
+              <ColoredWord wrapWords text={title} accessibilityRole="header" style={[styles.title, { fontSize: r.width < 380 ? 15 : r.s(isPhone ? 19 : 25) }]} withShadow />
             )}
           </View>
           <View style={styles.topZoneRight}>
@@ -89,13 +95,14 @@ export default function ParolScreen({ kind }: { kind: ParolKind }) {
           </View>
         </View>
 
-        <LogopediyaBody r={r} contentStyle={[styles.content, { paddingHorizontal: r.padding }]}>
+        <LogopediyaBody scrollRef={scrollRef} r={r} contentStyle={[styles.content, { paddingHorizontal: r.padding }]}>
           <View style={[styles.column, { maxWidth: 760 }]}>
             {sheet === null ? (
               <SheetList
                 sheets={sheets}
                 onPick={(i) => {
                   setProgress({ done: 0, total: sheets[i].items.length });
+                  showVault();
                   setSheetIndex(i);
                 }}
                 compact={compact}
@@ -111,6 +118,7 @@ export default function ParolScreen({ kind }: { kind: ParolKind }) {
                 compact={compact}
                 fitMany={!compact && !landscapePhone}
                 actionsOnTop={landscapePhone}
+                showVault={showVault}
                 onProgress={(done, total) => setProgress({ done, total })}
               />
             )}
@@ -118,23 +126,6 @@ export default function ParolScreen({ kind }: { kind: ParolKind }) {
         </LogopediyaBody>
       </SafeAreaView>
     </ScreenBackground>
-  );
-}
-
-function HeaderProgress({ done, total }: { done: number; total: number }) {
-  const pct = total ? Math.round((done / total) * 100) : 0;
-  return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityLabel={`Разгадано ${done} из ${total}`}
-      accessibilityValue={{ min: 0, max: total, now: done }}
-      style={styles.headerProgress}
-    >
-      <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${pct}%` }]} />
-      </View>
-      <Text style={styles.progressText}>Разгадано {done} из {total}</Text>
-    </View>
   );
 }
 
@@ -174,7 +165,7 @@ function SheetList({
             <View style={{ flex: 1 }}>
               <Text style={styles.sheetTitle}>{s.short}</Text>
               <Text style={styles.sheetNote}>{s.note}</Text>
-              <Text style={styles.sheetMeta}>{s.items.length} заданий</Text>
+              <Text style={styles.sheetMeta}>Заданий — {s.items.length}</Text>
             </View>
           </Pressable>
         ))}
@@ -190,6 +181,7 @@ function SheetView({
   compact,
   fitMany,
   actionsOnTop,
+  showVault,
   onProgress,
 }: {
   kind: ParolKind;
@@ -198,6 +190,7 @@ function SheetView({
   compact: boolean;
   fitMany: boolean;
   actionsOnTop: boolean;
+  showVault: () => void;
   onProgress: (done: number, total: number) => void;
 }) {
   const [values, setValues] = useState<string[]>(() => sheet.items.map(() => ''));
@@ -212,11 +205,11 @@ function SheetView({
   const total = sheet.items.length;
   const done = solvedCount === total;
   useEffect(() => {
-    if (done) {
+    if (done && !revealed) {
       ymGameWin();
       petWin(kind === 'first' ? 'logopediya-parol-bukv' : 'logopediya-parol-slogi');
     }
-  }, [done, kind]);
+  }, [done, kind, revealed]);
   const activeIndex = solved.findIndex((v) => !v);
   const showWords = kind === 'syllables';
 
@@ -226,6 +219,7 @@ function SheetView({
   };
 
   const check = () => {
+    if (revealed || done) return;
     const nextSolved = [...solved];
     const nextWrong = sheet.items.map(() => false);
     sheet.items.forEach((item, i) => {
@@ -241,6 +235,7 @@ function SheetView({
     applySolved(nextSolved);
     setWrong(nextWrong);
     const newRight = nextSolved.filter(Boolean).length;
+    if (newRight > solvedCount) showVault();
     if (newRight === total) {
       setTone('win');
       setStatus('Ура! Все пароли разгаданы! Ты настоящий шифровальщик!');
@@ -266,14 +261,17 @@ function SheetView({
   };
 
   const reveal = () => {
+    showVault();
     setRevealed(true);
-    applySolved(sheet.items.map(() => true));
+    // Keep unsolved tasks separate from the answer key. A preview is not a win.
+    setWrong(sheet.items.map(() => false));
     setValues(sheet.items.map((item) => (item as { answer: string }).answer));
     setTone('');
     setStatus('Ответы на этом листе. Попробуй решить сам на следующем.');
   };
 
   const reset = () => {
+    showVault();
     setValues(sheet.items.map(() => ''));
     applySolved(sheet.items.map(() => false));
     setWrong(sheet.items.map(() => false));
@@ -285,23 +283,23 @@ function SheetView({
 
   const visible = sheet.items
     .map((item, i) => ({ item, i }))
-    .filter(({ i }) => fitMany || i === activeIndex);
+    .filter(({ i }) => fitMany || revealed || i === activeIndex);
 
   const actions = (
     <View style={[styles.actions, actionsOnTop && styles.actionsTop]}>
-      <FlowButton title="✓ Проверить" onPress={check} reduceMotion={reduceMotion} disabled={done} />
-      <FlowButton
+      {!revealed && !done && <FlowButton title="✓ Проверить" onPress={check} reduceMotion={reduceMotion} />}
+      {!revealed && !done && <FlowButton
         title={hints ? 'Скрыть подсказку' : '💡 Подсказка'}
         variant="outline"
         outlineColor={APP_THEME.accentBlueDark}
         onPress={() => setHints((h) => !h)}
         reduceMotion={reduceMotion}
-      />
+      />}
       <FlowButton
-        title={revealed ? 'Сбросить' : '👀 Показать ответы'}
+        title={revealed || done ? 'Сыграть заново' : '👀 Показать ответы'}
         variant="outline"
         outlineColor={APP_THEME.accentViolet}
-        onPress={revealed ? reset : reveal}
+        onPress={revealed || done ? reset : reveal}
         reduceMotion={reduceMotion}
       />
     </View>
@@ -310,7 +308,19 @@ function SheetView({
   return (
     <View style={styles.stack}>
       <Burst trigger={burst} />
-      {actionsOnTop ? actions : null}
+      <View style={styles.safeRow}>
+        <Vault key={solvedCount} open={solvedCount > 0 && !revealed} reduced={reduceMotion} size={done ? 136 : 84} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.safeTitle}>{revealed ? 'Ответы для проверки' : done ? 'Сейф открыт!' :
+            solvedCount ? 'Ещё один секрет открыт!' : 'Открой сейф'}</Text>
+          <View style={styles.lights}>
+            {solved.map((v, i) => <View key={i} style={[styles.lamp, v && {
+              borderColor: APP_THEME.greenTextDark, backgroundColor: APP_THEME.accentGreen,
+            }]} />)}
+          </View>
+        </View>
+      </View>
+      {actionsOnTop || revealed ? actions : null}
 
       <View style={fitMany ? styles.puzzleGrid : styles.puzzleSingle}>
         {visible.map(({ item, i }) => {
@@ -343,7 +353,9 @@ function SheetView({
                   setValues((prev) => prev.map((v, k) => (k === i ? t.slice(0, 12) : v)));
                   setWrong((prev) => prev.map((v, k) => (k === i ? false : v)));
                 }}
-                editable={!isSolved}
+                editable={!isSolved && !revealed}
+                returnKeyType="done"
+                onSubmitEditing={check}
                 autoCapitalize="characters"
                 autoCorrect={false}
                 placeholder="Пароль"
@@ -361,7 +373,7 @@ function SheetView({
         })}
       </View>
 
-      <StatusLine text={status} tone={tone} />
+      {!!status && <StatusLine text={status} tone={tone} />}
 
       {done ? (
         <View style={styles.winCard}>
@@ -369,7 +381,7 @@ function SheetView({
         </View>
       ) : null}
 
-      {actionsOnTop ? null : actions}
+      {actionsOnTop || revealed ? null : actions}
       {!actionsOnTop && sheet.items.length ? <Text style={styles.note}>{sheet.note}</Text> : null}
     </View>
   );
@@ -382,7 +394,6 @@ const styles = StyleSheet.create({
   topZoneCenter: { flex: 2, alignItems: 'center', justifyContent: 'center' },
   topZoneRight: { flex: 1, alignItems: 'flex-end' },
   title: { fontWeight: 'bold', color: APP_THEME.white, textAlign: 'center' },
-  headerProgress: { width: '100%', alignItems: 'center', gap: 2 },
   content: { paddingTop: SIZES.paddingSm, paddingBottom: SIZES.paddingXl, alignItems: 'center' },
   column: { width: '100%', alignItems: 'center' },
   stack: { width: '100%', gap: 12 },
@@ -403,9 +414,6 @@ const styles = StyleSheet.create({
   sheetTitle: { fontSize: 18, fontWeight: '800', color: APP_THEME.textPrimary },
   sheetNote: { fontSize: 13, color: APP_THEME.textSecondary, marginTop: 2 },
   sheetMeta: { fontSize: 12, color: APP_THEME.textMuted, marginTop: 4, fontWeight: '600' },
-  progressTrack: { width: '100%', height: 10, borderRadius: 5, backgroundColor: APP_THEME.surfaceMuted, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 5, backgroundColor: APP_THEME.accentGreen },
-  progressText: { fontSize: 12, fontWeight: '700', color: APP_THEME.textSecondary, textAlign: 'center' },
   puzzleGrid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 },
   puzzleSingle: { width: '100%', gap: 12 },
   puzzleHalf: { width: '48%' },
@@ -417,6 +425,12 @@ const styles = StyleSheet.create({
     gap: 10,
     ...SIZES.shadowSm,
   },
+  safeRow: { width: '100%', maxWidth: 470, alignSelf: 'center', flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'center', gap: 8, paddingRight: 10, borderRadius: SIZES.radiusLg, backgroundColor: APP_THEME.glassSolid },
+  safeTitle: { fontSize: 17, fontWeight: '900', color: APP_THEME.textPrimary, textAlign: 'center' },
+  lights: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 5, marginTop: 6 },
+  lamp: { width: 15, height: 15, borderRadius: SIZES.radiusRound, borderWidth: 2,
+    borderColor: APP_THEME.borderWarm, backgroundColor: APP_THEME.surfaceMuted },
   puzzleTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   puzzleNum: { fontSize: 20, fontWeight: '900', color: APP_THEME.textSecondary, width: 26, textAlign: 'center' },
   picRow: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
