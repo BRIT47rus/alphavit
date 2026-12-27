@@ -9,6 +9,11 @@
    Метрика: skazka_dorogi_start / _choice / _done / _speak / _print. */
 (function () {
   'use strict';
+  var familySuffix = '';
+  try {
+    var familyId = localStorage.getItem('bukwosha_family');
+    if (/^[123]$/.test(familyId)) familySuffix = '_' + familyId;
+  } catch (e) {}
 
   var YM_ID = 114364041;
   var goal = function (name) {
@@ -61,7 +66,7 @@
   } catch (e) { /* пусто - ок */ }
   if (!savedLetterOk()) {
     try {
-      var treker = JSON.parse(localStorage.getItem('bukwosha_treker') || '{}');
+      var treker = JSON.parse(localStorage.getItem('bukwosha_treker'+familySuffix) || '{}');
       var best = null;
       for (var ch in treker) {
         if (!Object.prototype.hasOwnProperty.call(treker, ch)) continue;

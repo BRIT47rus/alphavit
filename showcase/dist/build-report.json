@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-23T14:59:16.617Z",
+  "built": "2026-12-27T19:03:37.844Z",
   "siteUrl": "https://bukwosha.ru",
   "gameUrl": "https://game.bukwosha.ru/",
   "pages": {
@@ -1313,6 +1313,17 @@
       "noPlaceholder": true
     },
     "/igry/narisuy-bukvu/": {
+      "title": true,
+      "description": true,
+      "canonical": true,
+      "og": true,
+      "twitter": true,
+      "jsonld": true,
+      "lang": true,
+      "h1Count": 1,
+      "noPlaceholder": true
+    },
+    "/igry/komnata-kotenka/": {
       "title": true,
       "description": true,
       "canonical": true,
@@ -9996,7 +10007,7 @@
   "subscriptionJsGzipKB": 3.84,
   "swGzipKB": 1.79,
   "pwa": {
-    "build": "975e082b"
+    "build": "ccb23d0a"
   },
   "errors": [],
   "warnings": []
