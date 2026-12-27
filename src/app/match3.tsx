@@ -1,5 +1,7 @@
+import { petWin } from '../utils/petRewards';
 import { Speech } from '../utils/speech';
 import BackButton from '../components/BackButton';
+import { useCellInput } from '../components/match3/useCellInput';
 import { MATCH3_STYLES as styles } from '../components/match3/match3Styles';
 import SideAdBanners from '../components/ads/SideAdBanners';
 import { RSY_SIDE_ID } from '../utils/rsyConfig';
@@ -32,17 +34,15 @@ import { getSyllableDuration } from '../utils/syllableAudio';
 import { getLetterDuration } from '../utils/letterAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { SIZES } from '../utils/sharedStyles';
 
 import {
   View,
   Text,
-  StyleSheet,
   SafeAreaView,
   TouchableOpacity,
   Animated,
   Easing,
-  PanResponder,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { addStars, getStars, getBestScores, updateBestScore } from '../utils/storage';
@@ -58,7 +58,7 @@ import {
   type Grid,
   type CellPos,
   applyGravity,
-  clamp,
+  getDragOffset,
   createInitialGrid,
   findMatches,
   firstTileInMatches,
@@ -119,8 +119,6 @@ function reportMissingVoice(kind: 'letter' | 'word' | 'syllable' | 'action', key
 }
 
 const STARS_PER_MATCH = 8;
-// Порог (в px), после которого касание считается перетаскиванием, а не тапом
-const DRAG_START_SLOP = 10;
 // Количество частиц во взрыве
 const EXPLOSION_PARTICLES = 8;
 // Ключ для сохранения режима отображения в AsyncStorage
@@ -398,7 +396,11 @@ export default function Match3Screen() {
   const cellGap = r.isMobilePhone || r.isSmall ? 2 : 4;
 
   const cellEmojiSize = Math.floor((cellSize - cellGap * 2) * 0.62);
-  const cellImageSize = Math.round((cellSize - cellGap * 2) * 0.86);
+  const cardSize = cellSize - cellGap * 2;
+  const rim = Math.max(4, Math.round(cardSize * 0.075));
+  const cellImageSize = cardSize - 2 * rim;
+  const cellRadius = cardSize * 0.25;
+  const imageRadius = Math.max(0, cellRadius - rim);
 
   // Карточки «Собрано» - компактные, только эмодзи (без слов-расшифровок).
   const collectCardH = portraitPhone
@@ -409,7 +411,8 @@ export default function Match3Screen() {
         ? r.s(50)
         : r.s(40);
   const collectEmojiSize = r.s(portraitPhone ? 22 : r.isMobilePhone || r.isSmall ? 20 : r.isTablet ? 32 : 24);
-  const collectImageSize = Math.round(collectEmojiSize * 1.65);
+  const collectCardW = portraitPhone ? collectPortraitCardW : leftColW - r.s(12);
+  const collectImageSize = Math.floor(Math.min(collectCardH, collectCardW) * 0.82);
   const collectLetterSize = r.s(portraitPhone ? 20 : r.isMobilePhone || r.isSmall ? 18 : r.isTablet ? 26 : 20);
 
   const panelTitleSize = r.s(portraitPhone ? 11 : r.isMobilePhone || r.isSmall ? 8 : 12);
@@ -428,7 +431,7 @@ export default function Match3Screen() {
 
   // Текущий набор кубиков: каждая новая игра - случайная выборка из пула (задача 2)
   const lang = useLang();
-  const match3Data = match3DataFor(lang);
+  const match3Data = useMemo(() => match3DataFor(lang), [lang]);
   const [tiles, setTiles] = useState<TileType[]>(() => buildEmojiTiles(match3Data));
   const [grid, setGrid] = useState<Grid>(() => createInitialGrid(SET_SIZE));
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -666,7 +669,6 @@ export default function Match3Screen() {
   const busyRef = useRef(false);
   const matchedCountRef = useRef(0);
   const burstIdRef = useRef(1);
-  const grabOffsetRef = useRef({ dx: 0, dy: 0 });
 
   // Общие таймеры с автоочисткой (хук из hooks/useTimers - как в study)
   const { schedule, clearAll } = useTimers();
@@ -950,7 +952,7 @@ export default function Match3Screen() {
         busyRef.current = false;
       }, 240 + waveMs);
     },
-    [clearHover, popInWave, schedule, setBombsSynced, setMegaBombSynced, translations, updateDragging],
+    [clearHover, match3Data, popInWave, schedule, setBombsSynced, setMegaBombSynced, translations, updateDragging],
   );
 
   // ─── Очки и прогресс звёзд после очистки клеток ─────────
@@ -1138,6 +1140,7 @@ export default function Match3Screen() {
             // Весь набор собран - мини-праздник (как win-экран в memory)
             if (next.size === tilesRef.current.length) {
               ymGameWin();
+              petWin('match3');
               setSkiaConfetti((c) => c + 1); // Skia-конфетти на победу (волна 3)
               schedule(() => {
                 playSfx('win');
@@ -1422,19 +1425,21 @@ export default function Match3Screen() {
       ]).start(({ finished }) => {
         if (!finished) {
           busyRef.current = false;
+          tb.setValue({ x: 0, y: 0 });
+          snapBack(a.r, a.c);
           return;
         }
 
         const currentGrid = gridRef.current;
         const swapped = swapCells(currentGrid, a, b);
-        ta.setValue({ x: 0, y: 0 });
-        tb.setValue({ x: 0, y: 0 });
-        setGrid(swapped);
         updateDragging(null);
         clearHover();
         Animated.timing(scales[a.r][a.c], { toValue: 1, duration: 120, useNativeDriver: true }).start();
 
         if (findMatches(swapped).size > 0) {
+          ta.setValue({ x: 0, y: 0 });
+          tb.setValue({ x: 0, y: 0 });
+          setGrid(swapped);
           // Бомба «переезжает» вместе с кубиком на новую позицию
           const ka = `${a.r}-${a.c}`;
           const kb = `${b.r}-${b.c}`;
@@ -1455,15 +1460,13 @@ export default function Match3Screen() {
         } else {
           // Не собралось - кубики плавно едут обратно
           playSfx('wrong');
-          ta.setValue({ x: ox, y: oy });
-          tb.setValue({ x: -ox, y: -oy });
+          // Оставляем исходную сетку и возвращаем те же две карточки.
           Animated.parallel([
             Animated.timing(ta.x, { toValue: 0, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
             Animated.timing(ta.y, { toValue: 0, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
             Animated.timing(tb.x, { toValue: 0, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
             Animated.timing(tb.y, { toValue: 0, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-          ]).start(({ finished: revertDone }) => {
-            if (revertDone) setGrid(currentGrid);
+          ]).start(() => {
             busyRef.current = false;
           });
         }
@@ -1496,64 +1499,35 @@ export default function Match3Screen() {
     [cellSize, clearHover, snapBack, trySwap],
   );
 
-  // PanResponder на каждую клетку. Обмен - перетаскиванием:
-  // тап по кубику (без движения) остаётся Pressable - без озвучки буквы,
-  // по тапу детонирует бомба, любое взаимодействие гасит приветственное видео.
-  const pans = useMemo(() => {
-    const make = (rr: number, cc: number) =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_evt, gs) =>
-          !busyRef.current &&
-          draggingRef.current === null &&
-          gridRef.current[rr][cc] !== null &&
-          Math.abs(gs.dx) + Math.abs(gs.dy) > DRAG_START_SLOP,
-        onPanResponderGrant: (_evt, gs) => {
-          grabOffsetRef.current = { dx: gs.dx, dy: gs.dy };
-          // Начали таскать - скрываем приветствие СРАЗУ (задача 2)
-          hideWelcome(true);
-          updateDragging({ r: rr, c: cc });
-          playSfx('click');
-          // Кубик «взялся» - приподнялся
-          Animated.spring(scales[rr][cc], {
-            toValue: 1.15,
-            friction: 5,
-            tension: 150,
-            useNativeDriver: true,
-          }).start();
-        },
-        onPanResponderMove: (_evt, gs) => {
-          const rawDx = gs.dx - grabOffsetRef.current.dx;
-          const rawDy = gs.dy - grabOffsetRef.current.dy;
-          const limit = cellSize * 1.15;
-          translations[rr][cc].x.setValue(clamp(rawDx, -limit, limit));
-          translations[rr][cc].y.setValue(clamp(rawDy, -limit, limit));
-
-          // Подсветка соседа-цели
-          const target = getDropTarget(rr, cc, rawDx, rawDy, cellSize);
-          if (target?.r !== hoverRef.current?.r || target?.c !== hoverRef.current?.c) {
-            hoverRef.current = target;
-            setHover(target);
-          }
-        },
-        onPanResponderRelease: (_evt, gs) => {
-          finishDrag(
-            rr,
-            cc,
-            gs.dx - grabOffsetRef.current.dx,
-            gs.dy - grabOffsetRef.current.dy,
-          );
-        },
-        onPanResponderTerminate: () => {
-          snapBack(rr, cc);
-        },
-        onPanResponderTerminationRequest: () => true,
-      });
-
-    return Array.from({ length: GRID_SIZE }, (_, rr) =>
-      Array.from({ length: GRID_SIZE }, (_, cc) => make(rr, cc)),
-    );
-  }, [cellSize, finishDrag, hideWelcome, snapBack, scales, translations, updateDragging]);
+  const cellInput = useCellInput(cellSize, {
+    canStart: (r, c) => !busyRef.current && !draggingRef.current && gridRef.current[r][c] !== null,
+    tap(r, c) {
+      hideWelcome(true);
+      if (bombsRef.current.has(`${r}-${c}`)) detonateBomb({ r, c });
+      else playSfx('click');
+    },
+    lift(r, c) {
+      hideWelcome(true);
+      updateDragging({ r, c });
+      playSfx('click');
+      Animated.spring(scales[r][c], {
+        toValue: reduceMotion ? 1 : 1.065,
+        friction: 7,
+        tension: 180,
+        useNativeDriver: true,
+      }).start();
+    },
+    move(r, c, dx, dy) {
+      translations[r][c].setValue(getDragOffset(r, c, dx, dy, cellSize));
+      const target = getDropTarget(r, c, dx, dy, cellSize);
+      if (target?.r !== hoverRef.current?.r || target?.c !== hoverRef.current?.c) {
+        hoverRef.current = target;
+        setHover(target);
+      }
+    },
+    drop: finishDrag,
+    cancel: snapBack,
+  });
 
   const handleShuffle = useCallback(() => {
     // При deadlock поле заблокировано (busyRef), но 🔀 остаётся выходом
@@ -1847,7 +1821,7 @@ export default function Match3Screen() {
                     style={[
                       styles.collectCard,
                       {
-                        width: portraitPhone ? collectPortraitCardW : leftColW - r.s(12),
+                        width: collectCardW,
                         height: collectCardH,
                         borderRadius: SIZES.radiusSm,
                         marginVertical: portraitPhone ? 0 : r.s(r.isMobilePhone || r.isSmall ? 2 : 3),
@@ -1859,7 +1833,12 @@ export default function Match3Screen() {
                       t.image ? (
                         <Image
                           source={t.image}
-                          style={{ width: collectImageSize, height: collectImageSize, opacity: isCollected ? 1 : 0.25 }}
+                          style={[styles.picture, {
+                            width: collectImageSize,
+                            height: collectImageSize,
+                            borderRadius: Math.min(SIZES.radiusSm, collectImageSize * 0.21),
+                            opacity: isCollected ? 1 : 0.38,
+                          }]}
                           contentFit="contain"
                         />
                       ) : (
@@ -1916,57 +1895,35 @@ export default function Match3Screen() {
                     // Кубик-бомба: обычный тайл + флаг бомбы на этой позиции
                     const isBomb = tile !== null && bombs.has(`${rowIdx}-${colIdx}`);
                     return (
-                      <Animated.View
+                      <View
                         key={colIdx}
-                        {...pans[rowIdx][colIdx].panHandlers}
+                        {...cellInput(rowIdx, colIdx)}
+                        accessible
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          !tile ? 'Пустая клетка' : isBomb
+                            ? 'Бомба, нажми чтобы взорвать'
+                            : `${tile.word}, буква ${tile.letter}`
+                        }
                         style={[
                           styles.cellWrap,
                           isDragSource && styles.cellWrapRaised,
-                          {
-                            width: cellSize,
-                            height: cellSize,
-                            transform: [
-                              ...translations[rowIdx][colIdx].getTranslateTransform(),
-                              { scale: scales[rowIdx][colIdx] },
-                            ],
-                          },
+                          { width: cellSize, height: cellSize },
                         ]}
                       >
-                        <TouchableOpacity
-                          activeOpacity={0.7}
-                          onPress={() => {
-                            // Тап без перетаскивания - БЕЗ озвучки буквы (задача 1):
-                            // ребёнок часто трогает кубики, голос мешал игре.
-                            if (busyRef.current || draggingRef.current || !tile) return;
-                            // Любое взаимодействие гасит приветствие сразу (задача 2)
-                            hideWelcome(true);
-                            // Бомба детонирует по тапу, без матча 3+ (задача 3)
-                            if (isBomb) {
-                              detonateBomb({ r: rowIdx, c: colIdx });
-                              return;
-                            }
-                            playSfx('click');
-                          }}
-                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                          accessibilityRole="button"
-                          accessibilityLabel={
-                            !tile
-                              ? 'Пустая клетка'
-                              : isBomb
-                                ? 'Бомба, нажми чтобы взорвать'
-                                : `${tile.word}, буква ${tile.letter}`
-                          }
+                        <Animated.View
+                          pointerEvents="none"
                           style={[
                             styles.cell,
                             {
-                              width: cellSize - cellGap * 2,
-                              height: cellSize - cellGap * 2,
-                              borderRadius: (cellSize - cellGap * 2) * 0.25,
-                              backgroundColor: !tile
-                                ? APP_THEME.surfaceMuted
-                                : isBomb
-                                  ? APP_THEME.danger
-                                  : tile.color,
+                              width: cardSize,
+                              height: cardSize,
+                              borderRadius: cellRadius,
+                              backgroundColor: !tile ? APP_THEME.surfaceMuted : isBomb ? APP_THEME.danger : tile.color,
+                              transform: [
+                                ...translations[rowIdx][colIdx].getTranslateTransform(),
+                                { scale: scales[rowIdx][colIdx] },
+                              ],
                             },
                             isDragSource && styles.cellSelected,
                             isTarget && styles.cellHover,
@@ -1992,7 +1949,11 @@ export default function Match3Screen() {
                             ) : tile.image ? (
                               <Image
                                 source={tile.image}
-                                style={{ width: cellImageSize, height: cellImageSize }}
+                                style={[styles.picture, {
+                                  width: cellImageSize,
+                                  height: cellImageSize,
+                                  borderRadius: imageRadius,
+                                }]}
                                 contentFit="contain"
                               />
                             ) : (
@@ -2000,8 +1961,8 @@ export default function Match3Screen() {
                                 {tile.emoji}
                               </Text>
                             ))}
-                        </TouchableOpacity>
-                      </Animated.View>
+                        </Animated.View>
+                      </View>
                     );
                   })}
                 </View>

@@ -146,20 +146,19 @@ export function firstTileInMatches(grid: Grid, matched: Set<string>): number | n
   return null;
 }
 
-// Куда «отпускается» перетаскиваемый кубик: сосед по доминирующей оси
+// Подсветка, движение и обмен всегда используют одну ось и одного соседа.
+export function getDragOffset(rr: number, cc: number, dx: number, dy: number, size: number) {
+  const horizontal = Math.abs(dx) > Math.abs(dy);
+  const delta = horizontal ? dx : dy;
+  const next = (horizontal ? cc : rr) + Math.sign(delta);
+  const limit = next < 0 || next >= GRID_SIZE ? 0 : size;
+  const offset = limit ? clamp(delta, -limit, limit) : 0;
+  return horizontal ? { x: offset, y: 0 } : { x: 0, y: offset };
+}
+
 export function getDropTarget(rr: number, cc: number, dx: number, dy: number, size: number): CellPos | null {
-  let tr = clamp(Math.round(dy / size), -1, 1);
-  let tc = clamp(Math.round(dx / size), -1, 1);
-
-  // Диагональ - выбираем ось с большим смещением
-  if (tr !== 0 && tc !== 0) {
-    if (Math.abs(dy) >= Math.abs(dx)) tc = 0;
-    else tr = 0;
-  }
-  if (tr === 0 && tc === 0) return null;
-
-  const nr = rr + tr;
-  const nc = cc + tc;
-  if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) return null;
-  return { r: nr, c: nc };
+  const { x, y } = getDragOffset(rr, cc, dx, dy, size);
+  const threshold = clamp(size * 0.32, 14, 36);
+  if (Math.max(Math.abs(x), Math.abs(y)) < threshold) return null;
+  return { r: rr + Math.sign(y), c: cc + Math.sign(x) };
 }

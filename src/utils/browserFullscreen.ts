@@ -58,9 +58,18 @@ export function installBrowserFullscreen(): void {
     }
   };
 
-  const unbind = () => {
-    document.removeEventListener('pointerdown', request, true);
+  // На игровых полях изменение окна посреди жеста отменяет захват указателя.
+  // Дожидаемся обработки хода, сохраняя запрос в пределах жеста пользователя.
+  const onGesture = (event: PointerEvent) => {
+    const defer = (event.target as Element | null)?.closest?.('[data-fullscreen-on-release]');
+    if (defer ? event.type === 'pointerup' : event.type === 'pointerdown') request();
   };
 
-  document.addEventListener('pointerdown', request, true);
+  const unbind = () => {
+    document.removeEventListener('pointerdown', onGesture, true);
+    document.removeEventListener('pointerup', onGesture);
+  };
+
+  document.addEventListener('pointerdown', onGesture, true);
+  document.addEventListener('pointerup', onGesture);
 }

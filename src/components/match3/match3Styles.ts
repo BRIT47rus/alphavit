@@ -5,7 +5,7 @@
  * «MATCH3_STYLES as styles» сохраняет все ссылки styles.* экрана
  * (паттерн components/snake/snakeStyles.ts).
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { hexToRgba } from '../../utils/studyColors';
 import { SIZES, SCREEN_STYLES, textShadowStyle } from '../../utils/sharedStyles';
@@ -98,7 +98,18 @@ export const MATCH3_STYLES = StyleSheet.create({
   gridRow: { flexDirection: 'row', overflow: 'visible' },
   // Строка с кубиком «в руке» - поверх остальных строк
   gridRowRaised: { zIndex: 10 },
-  cellWrap: { justifyContent: 'center', alignItems: 'center', overflow: 'visible' },
+  // Область касания остаётся на месте, двигается только её содержимое.
+  cellWrap: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'visible',
+    ...Platform.select({ web: { touchAction: 'none', userSelect: 'none', cursor: 'pointer' } as const }),
+  },
+  picture: {
+    overflow: 'hidden',
+    backgroundColor: APP_THEME.white,
+    flexShrink: 0,
+  },
   // Кубик «в руке» - поверх соседей (обводка видна целиком)
   cellWrapRaised: { zIndex: 30 },
   cell: {
@@ -116,7 +127,7 @@ export const MATCH3_STYLES = StyleSheet.create({
   cellHover: {
     borderWidth: 3,
     borderColor: APP_THEME.accentGreen,
-    transform: [{ scale: 1.08 }],
+    ...SIZES.shadowSm,
   },
   // Кубик-бомба: оранжевый рант + тень поверх красного фона danger
   cellBomb: {
