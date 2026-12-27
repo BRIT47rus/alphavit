@@ -1,3 +1,4 @@
+import { petWin } from '../../utils/petRewards';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
 import BackButton from '../BackButton';
@@ -142,7 +143,10 @@ function SheetView({
     onProgress(solvedCount, total);
   }, [solvedCount, total, onProgress]);
   useEffect(() => {
-    if (done) ymGameWin();
+    if (done) {
+      ymGameWin();
+      petWin('logopediya-volshebnaya-bukva');
+    }
   }, [done]);
 
   function nextOpen(from: number): number {

@@ -1,3 +1,4 @@
+import { petJourney } from '../utils/petRewards';
 import ScreenBackground from '../components/ScreenBackground';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
@@ -62,7 +63,9 @@ export default function JourneyScreen() {
       void (async () => {
         const state = await loadJourneyState();
         setTasksState(state.tasks);
-        setSummary(journeySummary(state));
+        const current = journeySummary(state);
+        setSummary(current);
+        petJourney(current.lettersDone);
       })();
       // Пульс «следующего задания» - один цикл на экран (Animated, web+android)
       if (!reduceMotion) {

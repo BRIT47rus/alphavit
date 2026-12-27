@@ -1,3 +1,4 @@
+import { petScene } from '../utils/petRewards';
 /**
  * «Собери предложение» (build-sentence).
  *
@@ -496,6 +497,7 @@ export default function BuildSentenceScreen() {
       (async () => {
         try {
           await addStars((isGolden ? 2 : 1) + bonusStars);
+          petScene('build-sentence', sentence.words.map(w => w.text).join(' '));
           await incrementBestScore('buildSentences', 1);
         } catch (e) {
           reportError({

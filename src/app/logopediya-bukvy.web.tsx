@@ -1,3 +1,4 @@
+import { petWin } from '../utils/petRewards';
 /**
  * «Тренажёр. Задания по буквам» (/logopediya-bukvy, 2026-12-22) — web-only RU.
  * Мини-игра раздела «Логопедия и игры с буквами»: при входе открывается
@@ -362,6 +363,7 @@ export default function LogopediyaBukvyScreen() {
     playSfx('win');
     const next = { ...doneLettersRef.current, [currentLetter.letter]: true };
     persistDoneLetters(next);
+    petWin('logopediya-bukvy', 'letter', currentLetter.letter);
     setView('win');
     schedule(() => {
       playVoiceSequence(

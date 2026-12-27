@@ -1,3 +1,4 @@
+import { petScene } from '../utils/petRewards';
 /**
  * Змейка - «Собери слово» 🐍
  *
@@ -1034,6 +1035,7 @@ export default function SnakeScreen() {
           // Волна v2: UI-счётчиков в шапке больше нет - только storage.
           (async () => {
             const total = await addStars(1);
+            petScene('snake', w.word);
             const nextBest = await incrementBestScore('snakeWords', 1);
             // 4.1/4.5: слово → в альбом; новые бейджи - тостом
             const album = await markWordCollected(w.word);

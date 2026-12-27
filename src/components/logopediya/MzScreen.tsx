@@ -1,3 +1,4 @@
+import { petWin } from '../../utils/petRewards';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -158,7 +159,10 @@ function SheetView({ sheet, onProgress }: { sheet: MzSheet; onProgress: (done: n
     onProgress(count, paintable);
   }, [count, paintable, onProgress]);
   useEffect(() => {
-    if (done) ymGameWin();
+    if (done) {
+      ymGameWin();
+      petWin('logopediya-mozaika');
+    }
   }, [done]);
   const cellSize = Math.max(16, Math.floor((Math.min(r.width, 760) - r.padding * 2 - 8) / COLS));
 

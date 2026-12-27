@@ -1,3 +1,4 @@
+import { petScene } from '../utils/petRewards';
 /**
  * «Кубики Зайцева» - сборка слова из слоговых кубиков.
  *
@@ -450,6 +451,7 @@ export default function ZaitsevCubesScreen() {
       // Награды пишутся в AsyncStorage, UI-счётчики шапки удалены
       // (волна 2026-11-16): звёзды/рекорд читают трофеи и меню, не шапка.
       await addStars(WIN_STARS);
+      petScene('zaitsev-cubes', winWord.text);
       await incrementBestScore('zaitsevWords', 1);
       const res = await recordZaitsevWin(winWord.text);
       if (res.leveledUp && res.nextLevel !== levelRef.current) {

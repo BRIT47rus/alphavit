@@ -1,3 +1,4 @@
+import { petWin } from '../utils/petRewards';
 import { Speech } from '../utils/speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AdBanner from '../components/AdBanner';
@@ -946,6 +947,7 @@ export default function BubblesScreen() {
       if (next >= TARGET_HITS_PER_LETTER) {
         scoreRef.current += points;
         persistBest(scoreRef.current);
+        petWin('bubbles', 'letter', bubble.letter);
         startVictory(bubble);
         return true;
       }
@@ -1132,6 +1134,7 @@ export default function BubblesScreen() {
         ) {
           scoreRef.current += points;
           persistBest(scoreRef.current);
+          petWin('bubbles', 'letter', bubble.letter);
           startVictory(bubble);
           return;
         }

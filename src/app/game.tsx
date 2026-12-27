@@ -1,3 +1,4 @@
+import { petReward, petWin } from '../utils/petRewards';
 import { Speech } from '../utils/speech';
 import { useVideoPlayer } from 'expo-video';
 // постер вместо чёрного прямоугольника у видео-реакций
@@ -560,6 +561,7 @@ export default function GameScreen() {
       // Пасхалка «золотая буква»: читаем ДО сброса - цвет волны сюрприза
       const isGolden = goldenRoundRef.current;
       goldenRoundRef.current = false;
+      if (!en) petWin('game', 'letter', letter);
       setPressedRight(letter);
       // Радиальная волна из центра нажатой кнопки (2026-12-07): measure
       // отдаёт pageX/pageY и на вебе, и на нативе; n перезапускает кольцо.
@@ -805,6 +807,7 @@ export default function GameScreen() {
       showReaction(letter, 'sad');
       // вибрация приходит из playSfx('wrong') - P2-7: явный
       // Haptics.notificationAsync дублировал её один-в-один.
+      if (!en) petReward('miss', round.target);
       setPressedWrong(letter);
       setStreak(0);
       Speech.stop();
@@ -988,7 +991,12 @@ export default function GameScreen() {
           {/* «Повторить» - icon-only по центру шапки: тап - послушать задание
               (фраза + имя буквы) ещё раз. Пружинка нажатия - волна B1
               (damping 14/stiffness 320), reduceMotion - прямая запись. */}
-          <View style={styles.topZoneCenter}>
+          <View style={[styles.topZoneCenter, {flexDirection:'row', gap: 6}]}>
+            <TouchableOpacity style={[styles.headerRepeat, {width:44,height:44}]}
+              accessibilityLabel={en ? 'Show letter' : 'Показать букву'} accessibilityRole="button"
+              onPress={() => {setHintOn(true); setHintEpoch(n=>n+1);}}>
+              <Text style={{fontWeight:'900',fontSize:21,color:APP_THEME.textPrimary}}>{hintOn ? round.target : '💡'}</Text>
+            </TouchableOpacity>
             <Animated.View style={repeatPressStyle}>
               <TouchableOpacity
                 style={[

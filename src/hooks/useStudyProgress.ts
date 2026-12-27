@@ -1,3 +1,4 @@
+import { petWin } from '../utils/petRewards';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { addStars } from '../utils/storage';
@@ -34,12 +35,17 @@ export function useStudyProgress() {
 
   // Возвращает новый набор, если буква изучена впервые; иначе null.
   const markStudied = useCallback((letter: string): Set<string> | null => {
-    if (studiedRef.current.has(letter)) return null;
+    if (studiedRef.current.has(letter)) {
+      // A child who finished the alphabet before the mailbox was added can replay a letter.
+      if (lang === 'ru') petWin('study', 'letter', letter, true);
+      return null;
+    }
     const next = new Set(studiedRef.current);
     next.add(letter);
     studiedRef.current = next;
     setStudied(next);
     saveJson(storageKey, [...next]);
+    if (lang === 'ru') petWin('study', 'letter', letter);
     // Звёзды за изучение (решение владельца 2026-11-26): +1 ⭐ за каждые
     // 5 новых букв и +1 ⭐ за весь алфавит (33). Начисляется только в ветке
     // «буква новая» (guard выше). Не await: UI уже обновлён, сбой хранилища

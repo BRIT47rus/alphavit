@@ -1,3 +1,4 @@
+import { petWin } from '../../utils/petRewards';
 import React, { useCallback, useEffect, useState } from 'react';
 import { PopStar } from '../vocab/VocabWidgets';
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
@@ -123,7 +124,10 @@ function SheetView({ sheet, fitMany, onProgress }: { sheet: TmSheet; fitMany: bo
     onProgress(solvedCount, total);
   }, [solvedCount, total, onProgress]);
   useEffect(() => {
-    if (done) ymGameWin();
+    if (done) {
+      ymGameWin();
+      petWin('logopediya-tverdye-myagkie');
+    }
   }, [done]);
 
   const pick = (index: number, item: TmItem, choice: 'T' | 'M') => {

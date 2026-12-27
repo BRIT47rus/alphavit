@@ -1,3 +1,4 @@
+import { petWin } from '../../utils/petRewards';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import BackButton from '../BackButton';
@@ -115,7 +116,10 @@ function SheetView({ sheet, onProgress }: { sheet: GsSheet; onProgress: (done: n
     onProgress(count, total);
   }, [count, total, onProgress]);
   useEffect(() => {
-    if (done) ymGameWin();
+    if (done) {
+      ymGameWin();
+      petWin('logopediya-glasnye-soglasnye');
+    }
   }, [done]);
   const pending = sheet.letters.filter((l) => !placed[l]);
 

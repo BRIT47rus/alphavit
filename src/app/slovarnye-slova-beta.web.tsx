@@ -1,3 +1,4 @@
+import { petReward } from '../utils/petRewards';
 /**
  * «Словарные слова» - тренажёр словарных слов 1–4 классов. БЕТА.
  *
@@ -432,6 +433,7 @@ export default function SlovarnyeSlovaScreen() {
     const clean = mistakesRef.current === 0;
     const stars = STARS_BASE + (clean ? STARS_CLEAN_BONUS : 0);
     setEarnedStars(stars);
+    if (stars > 0) petReward('task');
     void addStars(stars);
     void playSfx('win');
     // Цель Метрики «победа в игре» (route уже в параметрах, см. metrikaGame).

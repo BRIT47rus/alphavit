@@ -1,3 +1,4 @@
+import { petAvailable, petRoom } from '../utils/petRewards';
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import ScreenBackground from '../components/ScreenBackground';
@@ -285,7 +286,7 @@ export default function HomeScreen() {
    * делает router.back(), а меню по фокусу восстанавливает сетку именно
    * этой категории, а не стартовый уровень.
    */
-  const { cat: deepCat } = useLocalSearchParams<{ cat?: string }>();
+  const { cat: deepCat, postGame } = useLocalSearchParams<{ cat?: string; postGame?: string }>();
   const lastGameCategoryRef = useRef<string | null>(deepCat ?? null);
   /** Ref сетки игр - для веб-замера площади (ResizeObserver). */
   const gamesGridRef = useRef<View>(null);
@@ -1100,6 +1101,21 @@ export default function HomeScreen() {
     }, waitMs);
     pendingPushRef.current = { timer, token };
   };
+
+  // Wait for the same access data as a normal menu tap. No voice on cold start.
+  const openedPost = useRef<string | null>(null);
+  useEffect(() => {
+    if (!postGame || openedPost.current === postGame || !petAvailable() ||
+        unlockedLoading || streakModal.visible || lockModal.visible) return;
+    const game = gameList.find(item => item.route === '/' + postGame);
+    if (!game || unlocked[game.id] === undefined || isWipGame(game.id)) return;
+    openedPost.current = postGame;
+    if (!subscriptionActive && !unlocked[game.id]) {
+      setLockModal({visible: true, gameId: game.id, gameTitle: game.title, route: game.route});
+    } else {
+      router.replace(game.route as Href);
+    }
+  }, [gameList, postGame, router, unlockedLoading, unlocked, subscriptionActive, streakModal.visible, lockModal.visible]);
 
   const handleUnlockSuccess = async () => {
     const route = lockModal.route;
@@ -2097,6 +2113,10 @@ export default function HomeScreen() {
                 router.push(dailyTaskRoute() as never);
               }}
             />
+            {lang === 'ru' && petAvailable() && (
+              <SheetRow icon={<Text style={{ fontSize: 28 }}>📬</Text>}
+                label="Почта котёнка" onPress={petRoom} />
+            )}
             {/* Путь Буквоши: карта кампании «33 буквы - 33 остановки» (RU),
                 переехала сюда из карточки категорий (решение владельца) */}
             {lang === 'ru' && (
@@ -2155,7 +2175,11 @@ export default function HomeScreen() {
               router.push(dailyTaskRoute() as never);
             }}
           />
-          {/* Путь Буквоши: карта кампании «33 буквы - 33 остановки» (RU),
+          {lang === 'ru' && petAvailable() && (
+              <SheetRow icon={<Text style={{ fontSize: 28 }}>📬</Text>}
+                label="Почта котёнка" onPress={petRoom} />
+            )}
+            {/* Путь Буквоши: карта кампании «33 буквы - 33 остановки» (RU),
               переехала сюда из карточки категорий (решение владельца) */}
           {lang === 'ru' && (
             <SheetRow

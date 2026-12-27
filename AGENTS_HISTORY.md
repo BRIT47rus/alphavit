@@ -15,6 +15,9 @@
 
 ## study.tsx — архитектура (актуально на 2026-11-12 — разнос на хуки)
 
+- 27.12.2026 — `useStudyProgress.markStudied` сообщает о букве через `petWin('study', 'letter', letter)` в русской веб-игре. Повтор знакомой буквы даёт возможность впервые получить посылку после обновления. Звёзды и запись изученных букв при повторе не меняются.
+
+
 Экран `study.tsx` — сборка (599 строк): состояние связано хуками. Хуки: `src/hooks/useStudyProgress.ts` (изученные + ⭐ за первое изучение), `useLetterSpeech.ts` (очередь буква→слово, `cancelPending`), `useVideoFlip.ts` (видео-плееры, флип, fullscreen), `useRhymeModal.ts` (стих), `useStudyGrid.ts` (фильтр, пагинация, замеры шапки, геометрия), `useCardTapQueue.ts` (смена варианта, очередь P2-2), `useSparkNotes.ts`, `useLetterHint.ts` (👇), `useWelcomeVideo.ts`. Стили — `src/components/study/studyStyles.ts`, общие хелперы — `src/utils/studyHelpers.ts`. Фокус-эффект с аудио-cleanup остаётся в экране. Refs из хуков в deps экрана не передаются (ESLint считает их нестабильными): `isPendingVideo()`, `getVariantIdx()`, `cardRef` создаётся в экране. Отчёт — `docs/study-refactor-2026-11-12.md`. С 2026-12-09 первый тап НОВОЙ буквы (ветка `nextStudied`) дополнительно зовёт `reportLetterAnswer(letter, true)` из `utils/letterStats.ts` — fire-and-forget статистика для «Отчёта родителю» (`/parents`), поведение изучения не меняет.
 
 Историческая карта ниже (состояние волны D, 2026-11-10, до разноса):

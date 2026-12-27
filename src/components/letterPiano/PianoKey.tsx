@@ -19,6 +19,7 @@ export type PianoKeyProps = {
   height: number;
   labelSize: number;
   reduceMotion: boolean;
+  onPress?: () => void;
   onPressIn: () => void;
   onPressOut: () => void;
   accessibilityLabel: string;
@@ -32,6 +33,7 @@ export default function PianoKey({
   height,
   labelSize,
   reduceMotion,
+  onPress,
   onPressIn,
   onPressOut,
   accessibilityLabel,
@@ -78,6 +80,7 @@ export default function PianoKey({
     >
       <Pressable
         style={[styles.key, { backgroundColor: data.color, borderRadius: SIZES.radiusSm }]}
+        onPress={onPress}
         onPressIn={() => {
           setPressed(true);
           onPressIn();

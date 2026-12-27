@@ -1,3 +1,4 @@
+import { petReward, petWin } from '../utils/petRewards';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { markResetAt, scheduleCloudSync } from './cloudSave';
@@ -328,6 +329,13 @@ export async function updateBestScore<K extends keyof BestScores>(
   return { updated: false, current };
 }
 
+const REWARD_GAMES: Partial<Record<keyof BestScores,string>> = {
+  dorozhkaSyllables: 'dorozhka', drawLetters: 'draw-letter', missingLetters: 'missing-letter',
+  mosaicWords: 'mosaic', parovozikWords: 'parovozik-zvukov', rebusWords: 'rebus',
+  snakeWords: 'snake', spotItRounds: 'spot-it', traceLetters: 'trace-letter',
+  buildSentences: 'build-sentence', buildWords: 'build-word', zaitsevWords: 'zaitsev-cubes',
+};
+
 export async function incrementBestScore<K extends keyof BestScores>(
   key: K,
   delta: number = 1,
@@ -336,8 +344,14 @@ export async function incrementBestScore<K extends keyof BestScores>(
   const current = (scores[key] as number) ?? 0;
   const next = current + delta;
   scores[key] = next;
-  cachedBestScores = scores; // кэш синхронен с хранилищем после каждой записи
+  cachedBestScores = scores;
   await AsyncStorage.setItem(BEST_KEY, JSON.stringify(scores));
+  if (delta > 0) {
+    const id = REWARD_GAMES[key];
+    if (id) petWin(id, key === 'mosaicWords' ? 'puzzles' :
+      ['buildWords','zaitsevWords','snakeWords'].includes(key) ? 'words' : 'task');
+    else if (key === 'wordsRounds') petReward('task');
+  }
   scheduleCloudSync();
   return next;
 }

@@ -1,3 +1,4 @@
+import { petWin } from '../utils/petRewards';
 /**
  * «Пианино» (letter-piano, 2026-11-13) - 8 клавиш, два режима:
  *  • «Слоги» (default) - 8 случайных слогов из пула SYLLABLE_POOL (43 слога);
@@ -192,6 +193,16 @@ export default function LetterPianoScreen() {
 
   const removeBurst = useCallback((id: number) => {
     setBursts((prev) => prev.filter((b) => b.id !== id));
+  }, []);
+
+  // Считаем завершённые нажатия. Звук и его длительность от этого не зависят.
+  const playedKeys = useRef(new Set<string>());
+  const countSyllable = useCallback((syllable: string) => {
+    playedKeys.current.add(syllable);
+    if (playedKeys.current.size === 3) {
+      petWin('letter-piano');
+      playedKeys.current.clear();
+    }
   }, []);
 
   /** Начать звук и эффекты при нажатии клавиши. */
@@ -463,6 +474,7 @@ export default function LetterPianoScreen() {
                       height={keyH}
                       labelSize={labelSize}
                       reduceMotion={reduceMotion}
+                      onPress={data.kind === 'syllable' ? () => countSyllable(data.syllable) : undefined}
                       onPressIn={() => handlePressIn(data, id)}
                       onPressOut={() => handlePressOut(id)}
                       accessibilityLabel={accessibilityLabel}

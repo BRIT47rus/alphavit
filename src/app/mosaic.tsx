@@ -1,3 +1,4 @@
+import { petScene } from '../utils/petRewards';
 import * as Haptics from 'expo-haptics';
 import AdBanner from '../components/AdBanner';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
@@ -756,6 +757,7 @@ export default function MosaicScreen() {
       // Ребаланс звёзд (2026-11-13): победа +1 ⭐ (было +2).
       const total = await addStars(1);
       setStars(total);
+      petScene('mosaic', winWord.text);
       await incrementBestScore('mosaicWords', 1);
       setSessionCount((s) => s + 1);
 

@@ -1,3 +1,4 @@
+import { petScene } from '../utils/petRewards';
 import { Speech } from '../utils/speech';
 import { hasUserGesture } from '../utils/firstGesture';
 import * as Haptics from 'expo-haptics';
@@ -648,6 +649,7 @@ export default function BuildWordScreen() {
           // «Трофеях»); UI-счётчиков в шапке больше нет - возвращаемые
           // значения не читаем.
           await addStars((isGolden ? 2 : 1) + bonusStars).catch(() => {});
+          petScene('build-word', word.text);
           await incrementBestScore('buildWords', 1).catch(() => {});
         })();
       }

@@ -1,3 +1,4 @@
+import { petScene } from '../utils/petRewards';
 /**
  * «Ребусы» (/rebus): простейшие ребусы для 5–7 лет.
  * Шифр - 2-3 крупные карточки: картинка-слово + буква + слог-чип
@@ -436,6 +437,7 @@ export default function RebusScreen() {
       AccessibilityInfo.announceForAccessibility(`${rightText} ${rebus.answer}`);
 
       // Рекорд: «Ребусов разгадано» (трофеи) - fire-and-forget
+      petScene('rebus', rebus.answer);
       void incrementBestScore('rebusWords').catch(() => {});
 
       // Неправильные мягко гаснут, верный - пружинка + glow (JS-стиль

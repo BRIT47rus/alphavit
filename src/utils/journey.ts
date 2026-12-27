@@ -1,3 +1,4 @@
+import { petJourney } from '../utils/petRewards';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { DRAW_LETTERS } from '../data/drawLetterData';
@@ -205,6 +206,7 @@ export async function markJourneyTask(letter: string, taskId: JourneyTaskId): Pr
   // Синхронный кэш скина - сразу (MenuMascot читает при следующем простое)
   setActiveMascotSkinCache(state.skin);
 
+  if (letterDone) petJourney(completed);
   return letterDone;
 }
 

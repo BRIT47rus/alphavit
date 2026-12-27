@@ -1,3 +1,5 @@
+import { petScene } from '../utils/petRewards';
+import { petWin } from '../utils/petRewards';
 /**
  * «Печатная машинка» (typewriter) - диктант по СЛОВАМ для старших
  * (5-7 лет, подготовка к школе): ребёнок «печатает» слово целиком,
@@ -279,6 +281,8 @@ export default function TypewriterScreen() {
     setCelebration({ emoji: '🎉', text: 'Молодец! Слово напечатано!' });
     announce('Слово напечатано!');
     schedule(() => playSfx('star'), 200);
+    petScene('typewriter', wordRef.current?.word ?? '');
+    petWin('typewriter', 'words');
     void addStars(1);
     // Похвала - записью (канал action; гейт не нужен - это ответ на тапы).
     rewardVoiceRef.current?.cancel();

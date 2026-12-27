@@ -1,3 +1,4 @@
+import { petWin } from '../utils/petRewards';
 import { Speech } from '../utils/speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BackButton from '../components/BackButton';
@@ -498,6 +499,7 @@ export default function MemoryScreen() {
                 // конфетти, рекорд ходов. Порог - фактический размер раунда
                 // (обычный 6 пар, «малыш» - 3, 2026-12-07).
                 playSfx('win');
+                petWin('memory');
                 setAllDone(true);
                 setConfettiTrigger((n) => n + 1);
                 (async () => {

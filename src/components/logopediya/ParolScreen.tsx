@@ -1,3 +1,4 @@
+import { petWin } from '../../utils/petRewards';
 import React, { useEffect, useState } from 'react';
 import { ymGameWin } from '../../utils/metrikaGame';
 import { StyleSheet, Text, TextInput, View, Pressable, SafeAreaView } from 'react-native';
@@ -211,8 +212,11 @@ function SheetView({
   const total = sheet.items.length;
   const done = solvedCount === total;
   useEffect(() => {
-    if (done) ymGameWin();
-  }, [done]);
+    if (done) {
+      ymGameWin();
+      petWin(kind === 'first' ? 'logopediya-parol-bukv' : 'logopediya-parol-slogi');
+    }
+  }, [done, kind]);
   const activeIndex = solved.findIndex((v) => !v);
   const showWords = kind === 'syllables';
 

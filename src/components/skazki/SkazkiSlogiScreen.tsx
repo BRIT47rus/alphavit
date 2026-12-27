@@ -1,3 +1,4 @@
+import { petWin } from '../../utils/petRewards';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -248,7 +249,10 @@ function TaleView({ tale, onProgress }: { tale: SkazkaTale; onProgress: (done: n
     onProgress(read.size, total);
   }, [read.size, total, onProgress]);
   useEffect(() => {
-    if (done) ymGameWin();
+    if (done) {
+      ymGameWin();
+      petWin('skazki-po-slogam', 'read');
+    }
   }, [done]);
 
   const stopPlayback = useCallback(() => {

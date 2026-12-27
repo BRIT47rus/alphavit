@@ -1,3 +1,5 @@
+import { petScene } from '../utils/petRewards';
+import { petWin } from '../utils/petRewards';
 /**
  * «Поезд слов» (word-train, 2026-12-08) - скин «Собери слово»: то же
  * правило - собрать слово из слогов по порядку, но слоги теперь ВАГОНЫ,
@@ -591,6 +593,8 @@ export default function WordTrainScreen() {
     celebratingRef.current = true;
     setCelebrating(true);
     ymGameWin();
+    petScene('word-train', word.text);
+    petWin('word-train', 'words');
     playSfx('win');
     setConfettiTrigger((c) => c + 1);
     setMascotPose('win');

@@ -1,3 +1,4 @@
+import { petWin } from '../utils/petRewards';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { ActivityIndicator, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -127,6 +128,7 @@ export default function TrainerScreen() {
     if (s && s.stepDone) {
       if (trainerAdvance()) {
         const result = await completeTrainerRound();
+        if (result?.passed) petWin('trainer', 'letter', result.letter);
         progress = await loadTrainerProgress();
         setLastResult(result);
         setRound(null);

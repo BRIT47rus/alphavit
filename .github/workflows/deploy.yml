@@ -9,6 +9,7 @@ on:
     # (2026-12-11: из-за этого закончились Actions-минуты и деплои встали).
     paths:
       - 'src/**'
+      - 'catroom3d/src/book.js'
       - 'assets/**'
       - 'app.json'
       - 'package.json'

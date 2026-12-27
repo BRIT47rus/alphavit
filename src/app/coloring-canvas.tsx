@@ -1,3 +1,4 @@
+import { petWin, petArtwork } from '../utils/petRewards';
 /**
  * Холст раскраски: контурная картинка + штрихи пальцем выбранным цветом.
  *
@@ -341,6 +342,7 @@ export default function ColoringCanvasScreen() {
     if (!uri) throw new Error('no image uri');
     ctx.drawImage(await loadImage(uri), 0, 0, boardSize, boardSize);
 
+    if (strokesRef.current.length > 0) petArtwork(canvas);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('toBlob failed');
     const url = URL.createObjectURL(blob);
@@ -386,6 +388,7 @@ export default function ColoringCanvasScreen() {
     // Конфетти/звёздочки - общий компонент проекта (как в study/zaitsev-cubes)
     setConfettiTrigger((c) => c + 1);
     // Цель Метрики: раскраска завершена
+    if (strokesRef.current.length > 0) petWin('coloring');
     ymReachGoal('finish_coloring', { id: item?.id ?? '' });
     // Похвала записью (molodec есть в assets/audio/actions - как в draw-letter)
     voiceRef.current = playVoiceSequence([{ kind: 'action', key: 'molodec' }]);
