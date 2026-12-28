@@ -1,5 +1,13 @@
 # Иллюстрации «Буквоши»
 
+## Игровые предметы островов
+
+Скрипт Blender `showcase/scripts/render-workshop.py` создаёт 13 прозрачных WebP 320×320 в `showcase/src/assets/logogames/workshop/`. Это три рыбки (`fish`, `bluefish`, `berryfish`), лодка `boat`, льдинка `ice`, росток `sprout`, солнце `sun`, цветок `flower` и пять положений крышки сундука `box-0…4`. Они используются в заданиях, сказках и наградах.
+
+## «Звезда для Пуши» и поезд на карте
+
+В `showcase/src/assets/logogames/story/` хранятся портрет Буквоши `guide.webp` (320×320, `render-story-cat.py` из `catroom3d/blender/kitten.blend`) и два фона `meadow.webp`, `summit.webp` (1120×600, `render-story-stage.py`). Для анимации поезда в `logogames/trip/` добавлены два слоя `rails.webp` и `express.webp` (420×420, `render-expedition.py -- --motion`). Все генераторы находятся в `showcase/scripts/`. Исходные обложки каталога остались прежними.
+
 ## Раскраски букв на витрине
 
 Контуры для поиска хранятся в `showcase/src/data/picture-words.json`. Скрипт `python -B scripts/build-picture-letters.py` из корня проекта собирает их из фигур лабиринтов и дополнительных рисунков. Он также создаёт `podezd.webp`, `syr.webp`, `medved.webp` и их миниатюры в `showcase/src/assets/raskraski/` и подпапке `preview/`. Для запуска нужны Pillow, PyMuPDF и Node.js.
@@ -42,6 +50,18 @@ ffmpeg -y -i .expo/bunny-map/walk%02d.png -vf tile=12x1 -frames:v 1 -c:v libwebp
 Котёнок 2.5D хранится в `catroom3d/assets/reader/`. `frame00.webp` — первый кадр, `book.webp` — 36 прозрачных кадров по 288×288 (6×6), `bell.webp`, `lens.webp` и `star.webp` — награды по 156×156. Исходная модель `catroom3d/blender/kitten.blend`, сцена и позы в `reading_kitten.py`. Для повторного рендера см. `catroom3d/README.md`.
 
 На `/skazki/moya-kniga/` используются готовые рисунки котёнка, фон тропы и 38 иллюстраций для книжки. Девять пар рисунок/голос из азбуки перечислены в `readingAssets` в `showcase/src/scripts/reading-plan.js`. Сборка берёт их из `assets/images/words/` и `assets/audio/bukvi/words/`. Исходники и голосовые записи не изменялись.
+
+## Наклейки для логопедии и игр с буквами
+
+Карта и коллекции витрины используют 122 прозрачных WebP из `showcase/src/assets/logogames/trip/`. Это 11 островов `port-0…10`, 6 аксессуаров `wear-0…5` и 105 миниатюр `mini-группа-номер` (33 буквы, 20 зверят, 15 динозавров, 12 домиков, 10 ракет и 15 кристаллов). Генератор — `showcase/scripts/render-expedition.py`, существующие острова и фигурки пропускаются. Для спящего котёнка `play/sleep.webp` есть дополнительный запуск `blender --background --factory-startup --python scripts/render-room.py -- --sleep`. Для пробуждения повторно используется запись `assets/audio/actions/myau.mp3`.
+
+Сцены внутри заданий используют `showcase/src/assets/logogames/play/` (72 WebP, около 730 КиБ). В Blender созданы 33 русские буквы `abc-0` … `abc-32` в алфавитном порядке с Ё и 26 игровых предметов и их состояний (360×360). Для изометрической комнаты есть основа `room`, котёнок `kitten` и 11 прозрачных слоёв с наградами (960×824). Камера одинакова для всех слоёв. Порядок наложения задаёт `showcase/scripts/adventure-pages.mjs`.
+
+Для пересборки из `showcase/` запустить Blender в фоновом режиме с `--background --factory-startup --python scripts/render-adventures.py`, затем так же с `scripts/render-room.py`. Оба скрипта берут материалы и освещение из `scripts/render-logogames.py`. Обложки в `og-thumbs/` не перезаписываются.
+
+В `showcase/src/assets/logogames/` находятся 11 прозрачных WebP 720×432. Внутри заданий и в альбоме используются `dz` (планшет с карандашом), `letters` (кубики), `voice` (микрофон), `key` (замок и ключ), `syllables` (слоги СА и ЛАТ), `magic` (шляпа), `circles` (гусеница), `houses` (домики), `first` (лупа), `soft` (кубик и облако), `mosaic` (сердце). Обложки карточек в «Полезном» по-прежнему берутся из `og-thumbs/`.
+
+Модели и рендер создаёт `showcase/scripts/render-logogames.py` в Blender 5.3 с Cycles. Запускать в отдельном фоновом процессе с `--background --factory-startup`, поскольку скрипт очищает стартовую сцену. Для надписей используется системный Arial Black из Windows.
 
 ## Лабиринты с буквами для печати
 
