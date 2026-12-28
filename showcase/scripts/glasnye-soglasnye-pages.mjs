@@ -12,6 +12,7 @@ import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
+import { extraSheet } from './logogames-sheets.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { taskVoice } from './zadanie-voice.mjs';
 import { GS_SHEETS, GS_AUDIO, gsKind, validateGS } from '../src/data/glasnye-soglasnye.mjs';
@@ -139,6 +140,8 @@ const sheetPage = (site, sheet, idx) => {
         ${gameBlock(sheet)}
         ${taskVoice('zadanie-gs', `Посмотри на буквы: ${sheet.letters.join(', ')}. Гласные поселяем в красный домик, согласные — в синий. Нажми на букву и перетащи её в домик или нажми на домик.`)}
       </section>
+
+      ${extraSheet('houses', sheet)}
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>

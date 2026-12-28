@@ -12,6 +12,7 @@ import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
+import { extraSheet } from './logogames-sheets.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { taskVoice } from './zadanie-voice.mjs';
 import { TM_SHEETS, validateTM } from '../src/data/tverdye-myagkie.mjs';
@@ -171,6 +172,8 @@ const sheetPage = (site, sheet, idx) => {
           ? `Прочитай слоги: ${sheet.items.map((it) => it.text.toLowerCase()).join(', ')}. Послушай согласный в каждом слоге. Твёрдый — Т, мягкий — М.`
           : `Назови картинки: ${sheet.items.map((it) => it.word.toLowerCase()).join(', ')}. Послушай первый согласный звук в каждом слове. Твёрдый — Т, мягкий — М.`)}
       </section>
+
+      ${extraSheet('soft', sheet)}
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>

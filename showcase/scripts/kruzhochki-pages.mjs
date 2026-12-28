@@ -14,6 +14,7 @@ import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
+import { extraSheet } from './logogames-sheets.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { taskVoice } from './zadanie-voice.mjs';
 import { KRUGI, SYLLABLE_AUDIO, validateKrugi } from '../src/data/kruzhochki.mjs';
@@ -142,6 +143,8 @@ const sheetPage = (site, sheet, idx) => {
         ${gameBlock(sheet)}
         ${taskVoice('zadanie-kz', `Закрашивай кружочки и называй слоги: ${[...new Set(sheet.rows.map((r) => r.syllable))].join(', ')}. Потом назови картинки: ${sheet.rows.map((r) => r.word).join(', ')}.`)}
       </section>
+
+      ${extraSheet('circles', sheet)}
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>

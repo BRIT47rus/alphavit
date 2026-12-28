@@ -12,6 +12,7 @@ import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
+import { extraSheet } from './logogames-sheets.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { taskVoice } from './zadanie-voice.mjs';
 import {
@@ -183,6 +184,8 @@ const sheetPage = (site, sheet, idx) => {
         ${taskVoice('zadanie-mz', `Раскрась клетки с буквами: ${legendText(sheet)}. Что получилось? Назови картинку: ${sheet.word}.`)}
       </section>
 
+      ${extraSheet('mosaic', sheet)}
+
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
         ${variantSwitch}
@@ -311,7 +314,7 @@ ${cards}
           <li><a href="/pechat/volshebnaya-bukva/">Волшебная буква</a> — добавь одну букву в начале слова: рот → крот, ель → мель.</li>
           <li><a href="/pechat/vnimanie/">Игры на внимание</a> — таблицы Шульте, «Найди тень» и мемори-карточки.</li>
           <li><a href="/pechat/kruzhochki/">Логопедические кружочки</a> — закрашивай кружочки, называй слоги и картинки.</li>
-          <li><a href="/raskraski/">Раскраски-азбука</a> — раскрасьте онлайн или распечатайте 30 картинок от арбуза до яблока.</li>
+          <li><a href="/raskraski/">Раскраски-азбука</a> — игры и печатные листы для всех 33 букв.</li>
         </ul>
         <div class="btn-row">
           <a class="btn btn-cta" href="/bukvosha/">Играть в «Буквошу»</a>

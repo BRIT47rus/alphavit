@@ -12,6 +12,7 @@ import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
+import { extraSheet } from './logogames-sheets.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { syllabifyChunk } from './syllables.mjs';
 import { LETTER_NOTES } from '../src/data/letterNotes.mjs';
@@ -1298,6 +1299,8 @@ ${onlineSelfBlock()}
         </div>
       </section>
 
+      ${extraSheet('letters', b)}
+
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="bz-sheets-title">Распечатай и занимайся</h2>
         <p class="pb-lead">Четыре листа А4 для чёрно-белой печати. <b>Лист 1</b> — знакомство с буквой и звуком: характеристика, поиск звука, обводка, место в слове, прописи и самооценка. <b>Лист 2</b> — для читающих: звукобуквенный анализ, слоги, слова и составление слов. <b>Лист 3</b> — пишем букву, обводим нужные буквы и картинки, рисуем предмет. <b>Лист 4</b> — слоги с вагончиками, лабиринт по буквам и предложение по картинкам. Переключите лист и нажмите «Распечатать». После всех онлайн-заданий открывается <b>диплом</b> с именем ребёнка.</p>
@@ -1450,7 +1453,7 @@ ${relatedList([
     ['/pechat/tverdye-i-myagkie/', 'Твёрдый или мягкий?', 'согласные звуки в словах и слогах'],
     ['/pechat/glasnye-i-soglasnye/', 'Гласные и согласные', 'распредели буквы по двум домикам'],
     ['/parovozik-zvukov/', 'Паровозик звуков', 'онлайн-игра на фонематический слух'],
-    ['/pechat/propisi/', 'Прописи всех букв', '33 листа А4 для обводки и письма'],
+    ['/pechat/propisi/', 'Прописи всех букв', '66 листов с буквами и словами, 7 зимних прописей'],
     ['/bukva/', 'Всё о буквах', 'стихи, загадки, факты и материалы для каждой буквы'],
   ])}`;
 

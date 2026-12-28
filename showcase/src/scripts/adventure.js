@@ -142,10 +142,12 @@ function map(message=''){
 function win(id,replay=false){
   const day=today(),first=plan.date!==day,advance=id===plan.stage&&id<4;
   plan=finish(plan,id,day);save();
+  window.BukwoshaJourney?.passport();
   if(first)window.BukwoshaTropa?.step('play');
   const actions=row(button('На карту',()=>map(),id<3?'':'aj-go'));
   const gift=div('aj-gift');
   if(id===3){
+    actions.append(link('Сказка «Звезда для Пуши»','/poleznoe/zvezda-dlya-pushi/'));
     gift.append(image('adventure/photo','Пуша у своего дома'),note('Фотография Пуши теперь в комнате Буквоши.'));
     actions.prepend(link('Посмотреть фото','/kot/?shelf'));
   }else{

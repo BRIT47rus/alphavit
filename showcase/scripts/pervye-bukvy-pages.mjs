@@ -15,6 +15,7 @@ import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
+import { extraSheet } from './logogames-sheets.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { taskVoice } from './zadanie-voice.mjs';
 import { PERVYE_BUKVY, validatePervyeBukvy } from '../src/data/pervye-bukvy.mjs';
@@ -180,6 +181,8 @@ const sheetPage = (site, sheet, idx) => {
         ${gameBlock(sheet)}
         ${taskVoice('zadanie-pb', `Назови картинки: ${[...new Set(sheet.items.flatMap((it) => it.clues.map((c) => c.w)))].join(', ')}. Возьми первую букву каждого слова и собери новое слово.`)}
       </section>
+
+      ${extraSheet('key', sheet)}
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>

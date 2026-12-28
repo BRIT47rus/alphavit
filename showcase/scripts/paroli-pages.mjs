@@ -11,6 +11,7 @@ import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
+import { extraSheet } from './logogames-sheets.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { taskVoice } from './zadanie-voice.mjs';
 import { PAROLI, validateParoli } from '../src/data/paroli.mjs';
@@ -139,6 +140,8 @@ const sheetPage = (site, sheet, idx) => {
         ${gameBlock(sheet)}
         ${taskVoice(`zadanie-pr-${sheet.slug}`, `Прочитай слова: ${sheet.items.map((it) => `${it.a.w} и ${it.b.w}`).join(', ')}. Возьми последний слог первого слова и последний слог второго. Сложи их — получится пароль.`)}
       </section>
+
+      ${extraSheet('syllables', sheet)}
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>

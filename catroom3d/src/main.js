@@ -1894,6 +1894,7 @@ function showAlbum(type){
       photo.src='/img/adventure/photo.webp';photo.alt='Пуша вернулся домой';
       trip.prepend(photo);
     }
+    window.BukwoshaJourney?.shelf(add);
     const books=document.createElement('div');books.className='album-books';body.append(books);
     const buttons=new Map();
     for(const [url,name] of Object.entries(read('shelf'))){

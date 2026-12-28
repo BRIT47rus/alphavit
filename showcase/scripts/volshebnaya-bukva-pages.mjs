@@ -14,6 +14,7 @@ import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
+import { extraSheet } from './logogames-sheets.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { taskVoice } from './zadanie-voice.mjs';
 import { VB_SHEETS, validateVolshebnayaBukva } from '../src/data/volshebnaya-bukva.mjs';
@@ -144,6 +145,8 @@ const sheetPage = (site, sheet, idx) => {
         ${gameBlock(sheet)}
         ${taskVoice('zadanie-vb', `Прочитай слова: ${sheet.items.map((it) => it.w).join(', ')}. Добавь к каждому слову одну букву в начале — получится новое слово.`)}
       </section>
+
+      ${extraSheet('magic', sheet)}
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>

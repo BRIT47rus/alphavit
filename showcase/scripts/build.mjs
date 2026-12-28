@@ -26,6 +26,7 @@ import { igryPages } from './igry-pages.mjs';
 import { ekranyPages } from './ekrany-pages.mjs';
 import { raskraskiPages } from './raskraski-pages.mjs';
 import { pechatPages } from './pechat-pages.mjs';
+import { withLogoGames, gameExtras } from './logogames.mjs';
 import { paroliPages } from './paroli-pages.mjs';
 import { volshebnayaBukvaPages } from './volshebnaya-bukva-pages.mjs';
 import { pervyeBukvyPages } from './pervye-bukvy-pages.mjs';
@@ -77,7 +78,7 @@ const write = (p, data) => { mkdir(path.dirname(p)); fs.writeFileSync(p, data); 
    {{COUNT_GAMES}}, {{COUNT_SKAZKI}}, {{COUNT_SHEETS}}, {{COUNT_ARTICLES}}.
    Игры - карточки трёх игровых категорий на /igry/ (без тренажёров), сказки - народные,
    авторские и зарубежные; листы - все печатные листы А4 (/pechat/ + /raskraski/:
-   .sheet-wrap и .print-sheet, кроме панели-диплома в рабочих листах по буквам);
+   .sheet-wrap, .print-sheet и .lg-paper, кроме панели-диплома в рабочих листах по буквам);
    статьи - уникальные статьи пяти категорий «Полезного» (JSON-LD категорий). */
 const countIgryGames = () => {
   const src = read(path.join(SRC, 'pages', 'igry.html'));
@@ -93,7 +94,7 @@ const countSheets = () => {
     let html = p.html;
     if (html == null && p.file) html = read(path.join(SRC, 'pages', p.file));
     if (!html) continue;
-    let n = (html.match(/class="sheet-wrap\b/g) || []).length + (html.match(/class="print-sheet\b/g) || []).length;
+    let n = (html.match(/class="(?:sheet-wrap|print-sheet|lg-paper)\b/g) || []).length;
     n += (html.match(/data-lp-game="/g) || []).length;
     if (/^\/pechat\/logopediya\/bukvy\/[^/]+\/$/.test(p.url)) n -= 1; // скрытая вкладка «Диплом»
     total += n;
@@ -132,6 +133,19 @@ const ASSET_SOURCES = {
   '/css/theme.css': 'styles/theme.css',
   '/css/main.css': 'styles/main.css',
   '/css/pechat.css': 'styles/pechat.css',
+  '/css/logogames.css': 'styles/logogames.css',
+  '/js/logogames.js': 'scripts/logogames.js',
+  '/css/adventures.css': 'styles/adventures.css',
+  '/js/adventures.js': 'scripts/adventures.js',
+  '/js/journey.js': 'scripts/journey.js',
+  '/js/island-workshop.js': 'scripts/island-workshop.js',
+  '/css/workshop.css': 'styles/workshop.css',
+  '/js/quest-cues.js': 'scripts/quest-cues.js',
+  '/js/star-story.js': 'scripts/star-story.js',
+  '/css/journey.css': 'styles/journey.css',
+  '/js/trip.js': 'scripts/trip.js',
+  '/js/missions.js': 'scripts/missions.js',
+  '/css/trip.css': 'styles/trip.css',
   '/js/main.js': 'scripts/main.js',
   '/js/theme.js': 'scripts/theme.js',
   '/js/mascots.js': 'scripts/mascots.js',
@@ -593,6 +607,7 @@ PAGES.push(...bukvyZadaniyaPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist
    + печатный лист А4». Данные — src/data/avtomatizatsiya.mjs, картинки —
    src/assets/avto/, интерактив — src/scripts/avto.js. */
 PAGES.push(...avtomatizatsiyaPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
+PAGES.push(...gameExtras(URL_PLACEHOLDER));
 
 /* «Рисуем поэтапно» (2026-12-08): /pechat/poetapno/ - хаб + 3 листа (кошка,
    машинка, снеговик - шаги из SVG-примитивов, шаг k = первые k этапов) +
@@ -1309,6 +1324,7 @@ const HUB_STAMPS = {
 
 for (const page of PAGES) {
   let html = page.html ?? read(path.join(SRC, 'pages', page.file));
+  html = withLogoGames(page.url, html, URL_PLACEHOLDER);
 
   /* Карточки раскрасок/прописей: токен стоит внизу, сразу под кнопками
      «Все …»/«Следующая буква». Убираем его - верхний баннер добавит билд. */
@@ -1962,6 +1978,7 @@ for (const part of ['src', 'vendor', 'style.css', 'assets/reader', 'assets/model
   copy(path.join(petRoot,part), path.join(petDist,part));
 }
 let petHtml = read(path.join(petRoot,'index.html'))
+  .replace('</head>', '<script defer src="/js/journey.js"></script></head>')
   .replace(/<link rel="icon" [^>]+>/, '<link rel="icon" href="/img/logo-360.webp">')
   .replace('href="./style.css"', 'href="/kot/style.css"')
   .replace('href="./vendor/three.module.js"', 'href="/kot/vendor/three.module.js"')
@@ -2041,7 +2058,10 @@ for (const [image, audio] of Object.entries(readingAssets)) {
   copy(path.join(assets, 'audio', 'bukvi', 'words', audio + '.mp3'), path.join(DIST, 'audio', 'words', image + '.mp3'));
 }
 copy(path.join(SHOWCASE,'..','assets','audio','sentences','kot_pet_moloko.mp3'),path.join(DIST,'audio','actions','kot_pet_moloko.mp3'));
-for (const clip of ['naidibukvu', 'poprobuietotslog', 'najminakartinu','soberislovo','soberipredlozhenie','narisui','nazhmisyuda']) {
+for (const effect of ['magic','star','bonus','pop']) {
+  copy(path.join(SHOWCASE,'..','assets','sounds',effect+'.mp3'),path.join(DIST,'audio','trip',effect+'.mp3'));
+}
+for (const clip of ['molodec','kakzdorovo','otlichno','super','podarokpoluchen','umniza','ura','votetoda','zdorovo','zdorovopoluchilos','uhhty','pobeda','tuspravilsya','myau','naidibukvu', 'poprobuietotslog', 'najminakartinu','soberislovo','soberipredlozhenie','narisui','nazhmisyuda']) {
   const file = path.join('audio', 'actions', clip + '.mp3');
   copy(path.join(SHOWCASE, '..', 'assets', file), path.join(DIST, file));
 }

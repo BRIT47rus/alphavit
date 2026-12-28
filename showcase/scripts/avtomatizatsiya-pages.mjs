@@ -10,6 +10,7 @@ import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
+import { extraSheet } from './logogames-sheets.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { taskVoice } from './zadanie-voice.mjs';
 import { AVTO_SOUNDS, validateAvto } from '../src/data/avtomatizatsiya.mjs';
@@ -574,6 +575,8 @@ const blockHtml = (sound, b, withVoiceScript) => {
 ${gamesHtml}
           ${taskVoice(`zadanie-avto-${sound.slug}-${b.id}`, b.taskVoice, withVoiceScript)}
         </div>
+
+        ${extraSheet('voice', b, sound.letter, withVoiceScript)}
 
         <section class="section-card az-sheet-holder" aria-label="Лист для печати: ${esc(b.title)}">
           <h2 class="visually-hidden">Лист для печати</h2>

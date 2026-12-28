@@ -11,6 +11,7 @@ import {
   esc, HOME, SECTION, head, bodyHtml, crumbsHtml, breadcrumbLd, creativeLd,
   sheetFrame, printActions, audienceLd, relatedList, prevNextLinks,
 } from './pechat-pages.mjs';
+import { extraSheet } from './logogames-sheets.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { taskVoice } from './zadanie-voice.mjs';
 import { PZ_SHEETS, pzOptions, validatePZ } from '../src/data/pervyj-zvuk.mjs';
@@ -151,6 +152,8 @@ const sheetPage = (site, sheet, idx) => {
         ${gameBlock(sheet)}
         ${taskVoice('zadanie-pz', `Посмотри на картинки: ${sheet.items.map((it) => it.word.toLowerCase()).join(', ')}. Назови каждую и выбери первую букву слова. Нажми на букву: сначала услышишь её звук, потом слово.`)}
       </section>
+
+      ${extraSheet('first', sheet)}
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
