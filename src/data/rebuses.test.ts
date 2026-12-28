@@ -7,6 +7,7 @@ import {
   REBUS_WARM_WORDS,
   rebusSegments,
   sessionOrderRebuses,
+  rebusCycle,
 } from './rebuses';
 
 /**
@@ -95,6 +96,13 @@ describe('варианты ответа: слоги', () => {
 });
 
 describe('порядок сессии', () => {
+  it('в каждом круге шесть простых и три сложных задания без повторов', () => {
+    for (const cycle of [rebusCycle((a) => a), rebusCycle((a) => [...a].reverse())]) {
+      expect(cycle.map((r) => r.elements.length)).toEqual([2, 2, 2, 2, 2, 2, 3, 3, 3]);
+      expect(new Set(cycle.map((r) => r.answer)).size).toBe(9);
+    }
+  });
+
   it('сначала 2-элементные, потом 3-элементные, без потерь', () => {
     const identity = <T,>(arr: T[]): T[] => [...arr];
     const order = sessionOrderRebuses(identity);

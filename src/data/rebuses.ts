@@ -387,6 +387,16 @@ export function sessionOrderRebuses(shuffleFn: <T>(arr: T[]) => T[]): Rebus[] {
   return [...byCount(2), ...byCount(3)];
 }
 
+// Полный пул начинается с длинной серии простых заданий. Отбираем
+// обе группы до запуска круга, чтобы ребёнок успел дойти до трёх частей.
+export function rebusCycle(shuffleFn: <T>(arr: T[]) => T[]): Rebus[] {
+  const order = sessionOrderRebuses(shuffleFn);
+  return [
+    ...order.filter((r) => r.elements.length === 2).slice(0, 6),
+    ...order.filter((r) => r.elements.length === 3).slice(0, 3),
+  ];
+}
+
 /**
  * Разрез ответа на сегменты элементов (для ленты победы): КОТЁНОК →
  * ['КОТ', 'Ё', 'НОК']. Границы совпадают с длинами элементов, инвариант

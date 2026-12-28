@@ -3,6 +3,7 @@ import { useVideoPlayer } from 'expo-video';
 // постер вместо чёрного прямоугольника у видео-реакций
 import VideoWithPoster from '../components/video/VideoWithPoster';
 import { EVENT_POSTERS } from '../utils/videoPosters';
+import { FoundKey, LetterKey } from '../components/missingLetter/LetterKey';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
@@ -17,11 +18,10 @@ import AttachedCat from '../components/mascot/AttachedCat';
 import PemuchkaButton from '../components/PemuchkaButton';
 import { isYandexPlatform } from '../utils/yandex';
 import { reportLetterAnswer } from '../utils/letterStats';
-import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
+import { SkiaConfettiOnDemand as Confetti, SkiaStarBurstOnDemand as SkiaStarBurst } from '../components/skia/SkiaEffects';
 // Праздник верного ответа (порт game v2): burst и ambient - переиспользуем
 // компоненты из components/game (не дублируем), эмодзи - из LETTER_WORDS.
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
-import { SkiaStarBurstOnDemand as SkiaStarBurst } from '../components/skia/SkiaEffects';
 import AmbientEmoji from '../components/game/AmbientEmoji';
 // Диско-фон победы (общий, волна game 2026-11-16): 5 градиентных кругов
 // вращаются за контентом при верном ответе.
@@ -137,6 +137,7 @@ export default function MissingLetterScreen() {
   const [solved, setSolved] = useState(false);
   const [sessionCount, setSessionCount] = useState(0);
   // Подряд идущие ошибки: с 2-й включаем подсветку правильного варианта + голосовую подсказку
+  const [hinted, setHinted] = useState(false);
   const [wrongStreak, setWrongStreak] = useState(0);
   // Серия правильных ответов подряд (задача 2)
   const [streak, setStreak] = useState(0);
@@ -207,6 +208,7 @@ export default function MissingLetterScreen() {
   // Хранится узел как unknown: тайпинги ref Animated.View на web и native
   // расходятся (ReactNativeElement / View | LegacyRef<View>), вызов -
   // по утиному признаку measureInWindow (см. handleOptionTap).
+  const correctKeyRef = useRef<View>(null);
   const optionViewRefs = useRef<Record<number, unknown>>({});
 
   const navigatingRef = useRef(false);
@@ -223,9 +225,9 @@ export default function MissingLetterScreen() {
   // Голосовые последовательности (фраза пузла / подсказка «Потерялась буква» +
   // буква): cleanup экрана их отменяет, чтобы фраза не дочитывалась в меню.
   const startVoiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const hintVersion = useRef(0);
   const hintVoiceRef = useRef<VoiceSequenceHandle | null>(null);
-  // EN (как в en-game): цепочка «🔁 Repeat» (EN слово → перевод) - отменяется
-  // кнопкой «Next», пропуском и уходом с экрана.
+  // Повтор останавливается при смене слова и уходе с экрана.
   const repeatVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   // Живые ссылки для PanResponder (P1-1 ревью 2026-11-02): PanResponder создаётся
   // один раз и замыкает значения первого рендера, поэтому goNextPuzzle / reduceMotion /
@@ -557,16 +559,18 @@ export default function MissingLetterScreen() {
   const availW = r.width - paddingH * 2 - r.s(20) - reactionSlotW * 2;
   const letterGap = r.s(r.isSmall ? 2 : 4);
   const letterByW = (availW - letterGap * (wordLength - 1)) / wordLength;
-  const letterByH = r.height * 0.22;
+  const shortPhone = !en && isPhone && r.height < 400 && r.width > r.height;
+  const letterByH = r.height * (shortPhone ? 0.12 : 0.22);
   const wordCharSize = Math.max(28, Math.floor(Math.min(letterByW, letterByH, 110)));
 
   const optionsGap = r.s(r.isSmall ? 6 : 10);
   const optionsAvailW = r.width - paddingH * 2 - optionsGap * 3;
   const buttonByW = optionsAvailW / 4;
-  const buttonByH = r.height * 0.24;
+  const buttonByH = r.height * (shortPhone ? 0.18 : 0.24);
   const optionSize = Math.max(56, Math.floor(Math.min(buttonByW, buttonByH, 130)));
   const optionFont = Math.floor(optionSize * 0.55);
   const optionRadius = optionSize * 0.25;
+  const socketSize = Math.max(44, Math.min(wordCharSize + 8, optionSize));
   // На маленьком телефоне - сетка 2×2 только при ТЕСНОЙ ШИРИНЕ (портрет или
   // узкий экран): на ландшафтном телефоне (native всегда landscape по
   // orientation-lock) места по горизонтали с избытком - один ряд из четырёх
@@ -639,7 +643,7 @@ export default function MissingLetterScreen() {
   const rsySize = adaptiveRsySize(r, portraitPhone);
   const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
   // Ландшафт телефона: зазор между верхней панелью и карточкой (иначе рамка касается кнопок)
-  const topGapPx = isPhone && !tightGroup ? r.s(18) : 0;
+  const topGapPx = isPhone && !tightGroup && !shortPhone ? r.s(18) : 0;
   const emojiAreaH =
     r.height -
     (topBarH + 22 + topGapPx + (wordCharSize + r.s(10) + r.s(12)) + optionsRowH + nextRowH + bannerHeight + rsyAreaH) -
@@ -658,7 +662,7 @@ export default function MissingLetterScreen() {
     Math.min(
       emojiBase,
       r.height * (portraitPhone ? 0.45 : isPhone ? 0.28 : 0.34),
-      Math.max(oldFootprint, Math.min(emojiAreaH, r.height * (portraitPhone ? 0.45 : isPhone ? 0.34 : 0.4))),
+      shortPhone ? r.height * 0.22 : Math.max(oldFootprint, Math.min(emojiAreaH, r.height * (portraitPhone ? 0.45 : isPhone ? 0.34 : 0.4))),
     ),
   );
   const emojiSize = frameSize - frameChrome;
@@ -700,6 +704,7 @@ export default function MissingLetterScreen() {
 
     setOptions(allOpts);
     setSolved(false);
+    setHinted(false);
     setWrongStreak(0); // новая буква - счётчик ошибок с нуля
     hintScale.setValue(1); // и сброшенная подсказка-пульс
     letterScale.setValue(0);
@@ -760,7 +765,7 @@ export default function MissingLetterScreen() {
     }, rewardMs > 0 ? Math.max(300, rewardMs - 1100) : 300);
     // currentMissing в зависимостях: смена пузла задаёт новую случайную позицию,
     // а с ней пересобираются варианты (correctLetter считается от currentMissing).
-  }, [puzzleIndex, currentMissing, correctLetter, puzzle.distractors, letterScale, schedule, clearReactionTimers, lang]);
+  }, [puzzleIndex, currentMissing, correctLetter, puzzle.distractors, letterScale, hintScale, schedule, clearReactionTimers, lang]);
 
   // Переход к следующему пузлу: вместе со сменой пузла выбираем случайную
   // позицию пропуска, чтобы ребёнок не привыкал к «_» на одном и том же месте.
@@ -769,6 +774,11 @@ export default function MissingLetterScreen() {
     // P3-9: модалка финала открыта - свайп/⏭ не перескакивают через неё.
     // Читаем ref, showSummary в deps не добавляем (P2-3).
     if (showSummaryRef.current) return;
+    hintVersion.current++;
+    hintVoiceRef.current?.cancel();
+    hintVoiceRef.current = null;
+    repeatVoiceRef.current?.cancel();
+    repeatVoiceRef.current = null;
     const next = (puzzleIndex + 1) % shuffledPuzzles.length;
     setCurrentMissing(Math.floor(Math.random() * shuffledPuzzles[next].word.length));
     setPuzzleIndex(next);
@@ -843,6 +853,7 @@ export default function MissingLetterScreen() {
   // Пульсация правильного варианта scale 1 → 1.15 → 1, три цикла
   // (общая для авто-подсказки после 2 ошибок и для кнопки 💡)
   const pulseCorrectHint = useCallback(() => {
+    setHinted(true);
     if (reduceMotion) return;
     hintScale.setValue(1);
     Animated.loop(
@@ -873,6 +884,7 @@ export default function MissingLetterScreen() {
       if (navigatingRef.current) return;
       if (solved) return;
 
+      const version = ++hintVersion.current;
       // Ответ гасит недозвучавшую подсказку: её второй шаг (буква) не должен
       // звучать поверх похвалы и слова-награды.
       hintVoiceRef.current?.cancel();
@@ -1012,17 +1024,17 @@ export default function MissingLetterScreen() {
           }, 100 + (ACTION_DURATIONS_MS['molodec'] ?? 960) + 150);
         }
 
-        letterScale.setValue(0);
-        Animated.spring(letterScale, {
+        letterScale.setValue(reduceMotion ? 1 : 0);
+        if (en && !reduceMotion) Animated.spring(letterScale, {
           toValue: 1,
           friction: 4,
           tension: 120,
           useNativeDriver: true,
         }).start();
 
-        Animated.sequence([
+        if (!reduceMotion) Animated.sequence([
           Animated.spring(emojiPulse, {
-            toValue: 1.25,
+            toValue: en ? 1.25 : 1.04,
             friction: 4,
             tension: 140,
             useNativeDriver: true,
@@ -1193,6 +1205,7 @@ export default function MissingLetterScreen() {
           // голосовая подсказка - сразу после «Не так»: записанная фраза +
           // имя потерявшейся буквы (склейка). TTS - только если файла нет.
           schedule(() => {
+            if (version !== hintVersion.current || navigatingRef.current || solvedRef.current) return;
             hintVoiceRef.current = playVoiceSequence([
               {
                 kind: 'action',
@@ -1206,7 +1219,7 @@ export default function MissingLetterScreen() {
         }
       }
     },
-    [solved, puzzle.word, correctLetter, options, reduceMotion, letterScale, emojiPulse, schedule, wrongStreak, pulseCorrectHint, streak, sessionCount, showReaction, r],
+    [solved, puzzle.word, correctLetter, options, reduceMotion, en, lang, letterScale, emojiPulse, schedule, wrongStreak, pulseCorrectHint, streak, sessionCount, showReaction, r],
   );
 
   // Кнопка 💡 - ребёнок сам просит подсказку: подсветить правильную букву
@@ -1216,7 +1229,9 @@ export default function MissingLetterScreen() {
     if (solved || navigatingRef.current) return;
     playSfx('click');
     pulseCorrectHint();
+    const version = ++hintVersion.current;
     schedule(() => {
+      if (version !== hintVersion.current || navigatingRef.current || solvedRef.current) return;
       // Склейка: «Потерялась буква» (actions/) + имя буквы (bukvi/).
       // Раньше это была одна TTS-фраза со строчной буквой - запись буквы
       // в ней не участвовала.
@@ -1262,7 +1277,7 @@ export default function MissingLetterScreen() {
     goNextPuzzle();
   }, [goNextPuzzle]);
 
-  // ─── Кнопка «🔁 Repeat» (EN-режим, как в en-game) ───
+  // Повтор после победы: в RU потерянная буква и слово, в EN слово и перевод.
   // Заново играет EN слово → русский перевод. Один голосовой поток:
   // playVoiceSequence сам глушит каналы и TTS от праздничной цепочки -
   // наложения нет. Нет записи перевода - TTS ru-RU внутри playRuWordSound;
@@ -1270,16 +1285,41 @@ export default function MissingLetterScreen() {
   const handleRepeat = useCallback(() => {
     if (!solved) return;
     playSfx('click');
-    repeatVoiceRef.current = playVoiceSequence([
+    repeatVoiceRef.current = playVoiceSequence(en ? [
       { kind: 'word', word: puzzle.word },
       { kind: 'ru', word: puzzle.word },
+    ] : [
+      { kind: 'letter', letter: correctLetter },
+      { kind: 'word', word: puzzle.word },
     ]);
-  }, [solved, puzzle.word]);
+  }, [solved, puzzle.word, correctLetter, en]);
 
   const renderWord = () => {
     return puzzle.word.split('').map((ch, i) => {
       // Пропуск - в случайной позиции (currentMissing), не в фиксированной из данных
       const isMissing = i === currentMissing;
+      if (isMissing && !en) {
+        return (
+          <TouchableOpacity
+            key={i}
+            accessibilityRole="button"
+            accessibilityLabel={solved ? `Повторить букву ${ch} и слово ${puzzle.word}` : 'Пропущенная буква'}
+            accessibilityHint={solved ? 'Послушать ещё раз' : 'Послушать подсказку'}
+            disabled={celebrating}
+            onPress={solved ? handleRepeat : handleHint}
+            style={[styles.socket, { width: socketSize, height: socketSize, marginHorizontal: letterGap / 2 }]}
+          >
+            {solved ? (
+              <FoundKey source={correctKeyRef} letter={ch} color={frameColor} size={socketSize} reduceMotion={reduceMotion} />
+            ) : (
+              <>
+                <Image source={require('../../assets/images/playsets/letter-socket.webp')} style={StyleSheet.absoluteFill} />
+                <Text style={{ color: APP_THEME.white, fontSize: socketSize * 0.58, fontWeight: '900' }}>?</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        );
+      }
       if (isMissing) {
         if (solved) {
           return (
@@ -1507,7 +1547,7 @@ export default function MissingLetterScreen() {
         {/* Слово с пропуском; слева - видео-реакция кота (успех / ошибка).
             Слот занят всегда: при показе видео ничего не сдвигается,
             длинное слово не наползает на кота (учтено в availW) */}
-        <View style={[styles.wordLine, tightGroup && { marginTop: r.s(8) }]}>
+        <View style={[styles.wordLine, !en && { zIndex: 1 }, tightGroup && { marginTop: r.s(8) }]}>
           <View style={[styles.reactionSlot, { width: reactionSlotW, height: reactionSize }]}>
             {reactionVideo && reactionPlayer && (
               <Reanimated.View
@@ -1646,19 +1686,19 @@ export default function MissingLetterScreen() {
                         selected: celebrationState === 'correct-revealed',
                       }}
                       style={[
-                        styles.optionButton,
+                        en && styles.optionButton,
                         {
                           width: optionSize,
                           height: optionSize,
                           marginHorizontal: optionsGap / 2,
                           borderRadius: optionRadius,
-                          backgroundColor: optColor,
+                          backgroundColor: en ? optColor : undefined,
                         },
-                        isCorrect && styles.optionButtonCorrect,
+                        en && isCorrect && styles.optionButtonCorrect,
                         // Праздник: статичное свечение угаданной (токен
                         // sparkGlow; анимация boxShadow в worklet на web даёт
                         // deprecation-варнинг - как в game)
-                        celebrationState === 'correct-revealed'
+                        en && celebrationState === 'correct-revealed'
                           ? {
                               boxShadow: [
                                 { offsetX: 0, offsetY: 0, blurRadius: 18, color: APP_THEME.sparkGlow },
@@ -1667,15 +1707,25 @@ export default function MissingLetterScreen() {
                           : null,
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.optionText,
-                          { fontSize: optionFont },
-                          isCorrect && styles.optionTextCorrect,
-                        ]}
-                      >
-                        {opt.letter}
-                      </Text>
+                      {!en ? (
+                        <View
+                          ref={opt.isCorrect ? correctKeyRef : undefined}
+                          collapsable={false}
+                          style={[isCorrect && { opacity: 0 }, hinted && opt.isCorrect && !solved && styles.keyHint]}
+                        >
+                          <LetterKey size={optionSize} color={optColor} letter={opt.letter} />
+                        </View>
+                      ) : (
+                        <Text
+                          style={[
+                            styles.optionText,
+                            { fontSize: optionFont },
+                            isCorrect && styles.optionTextCorrect,
+                          ]}
+                        >
+                          {opt.letter}
+                        </Text>
+                      )}
                     </TouchableOpacity>
                   </Animated.View>
                 </Animated.View>
@@ -1694,17 +1744,15 @@ export default function MissingLetterScreen() {
         <View style={[styles.nextRow, { height: nextRowH }]}>
           {solved && !celebrating && (
             <>
-              {en && (
-                <TouchableOpacity
-                  style={styles.repeatButton}
-                  onPress={handleRepeat}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Repeat: english word and translation"
-                >
-                  <Text style={styles.nextButtonText}>🔁 Repeat</Text>
-                </TouchableOpacity>
-              )}
+              <TouchableOpacity
+                style={styles.repeatButton}
+                onPress={handleRepeat}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={en ? 'Repeat: english word and translation' : 'Повторить букву и слово'}
+              >
+                <Text style={styles.nextButtonText}>{en ? '🔁 Repeat' : '🔊'}</Text>
+              </TouchableOpacity>
               <FlowButton
                 title={lang === 'en' ? 'Next →' : 'Далее →'}
                 onPress={handleNext}
@@ -2001,6 +2049,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  keyHint: {
+    backgroundColor: APP_THEME.accentYellow, borderRadius: SIZES.radiusMd,
+    outlineStyle: 'solid', outlineWidth: 3, outlineColor: APP_THEME.accentAmber,
+  },
+  socket: { alignItems: 'center', justifyContent: 'center' },
   wordChar: {
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,

@@ -12,6 +12,7 @@ function PieceFace({
   size,
   uid,
   hint = false,
+  selected = false,
   outline = false,
 }: {
   source: number;
@@ -24,6 +25,7 @@ function PieceFace({
   uid: string;
   /** Подсказка 💡 - золотой контур */
   hint?: boolean;
+  selected?: boolean;
   /** Тонкий контур (лоток и летящий кусочек - чтобы форма читалась на фоне) */
   outline?: boolean;
 }) {
@@ -55,8 +57,8 @@ function PieceFace({
           d={path}
           transform={`translate(${tab}, ${tab})`}
           fill="none"
-          stroke={hint ? APP_THEME.accentGold : APP_THEME.mosaicCellBorder}
-          strokeWidth={hint ? 3 : 2}
+          stroke={hint ? APP_THEME.accentGold : selected ? APP_THEME.accentBlueDark : APP_THEME.mosaicCellBorder}
+          strokeWidth={selected ? Math.min(5, tab) : hint ? 3 : 2}
           strokeLinejoin="round"
         />
       )}

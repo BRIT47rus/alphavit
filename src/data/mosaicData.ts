@@ -105,6 +105,8 @@ const SIDE_GAP_MIN = 12;
 export const SIDE_EDGE_PAD = 6;
 
 export type MosaicSidePlan = {
+  /** Плотные ровные колонки без наклона и сдвига. */
+  compact?: boolean;
   /** Сторона тела кусочка, px */
   piece: number;
   /** Зазор между боксами кусочков (вмещает пазловые выступы соседей) */
@@ -151,10 +153,8 @@ export type MosaicLayoutPlan = {
  * к мелкому (потолок idealPiece / 0.78 ячейки, пол - тап-зона 44 px).
  * Первый влезший вариант - лучший (холст максимален, затем кусочки).
  *
- * Fallback - 'tray': прежний лоток снизу (волна D). Он выбирается, если
- * колонки не дали холст не меньше лото́чного - на портретных окнах и тесных
- * ролях (например, 4×4 на 568×320: боковые 3×3 подколонки шире экрана).
- * Логика лотка сохранена дословно, чтобы fallback не регрессировал.
+ * Если обычные колонки не влезли, пробуем плотные колонки без разброса,
+ * затем лоток снизу. В первую очередь сохраняем зоны нажатия от 44 px.
  *
  * Кусок в колонках намеренно МЕНЬШЕ ячейки (≤ 0.78): при snap кусочек
  * «вырастает» до размера ячейки (targetScale = cell/ps).
@@ -163,12 +163,13 @@ export type MosaicLayoutPlan = {
  */
 export function computeMosaicLayout(
   count: number,
-  level: number,
+  level: MosaicLevel,
   availW: number,
   availH: number,
   idealPiece: number,
+  columnHeight = availH,
 ): MosaicLayoutPlan {
-  const lv = Math.max(1, Math.round(Math.sqrt(Math.max(level, 1))));
+  const lv = level;
   const W = Math.max(1, availW);
   const H = Math.max(1, availH);
 
@@ -186,31 +187,29 @@ export function computeMosaicLayout(
     const rows = Math.ceil(count / capCount);
     // ряды выравниваем: 4 куска при ёмкости 3 - это 2+2, а не 3+1
     const perRow = Math.max(1, Math.min(cap, Math.ceil(count / rows)));
-    // (rows + 1) * gap - запас на округления flexWrap и «дыхание» лотка,
-    // 2 * tabDepth - пазловые выступы торчат за сетку лотка сверху и снизу
-    const trayH = rows * piece + (rows + 1) * gap + 2 * tabDepthFor(piece);
+    const trayH = rows * piece + (rows - 1) * gap + 2 * tabDepthFor(piece);
     return { piece, gap, rows, perRow, trayH };
   };
 
   const PIECE_SCALES = [0.72, 0.62, 0.55];
   const TRAY_MIN_PIECE = 30;
 
-  const trayFit = (board: number) => {
+  const trayFit = (board: number, minPiece: number) => {
     const cell = board / lv;
     for (const scale of PIECE_SCALES) {
-      let piece = Math.max(TRAY_MIN_PIECE, Math.min(Math.floor(cell * scale), idealPiece));
+      let piece = Math.max(minPiece, Math.min(Math.floor(cell * scale), idealPiece));
       let t = trayFor(piece);
       // мелочь (2×2 / 3×3): если все куски почти влезают в один ряд -
       // чуть уменьшаем их, чтобы лоток не разъезжался на два ряда
       if (count <= 9 && t.rows > 1 && t.rows <= 2) {
         const gap = gapFor(piece);
         const oneRow = Math.floor((W - (count - 1) * gap) / count);
-        if (oneRow >= TRAY_MIN_PIECE && oneRow >= piece * 0.85) {
+        if (oneRow >= minPiece && oneRow >= piece * 0.85) {
           piece = oneRow;
           t = trayFor(piece);
         }
       }
-      if (board + t.trayH <= H) return t;
+      if (board * 1.045 + 4 + t.trayH <= H) return t;
     }
     return null;
   };
@@ -218,18 +217,15 @@ export function computeMosaicLayout(
   const trayCeil = Math.min(H * 0.78, W * 0.92, 44 * lv * 8);
   const trayFloor = Math.min(trayCeil, Math.max(44 * lv, 88));
   let tray = { board: 0, piece: 0, gap: 0, rows: 0, perRow: 0 };
-  for (let board = trayCeil; board >= trayFloor; board -= 4) {
-    const t = trayFit(board);
-    if (t) {
-      tray = {
-        board: Math.floor(board),
-        piece: t.piece,
-        gap: t.gap,
-        rows: t.rows,
-        perRow: t.perRow,
-      };
-      break;
+  for (const minPiece of [MOSAIC_PIECE_MIN, TRAY_MIN_PIECE]) {
+    for (let board = Math.floor(trayCeil); board >= trayFloor; board--) {
+      const t = trayFit(board, minPiece);
+      if (t) {
+        tray = { board, piece: t.piece, gap: t.gap, rows: t.rows, perRow: t.perRow };
+        break;
+      }
     }
+    if (tray.board) break;
   }
   if (tray.board === 0) {
     // Совсем тесно (крошечный landscape): минимальный холст и мелкий лоток.
@@ -237,7 +233,7 @@ export function computeMosaicLayout(
     // нижний ряд кусочков уезжает за экран
     const t = trayFor(TRAY_MIN_PIECE);
     tray = {
-      board: Math.floor(Math.max(44, Math.min(trayFloor, W, H - t.trayH))),
+      board: Math.floor(Math.max(44, Math.min(trayFloor, W, (H - t.trayH - 4) / 1.045))),
       piece: t.piece,
       gap: t.gap,
       rows: t.rows,
@@ -285,7 +281,24 @@ export function computeMosaicLayout(
     }
   }
 
-  // Колонки не дали холст не меньше лото́чного (портрет/тесные роли) → лоток
+  // Без разброса выступы соседей помещаются в один зазор. Абсолютные
+  // колонки занимают и вертикальные поля контента, в отличие от лотка.
+  const piece = MOSAIC_PIECE_MIN;
+  const gap = gapFor(piece);
+  const pitch = piece + gap;
+  for (let cols = 1; cols <= 3; cols++) {
+    const rows = Math.ceil(leftCount / cols);
+    const sideH = rows * pitch;
+    const sideW = cols * pitch;
+    const board = Math.min(sideCeil, Math.floor((W - 2 * (sideW + 2 * SIDE_EDGE_PAD)) / 1.09));
+    if (sideH <= columnHeight && board >= Math.max(tray.board, lv * MOSAIC_PIECE_MIN)) {
+      return {
+        mode: 'side', boardSize: board, pieceSize: piece, gap, rows: 0, perRow: 0,
+        side: { compact: true, piece, gap, cols, rows, sideW, sideH },
+      };
+    }
+  }
+
   return {
     mode: 'tray',
     boardSize: tray.board,

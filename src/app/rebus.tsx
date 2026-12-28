@@ -43,6 +43,7 @@ import {
   View,
 } from 'react-native';
 
+import Reanimated, { cubicBezier } from 'react-native-reanimated';
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import ColoredWord from '../components/ColoredWord';
@@ -52,7 +53,7 @@ import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import ScreenBackground from '../components/ScreenBackground';
 import { SkiaConfettiOnDemand as Confetti, SkiaStarBurstOnDemand as SkiaStarBurst } from '../components/skia/SkiaEffects';
 
-import { REBUSES, REBUS_EMOJI, REBUS_OPTION_SYLLABLES, rebusSegments, sessionOrderRebuses, type Rebus, type RebusElement } from '../data/rebuses';
+import { REBUSES, REBUS_EMOJI, REBUS_OPTION_SYLLABLES, rebusSegments, rebusCycle, type Rebus, type RebusElement } from '../data/rebuses';
 import { getBuildWordImage } from '../data/buildWordImages';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import { addStars, incrementBestScore } from '../utils/storage';
@@ -95,9 +96,8 @@ type OptionCard = {
 
 let nextOptionId = 1;
 
-/** Сколько ребусов в одном «круге» до модалки «Все ребусы разгаданы»
- *  и ⭐: пул вырос до 28, а цикл награды оставлен 9 (не марафон). */
-const REBUS_CYCLE_SIZE = 9;
+const chestClosed = require('../../assets/images/playsets/chest.webp');
+const chestOpen = require('../../assets/images/playsets/chest-open.webp');
 
 // Интерполяция тряски кешируется по Animated.Value (паттерн missing-letter)
 const shakeCache = new WeakMap<Animated.Value, Animated.AnimatedInterpolation<number>>();
@@ -139,7 +139,7 @@ export default function RebusScreen() {
   const subscriptionActive = useSubscriptionActive();
 
   // Порядок сессии: пересобирается на «Ещё раз» после полного круга
-  const [order, setOrder] = useState<Rebus[]>(() => sessionOrderRebuses(shuffle));
+  const [order, setOrder] = useState<Rebus[]>(() => rebusCycle(shuffle));
   const [index, setIndex] = useState(0);
   const rebus = order[index] ?? REBUSES[0];
 
@@ -149,6 +149,7 @@ export default function RebusScreen() {
   const [celebrating, setCelebrating] = useState(false);
   // Сколько сегментов ленты открыто (0..elements.length), -1 - слово склеено
   const [revealed, setRevealed] = useState(-1);
+  const [speaking, setSpeaking] = useState(-1);
   const [wrongStreak, setWrongStreak] = useState(0);
   // Счёт сессии: полный круг из 9 ребусов - модалка «все разгаданы»
   const [solvedCount, setSolvedCount] = useState(0);
@@ -185,6 +186,13 @@ export default function RebusScreen() {
     return id;
   }, []);
 
+  // Повтор шифра и отложенная подсказка прерываются любым новым действием.
+  const clearCues = useCallback(() => {
+    pendingTimeoutsRef.current.forEach(clearTimeout);
+    pendingTimeoutsRef.current = [];
+    setSpeaking(-1);
+  }, []);
+
   // Подсветка элемента: пружинка 1 → 1.12 → 1 (или мгновенно при reduceMotion)
   const pulseElement = useCallback(
     (i: number) => {
@@ -212,23 +220,14 @@ export default function RebusScreen() {
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const headerIconEmoji = Math.round(topBarBtnH * 0.45);
 
-  // Шифр: карточки + знаки «+»/«=»/«?». Ширина считается ЧЕСТНО: резервируем
-  // знаки (их ровно count: (count-1) «плюс» + 1 «равно») и бейдж «?»;
-  // если «?» не влезает (узкий телефон, 3 элемента) - остаётся «=»,
-  // ответы и так живут в вариантах ниже.
-  const signW = r.s(r.isSmall ? 14 : 20);
-  const signPad = r.s(4);
-  const Q_SCALE = 0.72;
+  // Весь шифр вместе с сундуком помещается в один ряд и на 320 px.
   const count = rebus.elements.length;
   const availW = r.width - paddingH * 2;
-  const cardByW = (availW - count * (signW + signPad * 2) - r.s(6)) / (count + Q_SCALE);
-  const cardSize = Math.max(
-    56,
-    Math.floor(Math.min(cardByW, r.height * (portraitPhone ? 0.24 : isPhone ? 0.26 : 0.3), 150)),
-  );
-  const qBadgeW = Math.round(cardSize * Q_SCALE);
-  const qFits = count * cardSize + count * (signW + signPad * 2) + qBadgeW <= availW;
-  const cardRadius = Math.max(10, Math.round(cardSize * 0.18));
+  const signW = Math.min(r.s(22), Math.floor(availW * 0.05));
+  const gap = portraitPhone ? 2 : 4;
+  const cardByW = (availW - count * (signW + gap * 2)) / (count + 1);
+  const cardSize = Math.floor(Math.min(cardByW, r.height * (portraitPhone ? 0.24 : isPhone ? 0.26 : 0.3), 150));
+  const cardRadius = cardSize < 84 ? SIZES.radiusSm : SIZES.radiusLg;
 
   // Варианты: портрет телефона - колонка из трёх широких карт (крупный тап),
   // остальное - ряд из трёх карточек. Вариант - слово по слогам без
@@ -340,29 +339,39 @@ export default function RebusScreen() {
   // ─── Тап по элементу шифра: повторить его голосом ───────
   const handleElementTap = useCallback(
     (i: number) => {
-      if (solved || navigatingRef.current || showSummary) return;
+      if (navigatingRef.current || showSummary) return;
+      clearCues();
       playSfx('click');
-      roundVoiceRef.current = playVoiceSequence([elementStep(rebus.elements[i])], { gapMs: 0 });
+      const step = elementStep(rebus.elements[i]);
+      roundVoiceRef.current = playVoiceSequence([step], { gapMs: 0 });
+      setSpeaking(i);
+      schedule(() => setSpeaking(-1), stepDuration(step));
       pulseElement(i);
     },
-    [rebus, solved, pulseElement, showSummary],
+    [rebus, clearCues, pulseElement, schedule, showSummary],
   );
 
   // ─── Кнопка 🔁: перечитать весь шифр ────────────────────
   const handleRepeat = useCallback(() => {
-    if (solved || navigatingRef.current || showSummary) return;
+    if (navigatingRef.current || showSummary) return;
+    clearCues();
     playSfx('click');
     const steps = rebus.elements.map(elementStep);
+    if (solved) steps.push({ kind: 'word', word: rebus.answer });
     const handle = playVoiceSequence(steps, { gapMs: ELEMENT_GAP_MS });
     roundVoiceRef.current = handle;
     if (handle.totalMs === 0) return;
     let cursor = 0;
     steps.forEach((step, i) => {
       const at = cursor;
-      schedule(() => pulseElement(i), at);
+      schedule(() => {
+        setSpeaking(i);
+        if (i < rebus.elements.length) pulseElement(i);
+      }, at);
       cursor += stepDuration(step) + ELEMENT_GAP_MS;
     });
-  }, [rebus, solved, pulseElement, schedule, showSummary]);
+    schedule(() => setSpeaking(-1), handle.totalMs);
+  }, [rebus, solved, pulseElement, schedule, showSummary, clearCues]);
 
   // ─── Сегмент ленты: пружинка появления ───────────────────
   const revealSegment = useCallback(
@@ -382,6 +391,7 @@ export default function RebusScreen() {
   const handleOptionTap = useCallback(
     (opt: OptionCard) => {
       if (navigatingRef.current || solved || showSummary) return;
+      clearCues();
       // Ответ гасит недозвучавшую подсказку - похвала не накладывается
       hintVoiceRef.current?.cancel();
       hintVoiceRef.current = null;
@@ -494,12 +504,16 @@ export default function RebusScreen() {
         const at = cursor;
         if (i >= 1 && i <= rebus.elements.length) {
           const segIdx = i - 1;
-          schedule(() => revealSegment(segIdx), at);
+          schedule(() => {
+            setSpeaking(segIdx);
+            revealSegment(segIdx);
+          }, at);
         }
         cursor += stepDuration(step) + ELEMENT_GAP_MS;
       });
       // Слово склеено: сегменты сходятся в одно слово
       schedule(() => {
+        setSpeaking(-1);
         setRevealed(rebus.elements.length);
         mergedWordScale.setValue(reduceMotion ? 1 : 0.4);
         if (!reduceMotion) {
@@ -510,11 +524,9 @@ export default function RebusScreen() {
             useNativeDriver: true,
           }).start();
         }
-      }, cursor - ELEMENT_GAP_MS);
+      }, cursor - ELEMENT_GAP_MS - stepDuration(winSteps[winSteps.length - 1]));
 
-      // Полный круг из ДЕВЯТИ ребусов (REBUS_CYCLE_SIZE, не весь пул 28 -
-      // марафон не по возрасту): модалка после конца цепочки
-      const cycleDone = newCount % REBUS_CYCLE_SIZE === 0;
+      const cycleDone = newCount === order.length;
       schedule(
         () => {
           navigatingRef.current = false;
@@ -529,22 +541,25 @@ export default function RebusScreen() {
         winHandle.totalMs + VOICE_TAIL_BUFFER_MS,
       );
     },
-    [rebus, options, reduceMotion, wrongStreak, solvedCount, schedule, pulseCorrectHint, revealSegment, r, mergedWordScale, solved, showSummary],
+    [rebus, options, clearCues, order.length, reduceMotion, wrongStreak, solvedCount, schedule, pulseCorrectHint, revealSegment, r, mergedWordScale, solved, showSummary],
   );
 
   // ─── «Далее» ─────────────────────────────────────────────
   const handleNext = useCallback(() => {
-    if (showSummary) return;
+    if (showSummary || navigatingRef.current) return;
+    clearCues();
+    roundVoiceRef.current?.cancel();
+    roundVoiceRef.current = null;
     playSfx('click');
     setIndex((i) => (i + 1) % order.length);
-  }, [order.length, showSummary]);
+  }, [order.length, showSummary, clearCues]);
 
   // Модалка «все разгаданы»: новый перемешанный порядок, счёт с нуля
   const handleRestart = useCallback(() => {
     playSfx('click');
     setShowSummary(false);
     setSolvedCount(0);
-    setOrder(sessionOrderRebuses(shuffle));
+    setOrder(rebusCycle(shuffle));
     setIndex(0);
   }, []);
 
@@ -572,6 +587,7 @@ export default function RebusScreen() {
                 ? `Буква ${el.letter}`
                 : `Слог ${el.kind === 'chunk' ? el.sound : ''}`
           }
+          disabled={celebrating}
           onPress={() => handleElementTap(i)}
           activeOpacity={0.85}
           style={[
@@ -581,7 +597,7 @@ export default function RebusScreen() {
               height: cardSize,
               borderRadius: cardRadius,
               backgroundColor: isLetter ? palette : APP_THEME.surface,
-              borderColor: isPicture ? palette : 'transparent',
+              borderColor: speaking === i ? APP_THEME.accentGold : isPicture ? palette : 'transparent',
               ...SIZES.shadowMd,
             },
           ]}
@@ -653,7 +669,8 @@ export default function RebusScreen() {
             {
               height: optCardH,
               borderRadius: SIZES.radiusLg,
-              borderColor: opt.isCorrect && solved ? APP_THEME.accentGreen : APP_THEME.hairline,
+              borderColor: isHintTarget || (opt.isCorrect && speaking === count)
+                ? APP_THEME.accentGold : opt.isCorrect && solved ? APP_THEME.accentGreen : APP_THEME.hairline,
               ...SIZES.shadowSm,
             },
           ]}
@@ -722,7 +739,7 @@ export default function RebusScreen() {
           <View style={styles.topZoneCenter}>
             <TouchableOpacity
               onPress={handleRepeat}
-              disabled={solved}
+              disabled={celebrating}
               accessibilityRole="button"
               accessibilityLabel="Перечитать шифр"
               style={[styles.iconButton, { width: topBarBtnH, height: topBarBtnH, borderRadius: SIZES.radiusRound }]}
@@ -737,7 +754,7 @@ export default function RebusScreen() {
 
         {/* Шифр (flex: гасит остаток высоты, карточки по центру) */}
         <View style={styles.cipherZone}>
-          <View style={styles.cipherRow}>
+          <View style={[styles.cipherRow, { gap }]}>
             {rebus.elements.map((el, i) => (
               <React.Fragment key={`wrap-${i}`}>
                 {i > 0 && (
@@ -747,21 +764,28 @@ export default function RebusScreen() {
               </React.Fragment>
             ))}
             <Text style={[styles.sign, { width: signW, fontSize: Math.round(cardSize * 0.22) }]}>=</Text>
-            {qFits && (
-              <View
-                style={[
-                  styles.qBadge,
-                  {
-                    width: qBadgeW,
-                    height: qBadgeW,
-                    borderRadius: qBadgeW / 2,
-                    backgroundColor: APP_THEME.surfaceMuted,
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={solved ? 'Послушать части и ответ' : 'Сундук. Послушать шифр'}
+              onPress={handleRepeat}
+              disabled={celebrating}
+              activeOpacity={0.8}
+              style={{ width: cardSize, height: cardSize }}
+            >
+              <Reanimated.View
+                key={solved ? 'open' : 'closed'}
+                style={[StyleSheet.absoluteFill, solved && !reduceMotion && {
+                  animationName: {
+                    from: { transform: [{ translateY: 6 }, { scale: 0.91 }] },
+                    to: { transform: [{ translateY: 0 }, { scale: 1 }] },
                   },
-                ]}
+                  animationDuration: 340,
+                  animationTimingFunction: cubicBezier(0.23, 1, 0.32, 1),
+                }]}
               >
-                <Text style={[styles.qText, { fontSize: qBadgeW * 0.42 }]}>?</Text>
-              </View>
-            )}
+                <Image source={solved ? chestOpen : chestClosed} style={StyleSheet.absoluteFill} />
+              </Reanimated.View>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -813,10 +837,10 @@ export default function RebusScreen() {
         <Modal visible={showSummary} transparent animationType="fade" onRequestClose={handleRestart}>
           <View style={styles.modalBackdrop}>
             <View style={[styles.modalCard, SIZES.shadowXl]}>
-              <Text style={styles.modalEmoji}>🔐🎉</Text>
+              <Image source={chestOpen} style={{ width: 88, height: r.height < 400 ? 50 : 88 }} contentFit="contain" />
               <Text style={styles.modalTitle}>Все ребусы разгаданы!</Text>
               <Text style={styles.modalText}>
-                Ты раскрыл {REBUS_CYCLE_SIZE} секретных слов. Пройдём круг ещё раз?
+                Ты раскрыл {order.length} секретных слов. Пройдём круг ещё раз?
               </Text>
               <FlowButton
                 title="Ещё раз 🔁"
@@ -846,7 +870,7 @@ const styles = StyleSheet.create({
   },
 
   cipherZone: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  cipherRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  cipherRow: { flexDirection: 'row', alignItems: 'center' },
 
   elementCard: {
     alignItems: 'center',
@@ -866,14 +890,6 @@ const styles = StyleSheet.create({
     color: APP_THEME.textSecondary,
     fontWeight: '800',
   },
-
-  qBadge: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: APP_THEME.hairline,
-  },
-  qText: { color: APP_THEME.textSecondary, fontWeight: '800' },
 
   optionsZone: { justifyContent: 'flex-end' },
   optionsRow: { flexDirection: 'row', gap: 10 },
@@ -929,7 +945,6 @@ const styles = StyleSheet.create({
     gap: 12,
     maxWidth: 360,
   },
-  modalEmoji: { fontSize: 44, lineHeight: 52 },
   modalTitle: { fontSize: 22, fontWeight: '800', color: APP_THEME.textPrimary, textAlign: 'center' },
   modalText: { fontSize: 16, lineHeight: 22, color: APP_THEME.textSecondary, textAlign: 'center' },
 });
