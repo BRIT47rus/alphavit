@@ -233,14 +233,6 @@ def machine():
     orb((0,-.37,.43),(.121,.06,.121),gold)
     shot('hammer',.54,1.13,(0,-8,1),144,144)
 
-house('vowels',red,peach,1)
-house('consonants',blue,mint,-1)
-balloon('berry',red,peach)
-balloon('ocean',blue,glass)
-balloon('mango',honey,gold)
-balloon('iris',purple,peach)
-balloon('lime',teal,grass)
-machine()
 
 def vault():
     clear()
@@ -305,6 +297,15 @@ def shelf():
     box((0,-.647,.565),(9.53,.036,.047),peach,.016)
     shot('shelf',.506,10.06,(0,-9,1.24),960,104)
 
-vault()
-lens()
-shelf()
+if __name__ == '__main__':
+    house('vowels',red,peach,1)
+    house('consonants',blue,mint,-1)
+    balloon('berry',red,peach)
+    balloon('ocean',blue,glass)
+    balloon('mango',honey,gold)
+    balloon('iris',purple,peach)
+    balloon('lime',teal,grass)
+    machine()
+    vault()
+    lens()
+    shelf()

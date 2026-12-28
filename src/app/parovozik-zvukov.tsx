@@ -26,6 +26,7 @@ import {
   Modal,
   PanResponder,
   SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -35,7 +36,7 @@ import {
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import { Image } from 'expo-image';
-import ColoredWord from '../components/ColoredWord';
+import { CargoPicture, Engine, Wagon } from '../components/SoundTrain';
 import FlowButton from '../components/common/FlowButton';
 import MusicButton from '../components/MusicButton';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
@@ -60,23 +61,17 @@ import { APP_THEME } from '../utils/theme';
 import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { useReduceMotion } from '../utils/motion';
+import { soundTrainLayout } from '../utils/soundTrainLayout';
 import { useResponsive } from '../utils/responsive';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { playSfx, refreshSoundSettings, stopActionSound, stopLetterSound, stopSyllableSound, stopWordSound } from '../utils/sounds';
 import { Speech } from '../utils/speech';
 import { playVoiceSequence, type VoiceSequenceHandle, type VoiceStep } from '../utils/voiceSequence';
 import { shuffle } from '../utils/randomize';
-import { getBuildWordImage } from '../data/buildWordImages';
 
 type Phase = 'intro' | 'play' | 'done';
 
 const POS_LIST: ParovozikPos[] = [1, 2, 3];
-/** Цвет вагона по положению звука (синий / фиолетовый / зелёный, как на сайте). */
-const POS_COLOR: Record<ParovozikPos, string> = {
-  1: APP_THEME.accentBlue,
-  2: APP_THEME.accentViolet,
-  3: APP_THEME.accentGreen,
-};
 const TASK_QUESTION = 'Где спрятался этот звук: в начале, в середине или в конце?';
 /** Пауза между шагами голоса: записи не слипаются. */
 const VOICE_GAP_MS = 200;
@@ -120,8 +115,7 @@ export default function ParovozikScreen() {
   const [index, setIndex] = useState(0);
   // Поколение прохода: новый старт озвучивает первое задание заново
   const [runId, setRunId] = useState(0);
-  // Грузы в уже занятых вагонах текущего раунда (картинка или эмодзи-фолбэк)
-  const [placed, setPlaced] = useState<Partial<Record<ParovozikPos, ParovozikRound>>>({});
+  const [review, setReview] = useState<ParovozikRound | null>(null);
   const [selected, setSelected] = useState(false);
   const [misses, setMisses] = useState(0);
   const [solved, setSolved] = useState(false);
@@ -166,19 +160,12 @@ export default function ParovozikScreen() {
   const tightGroup = portraitPhone || tabletViewport;
 
   const topBarPadTop = r.s(isPhone ? 6 : 10);
-  const topBarBtnH = r.s(r.isSmall ? 44 : 52);
+  const topBarBtnH = Math.max(44, r.s(r.isSmall ? 44 : 52));
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const headerIconEmoji = Math.round(topBarBtnH * 0.45);
 
   const availW = r.width - paddingH * 2;
-  const locoW = r.s(isPhone ? 44 : 56);
-  const wagonGap = r.s(6);
-  const wagonW = Math.max(84, Math.min(r.s(isPhone ? 110 : 140), Math.floor((availW - locoW - wagonGap * 3) / 3)));
-  const wagonH = r.s(isPhone ? 80 : 100);
-  const cargoSize = Math.max(88, Math.min(Math.floor(r.height * 0.26), Math.floor(r.width * 0.4), 180));
-  const cargoRadius = Math.max(14, Math.round(cargoSize * 0.2));
-  const soundBadge = r.s(isPhone ? 44 : 52);
-  const nextRowH = r.s(56);
+  const nextRowH = Math.max(52, r.s(56));
 
   // Баннеры: та же схема, что у «Ребусов» (веб; РСЯ-заглушка - портрет и планшеты)
   const desktopRsy = r.isWeb && !r.isMobilePhone && !tabletViewport && r.width >= 1400 && !isYandexPlatform();
@@ -186,6 +173,11 @@ export default function ParovozikScreen() {
     r.isWeb && !r.isMobilePhone && !subscriptionActive && !tabletViewport && !desktopRsy ? 56 : 0;
   const rsyShown = isRsySurfaceEnabled() && (tightGroup || desktopRsy);
   const rsySize = adaptiveRsySize(r, portraitPhone);
+  const fieldHeight = r.height - topBarH - nextRowH - bannerHeight - (rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0);
+  const badgeSize = r.s(isPhone ? 44 : 52);
+  const { compact, wagonW, cargoSize } = soundTrainLayout(r.width, fieldHeight, badgeSize + 2 * r.s(6));
+  const locoW = wagonW * 1.12;
+  const soundBadge = compact ? 32 : badgeSize;
 
   // ─── Фокус: прогрев + cleanup голоса ────────────────────
   useFocusEffect(
@@ -274,10 +266,10 @@ export default function ParovozikScreen() {
   const startRun = useCallback(() => {
     playSfx('click');
     stopPulses();
+    setReview(null);
     setOrder(parovozikSessionOrder(shuffle));
     setIndex(0);
     setRunId((n) => n + 1);
-    setPlaced({});
     setSelected(false);
     setMisses(0);
     setSolved(false);
@@ -310,7 +302,6 @@ export default function ParovozikScreen() {
     stopPulses();
     lockRef.current = false;
     setIndex((i) => i + 1);
-    setPlaced({});
     setSelected(false);
     setMisses(0);
     setSolved(false);
@@ -326,7 +317,7 @@ export default function ParovozikScreen() {
       setSolved(true);
       setSelected(false);
       setHintPos(null);
-      setPlaced((p) => ({ ...p, [cur.pos]: cur }));
+      stopPulses();
       playSfx('correct');
       void incrementBestScore('parovozikWords').catch(() => {});
       celebrate(cur.pos);
@@ -347,7 +338,7 @@ export default function ParovozikScreen() {
         { gapMs: 250 },
       );
     },
-    [celebrate],
+    [celebrate, stopPulses],
   );
 
   const deliver = useCallback(
@@ -429,11 +420,13 @@ export default function ParovozikScreen() {
   // Актуальные значения для PanResponder (он создаётся один раз)
   const latest = useRef({
     canPlay: false,
+    reduceMotion,
     deliver: (_pos: ParovozikPos) => {},
     toggle: () => {},
   });
   useEffect(() => {
     latest.current = {
+      reduceMotion,
       canPlay: phase === 'play' && !solved && !!round,
       deliver: (pos) => deliver(pos, false),
       toggle: toggleSelect,
@@ -447,20 +440,17 @@ export default function ParovozikScreen() {
         onPanResponderGrant: () => measureWagons(),
         onPanResponderMove: Animated.event([null, { dx: cargoPan.x, dy: cargoPan.y }], { useNativeDriver: false }),
         onPanResponderRelease: (e, g) => {
-          const back = () =>
-            Animated.spring(cargoPan, { toValue: { x: 0, y: 0 }, friction: 7, useNativeDriver: false }).start();
           if (Math.abs(g.dx) + Math.abs(g.dy) < 10) {
             cargoPan.setValue({ x: 0, y: 0 });
             latest.current.toggle();
             return;
           }
           const pos = wagonAt(e.nativeEvent.pageX, e.nativeEvent.pageY);
-          back();
+          if (latest.current.reduceMotion) cargoPan.setValue({ x: 0, y: 0 });
+          else Animated.spring(cargoPan, { toValue: { x: 0, y: 0 }, friction: 7, useNativeDriver: false }).start();
           if (pos) latest.current.deliver(pos);
         },
-        onPanResponderTerminate: () => {
-          Animated.spring(cargoPan, { toValue: { x: 0, y: 0 }, friction: 7, useNativeDriver: false }).start();
-        },
+        onPanResponderTerminate: () => cargoPan.setValue({ x: 0, y: 0 }),
       }),
     [cargoPan, measureWagons, wagonAt],
   );
@@ -484,38 +474,42 @@ export default function ParovozikScreen() {
     roundVoiceRef.current = playVoiceSequence([{ kind: 'word', word: round.word.toLowerCase() }], { gapMs: 0 });
   }, [round, phase]);
 
+  const replayCargo = useCallback((cargo: ParovozikRound) => {
+    roundVoiceRef.current = playVoiceSequence([
+      { kind: 'letter', letter: cargo.sound },
+      { kind: 'word', word: cargo.word.toLowerCase() },
+    ]);
+  }, []);
+
   const handleWagonTap = useCallback(
     (pos: ParovozikPos) => {
-      if (!round || solved || phase !== 'play') return;
-      if (selected) deliver(pos, false);
+      if (!round || phase !== 'play') return;
+      if (solved && pos === round.pos) replayCargo(round);
+      else if (selected) deliver(pos, false);
       else tapWagonInfo(pos);
     },
-    [round, solved, phase, selected, deliver, tapWagonInfo],
+    [round, solved, phase, selected, deliver, tapWagonInfo, replayCargo],
   );
 
   // ─── Рендер ──────────────────────────────────────────────
   const counterText = phase === 'play' && round ? `Груз ${index + 1} из ${order.length || PAROVOZIK_RUN_SIZE}` : '';
-  // Картинка-груза: webp из общей карты, если есть; иначе эмодзи (страховка)
-  const cargoArt = round ? getBuildWordImage(round.word) : null;
   // Слово после победы не должно рваться: кегль по длине слова и ширине ряда
   const wordFont = round
-    ? Math.max(18, Math.min(r.s(isPhone ? 34 : 44), Math.floor(availW / (round.word.length * 0.8))))
+    ? Math.max(18, Math.min(r.s(isPhone ? 34 : 44), Math.floor((compact ? availW - 180 : availW) / (round.word.length + 1))))
     : 20;
   const badgeColor = round ? LETTER_COLORS[round.sound] ?? APP_THEME.accentBlue : APP_THEME.accentBlue;
 
   const renderWagon = (pos: ParovozikPos) => {
     const anim = wagonAnim[pos];
     const isHint = hintPos === pos && !solved;
-    const filled = placed[pos];
-    const filledArt = filled ? getBuildWordImage(filled.word) : null;
-    const slotSize = wagonH * 0.42;
+    const filled = solved && round?.pos === pos ? round : undefined;
     return (
       <TouchableOpacity
         key={pos}
         onPress={() => handleWagonTap(pos)}
         disabled={phase !== 'play'}
         accessibilityRole="button"
-        accessibilityLabel={`Вагон ${PAROVOZIK_POS_SHORT[pos]}: ${PAROVOZIK_POS_NAMES[pos]}`}
+        accessibilityLabel={filled ? `Повторить звук ${filled.sound} и слово ${filled.word}` : `Вагон ${PAROVOZIK_POS_SHORT[pos]}: ${PAROVOZIK_POS_NAMES[pos]}`}
         activeOpacity={0.85}
       >
         <Animated.View
@@ -526,37 +520,7 @@ export default function ParovozikScreen() {
             transform: [{ translateX: anim.shakeX }, { scale: anim.pulse }],
           }}
         >
-          <View
-            style={[
-              styles.wagon,
-              {
-                width: wagonW,
-                height: wagonH,
-                borderRadius: SIZES.radiusLg,
-                borderColor: isHint ? APP_THEME.accentAmber : POS_COLOR[pos],
-                borderWidth: isHint ? 4 : 3,
-                backgroundColor: filled ? APP_THEME.surfaceLight : APP_THEME.surface,
-              },
-              SIZES.shadowSm,
-            ]}
-          >
-            <Text style={[styles.wagonLabel, { color: POS_COLOR[pos] }]}>
-              {PAROVOZIK_POS_SHORT[pos].toUpperCase()}
-            </Text>
-            <View style={[styles.slot, { width: slotSize, height: slotSize }]}>
-              {filled ? (
-                filledArt ? (
-                  <Image source={filledArt} style={{ width: slotSize, height: slotSize }} contentFit="contain" />
-                ) : (
-                  <Text style={{ fontSize: wagonH * 0.3 }}>{filled.emoji}</Text>
-                )
-              ) : null}
-            </View>
-          </View>
-          <View style={styles.wheels}>
-            <View style={[styles.wheel, { backgroundColor: POS_COLOR[pos] }]} />
-            <View style={[styles.wheel, { backgroundColor: POS_COLOR[pos] }]} />
-          </View>
+          <Wagon pos={pos} width={wagonW} hint={isHint} filled={filled} reduceMotion={reduceMotion} />
         </Animated.View>
       </TouchableOpacity>
     );
@@ -595,14 +559,14 @@ export default function ParovozikScreen() {
                 <Text style={{ fontSize: headerIconEmoji, lineHeight: headerIconEmoji * 1.1 }}>🔁</Text>
               </TouchableOpacity>
             ) : null}
-            <MusicButton hideOnPhone />
+            {!portraitPhone && <MusicButton hideOnPhone />}
           </View>
         </View>
 
         {phase === 'intro' ? (
-          <View style={styles.introZone}>
-            <View style={[styles.introCard, SIZES.shadowMd]}>
-              <Text style={styles.introEmoji}>🚂</Text>
+          <ScrollView contentContainerStyle={[styles.introZone, compact && styles.compactZone]}>
+            <View style={[styles.introCard, SIZES.shadowMd, compact && styles.compactCard, portraitPhone && styles.phoneCard]}>
+              {!compact && <Engine width={120} />}
               <Text style={styles.introTitle}>Паровоз привёз грузы</Text>
               <Text style={styles.introText}>
                 В каждом грузе спрятался звук. Слушай задание и положи груз в нужный вагон: начало, середина или конец.
@@ -617,30 +581,38 @@ export default function ParovozikScreen() {
                 textStyle={{ fontSize: 19 }}
               />
             </View>
-          </View>
+          </ScrollView>
         ) : (
           <>
             {/* Паровоз и три вагона: цвет и подпись - по положению звука */}
-            <Animated.View style={[styles.trainRow, { transform: [{ translateY: trainY }] }]}>
-              <Text style={[styles.loco, { fontSize: locoW * 0.8, width: locoW }]}>🚂</Text>
-              {POS_LIST.map((pos, i) => (
-                <React.Fragment key={pos}>
-                  {i > 0 ? <View style={{ width: wagonGap }} /> : null}
-                  {renderWagon(pos)}
-                </React.Fragment>
-              ))}
-            </Animated.View>
+            <View style={[styles.station, { marginTop: compact ? 0 : wagonW * 0.14 }]}>
+              <Image
+                source={require('../../assets/images/playsets/track.webp')}
+                style={{ position: 'absolute', width: wagonW * 4.2, height: wagonW * 0.21, bottom: 0 }}
+                contentFit="fill"
+              />
+              <Animated.View style={[styles.trainRow, { marginBottom: wagonW * 0.093, transform: [{ translateY: trainY }] }]}>
+                <Engine width={locoW} steam={solved && !reduceMotion} />
+                {POS_LIST.map(renderWagon)}
+              </Animated.View>
+            </View>
 
             {/* Груз сверху (его перетаскивают или тапают), под ним - звук и слово */}
-            <View style={styles.cargoZone}>
+            <View style={[styles.cargoZone, compact && styles.compactCargo]}>
               {solved && round ? (
-                <View style={[styles.solvedRow, { width: availW, height: cargoSize }]}>
-                  <ColoredWord
-                    text={round.word}
-                    withShadow
-                    style={{ fontSize: wordFont, lineHeight: Math.round(wordFont * 1.25), fontWeight: '800' }}
-                  />
-                </View>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`Послушать слово ${round.word}`}
+                  onPress={handleWordTap}
+                  style={[styles.solvedRow, SIZES.shadowMd]}
+                >
+                  {Array.from(round.word).map((letter, i) => (
+                    <Text key={i} style={[
+                      styles.answerLetter, { fontSize: wordFont },
+                      letter === round.sound && styles.foundLetter,
+                    ]}>{letter}</Text>
+                  ))}
+                </TouchableOpacity>
               ) : round ? (
                 <Animated.View
                   {...pan.panHandlers}
@@ -653,7 +625,7 @@ export default function ParovozikScreen() {
                     {
                       width: cargoSize,
                       height: cargoSize,
-                      borderRadius: cargoRadius,
+                      borderRadius: SIZES.radiusXl,
                       borderColor: selected ? APP_THEME.accentAmber : APP_THEME.hairline,
                       borderWidth: selected ? 4 : 3,
                       transform: [{ translateX: cargoPan.x }, { translateY: cargoPan.y }],
@@ -661,21 +633,17 @@ export default function ParovozikScreen() {
                     SIZES.shadowMd,
                   ]}
                 >
-                  {cargoArt ? (
-                    <Image source={cargoArt} style={{ width: cargoSize - 16, height: cargoSize - 16 }} contentFit="contain" />
-                  ) : (
-                    <Text style={{ fontSize: cargoSize * 0.5, lineHeight: cargoSize * 0.6 }}>{round.emoji}</Text>
-                  )}
+                  <CargoPicture round={round} size={cargoSize - 16} />
                 </Animated.View>
               ) : null}
-              <View style={styles.soundRow}>
+              <View style={[styles.soundRow, compact && { flexDirection: 'column', gap: 4 }]}>
                 <TouchableOpacity
                   onPress={handleSoundTap}
                   accessibilityRole="button"
                   accessibilityLabel={round ? `Звук ${round.sound}, послушать` : 'Звук'}
-                  style={[styles.soundPill, { paddingHorizontal: r.s(10), paddingVertical: r.s(6) }]}
+                  style={[styles.soundPill, { paddingHorizontal: r.s(10), paddingVertical: compact ? 5 : r.s(6) }]}
                 >
-                  <View style={[styles.soundBadge, { width: soundBadge, height: soundBadge, borderRadius: soundBadge / 2, backgroundColor: badgeColor }]}>
+                  <View style={[styles.soundBadge, { width: soundBadge, height: soundBadge, borderRadius: SIZES.radiusRound, backgroundColor: badgeColor }]}>
                     <Text style={[styles.soundLetter, { fontSize: soundBadge * 0.55 }]}>{round?.sound ?? ''}</Text>
                   </View>
                   <Text style={styles.soundPillText}>🔊 звук</Text>
@@ -727,23 +695,45 @@ export default function ParovozikScreen() {
 
         {/* Финальная модалка: проход пройден */}
         <Modal visible={phase === 'done'} transparent animationType="fade" onRequestClose={startRun}>
-          <View style={styles.modalBackdrop}>
-            <View style={[styles.modalCard, SIZES.shadowXl]}>
-              <Text style={styles.modalEmoji}>🚂🎉</Text>
-              <Text style={styles.modalTitle}>Все грузы в вагонах!</Text>
-              <Text style={styles.modalText}>
-                Ты разложил {PAROVOZIK_RUN_SIZE} грузов по вагонам. Отправимся в новый рейс?
+          <ScrollView contentContainerStyle={styles.modalBackdrop}>
+            <View style={[styles.modalCard, SIZES.shadowXl, compact && { gap: 3, paddingVertical: 6 }]}>
+              {!compact && <Text style={styles.modalTitle}>Все грузы в вагонах!</Text>}
+              <Text style={styles.modalText} accessibilityLiveRegion="polite">
+                {review ? `${review.word} · ${review.sound} ${PAROVOZIK_POS_NAMES[review.pos]}` : 'Нажми на груз и послушай ещё раз'}
               </Text>
-              <FlowButton
-                title="Ещё рейс 🚂"
-                onPress={startRun}
-                reduceMotion={reduceMotion}
-                accessibilityLabel="Играть ещё раз"
-                pillStyle={{ paddingHorizontal: 28 }}
-                textStyle={{ fontSize: 19 }}
-              />
+              {POS_LIST.map((pos) => (
+                <View key={pos} style={styles.reviewRow}>
+                  <Wagon pos={pos} width={compact ? 72 : 76} hint={false} reduceMotion />
+                  {order.filter((item) => item.pos === pos).map((item) => (
+                    <TouchableOpacity
+                      key={item.word}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Послушать груз ${item.word}, звук ${item.sound} ${PAROVOZIK_POS_NAMES[pos]}`}
+                      accessibilityState={{ selected: review === item }}
+                      onPress={() => {
+                        setReview(item);
+                        replayCargo(item);
+                      }}
+                      style={[styles.reviewTile, review === item && styles.reviewSelected]}
+                    >
+                      <CargoPicture round={item} size={36} />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ))}
+              <View style={styles.reviewActions}>
+                <BackButton size={46} label="Выйти из игры" />
+                <FlowButton
+                  title="Ещё рейс 🚂"
+                  onPress={startRun}
+                  reduceMotion={reduceMotion}
+                  accessibilityLabel="Играть ещё раз"
+                  pillStyle={{ paddingHorizontal: 28 }}
+                  textStyle={{ fontSize: 19 }}
+                />
+              </View>
             </View>
-          </View>
+          </ScrollView>
         </Modal>
       </SafeAreaView>
     </ScreenBackground>
@@ -752,7 +742,7 @@ export default function ParovozikScreen() {
 
 const styles = StyleSheet.create({
   topZone: { flex: 1, alignItems: 'flex-start' },
-  topZoneCenter: { flex: 1, alignItems: 'center' },
+  topZoneCenter: { flex: 2, alignItems: 'center' },
   topZoneRight: { flex: 1, alignItems: 'flex-end' },
   topRight: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
   iconButton: {
@@ -769,7 +759,7 @@ const styles = StyleSheet.create({
   },
   counterText: { fontSize: 16, fontWeight: '800', color: APP_THEME.textPrimary },
 
-  introZone: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  introZone: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   introCard: {
     backgroundColor: APP_THEME.surface,
     borderRadius: SIZES.radiusXl,
@@ -779,34 +769,20 @@ const styles = StyleSheet.create({
     gap: 12,
     maxWidth: 380,
   },
-  introEmoji: { fontSize: 52, lineHeight: 60 },
+  phoneCard: { paddingVertical: 12, paddingHorizontal: 12, gap: 8 },
+  compactZone: { padding: 6 },
+  compactCard: { maxWidth: 540, paddingVertical: 8, gap: 6 },
   introTitle: { fontSize: 22, fontWeight: '800', color: APP_THEME.textPrimary, textAlign: 'center' },
   introText: { fontSize: 16, lineHeight: 22, color: APP_THEME.textSecondary, textAlign: 'center' },
   introHint: { fontSize: 14, lineHeight: 19, color: APP_THEME.textSecondary, textAlign: 'center' },
 
-  trainRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  loco: { textAlign: 'center' },
-  wagon: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    paddingVertical: 4,
-  },
-  wagonLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.5 },
-  slot: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 999,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: APP_THEME.hairline,
-  },
-  wheels: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 18, marginTop: -6 },
-  wheel: { width: 14, height: 14, borderRadius: 7 },
-
+  station: { alignItems: 'center' },
+  trainRow: { flexDirection: 'row', alignItems: 'flex-end' },
+  compactCargo: { flexDirection: 'row', gap: 20 },
   cargoZone: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   soundRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   soundPill: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -823,7 +799,15 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     borderColor: APP_THEME.hairline,
   },
-  solvedRow: { alignItems: 'center', justifyContent: 'center' },
+  solvedRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 48,
+    backgroundColor: APP_THEME.surface, borderRadius: SIZES.radiusLg, padding: 8,
+  },
+  answerLetter: { color: APP_THEME.textPrimary, fontWeight: '900' },
+  foundLetter: {
+    backgroundColor: APP_THEME.accentYellow, color: APP_THEME.machineInk,
+    borderRadius: SIZES.radiusSm, paddingHorizontal: 4, textDecorationLine: 'underline',
+  },
 
   nextRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
 
@@ -837,22 +821,20 @@ const styles = StyleSheet.create({
   },
 
   modalBackdrop: {
-    flex: 1,
-    backgroundColor: APP_THEME.overlayLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
+    flexGrow: 1, backgroundColor: APP_THEME.overlayLight,
+    alignItems: 'center', justifyContent: 'center', padding: 8,
   },
   modalCard: {
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusXl,
-    paddingVertical: 24,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    gap: 12,
-    maxWidth: 360,
+    backgroundColor: APP_THEME.surface, borderRadius: SIZES.radiusXl,
+    padding: 10, alignItems: 'center', gap: 6,
   },
-  modalEmoji: { fontSize: 44, lineHeight: 52 },
-  modalTitle: { fontSize: 22, fontWeight: '800', color: APP_THEME.textPrimary, textAlign: 'center' },
-  modalText: { fontSize: 16, lineHeight: 22, color: APP_THEME.textSecondary, textAlign: 'center' },
+  reviewRow: { flexDirection: 'row', gap: 5, alignItems: 'center' },
+  reviewActions: { flexDirection: 'row', gap: 18, alignItems: 'center' },
+  reviewTile: {
+    width: 46, height: 46, alignItems: 'center', justifyContent: 'center',
+    borderRadius: SIZES.radiusSm, borderWidth: 2, borderColor: APP_THEME.hairline,
+  },
+  reviewSelected: { borderColor: APP_THEME.accentAmber, backgroundColor: APP_THEME.surfaceLight },
+  modalTitle: { fontSize: 20, fontWeight: '800', color: APP_THEME.textPrimary, textAlign: 'center' },
+  modalText: { fontSize: 14, lineHeight: 22, color: APP_THEME.textSecondary, textAlign: 'center' },
 });

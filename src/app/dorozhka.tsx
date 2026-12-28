@@ -7,7 +7,7 @@
  *    короткое нажатие на дорогу/гласную - котёнок пробежит сам;
  *  • протяжный согласный во время движения - луп из начала записи слога
  *    (utils/humAudio); на финише слог играет записью, пилюля в центре
- *    дороги, круг гласной заливается, котёнок подпрыгивает;
+ *    дороги остаётся для повтора, круг гласной заливается, котёнок улыбается;
  *  • цвета - палитра букв приложения (LETTER_COLORS / DEEP_LETTER_COLORS).
  *
  * Группы согласных: на портрете - ряды, на ландшафте - три кнопки с
@@ -17,6 +17,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Stack, useFocusEffect } from 'expo-router';
+import { Image } from 'expo-image';
 import {
   AccessibilityInfo,
   Animated,
@@ -60,6 +61,8 @@ import { playSfx, playSyllableSound, refreshSoundSettings, stopSyllableSound } f
 import { startHumSound, stopHumSound, type HumHandle } from '../utils/humAudio';
 
 // ─── Константы ───────────────────────────────────────────
+const RACER = require('../../assets/images/playsets/racer.webp');
+const RACER_WIN = require('../../assets/images/playsets/racer-win.webp');
 /** Автобег котёнка по дороге (тап), мс. */
 const RUN_MS = 1100;
 const NEXT_CHUNK_DELAY_MS = 1500;
@@ -80,8 +83,6 @@ type LaneProps = {
   solved: boolean;
   /** Другая дорожка сейчас ведётся - эта заблокирована. */
   locked: boolean;
-  /** Слог этой дорожки сейчас «вырос» пилюлей на дороге. */
-  flash: boolean;
   circle: number;
   roadH: number;
   kitten: number;
@@ -92,17 +93,16 @@ type LaneProps = {
 };
 
 function Lane(props: LaneProps) {
-  const { consonant, vowel, solved, locked, flash, circle, roadH, kitten } = props;
+  const { consonant, vowel, solved, locked, circle, roadH, kitten } = props;
   const reduceMotion = useReduceMotion();
 
   const anim = useRef(new Animated.Value(0)).current;
   const pRef = useRef(0);
   const [roadW, setRoadW] = useState(0);
-  const maxX = Math.max(1, roadW - kitten - 8);
+  const maxX = Math.max(1, roadW - kitten - 12);
 
   const pulse = useRef(new Animated.Value(1)).current;
   const kittenScale = useRef(new Animated.Value(1)).current;
-  const flashAnim = useRef(new Animated.Value(0)).current;
   const vowelRef = useRef<View>(null);
 
   const runningRef = useRef(false);
@@ -129,12 +129,6 @@ function Lane(props: LaneProps) {
       humOnRef.current = false;
     };
   }, [anim]);
-
-  useEffect(() => {
-    if (!flash) return;
-    flashAnim.setValue(0);
-    Animated.timing(flashAnim, { toValue: 1, duration: 320, useNativeDriver: true }).start();
-  }, [flash, flashAnim]);
 
   const startHum = () => {
     if (humOnRef.current) return;
@@ -215,7 +209,8 @@ function Lane(props: LaneProps) {
     stopHum();
     runningRef.current = false;
     latest.current.onRunEnd();
-    Animated.timing(anim, { toValue: 0, duration: 220, useNativeDriver: false }).start();
+    if (latest.current.reduceMotion) anim.setValue(0);
+    else Animated.timing(anim, { toValue: 0, duration: 220, useNativeDriver: false }).start();
   };
 
   const panResponder = useRef(
@@ -296,10 +291,8 @@ function Lane(props: LaneProps) {
       <View
         {...(solved ? {} : panResponder.panHandlers)}
         onLayout={(e) => setRoadW(e.nativeEvent.layout.width)}
-        accessibilityRole="adjustable"
-        accessibilityLabel={
-          solved ? `Слог ${syllable} прочитан` : `Дорожка к гласной ${vowel}. Веди котёнка мышкой или пальцем`
-        }
+        accessibilityRole={solved ? undefined : 'adjustable'}
+        accessibilityLabel={solved ? undefined : `Дорожка к гласной ${vowel}. Веди котёнка мышкой или пальцем`}
         style={[styles.road, { height: roadH, borderRadius: SIZES.radiusLg, borderColor: laneColor }]}
       >
         <Animated.View
@@ -315,16 +308,15 @@ function Lane(props: LaneProps) {
           ))}
         </View>
 
-        {flash && (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.flashPill,
-              { backgroundColor: laneColor, opacity: flashAnim, transform: [{ scale: flashAnim }] },
-            ]}
-          >
-            <Text style={styles.flashText}>{syllable}</Text>
-          </Animated.View>
+        {!solved && (
+          <View pointerEvents="none" style={styles.finishLine}>
+            {[0, 1, 2, 3, 4, 5].map((row) => (
+              <View key={row} style={{ flex: 1, flexDirection: 'row' }}>
+                <View style={{ width: 7, backgroundColor: row % 2 ? laneDeep : APP_THEME.surface }} />
+                <View style={{ width: 7, backgroundColor: row % 2 ? APP_THEME.surface : laneDeep }} />
+              </View>
+            ))}
+          </View>
         )}
 
         <Animated.View
@@ -333,15 +325,25 @@ function Lane(props: LaneProps) {
             styles.kitten,
             {
               width: kitten,
-              height: kitten,
-              borderRadius: kitten / 2,
+              height: roadH - 4,
               left: 4,
               transform: [{ translateX }, { scale: kittenScale }],
             },
           ]}
         >
-          <Text style={{ fontSize: kitten * 0.62, lineHeight: kitten * 0.7 }}>🐱</Text>
+          <Image source={solved ? RACER_WIN : RACER} contentFit="contain" style={StyleSheet.absoluteFill} />
         </Animated.View>
+        {solved && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={`Повторить слог ${syllable}`}
+            disabled={locked}
+            onPress={() => props.onReplay(vowel)}
+            style={styles.repeatRoad}
+          >
+            <Text style={[styles.syllable, { borderColor: laneDeep }]}>{syllable}</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Гласная: круг цвета буквы; после слога заливается (sliyanie__letter--end) */}
@@ -392,7 +394,6 @@ export default function DorozhkaScreen() {
   const [merged, setMerged] = useState<string[]>([]);
   /** Гласная, которую сейчас ведём (блокирует остальные дорожки). */
   const [runningVowel, setRunningVowel] = useState<string | null>(null);
-  const [flash, setFlash] = useState<string | null>(null);
   const [liveMsg, setLiveMsg] = useState({ n: 0, text: '' });
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   const [skiaBurst, setSkiaBurst] = useState({ tick: 0, x: 0, y: 0 });
@@ -454,8 +455,6 @@ export default function DorozhkaScreen() {
       void playSyllableSound(syllable).then((played) => {
         if (!played && __DEV__) console.warn(`[dorozhka] нет mp3 слога: ${syllable}`);
       });
-      setFlash(syllable);
-      schedule(() => setFlash(null), 1100);
       setSkiaBurst((b) => ({ tick: b.tick + 1, x: center.x, y: center.y }));
       announce(`${syllable}! Молодец!`);
       void incrementBestScore('dorozhkaSyllables', 1);
@@ -465,7 +464,7 @@ export default function DorozhkaScreen() {
       setMerged(next);
       afterSyllable(c, chunkRef.current, next);
     },
-    [afterSyllable, announce, schedule],
+    [afterSyllable, announce],
   );
 
   const handleReplay = useCallback((vowel: string) => {
@@ -489,7 +488,7 @@ export default function DorozhkaScreen() {
       setMerged([]);
       setChunkIndex(0);
       setShowDone(false);
-      setFlash(null);
+      stopSyllableSound();
       setConsonant(letter);
       announce(`Согласная ${letter}. Веди котёнка к гласной!`);
     },
@@ -531,10 +530,10 @@ export default function DorozhkaScreen() {
   const doneInConsonant = merged.filter((s) => s[0] === consonant).length;
 
   // Круги 56 и дорога 64 - как на сайте; на телефоне чуть меньше
-  const circle = Math.round(Math.min(r.s(56), portraitPhone ? 48 : 56));
-  const roadH = Math.round(portraitPhone ? r.s(58) : r.s(64));
-  const kitten = Math.round(roadH * 0.72);
-  const laneGap = Math.round(r.s(portraitPhone ? 8 : 10));
+  const circle = Math.max(44, Math.min(r.s(56), portraitPhone ? 48 : 56));
+  const roadH = r.height <= 350 ? 46 : Math.max(48, r.s(portraitPhone ? 58 : 64));
+  const kitten = Math.round((roadH - 4) * 10 / 9);
+  const laneGap = r.height <= 350 ? 6 : r.s(portraitPhone ? 8 : 12);
   // Ландшафт: группы согласных - кнопками с модалкой
   const groupsAsModal = !portraitPhone;
 
@@ -555,7 +554,7 @@ export default function DorozhkaScreen() {
         contentContainerStyle={styles.groupScroll}
         style={styles.groupScrollWrap}
       >
-        {group.letters.map((letter) => renderLetterPill(letter, Math.round(r.s(portraitPhone ? 46 : 52))))}
+        {group.letters.map((letter) => renderLetterPill(letter, Math.max(44, r.s(portraitPhone ? 46 : 52))))}
       </ScrollView>
     </View>
   );
@@ -640,7 +639,6 @@ export default function DorozhkaScreen() {
               vowel={vowel}
               solved={merged.includes(consonant + vowel)}
               locked={runningVowel !== null && runningVowel !== vowel}
-              flash={flash === consonant + vowel}
               circle={circle}
               roadH={roadH}
               kitten={kitten}
@@ -732,13 +730,23 @@ export default function DorozhkaScreen() {
 
         {/* Модалка: все слоги согласной прочитаны */}
         <Modal visible={showDone} transparent animationType="fade" onRequestClose={() => setShowDone(false)}>
-          <View style={styles.modalBackdrop}>
-            <View style={[styles.modalCard, SIZES.shadowXl]}>
-              <Text style={styles.modalEmoji}>🐱🎉</Text>
+          <ScrollView contentContainerStyle={[styles.modalBackdrop, styles.rewardBackdrop]}>
+            <View style={[styles.modalCard, SIZES.shadowXl, styles.rewardCard]}>
+              {r.height >= 480 && <Image source={RACER_WIN} style={{ width: 96, height: 86 }} />}
               <Text style={styles.modalTitle}>Слоги с {consonant} прочитаны!</Text>
-              <Text style={styles.modalText}>
-                Котёнок дотянулся до всех гласных: {allSyllables.join(', ')}.
-              </Text>
+              <View style={styles.syllableList}>
+                {allSyllables.map((syllable) => (
+                  <TouchableOpacity
+                    key={syllable}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Послушать слог ${syllable}`}
+                    onPress={() => handleReplay(syllable[1])}
+                    style={[styles.replayButton, { borderColor: DEEP_LETTER_COLORS[syllable[1]] }]}
+                  >
+                    <Text style={styles.replayText}>{syllable}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
               <FlowButton
                 title={`Дальше - ${dorozhkaNextConsonant(consonant)} →`}
                 onPress={handleDoneNext}
@@ -757,7 +765,7 @@ export default function DorozhkaScreen() {
                 textStyle={{ fontSize: 17 }}
               />
             </View>
-          </View>
+          </ScrollView>
         </Modal>
       </SafeAreaView>
     </ScreenBackground>
@@ -778,7 +786,10 @@ const styles = StyleSheet.create({
   },
 
   stageScroll: { flex: 1 },
-  stage: { paddingVertical: 12 },
+  stage: {
+    paddingVertical: 6, flexGrow: 1, justifyContent: 'center',
+    width: '100%', maxWidth: 1024, alignSelf: 'center',
+  },
 
   lane: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 
@@ -810,31 +821,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     opacity: 0.45,
   },
-  axisDash: { width: 8, height: 4, borderRadius: 2 },
-  kitten: {
-    position: 'absolute',
-    top: '50%',
-    marginTop: -22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentOrange,
-    ...SIZES.shadowMd,
-  },
-
-  flashPill: {
-    position: 'absolute',
-    alignSelf: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 3,
-    borderRadius: SIZES.radiusRound,
-  },
-  flashText: {
-    color: APP_THEME.textOnAccent,
-    fontWeight: '900',
-    fontSize: 15,
-    letterSpacing: 0.5,
+  axisDash: { width: 6, height: 4, borderRadius: SIZES.radiusRound },
+  kitten: { position: 'absolute' },
+  finishLine: { position: 'absolute', top: 0, bottom: 0, right: 12, opacity: 0.65 },
+  repeatRoad: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  syllable: {
+    color: APP_THEME.textPrimary, backgroundColor: APP_THEME.surface,
+    fontWeight: '900', fontSize: 21, paddingHorizontal: 10, paddingVertical: 2,
+    borderWidth: 2, borderRadius: SIZES.radiusRound,
   },
 
   pickerZone: { gap: 6, paddingBottom: 4 },
@@ -849,6 +843,7 @@ const styles = StyleSheet.create({
   groupScroll: { gap: 8, paddingRight: 12 },
   groupButtons: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
   groupButton: {
+    minHeight: 44,
     paddingHorizontal: 18,
     alignItems: 'center',
     justifyContent: 'center',
@@ -886,16 +881,18 @@ const styles = StyleSheet.create({
     maxWidth: 460,
   },
   modalLetters: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
-  modalEmoji: { fontSize: 52 },
+  rewardBackdrop: { flex: undefined, flexGrow: 1, padding: 8 },
+  rewardCard: { padding: 12, gap: 8, maxWidth: 452 },
+  syllableList: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  replayButton: {
+    width: 54, height: 46, justifyContent: 'center', alignItems: 'center',
+    backgroundColor: APP_THEME.surfaceLight, borderWidth: 2, borderRadius: SIZES.radiusMd,
+  },
+  replayText: { fontSize: 21, fontWeight: '900', color: APP_THEME.textPrimary },
   modalTitle: {
     fontSize: 22,
     fontWeight: '900',
     color: APP_THEME.textPrimary,
-    textAlign: 'center',
-  },
-  modalText: {
-    fontSize: 16,
-    color: APP_THEME.textSecondary,
     textAlign: 'center',
   },
 });
