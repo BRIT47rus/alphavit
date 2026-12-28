@@ -30,13 +30,22 @@ export const MATCH3_STYLES = StyleSheet.create({
   },
 
   starChip: {
-    flexDirection: 'row',
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: APP_THEME.surface,
     ...SIZES.shadowSm,
   },
   starChipText: { fontWeight: 'bold' },
+  starTrack: {
+    alignSelf: 'stretch',
+    height: 5,
+    backgroundColor: APP_THEME.surfaceMuted,
+    borderRadius: SIZES.radiusRound,
+    overflow: 'hidden',
+  },
+  starFill: { height: '100%', backgroundColor: APP_THEME.accentGold },
+  collectionStar: { position: 'absolute', top: -3, right: -3, width: '42%', height: '42%' },
 
   mainArea: {
     flex: 1,

@@ -41,6 +41,7 @@ import { Speech } from '../utils/speech';
 import {
   refreshSoundSettings,
   playSyllableSound,
+  stopSyllableSound,
   playLetterSound,
 } from '../utils/sounds';
 import { startTone, stopAllTones, stopAllSounds, type ToneHandle } from '../utils/audioEngine';
@@ -81,6 +82,7 @@ type BurstItem = {
 
 type HeldKey = {
   id: string;
+  press: number;
   label: string;
   color: string;
   anchor: { x: number; y: number };
@@ -100,6 +102,7 @@ export default function LetterPianoScreen() {
 
   const notesIdRef = useRef(0);
   const burstIdRef = useRef(0);
+  const pressSequence = useRef(0);
   /** Активные sustain-ноты по id клавиши. */
   const toneHandlesRef = useRef(new Map<string, ToneHandle>());
   /** Время нажатия клавиши - для минимальной длительности. */
@@ -171,21 +174,20 @@ export default function LetterPianoScreen() {
     setNotes((prev) => prev.filter((n) => n.id !== id));
   }, []);
 
-  /** Радиальный взрыв музыкальных эмодзи из центра клавиши. */
+  /** Короткий веер над клавишей. На быстрых повторах оставляем только последний. */
   const spawnBurst = useCallback(
     (node: View) => {
       if (reduceMotion) return;
       node.measureInWindow((x, y, w, h) => {
         if (w === 0 && h === 0) return;
         const id = ++burstIdRef.current;
-        const origin = { x: x + w / 2, y: y + h / 2 };
-        // 4–6 эмодзи случайным выбором (с повторениями допустимы)
-        const count = 4 + Math.floor(Math.random() * 3);
+        const origin = { x: x + w / 2, y: y + h * 0.15 };
+        const count = 3;
         const emojis: string[] = [];
         for (let i = 0; i < count; i++) {
           emojis.push(MUSIC_EMOJIS[Math.floor(Math.random() * MUSIC_EMOJIS.length)]);
         }
-        setBursts((prev) => [...prev, { id, origin, emojis }]);
+        setBursts([{ id, origin, emojis }]);
       });
     },
     [reduceMotion],
@@ -208,6 +210,7 @@ export default function LetterPianoScreen() {
   /** Начать звук и эффекты при нажатии клавиши. */
   const handlePressIn = useCallback(
     (key: PianoKeyData, id: string) => {
+      const press = ++pressSequence.current;
       // Старый тон на этой клавише (быстрый повторный тап) - остановить.
       const old = toneHandlesRef.current.get(id);
       if (old) {
@@ -243,16 +246,14 @@ export default function LetterPianoScreen() {
         // Большой полупрозрачный глиф над клавишей (sustain).
         node.measureInWindow((x, y, w, h) => {
           if (w === 0 && h === 0) return;
-          if (!pressStartRef.current.has(id)) return; // отпустили до measure
-          setHeldKey((prev) => {
-            const next: HeldKey = {
-              id,
-              label: key.kind === 'syllable' ? key.syllable : key.note,
-              color: key.color,
-              anchor: { x: x + w / 2, y: y + h },
-              released: false,
-            };
-            return next;
+          if (!pressStartRef.current.has(id) || press !== pressSequence.current) return;
+          setHeldKey({
+            id,
+            press,
+            label: key.kind === 'syllable' ? key.syllable : key.note,
+            color: key.color,
+            anchor: { x: x + w / 2, y: y + h },
+            released: false,
           });
         });
       }
@@ -267,6 +268,8 @@ export default function LetterPianoScreen() {
       const start = pressStartRef.current.get(id);
       const handle = toneHandlesRef.current.get(id);
       const stopNow = () => {
+        // Релиз короткого тапа не должен снять новую ноту с той же клавиши.
+        if (toneHandlesRef.current.get(id) !== handle) return;
         handle?.stop();
         toneHandlesRef.current.delete(id);
       };
@@ -289,18 +292,27 @@ export default function LetterPianoScreen() {
     [releaseDisco],
   );
 
-  const removeHeldKey = useCallback((id: string) => {
-    setHeldKey((prev) => (prev && prev.id === id ? null : prev));
+  const removeHeldKey = useCallback((press: number) => {
+    setHeldKey((prev) => (prev?.press === press ? null : prev));
   }, []);
+
+  const resetKeyboard = useCallback(() => {
+    ++pressSequence.current;
+    stopAllTones();
+    stopSyllableSound();
+    toneHandlesRef.current.clear();
+    pressStartRef.current.clear();
+    setHeldKey(null);
+    setNotes([]);
+    setBursts([]);
+    bgOpacity.value = 0;
+  }, [bgOpacity]);
 
   // ─── Режимы ──────────────────────────────────────────────
   const switchMode = useCallback(
     (next: Mode) => {
       // Гасим все sustain-ноты при любом переключении (палец мог остаться).
-      stopAllTones();
-      toneHandlesRef.current.clear();
-      pressStartRef.current.clear();
-      setHeldKey(null);
+      resetKeyboard();
 
       if (next === mode) {
         // Тап по активной вкладке «Слоги» - новая восьмёрка слогов.
@@ -314,7 +326,7 @@ export default function LetterPianoScreen() {
       setMode(next);
       announce(next === 'syllables' ? 'Режим: слоги' : 'Режим: ноты');
     },
-    [mode, announce],
+    [mode, announce, resetKeyboard],
   );
 
   useFocusEffect(
@@ -322,12 +334,11 @@ export default function LetterPianoScreen() {
       refreshSoundSettings();
 
       return () => {
-        stopAllTones();
+        resetKeyboard();
         stopAllSounds();
         Speech.stop();
-        bgOpacity.value = 0;
       };
-    }, [bgOpacity]),
+    }, [resetKeyboard]),
   );
 
   // ─── Адаптив ─────────────────────────────────────────────
@@ -335,7 +346,7 @@ export default function LetterPianoScreen() {
   const topBarPadTop = r.s(r.isSmall || r.isMobilePhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
-  const modeRowH = r.s(46);
+  const modeRowH = Math.max(48, r.s(46));
   const isWide = r.width >= r.height;
   const keyGap = r.s(6);
   const rowGap = r.s(10);
@@ -416,9 +427,9 @@ export default function LetterPianoScreen() {
                 style={[
                   styles.modeButton,
                   {
-                    minHeight: r.s(40),
+                    minHeight: Math.max(44, r.s(40)),
                     paddingHorizontal: r.s(r.isSmall ? 10 : 14),
-                    borderRadius: r.s(14),
+                    borderRadius: SIZES.radiusMd,
                     backgroundColor: selected ? m.accent : APP_THEME.surfaceMuted,
                   },
                 ]}
@@ -442,6 +453,16 @@ export default function LetterPianoScreen() {
               </TouchableOpacity>
             );
           })}
+          {mode === 'syllables' && (
+            <TouchableOpacity
+              onPress={() => switchMode('syllables')}
+              accessibilityRole="button"
+              accessibilityLabel="Другие слоги"
+              style={[styles.modeButton, { width: 44, height: 44, backgroundColor: APP_THEME.surface, borderRadius: SIZES.radiusRound }]}
+            >
+              <Text style={{ fontSize: 22 }}>🔀</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Клавиатура */}
@@ -469,6 +490,8 @@ export default function LetterPianoScreen() {
                     }}
                   >
                     <PianoKey
+                      index={ri * perRow + ci}
+                      key={label}
                       data={data}
                       width={keyW}
                       height={keyH}
@@ -489,7 +512,7 @@ export default function LetterPianoScreen() {
         {/* Большой полупрозрачный глиф удержания - верх-центр (Слоги/Ноты) */}
         {heldKey && (
           <FloatingSyllable
-            key={heldKey.id}
+            key={heldKey.press}
             label={heldKey.label}
             color={heldKey.color}
             origin={glyphOrigin}
@@ -497,7 +520,7 @@ export default function LetterPianoScreen() {
             size={glyphSize}
             reduceMotion={reduceMotion}
             visible={!heldKey.released}
-            onDone={() => removeHeldKey(heldKey.id)}
+            onDone={() => removeHeldKey(heldKey.press)}
           />
         )}
 
@@ -522,7 +545,8 @@ export default function LetterPianoScreen() {
               emojis={b.emojis}
               origin={b.origin}
               bounds={{ width: r.width, height: r.height }}
-              size={r.s(r.isSmall ? 22 : 28)}
+              size={r.s(r.isSmall ? 18 : 24)}
+              flightMs={760}
               onDone={() => removeBurst(b.id)}
             />
           ))}

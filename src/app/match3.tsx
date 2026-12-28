@@ -30,6 +30,7 @@ import { useResponsive } from '../utils/responsive';
 import { ymGameWin } from '../utils/metrikaGame';
 import { playSfx, refreshSoundSettings, playActionSound, stopActionSound, playSyllableSound, stopSyllableSound, stopLetterSound } from '../utils/sounds';
 import { preloadForRoute } from '../utils/mediaPreloader';
+import { hasUserGesture } from '../utils/firstGesture';
 import { getSyllableDuration } from '../utils/syllableAudio';
 import { getLetterDuration } from '../utils/letterAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
@@ -39,6 +40,7 @@ import { SIZES } from '../utils/sharedStyles';
 import {
   View,
   Text,
+  StyleSheet,
   SafeAreaView,
   TouchableOpacity,
   Animated,
@@ -61,7 +63,7 @@ import {
   getDragOffset,
   createInitialGrid,
   findMatches,
-  firstTileInMatches,
+  matchedTileTypes,
   getDropTarget,
   hasPossibleMoves,
   adjacent,
@@ -137,7 +139,8 @@ const WELCOME_LIFETIME_MS = 6300;
 // строки ИЛИ колонки (направление случайно каждый раз).
 const BOMB_AFTER_MATCHES = 5;
 const BOMB_CHANCE = 0.3;
-const BOMB_EMOJI = '💣';
+const BOMB_IMAGE = require('../../assets/images/playsets/match-spark.webp');
+const COLLECTION_STAR = require('../../assets/images/playsets/pair-star.webp');
 // Сколько висит попап-расшифровка эмодзи «А - Арбуз» (задача 3)
 const POPUP_LIFETIME_MS = 2000;
 
@@ -184,9 +187,9 @@ function BombFace({ fontSize, reduced }: { fontSize: number; reduced: boolean })
   }));
 
   return (
-    <Reanimated.Text style={[styles.cellEmoji, { fontSize }, pulseStyle]}>
-      {BOMB_EMOJI}
-    </Reanimated.Text>
+    <Reanimated.View style={[{ width: fontSize * 1.4, height: fontSize * 1.4 }, pulseStyle]}>
+      <Image source={BOMB_IMAGE} style={StyleSheet.absoluteFill} contentFit="contain" />
+    </Reanimated.View>
   );
 }
 
@@ -523,9 +526,13 @@ export default function Match3Screen() {
   const safeHaptic = useSafeHaptic();
 
   // ─── ПРИВЕТСТВЕННОЕ ВИДЕО (паттерн из study.tsx) ─────────
-  const [welcomeVisible, setWelcomeVisible] = useState(true);
+  // На вебе AccessibilityInfo отвечает асинхронно. Проверяем предпочтение
+  // до первого кадра, чтобы не запустить и тут же оборвать загрузку ролика.
+  const [welcomeVisible, setWelcomeVisible] = useState(() =>
+    typeof window === 'undefined' || !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  );
   // Дублируем видимость в ref: hideWelcome вызывается из колбэков жестов
-  const welcomeVisibleRef = useRef(true);
+  const welcomeVisibleRef = useRef(welcomeVisible);
   const welcomeOpacity = useSharedValue(0);
   const welcomeScale = useSharedValue(0.8);
   const welcomeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -536,10 +543,7 @@ export default function Match3Screen() {
   const welcomePlayer = useVideoPlayer(showWelcomeVideo ? WELCOME_VIDEO : null, (p) => {
     p.loop = true;
     p.muted = true;
-    // Без звука (задача 2); try/catch - на null-источнике вызов не обязан быть валидным
-    try {
-      p.play();
-    } catch {}
+    if (showWelcomeVideo) p.play();
   });
   // Ref на плеер - чтобы чистить/возобновлять видео в useFocusEffect,
   // не добавляя welcomePlayer в зависимости (иначе эффект перезапускался бы
@@ -677,6 +681,7 @@ export default function Match3Screen() {
   collectedRef.current = collected;
   const busyRef = useRef(false);
   const matchedCountRef = useRef(0);
+  const [starProgress, setStarProgress] = useState(0);
   const burstIdRef = useRef(1);
 
   // Общие таймеры с автоочисткой (хук из hooks/useTimers - как в study)
@@ -770,7 +775,7 @@ export default function Match3Screen() {
       getBestScores().then((b) => setBestScore(b.match3Score ?? 0));
 
       // Вернулись - возобновляем приветственное видео, если оно ещё живёт
-      if (welcomeVisibleRef.current) {
+      if (welcomeVisibleRef.current && !reduceMotionRef.current && !welcomePlayerRef.current?.playing) {
         try {
           welcomePlayerRef.current?.play();
         } catch {}
@@ -778,6 +783,7 @@ export default function Match3Screen() {
 
       // Голосовое задание при входе - дети не читают подсказку
       schedule(() => {
+        if (!hasUserGesture()) return;
         void playActionSound('peretashikartinkiisoberitrivryad').then((played) => {
           if (!played) reportMissingVoice('action', 'peretashikartinkiisoberitrivryad');
         });
@@ -919,7 +925,7 @@ export default function Match3Screen() {
     // Автоперезапуск «нет ходов»: расклад свежий, набор тот же -
     // смена набора только у новой игры (кнопка 🔀 / смена режима)
     const waveMs = popInWave();
-    setGrid(createInitialGrid(tilesRef.current.length));
+    setGrid(createInitialGrid(tilesRef.current.length, collectedRef.current));
     schedule(() => {
       busyRef.current = false;
     }, 240 + waveMs);
@@ -931,6 +937,11 @@ export default function Match3Screen() {
   // фиксированным - теперь каждая игра играет своей шестёркой (задача 2).
   const startNewGame = useCallback(
     (mode: TileMode) => {
+      replayVoiceRef.current?.cancel();
+      replayVoiceRef.current = null;
+      replayChainRef.current += 1;
+      stopSyllableSound();
+      setPopupInfo(null);
       // Набор под режим: картинки - случайные эмодзи, буквы - случайные буквы
       const nextTiles = mode === 'emoji' ? buildEmojiTiles(match3Data) : buildLetterTiles(match3Data);
       tilesRef.current = nextTiles;
@@ -980,6 +991,7 @@ export default function Match3Screen() {
 
       const beforeStars = Math.floor(matchedCountRef.current / STARS_PER_MATCH);
       matchedCountRef.current += clearedCount;
+      setStarProgress(matchedCountRef.current % STARS_PER_MATCH);
       const afterStars = Math.floor(matchedCountRef.current / STARS_PER_MATCH);
       if (afterStars > beforeStars) {
         const gained = afterStars - beforeStars;
@@ -1123,10 +1135,9 @@ export default function Match3Screen() {
         // Успешный ход игрока - копим «заряд» для бомбы
         bombChargeRef.current += 1;
 
-        const tileIdx = firstTileInMatches(startGrid, matched);
-        const tile: TileType | undefined =
-          tileIdx !== null ? tilesRef.current[tileIdx] : undefined;
-        if (tileIdx !== null && tile) {
+        const types = matchedTileTypes(startGrid, matched);
+        const tile = tilesRef.current[types[0]];
+        if (tile) {
           // Голосовое сопровождение матча - только короткая похвала.
           // Буквы и слова больше не озвучиваются при лопании кубиков:
           // расшифровка «А - Арбуз» осталась визуальной (попап).
@@ -1140,9 +1151,9 @@ export default function Match3Screen() {
             showEmojiPopup(tile);
           }
 
-          if (!collectedRef.current.has(tileIdx)) {
-            const next = new Set(collectedRef.current);
-            next.add(tileIdx);
+          // При двойном ходе попап и похвала одни, но в набор идут обе картинки.
+          const next = new Set([...collectedRef.current, ...types]);
+          if (next.size > collectedRef.current.size) {
             collectedRef.current = next;
             setCollected(next);
 
@@ -1152,6 +1163,7 @@ export default function Match3Screen() {
               petWin('match3');
               setSkiaConfetti((c) => c + 1); // Skia-конфетти на победу (волна 3)
               schedule(() => {
+                if (collectedRef.current !== next) return;
                 playSfx('win');
                 Speech.stop();
                 void playActionSound('umnizavsebukvisobranu').then((played) => {
@@ -1512,11 +1524,12 @@ export default function Match3Screen() {
   // One hint per idle board. Never intercept touches or perform a move for the child.
   useFocusEffect(useCallback(() => {
     if (dragging || megaBombVisible || welcomeVisible || popupInfo) return;
+    const fromPicked = picked && !bombs.size ? findPossibleMove(grid, picked) : null;
     const timer = setTimeout(() => {
       if (busyRef.current || draggingRef.current || gridRef.current !== grid) return;
-      if (picked) setPicked(null);
-      else if (!bombs.size) setHint(findPossibleMove(grid));
-    }, picked ? 5000 : 9000);
+      if (picked && !fromPicked) setPicked(null);
+      if (!bombs.size) setHint(fromPicked ?? findPossibleMove(grid));
+    }, fromPicked ? 1250 : picked ? 4000 : 9000);
     return () => clearTimeout(timer);
   }, [grid, dragging, picked, bombs, megaBombVisible, welcomeVisible, popupInfo]));
 
@@ -1696,11 +1709,14 @@ export default function Match3Screen() {
               },
             ]}
             accessibilityRole="text"
-            accessibilityLabel={`Звёзды: ${stars}`}
+            accessibilityLabel={`Звёзды: ${stars}. До следующей звезды осталось плиток: ${STARS_PER_MATCH - starProgress}`}
           >
             <Text style={[styles.starChipText, { fontSize: starValueSize, color: APP_THEME.starDark }]}>
               ⭐ {stars}
             </Text>
+            <View style={styles.starTrack}>
+              <View style={[styles.starFill, { width: `${100 * starProgress / STARS_PER_MATCH}%` }]} />
+            </View>
           </View>
 
           <MusicButton hideOnPhone />
@@ -1785,7 +1801,7 @@ export default function Match3Screen() {
                 portraitPhone && styles.panelTitlePortrait,
               ]}
             >
-              Собрано
+              {portraitPhone ? 'Собрано ' : ''}{collected.size}/{tiles.length}
             </Text>
             {tiles.map((t, i) => {
               const isCollected = collected.has(i);
@@ -1897,6 +1913,9 @@ export default function Match3Screen() {
                       >
                         {t.letter}
                       </Text>
+                    )}
+                    {isCollected && (
+                      <Image source={COLLECTION_STAR} contentFit="contain" style={styles.collectionStar} />
                     )}
                   </TouchableOpacity>
                 </Animated.View>
@@ -2066,7 +2085,8 @@ export default function Match3Screen() {
                     accessibilityRole="button"
                     accessibilityLabel="Большая бомба, нажми чтобы взорвать все плитки"
                   >
-                    <Text style={{ fontSize: megaBombSize * 0.7 }}>💣</Text>
+                    <Image source={BOMB_IMAGE} contentFit="contain"
+                      style={{ width: megaBombSize * 0.88, height: megaBombSize * 0.88 }} />
                   </TouchableOpacity>
                 </Reanimated.View>
               )}

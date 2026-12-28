@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import ReAnimated, {
   useSharedValue,
   withDelay,
@@ -18,6 +19,7 @@ import { readableTextOn } from '../../utils/contrast';
 
 type Props = {
   bubble: Bubble;
+  highlight: boolean;
   fontSize: number;
   /** Ночью глазки «сонные» (полуприкрыты) */
   sleepy: boolean;
@@ -61,7 +63,7 @@ function emojiFor(bubble: Bubble): string | null {
   }
 }
 
-function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false }: Props) {
+function BubbleView({ bubble, highlight, fontSize, sleepy, onActivate, reduceMotion = false }: Props) {
   const isNormal = bubble.type === 'normal';
   const emoji = emojiFor(bubble);
   const letterColor = readableTextOn(bubble.color, APP_THEME.white, APP_THEME.textDark);
@@ -80,12 +82,16 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
   const bubbleIndex = bubble.index ?? 0;
 
   useEffect(() => {
+    if (reduceMotion) {
+      enter.value = 1;
+      return;
+    }
     // Плавное проявление без отскока: каскад по индексу, 320 мс
     enter.value = withDelay(
       bubbleIndex * 40,
       withTiming(1, { duration: 320, easing: Easing.out(Easing.cubic) }),
     );
-  }, [enter, bubbleIndex]);
+  }, [enter, bubbleIndex, reduceMotion]);
 
   const enterStyle = useAnimatedStyle(() => ({
     opacity: enter.value,
@@ -218,6 +224,7 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
         {
           width: bubble.size,
           height: bubble.size,
+          zIndex: bubble.isInflating ? 1 : 0,
           transform: [...bubble.pos.getTranslateTransform()],
         },
       ]}
@@ -238,7 +245,15 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
           },
         ]}
       >
-        <View
+        {highlight && <View pointerEvents="none" style={styles.hintRing} />}
+        {isNormal ? (
+          <Image
+            source={require('../../../assets/images/playsets/bubble-glass.webp')}
+            style={[StyleSheet.absoluteFill, { opacity: bubble.isInflating ? 0.55 : 0.73 }]}
+            contentFit="contain"
+            pointerEvents="none"
+          />
+        ) : <View
           pointerEvents="none"
           style={[
             styles.gloss,
@@ -250,7 +265,7 @@ function BubbleView({ bubble, fontSize, sleepy, onActivate, reduceMotion = false
               left: bubble.size * 0.18,
             },
           ]}
-        />
+        />}
         {isNormal && (
           <View style={styles.eyes}>
             {[0, 1].map((i) => (
@@ -294,6 +309,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     ...SIZES.shadowMd,
+  },
+  hintRing: {
+    position: 'absolute', top: -8, bottom: -8, left: -8, right: -8,
+    borderRadius: SIZES.radiusRound, borderWidth: 4, borderColor: APP_THEME.accentBlueDark,
   },
   gloss: {
     position: 'absolute',
@@ -351,6 +370,7 @@ export default React.memo(
     prev.bubble.magicWeather === next.bubble.magicWeather &&
     prev.bubble.index === next.bubble.index &&
     prev.fontSize === next.fontSize &&
+    prev.highlight === next.highlight &&
     prev.sleepy === next.sleepy &&
     prev.reduceMotion === next.reduceMotion,
 );

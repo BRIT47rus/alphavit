@@ -48,6 +48,7 @@ import {
   stepBubbles,
   type Bubble,
 } from '../utils/bubblePhysics';
+import { Image } from 'expo-image';
 import BubbleView from '../components/bubbles/BubbleView';
 import { SkiaStarBurstOnDemand as SkiaStarBurst } from '../components/skia/SkiaEffects';
 import WeatherLayer from '../components/bubbles/WeatherLayer';
@@ -186,7 +187,7 @@ export default function BubblesScreen() {
   // слои (WeatherLayer и его частицы) не перерисовывались при каждом очке
   // Зависимость только r.scale достаточно: scale - число, и React сравнивает значения,
   // а не ссылки. Функция s использует только scale в замыкании.
-  const s = useCallback(r.s, [r.scale]);
+  const s = useCallback((value: number) => Math.round(value * r.scale), [r.scale]);
   const router = useRouter();
   const reduceMotion = useReduceMotion();
   const { schedule, clearAll } = useTimers();
@@ -367,7 +368,7 @@ export default function BubblesScreen() {
     sizesRef.current = { screenW, fieldH };
   }, [screenW, fieldH]);
 
-  /** Пульс счётчика ✅ N/3 при каждом попадании */
+  /** Пульс трёх звёздочек при каждом попадании */
   const counterPulse = useSharedValue(1);
 
   useEffect(() => {
@@ -378,7 +379,7 @@ export default function BubblesScreen() {
     cancelAnimation(counterPulse);
     counterPulse.value = 1;
     counterPulse.value = withSequence(
-      withTiming(1.25, { duration: 110 }),
+      withTiming(1.12, { duration: 110 }),
       withTiming(1, { duration: 110 }),
     );
   }, [targetHits, counterPulse, reduceMotion]);
@@ -389,6 +390,7 @@ export default function BubblesScreen() {
 
   // Переходы погоды - Reanimated: общие значения анимируются без JS-таймеров
   const bgFade = useSharedValue(0);
+  const weatherStyle = useAnimatedStyle(() => ({ opacity: reduceMotion ? 0 : bgFade.value }));
   const weatherFade = useSharedValue(0);
   const weatherIntro = useSharedValue(0);
   /** счётчик цепочек смены погоды - отменяет «устаревшие» шаги */
@@ -428,9 +430,14 @@ export default function BubblesScreen() {
   }, []);
 
   // ─── ВЫБОР ЗАДАНИЯ И РАУНДЫ ───────────────────────────
+  const [hintLetter, setHintLetter] = useState<string | null>(null);
+  const hintToken = useRef(0);
+  const taskToken = useRef(0);
   const speakTask = useCallback(
     (letter: string, delay: number) => {
+      const token = ++taskToken.current;
       schedule(() => {
+        if (token !== taskToken.current || targetRef.current !== letter || victoryRef.current) return;
         // Склейка: «Найди букву» (actions/) + имя буквы (bukvi/). Раньше это
         // был один TTS-вызов, и записанные фразы в задании не участвовали.
         taskVoiceRef.current = playVoiceSequence([
@@ -444,12 +451,13 @@ export default function BubblesScreen() {
 
   const pickNewTarget = useCallback(
     (speechDelay = 700) => {
+      setHintLetter(null);
       const newTarget = randomTargetLetter(lang);
       setTarget(newTarget);
       speakTask(newTarget, speechDelay);
       return newTarget;
     },
-    [speakTask],
+    [lang, speakTask],
   );
 
   const spawnBubbles = useCallback(
@@ -528,7 +536,7 @@ export default function BubblesScreen() {
       bubblesRef.current = newBubbles;
       setBubbleList(newBubbles);
     },
-    [],
+    [lang],
   );
 
   // ─── ЭФФЕКТЫ ──────────────────────────────────────────
@@ -882,7 +890,7 @@ export default function BubblesScreen() {
         schedule(() => setIsTransitioning(false), 700);
       }, 320);
     },
-    [schedule, addShards, addPopEffect, addFlyEmoji, pickWord, pickNewTarget, spawnBubbles, trainerLetter, dailyLetter, journeyLetter, router],
+    [schedule, addShards, addPopEffect, addFlyEmoji, pickWord, pickNewTarget, spawnBubbles, trainerLetter, dailyLetter, journeyLetter, journeyTask, router],
   );
 
   /**
@@ -965,6 +973,7 @@ export default function BubblesScreen() {
         // Лопнули врага - штраф, враг исчезает
         playSfx('wrong');
         setScore((s) => Math.max(0, s - 1));
+        comboRef.current = 0;
         setCombo(0);
         addPopEffect(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.danger, '💥');
         addGlowRing(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.danger, 44);
@@ -1111,7 +1120,8 @@ export default function BubblesScreen() {
       const isCorrect = bubble.letter === targetRef.current;
       if (isCorrect) {
         playSfx('correct');
-        const newCombo = comboRef.current + 1;
+        taskToken.current += 1;
+        const newCombo = ++comboRef.current;
         setCombo(newCombo);
         const points = 1 + Math.floor(newCombo / 3);
         setScore((s) => s + points);
@@ -1210,6 +1220,7 @@ export default function BubblesScreen() {
       setBolts([]);
       setShards([]);
       setComboText('');
+      setHintLetter(null);
       setCombo(0);
       comboRef.current = 0;
       setTargetHits(0);
@@ -1231,7 +1242,7 @@ export default function BubblesScreen() {
       readyVoiceCancelRef.current = whenRouteReady('bubbles', () => speakTask(t, 700));
       schedule(() => spawnBubbles(t), 200);
     },
-    [clearAll, resetWeather, speakTask, schedule, spawnBubbles, trainerLetter],
+    [clearAll, resetWeather, speakTask, schedule, spawnBubbles, trainerLetter, lang],
   );
 
   const toggleToddler = useCallback(() => {
@@ -1424,6 +1435,17 @@ export default function BubblesScreen() {
     [popAt],
   );
 
+  const repeatTarget = () => {
+    if (pausedRef.current || transitioningRef.current || victoryRef.current) return;
+    const token = ++hintToken.current;
+    const letter = targetRef.current;
+    setHintLetter(letter);
+    speakTask(letter, 0);
+    schedule(() => {
+      if (token === hintToken.current) setHintLetter(null);
+    }, 2200);
+  };
+
   const handleActivate = useCallback((b: Bubble) => handlePressRef.current(b), []);
 
   // Задание: целевая буква + счётчик раунда + кнопка «Малыши» (переключатель
@@ -1438,9 +1460,11 @@ export default function BubblesScreen() {
       }
       pointerEvents="box-none"
     >
-      <View
+      <TouchableOpacity
         style={styles.headerLetterBox}
-        accessible
+        accessibilityRole="button"
+        onPress={repeatTarget}
+        accessibilityHint="Повторить задание и подсветить шарики"
         accessibilityLabel={`Целевая буква ${target}`}
       >
         <Text
@@ -1449,14 +1473,16 @@ export default function BubblesScreen() {
         >
           {target}
         </Text>
-      </View>
-      <ReAnimated.Text
-        style={[styles.headerCounter, { fontSize: r.s(r.isSmall ? 14 : 18) }, counterPulseStyle]}
-        accessible
-        accessibilityLabel={`Поймано ${targetHits} из ${TARGET_HITS_PER_LETTER}`}
-      >
-        ✅ {targetHits}/{TARGET_HITS_PER_LETTER}
-      </ReAnimated.Text>
+      </TouchableOpacity>
+      <ReAnimated.View style={[styles.headerCounter, counterPulseStyle]} accessible
+        accessibilityLabel={`Поймано ${targetHits} из ${TARGET_HITS_PER_LETTER}`}>
+        {Array.from({ length: TARGET_HITS_PER_LETTER }, (_, i) => (
+          <View key={i} style={styles.pearl}>
+            {i < targetHits && <Image source={require('../../assets/images/playsets/pair-star.webp')}
+              style={StyleSheet.absoluteFill} contentFit="contain" />}
+          </View>
+        ))}
+      </ReAnimated.View>
       {/* Режим «Малыши» - кнопка-переключатель. Состояние видно без чтения:
           тёплый фон = включён. */}
       <TouchableOpacity
@@ -1499,6 +1525,11 @@ export default function BubblesScreen() {
       // Погода занимает весь фон (Reanimated-слой) - декор только без неё
       decor={!weather}
     >
+      {/* Переход меняет фон, не перекрывая игровые объекты и кнопки. */}
+      <ReAnimated.View
+        pointerEvents="none"
+        style={[styles.weatherCrossfade, { backgroundColor: crossfadeColor }, weatherStyle]}
+      />
       {/* Дискотека победы (2026-12-02, как в game): первым ребёнком - за
           контентом, pointerEvents none, тапы проходят насквозь. Снимает себя
           по onDone (1200 мс; reduceMotion - статичный слой 400 мс). */}
@@ -1564,6 +1595,7 @@ export default function BubblesScreen() {
               key={bubble.id}
               bubble={bubble}
               fontSize={bubbleFontSize}
+              highlight={hintLetter === target && bubble.isTarget && targetHits < TARGET_HITS_PER_LETTER}
               sleepy={weather?.key === 'night'}
               onActivate={handleActivate}
               reduceMotion={reduceMotion}
@@ -1647,14 +1679,6 @@ export default function BubblesScreen() {
         />
       </SafeAreaView>
 
-      {/* Плавная переходная заливка при смене погоды */}
-      <ReAnimated.View
-        pointerEvents="none"
-        style={[
-          styles.weatherCrossfade,
-          { backgroundColor: crossfadeColor, opacity: bgFade },
-        ]}
-      />
     </ScreenBackground>
   );
 }
@@ -1711,6 +1735,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   headerLetterBox: {
+    minHeight: 44,
+    minWidth: 44,
     backgroundColor: APP_THEME.accentBlue,
     borderRadius: SIZES.radiusSm,
     justifyContent: 'center',
@@ -1721,7 +1747,11 @@ const styles = StyleSheet.create({
   // Контраст (2026-12-04): тёмная буква на синем бейдже шапки (была белая
   // ~2.95:1 - на грани для крупного текста, правило 5)
   headerLetter: { color: APP_THEME.textDark, fontWeight: 'bold' },
-  headerCounter: { color: APP_THEME.textPrimary, fontWeight: '600' },
+  headerCounter: { flexDirection: 'row', gap: 3 },
+  pearl: {
+    width: 23, height: 23, borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.glassLight, borderColor: APP_THEME.borderWarm, borderWidth: 1,
+  },
 
   field: { flex: 1, overflow: 'hidden' },
 

@@ -1,5 +1,28 @@
 /// <reference types="jest" />
-import { adjacent, createInitialGrid, findPossibleMove, findMatches, hasPossibleMoves, swapCells } from './match3Grid';
+import { adjacent, createInitialGrid, findPossibleMove, findMatches, hasPossibleMoves, matchedTileTypes, swapCells } from './match3Grid';
+
+it('can start a hint from either end of a double match and collects both types once', () => {
+  const grid = [[0, 1, 0, 3], [1, 0, 1, 2], [2, 3, 4, 5], [3, 4, 5, 2]];
+  const a = { r: 0, c: 1 };
+  const b = { r: 1, c: 1 };
+  expect(findPossibleMove(grid, a)).toEqual([a, b]);
+  expect(findPossibleMove(grid, b)).toEqual([a, b]);
+  expect(findPossibleMove(grid, { r: 3, c: 3 })).toBeNull();
+  const result = swapCells(grid, a, b);
+  expect(matchedTileTypes(result, findMatches(result))).toEqual([0, 1]);
+  expect(grid[0][1]).toBe(1);
+});
+
+it('offers the missing picture after a rescue, without making a match automatically', () => {
+  for (let i = 0; i < 60; i++) {
+    const missing = i % 6;
+    const collected = new Set([0, 1, 2, 3, 4, 5].filter(n => n !== missing));
+    const grid = createInitialGrid(6, collected);
+    expect(findMatches(grid).size).toBe(0);
+    const after = swapCells(grid, ...findPossibleMove(grid)!);
+    expect(matchedTileTypes(after, findMatches(after))).toContain(missing);
+  }
+});
 
 it('accepts neighbours only, including a backwards tap', () => {
   const a = { r: 1, c: 1 };

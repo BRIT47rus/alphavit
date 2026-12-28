@@ -1,19 +1,26 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming, withSpring } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import type { PianoKeyData } from '../../data/letterPianoData';
 
-// ─────────────────────────────────────────────────────────
-// Клавиша «Пианино»: прямоугольник с закруглённым низом, цвет - токен
-// клавиши, буква/слог крупно `textOnAccent` (контраст 3.9–9.5:1).
-//
-// Анимации (built-in Animated - работает и на web, и на Android):
-//  • нажатие - пружинка «уходит вниз» (translateY +4);
-// reduceMotion - всё мгновенно (звук остаётся - это контент).
-// ─────────────────────────────────────────────────────────
+// Порядок соответствует восьми клавишам. Перемешивание меняет только слоги.
+const band = [
+  [require('../../../assets/images/playsets/band-panda.webp'), require('../../../assets/images/playsets/band-panda-sing.webp')],
+  [require('../../../assets/images/playsets/band-cat.webp'), require('../../../assets/images/playsets/band-cat-sing.webp')],
+  [require('../../../assets/images/playsets/band-frog.webp'), require('../../../assets/images/playsets/band-frog-sing.webp')],
+  [require('../../../assets/images/playsets/band-bunny.webp'), require('../../../assets/images/playsets/band-bunny-sing.webp')],
+  [require('../../../assets/images/playsets/band-bear.webp'), require('../../../assets/images/playsets/band-bear-sing.webp')],
+  [require('../../../assets/images/playsets/band-penguin.webp'), require('../../../assets/images/playsets/band-penguin-sing.webp')],
+  [require('../../../assets/images/playsets/band-pig.webp'), require('../../../assets/images/playsets/band-pig-sing.webp')],
+  [require('../../../assets/images/playsets/band-lion.webp'), require('../../../assets/images/playsets/band-lion-sing.webp')],
+];
 
 export type PianoKeyProps = {
+  index: number;
   data: PianoKeyData;
   width: number;
   height: number;
@@ -29,6 +36,7 @@ const PRESS_DEPTH = 4;
 
 export default function PianoKey({
   data,
+  index,
   width,
   height,
   labelSize,
@@ -38,44 +46,32 @@ export default function PianoKey({
   onPressOut,
   accessibilityLabel,
 }: PianoKeyProps) {
-  const pressed = useRef(new Animated.Value(0)).current;
-
-  // Нажатие: пружинка вниз (reduceMotion - мгновенно)
+  const [singing, setSinging] = useState(false);
+  const pressed = useSharedValue(0);
   const setPressed = (down: boolean) => {
-    const to = down ? 1 : 0;
-    if (reduceMotion) {
-      pressed.setValue(to);
-      return;
-    }
-    pressed.stopAnimation();
-    if (down) {
-      Animated.spring(pressed, { toValue: to, friction: 5, tension: 260, useNativeDriver: true }).start();
-    } else {
-      Animated.timing(pressed, { toValue: to, duration: 90, useNativeDriver: true }).start();
-    }
+    setSinging(down);
+    if (reduceMotion) return;
+    pressed.value = down
+      ? withTiming(1, { duration: 90 })
+      : withSpring(0, { damping: 16, stiffness: 260 });
   };
-
-  useEffect(
-    () => () => {
-      pressed.stopAnimation();
-    },
-    [pressed],
-  );
-
-  const translateY = useMemo(
-    () => pressed.interpolate({ inputRange: [0, 1], outputRange: [0, PRESS_DEPTH] }),
-    [pressed],
-  );
-
+  const keyStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: reduceMotion ? 0 : pressed.value * PRESS_DEPTH }],
+  }));
+  const singerStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: reduceMotion ? 0 : -pressed.value * 8 },
+                { scale: reduceMotion ? 1 : 1 + pressed.value * 0.13 }],
+  }));
+  const face = Math.floor(Math.min(height * 0.46, width * 0.87, 100));
   const label = data.kind === 'syllable' ? data.syllable : data.note;
-  // Длинные слоги/ноты («Соль») - чуть меньше, чтобы не лезли на края.
-  const fittedSize = label.length >= 4 ? Math.floor(labelSize * 0.85) : labelSize;
+  // На вебе adjustsFontSizeToFit не подгоняет текст. Оставляем запас даже для «ЩА».
+  const fittedSize = Math.floor(Math.min(labelSize, width * (label.length > 2 ? 0.3 : 0.44)));
 
   return (
     <Animated.View
       style={[
         styles.keyWrap,
-        { width, height, transform: [{ translateY }] },
+        { width, height }, keyStyle,
       ]}
     >
       <Pressable
@@ -94,16 +90,24 @@ export default function PianoKey({
         accessibilityHint="Нажми, чтобы сыграть"
         hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
       >
-        <Animated.View style={styles.keyInner}>
-          <Text
-            style={[
-              styles.label,
-              { fontSize: fittedSize, color: APP_THEME.textOnAccent, lineHeight: fittedSize + 4 },
-            ]}
-          >
+        <LinearGradient
+          pointerEvents="none"
+          colors={[APP_THEME.glossTop, 'transparent', 'transparent', APP_THEME.shadowSmColor]}
+          locations={[0, 0.19, 0.82, 1]}
+          style={[StyleSheet.absoluteFill, styles.shine]}
+        />
+        <Animated.View pointerEvents="none" style={[{ width: face, height: face }, singerStyle]}>
+          {band[index].map((source, i) => (
+            <Image key={i} source={source} contentFit="contain" transition={0}
+              style={[StyleSheet.absoluteFill, { opacity: i === Number(singing) ? 1 : 0 }]} />
+          ))}
+        </Animated.View>
+        <View pointerEvents="none" style={styles.labelPlate}>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label,
+            { fontSize: fittedSize, color: APP_THEME.textOnAccent, lineHeight: fittedSize + 4 }]}>
             {label}
           </Text>
-        </Animated.View>
+        </View>
       </Pressable>
     </Animated.View>
   );
@@ -116,13 +120,19 @@ const styles = StyleSheet.create({
   key: {
     flex: 1,
     // Закруглённый низ - «пианинная» клавиша; верх почти прямой
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
+    borderBottomWidth: 6,
+    borderBottomColor: APP_THEME.shadowSmColor,
     alignItems: 'center',
     justifyContent: 'center',
     ...SIZES.shadowMd,
   },
-  keyInner: {
+  shine: { borderRadius: SIZES.radiusSm },
+  labelPlate: {
+    width: '95%',
+    marginTop: 4,
+    paddingVertical: 2,
+    backgroundColor: APP_THEME.glassLight,
+    borderRadius: SIZES.radiusSm,
     alignItems: 'center',
     justifyContent: 'center',
   },

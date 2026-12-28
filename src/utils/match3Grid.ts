@@ -94,12 +94,14 @@ export function adjacent(a: CellPos, b: CellPos): boolean {
 }
 
 // Only count runs produced at an endpoint, never a match elsewhere on a settling board.
-export function findPossibleMove(grid: Grid): [CellPos, CellPos] | null {
+export function findPossibleMove(grid: Grid, picked?: CellPos): [CellPos, CellPos] | null {
   for (let r = 0; r < GRID_SIZE; r++) {
     for (let c = 0; c < GRID_SIZE; c++) {
       if (grid[r][c] === null) continue;
       const a = { r, c };
       for (const b of [{ r, c: c + 1 }, { r: r + 1, c }]) {
+        if (picked && !(r === picked.r && c === picked.c) &&
+            !(b.r === picked.r && b.c === picked.c)) continue;
         const other = grid[b.r]?.[b.c];
         if (other == null || grid[r][c] === other) continue;
         const matches = findMatches(swapCells(grid, a, b));
@@ -114,7 +116,7 @@ export function hasPossibleMoves(grid: Grid): boolean {
   return findPossibleMove(grid) !== null;
 }
 
-export function createInitialGrid(tileCount: number): Grid {
+function randomPlayableGrid(tileCount: number): Grid {
   for (let attempt = 0; attempt < 50; attempt++) {
     const grid: Grid = [];
 
@@ -135,24 +137,41 @@ export function createInitialGrid(tileCount: number): Grid {
       grid.push(row);
     }
 
-    if (hasPossibleMoves(grid)) return grid;
+    if (!findMatches(grid).size && hasPossibleMoves(grid)) return grid;
   }
 
   return [
-    [0, 1, 2, 3],
-    [1, 2, 3, 0],
+    [0, 1, 0, 3],
+    [1, 0, 1, 2],
     [2, 3, 0, 1],
     [3, 0, 1, 2],
   ];
 }
 
-export function firstTileInMatches(grid: Grid, matched: Set<string>): number | null {
+export function createInitialGrid(tileCount: number, collected?: ReadonlySet<number>): Grid {
+  const grid = randomPlayableGrid(tileCount);
+  if (!collected?.size || collected.size === tileCount) return grid;
+
+  // После большой бомбы первый ход подсказки должен пополнять коллекцию.
+  // Перестановка двух картинок на всей доске сохраняет геометрию всех ходов.
+  const move = findPossibleMove(grid);
+  if (!move) return grid;
+  const swapped = swapCells(grid, ...move);
+  const [type] = matchedTileTypes(swapped, findMatches(swapped));
+  if (!collected.has(type)) return grid;
+  const missing = Array.from({ length: tileCount }, (_, i) => i).filter(i => !collected.has(i));
+  const target = missing[randomIndex(missing.length)];
+  return grid.map(row => row.map(t => t === type ? target : t === target ? type : t));
+}
+
+export function matchedTileTypes(grid: Grid, matched: Set<string>): number[] {
+  const types = new Set<number>();
   for (const key of matched) {
     const [r, c] = key.split('-').map(Number);
     const t = grid[r][c];
-    if (t !== null && t !== undefined) return t;
+    if (t != null) types.add(t);
   }
-  return null;
+  return [...types];
 }
 
 // Подсветка, движение и обмен всегда используют одну ось и одного соседа.
