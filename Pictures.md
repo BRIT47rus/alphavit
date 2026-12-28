@@ -6,6 +6,23 @@
 
 Фигуры с буквами для раскрашивания по цветам описаны в `showcase/scripts/letter-paint.mjs`. Иллюстрации в шапках взяты из `showcase/src/assets/propisi/`.
 
+## Приключения Буквоши
+
+Десять WebP в `showcase/src/assets/adventure/`. На фонах `wide` и `tall` с вариантами `-home` оставлены свободные рельсы. `express` — паровоз, `wing` — взмах крыльев, `idle00` и `walk` — котёнок на привале и в движении. `pusha` — портрет, `photo` — фотография для комнаты и полки.
+
+Пересборка из корня проекта в Blender 5.3 и FFmpeg
+
+```powershell
+blender -b --factory-startup --disable-autoexec --python catroom3d/blender/story_map.py -- .expo/bunny-map motion map bunny
+blender -b --factory-startup --disable-autoexec catroom3d/blender/kitten.blend --python catroom3d/blender/trail_walk.py -- .expo/bunny-map
+foreach ($key in 'wide','wide-home','tall','tall-home','express','idle00','pusha','photo') {
+  $quality = if ($key -in 'pusha','photo') { 88 } else { 90 }
+  ffmpeg -y -i ".expo/bunny-map/$key.png" -frames:v 1 -c:v libwebp -quality $quality "showcase/src/assets/adventure/$key.webp"
+}
+ffmpeg -y -i .expo/bunny-map/wing%d.png -vf tile=5x1 -frames:v 1 -c:v libwebp -quality 90 showcase/src/assets/adventure/wing.webp
+ffmpeg -y -i .expo/bunny-map/walk%02d.png -vf tile=12x1 -frames:v 1 -c:v libwebp -quality 90 showcase/src/assets/adventure/walk.webp
+```
+
 ## Трафареты для вырезания
 
 В `showcase/src/assets/trafarety/` лежат 239 миниатюр WebP 256×256 для карточек и поиска. Печатные рисунки векторные. Исходные фигуры из `showcase/src/data/trafarety.mjs` используются и в других заданиях. Отдельные рисунки для вырезания, в том числе зверята, снеговики и олени, создаёт `showcase/scripts/stencil-motifs.mjs`. Три макета листа собирает `showcase/scripts/stencil-art.mjs`.
@@ -17,6 +34,14 @@
 В `showcase/src/assets/propisi/` лежат 113 прозрачных WebP из Blender. Для каждой буквы файлы `<slug>-0..2.webp` соответствуют трём словам из `showcase/src/data/propisi.mjs`. Ещё 14 иллюстраций нужны для заголовков и зимних заданий. Пересборка из корня проекта — `python -B scripts/render-propisi.py "путь/к/blender.exe"` с Blender 5.3 и Pillow.
 
 Штрихи букв, разлиновка и узоры строятся как SVG в `showcase/scripts/propisi-art.mjs`. В `showcase/src/assets/pechat/preview/` находятся 33 миниатюры `propisi-bukva-*.webp` и 7 миниатюр `propisi-zima-*.webp`.
+
+## Читаем с котёнком
+
+В `catroom3d/assets/reader/cuddle.webp` лежат 12 поз по 288×288 (4×3) для встречи с сердечком и реакции на поглаживание. Вторую половину движения проигрываем в обратном порядке. Рендер из той же сцены Blender с флагом `--cuddle`.
+
+Котёнок 2.5D хранится в `catroom3d/assets/reader/`. `frame00.webp` — первый кадр, `book.webp` — 36 прозрачных кадров по 288×288 (6×6), `bell.webp`, `lens.webp` и `star.webp` — награды по 156×156. Исходная модель `catroom3d/blender/kitten.blend`, сцена и позы в `reading_kitten.py`. Для повторного рендера см. `catroom3d/README.md`.
+
+На `/skazki/moya-kniga/` используются готовые рисунки котёнка, фон тропы и 38 иллюстраций для книжки. Девять пар рисунок/голос из азбуки перечислены в `readingAssets` в `showcase/src/scripts/reading-plan.js`. Сборка берёт их из `assets/images/words/` и `assets/audio/bukvi/words/`. Исходники и голосовые записи не изменялись.
 
 ## Лабиринты с буквами для печати
 

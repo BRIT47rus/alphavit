@@ -1,5 +1,29 @@
 # Комната котёнка Буквоши (catroom3d)
 
+## Котёнок с книжкой
+
+На странице занятий и в окне «Моя полка» работает `src/reader-pet.js`. Котёнок машет лапкой после верного ответа, наклоняет голову при подсказке и показывает сердечко после поглаживания или самостоятельного повтора сложной карточки. В режиме экономии трафика остаётся обложка. Режим уменьшенного движения выбирает одну позу на каждое действие. Умения берутся из `bukwosha_reading_v1` текущего профиля. В гостиной награды закреплены на подвижной полке.
+
+Приветствие выбирает `src/pet-memory.js`. Последнее событие хранится в `plan.shared`, самостоятельный повтор отмечается в результате карточки полем `again`. Для старых профилей достаточно истории занятий. В `bukwosha_pet_meetings_v1` остаются только две местные даты. Имена не нужны. После 1, 3 и 7 завершённых занятий меняются ответы на поглаживание и праздничные позы. Перерыв от трёх календарных дней даёт особое приветствие. Проверка — `node --test catroom3d/tests/pet-memory.mjs`.
+
+Повторный рендер из корня проекта в PowerShell с Blender 5.3 и FFmpeg. Сценарий открывает `kitten.blend` в фоновом режиме, позы и книга существуют только в памяти. Команды заменяют шесть файлов в `catroom3d/assets/reader/`.
+
+```powershell
+$pose = '.expo/kitten-poses'
+$dest = 'catroom3d/assets/reader'
+& 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe' -b --factory-startup --disable-autoexec catroom3d/blender/kitten.blend --python-exit-code 1 --python catroom3d/blender/reading_kitten.py -- $pose
+ffmpeg -loglevel error -y -i "$pose/frame%02d.png" -vf "format=rgba,tile=6x6" -frames:v 1 -c:v libwebp -quality 83 "$dest/book.webp"
+& 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe' -b --factory-startup --disable-autoexec catroom3d/blender/kitten.blend --python-exit-code 1 --python catroom3d/blender/reading_kitten.py -- $pose --cuddle
+ffmpeg -loglevel error -y -i "$pose/cuddle%02d.png" -vf "format=rgba,tile=4x3" -frames:v 1 -c:v libwebp -quality 83 "$dest/cuddle.webp"
+foreach ($icon in 'bell','lens','star','frame00') {
+  ffmpeg -loglevel error -y -i "$pose/$icon.png" -frames:v 1 -c:v libwebp -quality 88 "$dest/$icon.webp"
+}
+```
+
+Проверка анимации и подвесок — `node --test catroom3d/tests/reader-pet.mjs`.
+
+## Обзор
+
 Автономный веб-модуль для детей 2–7 лет: уютная изометрическая 3D-комната, в которой живёт котёнок Буквоша.
 Его можно гладить, подзывать к миске, кормить (рыбка, молочко, яблочко), наряжать (кепка, корона, бантик)
 и играть с ним удочкой-дразнилкой: он бегает за приманкой и сбивает башенку из кубиков, цветок и пирамидку.
