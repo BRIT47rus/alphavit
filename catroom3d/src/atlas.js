@@ -4,6 +4,7 @@ import {ambience} from './magic.js';
 import {createJourneys} from './journeys.js';
 import {makePiece,sets,friend,outfit} from './craft.js';
 import {read,write,saveArt,profile} from './book.js';
+import {metOnMap} from './map-friends.js';
 import {cardFor,playUrl,gameCount} from './post.js';
 import {unopened,deliveries} from './mailstore.js';
 import {makePreviews,createToy} from './toymaker.js';
@@ -66,6 +67,7 @@ export function buildAtlas(ctx){
    depart(id)
  }
  function map(p){
+   line(link('🐰 Приключения Буквоши · Дорога домой','/priklyucheniya/'));
    const box=el('div','','routeMap');body.append(box);
    for(const id of ['woods','snow','orbit','home','garden','lake','island','station','castle']){
      const entry=lands.find(t=>t[0]===id),need=condition(entry,p);
@@ -90,7 +92,7 @@ export function buildAtlas(ctx){
    line(el('p','Выполни просьбу друга, чтобы приглашать его в гости.'));
    const g=grid();
    for(const [id,title,,text,place] of friends){
-     const met=p.visits[place];
+     const met=p.visits[place]||metOnMap(id);
      card(g,'friend/'+id,title,met?'✓ Позвать в гости':text,()=>met?depart('guest',{id}):go(place),!met)
    }
  }
@@ -253,7 +255,7 @@ export function buildAtlas(ctx){
    if(!guestGroup.visible)return;
    if((snooze-=dt)<=0){
      snooze=48;
-     const visits=read('tripsDone'),met=friends.filter(f=>visits?.[f[4]]);
+     const visits=read('tripsDone'),met=friends.filter(f=>visits?.[f[4]]||metOnMap(f[0]));
      const f=met[parseInt(t/48)%met.length];
      if(f){guestGroup.clear();guest=friend(f[0]);guestGroup.add(guest.root);visiting=14}
    }

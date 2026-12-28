@@ -179,13 +179,18 @@ window.addEventListener('pet:update',refresh);
 window.addEventListener('focus',refresh);
 window.addEventListener('storage',refresh);
 document.addEventListener('tropa:change',refresh);
-document.addEventListener('pet:earn',e=>award(e.detail.kind,e.detail.letter));
+document.addEventListener('pet:earn',e=>award(e.detail.kind,e.detail.letter,!!$('[data-reader],[data-adventure]')));
 refresh();
 
 // The first slide is ordinary HTML and stays usable if scripts are disabled.
 function mountShowcase(banner){
   const first=banner.querySelector('div'),image=banner.querySelector('img');
+  const reader=read('bukwosha_reading_v1');
+  const lesson=first.querySelector('.pet-go');
+  lesson.href='/skazki/moya-kniga/';
+  lesson.textContent=reader.round||reader.active?'Продолжить занятие':'Читать с котёнком';
   const sections=[
+    ['ПРИКЛЮЧЕНИЯ','Помоги','Пуше','Найди букву в лесу, почини мост и проведи зайчонка домой.','На карту','/priklyucheniya/','Ещё прогулки','/kot/?adventure=map','adventure/pusha','mint'],
     ['СКАЗКИ','Читаем','вместе','Выбери сказку на вечер или открой книгу с закладки.','К книгам','/skazki/','По слогам','/skazki/po-slogam/','mascot/cat-peek-top-open-book-10','lavender'],
     ['РАСКРАСКИ','Оживи','бабочку','Раскрась крылышки и посмотри, как бабочка летает в саду.','Раскрасить','/raskraski/bukva-b/','Все буквы','/raskraski/','mascot/cat-peek-top-paint-21','rose'],
     ['МИР БУКВОШИ','В гости','к котёнку','Загляни в комнату за подарками или лови бабочек в саду.','К коту','/kot/','В сад','/kot/?garden','tropa/tropa-prop-house','mint'],

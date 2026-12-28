@@ -97,7 +97,7 @@ body.mw-print main .page>.mw-report{display:block!important;print-color-adjust:e
 .mw-bday summary{font-weight:850;cursor:pointer;min-height:36px;padding:7px 0}
 .mw-bday select{appearance:auto}
 .mw-page-turn{position:relative}
-.mw-fold{position:absolute;top:0;bottom:0;width:5%;background:linear-gradient(90deg,transparent,#71452a25,#fff9daba,transparent);pointer-events:none}
+.mw-page-turn .mw-fold{position:absolute;top:0;bottom:0;width:5%;background:linear-gradient(90deg,transparent,#71452a25,#fff9daba,transparent);pointer-events:none}
 .mw-route .mw-invite{background:var(--mw-paper)}
 @media(max-width:600px){.pet-hero+.mw-route{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pet-hero+.mw-route .mw-btn{font-size:14px;padding:8px 6px}}
 @media print{.mw-bday,.mw-fold{display:none!important}}

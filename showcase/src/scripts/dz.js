@@ -267,6 +267,10 @@
 
   /* ── Хранилище отметок: { done: { '<location.search>': [id,…] } } ── */
   var LS_KEY = 'bukwosha_dz_done';
+  try {
+    var family = localStorage.getItem('bukwosha_family');
+    if (/^[123]$/.test(family)) LS_KEY += '_' + family;
+  } catch (e) { /* приватный режим */ }
   function loadDone() {
     try {
       var raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
@@ -479,7 +483,45 @@
       progressEl.hidden = false;
       if (barEl) barEl.hidden = false;
       var allDone = false;
+      // В итог попадают только заголовки задач. Имена из URL не копируем.
+      var feedback = el(linkSection, 'details', 'mw mw-panel');
+      el(feedback, 'summary', 'mw-btn', 'Итог для логопеда');
+      el(feedback, 'p', 'mw-note', 'Проверьте текст и передайте его специалисту сами. Сайт ничего не отправляет.');
+      var comment = el(feedback, 'textarea', 'form-input');
+      comment.placeholder = 'Что было трудно? Необязательно';
+      comment.maxLength = 300;
+      comment.setAttribute('aria-label', 'Наблюдения взрослого');
+      var summary = el(feedback, 'textarea', 'form-input');
+      summary.readOnly = true;
+      summary.rows = 6;
+      summary.setAttribute('aria-label', 'Текст для логопеда');
+      var copy = el(feedback, 'button', 'mw-btn', 'Скопировать итог');
+      copy.type = 'button';
+      var message = el(feedback, 'p', 'mw-note');
+      message.setAttribute('role', 'status');
+      function preview() {
+        var lines = ['Домашнее задание · ' + new Date().toLocaleDateString('ru-RU'),
+          'Выполнено по отметкам семьи: ' + doneCount(checkboxes) + ' из ' + checkboxes.length];
+        checkboxes.forEach(function (box) {
+          lines.push((box.checked ? '✓ ' : '○ ') + box.closest('.dz-task').querySelector('.dz-task__title').textContent);
+        });
+        if (comment.value.trim()) lines.push('Наблюдения: ' + comment.value.trim());
+        summary.value = lines.join('\n');
+        message.textContent = '';
+      }
+      comment.addEventListener('input', preview);
+      copy.addEventListener('click', async function () {
+        try {
+          await navigator.clipboard.writeText(summary.value);
+          message.textContent = 'Итог скопирован';
+        } catch (e) {
+          summary.focus();
+          summary.select();
+          message.textContent = 'Текст выделен. Скопируйте его вручную.';
+        }
+      });
       var update = function () {
+        preview();
         var total = checkboxes.length;
         var n = doneCount(checkboxes);
         var pct = total ? Math.round((n / total) * 100) : 0;

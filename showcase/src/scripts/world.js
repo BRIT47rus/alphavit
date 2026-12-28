@@ -46,7 +46,7 @@ function mapView(){
     a.prepend(node('span','',name.split(' ')[0]));field.append(a);
   }
   const routes=node('div','mw-line');
-  routes.append(link('✨ Карта приключений','/kot/?adventure=map'),link('🎬 Ожившие слова','/kot/?adventure=words'),link('🛋 Обустроить дом','/kot/?adventure=sets'));
+  routes.append(link('🐰 Приключения','/priklyucheniya/'),link('✨ Карта прогулок','/kot/?adventure=map'),link('🎬 Ожившие слова','/kot/?adventure=words'),link('🛋 Обустроить дом','/kot/?adventure=sets'));
   d.append(routes,field,note('Открыто букв — '+progress().letters+' из 33. Книг на полке — '+Object.keys(read('shelf')).length+'.'),link('Родителям','/roditelyam/'));
 }
 function report(box){
@@ -109,7 +109,7 @@ function navigation(){
   if(path==='/'){
     const friend=link('','/kot/');
     friend.classList.add('mw-invite');
-    row.insertBefore(link('✨ Приключения','/kot/?adventure=map'),row.lastChild);
+    row.insertBefore(link('✨ Приключения','/priklyucheniya/'),row.lastChild);
     row.insertBefore(friend,row.lastChild);updateCompanion(friend);
     for(const ev of ['focus','pageshow','pet:update','storage'])window.addEventListener(ev,()=>updateCompanion(friend));
   }
@@ -248,12 +248,15 @@ function parents(){
   }));
   box.classList.add('mw-report');box.append(links);report(box);hero.after(box);
 }
-if(page){
+if(page && !$('[data-reader],[data-adventure]')){
   navigation();
   if(path.startsWith('/raskraski/'))studio();
   if(path==='/roditelyam/')parents();
   if(path==='/treker-bukv/')tree();
   if(path==='/zadanie-na-segodnya/')mail();
+  if(['/roditelyam/','/zadanie-na-segodnya/','/otchet/','/plan-na-nedelyu/','/tropa/','/trenazher-sliyaniya/'].includes(path)){
+    import('./reading-diary.js').then(m=>m.mount({$,path,hero,node,link,note,panel}));
+  }
   if(path.startsWith('/skazki/'))import('./library.js').then(m=>m.start({$,path,node,button,link,panel,hero,note,save,celebrate}));
   if(path.startsWith('/pechat/'))import('./workshop.js').then(m=>m.start({$,path,node,button,link,panel,hero,note,save,celebrate,pop,today}));
 }

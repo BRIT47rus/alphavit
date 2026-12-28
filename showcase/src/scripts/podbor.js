@@ -60,12 +60,6 @@ var READS = {
   ],
 };
 
-var TITLES = {
-  '2-3': { no: 'Первые встречи с буквами', some: 'Буквы становятся своими', all: 'Буквы знакомы - время первых игр со словами' },
-  '4-5': { no: 'Знакомимся с буквами - без спешки', some: 'Дособираем буквы и добавляем игры', all: 'Буквы знает - переходим к слогам' },
-  '6-7': { no: 'Старт перед школой: буквы и рука', some: 'Закрепляем буквы и готовим руку', all: 'Читает - держим темп перед школой' },
-};
-
 (function () {
   'use strict';
   var form = document.querySelector('[data-podbor-form]');
@@ -98,7 +92,7 @@ var TITLES = {
     }
     status.hidden = true;
 
-    /* Ядро по возрасту + добавки по буквам и чтению, без повторов. */
+    /* Сначала навык, затем дополнительные материалы по возрасту. */
     var seen = {};
     var links = [];
     var push = function (arr) {
@@ -108,11 +102,20 @@ var TITLES = {
         links.push(l);
       });
     };
+    var level = reads !== 'no' ? 'reading' : letters === 'all' ? 'syllables' : 'letters';
+    var heading = {
+      letters: 'Учимся узнавать буквы',
+      syllables: 'Соединяем звуки в слоги',
+      reading: reads === 'words' ? 'Читаем и понимаем историю' : 'От слогов к словам'
+    };
+    push([['/skazki/moya-kniga/?level=' + level, 'Занятие с котёнком', 'три карточки, своя книжка и лист по теме']]);
+    if (level === 'syllables') push([['/trenazher-sliyaniya/', 'Тянем дорожку', 'соединяем М и А в МА']]);
+    if (level === 'letters') push(LETTERS[letters]);
+    if (level !== 'letters') push(READS[reads]);
+    if (level !== 'letters') push(LETTERS[letters]);
     push(CORE[age]);
-    push(LETTERS[letters]);
-    push(READS[reads]);
 
-    titleEl.textContent = TITLES[age][letters];
+    titleEl.textContent = heading[level];
     textEl.textContent = reads === 'words'
       ? 'Под ваш уровень: читать каждый день по чуть-чуть и укреплять руку - на листах и в игре.'
       : 'Под ваш уровень: короткие занятия по 10 минут, листы А4 - в помощь, игра - для закрепления вслух.';

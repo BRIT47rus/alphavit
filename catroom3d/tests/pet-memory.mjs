@@ -1,0 +1,63 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {greeting,meet,memoryKey,bond,memoryLine} from '../src/pet-memory.js';
+import {syncGameProfile,read} from '../src/book.js';
+import {newPlan,begin,answer} from '../../showcase/src/scripts/reading-plan.js';
+
+const morning=new Date(2026,11,28,9);
+const yesterday={day:'2026-12-27'};
+test('Знакомство, возвращение утром, вечером и после перерыва',()=>{
+  assert.match(greeting({}, {},morning).hello,/Буквоша/);
+  assert.match(greeting({},yesterday,morning).hello,/утро/);
+  assert.match(greeting({},yesterday,new Date(2026,11,28,20)).hello,/вечер/);
+  const plan={round:7,history:[{day:'2026-12-21'}]};
+  const back=greeting(plan,{},morning);
+  assert.equal(back.far,true);
+  assert.equal(back.pose,'cuddle');
+  assert.equal(back.stage,3);
+  assert.deepEqual([0,1,2,3,6,7,500].map(round=>bond({round})),[0,1,1,2,2,3,3]);
+  assert.equal(greeting(plan,yesterday,morning).far,false);
+  assert.equal(greeting({}, {day:'не дата'},morning).far,false);
+});
+test('Котёнок отмечает самостоятельный повтор и не выдаёт подсказку за успех',()=>{
+  const p=newPlan();
+  begin(p,'letters');
+  p.active.wrong=1;
+  answer(p,yesterday.day);
+  p.active.hint=true;
+  answer(p,yesterday.day);
+  answer(p,yesterday.day);
+  assert.equal(memoryLine(p),'Помнишь «О»?');
+  begin(p,'letters');
+  assert.deepEqual(p.active.tasks.slice(0,2),['А','М']);
+  p.active.hint=true;
+  for(let i=0;i<3;i++)answer(p,'2026-12-28');
+  assert.deepEqual(p.history[0].results.map(r=>r.again),[false,true,false]);
+  assert.equal(memoryLine(p),'«М» уже без подсказки!');
+  p.shared={type:'story',title:'Репка'};
+  assert.match(memoryLine(p),/Репка/);
+  p.shared={type:'book'};p.book=['КОТ','ДОМ','СЫР'];
+  assert.match(memoryLine(p),/на полке/);
+  begin(p,'reading');
+  for(let i=0;i<3;i++)answer(p,'2026-12-28');
+  // На уровне слов маршрут сначала возвращает трудную букву.
+  assert.equal(memoryLine(p),'«А» уже без подсказки!');
+});
+test('Профили разделены, повторное открытие не накапливает визиты',()=>{
+  const data=new Map();
+  globalThis.localStorage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)};
+  meet(true,morning);
+  meet(false,morning);
+  assert.deepEqual(read(memoryKey),{day:'2026-12-28',stroke:'2026-12-28'});
+  assert.equal(greeting({},undefined,morning).pose,'cuddle');
+  localStorage.setItem('bukwosha_family','1');
+  meet(true,new Date(2026,11,29));
+  assert.equal(data.has(memoryKey+'_1'),false);
+  assert.equal(read(memoryKey).day,'2026-12-28');
+  syncGameProfile();
+  assert.equal(greeting({},undefined,morning).stroked,false);
+  meet(false,morning);
+  assert.deepEqual(read(memoryKey),{day:'2026-12-28'});
+  assert.equal(bond({}),0);
+  delete globalThis.localStorage;
+});

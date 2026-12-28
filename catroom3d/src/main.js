@@ -1,11 +1,14 @@
 import {makeWalk} from './walk.js';
+import {readingPet,prizeIcon,readerPrizes,readingKey,readingRank} from './reader-pet.js';
+import {meet,greeting} from './pet-memory.js';
 import {buildAtlas} from './atlas.js';
 import {createPost} from './mailroom.js';
 import {buildPlaces,rooms} from './places.js';
 import {parcel} from './book.js';
+import {metOnMap} from './map-friends.js';
 import {createLife} from './life.js';
 import {createGarden,makeToy} from './garden.js';
-import {read,write,suffix,award,progress as book,gifts as prizes} from './book.js';
+import {read,write,suffix,award,progress as book,gifts as prizes,currentProfile,profile} from './book.js';
 import * as THREE from 'three';
 import { createScene } from './scene.js';
 import { ROOM_LAYOUT, createRoom } from './room.js';
@@ -1024,6 +1027,8 @@ function handleBowl() {
 
 function handlePet() {
   if (!cat) return;
+  const welcome=greeting(read(readingKey));
+  meet(true);
   markInteracted();
   atlas?.magic.love();
   audio.purr();
@@ -1038,7 +1043,7 @@ function handlePet() {
   state.mood = clamp(state.mood + 6, 0, 100);
   saveState();
   renderMeters({ bumpMood: true });
-  showBubble(pick(PET_PHRASES), 1600);
+  showBubble(welcome.stage&&welcome.stroked?welcome.reply:pick(PET_PHRASES), 1800);
 }
 
 function handleDress(btn) {
@@ -1229,6 +1234,7 @@ function runAction(kind){
   else if(kind==='tree')showAlbum('tree');
   else if(kind==='picture')showAlbum('art');
   else if(kind==='shelf')showAlbum('shelf');
+  else if(kind==='pusha')location.assign('/priklyucheniya/');
   else if(kind?.startsWith('story:'))location.assign(kind.slice(6)+'#read');
   else if(kind?.startsWith('say:'))sayLetter(kind.slice(4));
   else if (kind === 'fly') catchFly();
@@ -1636,6 +1642,18 @@ function celebrateLetters(){
   remember(text);cat.celebrate(.92);showBubble(text+' ⭐',3100);
   spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()),5);return true;
 }
+function celebrateReading(){
+  const rank=readingRank(read(readingKey));
+  if(!rank||rank<=read('metReadingRank',0))return false;
+  write('metReadingRank',rank);
+  const text='Новое умение · '+readerPrizes[rank-1].name;
+  remember(text);showBubble(text,3200);
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    cat.celebrate(.94);
+    spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()),5);
+  }
+  return true;
+}
 function companion(dt,t){
   life.update(dt,t,outdoors);
   byId('sleepBtn').textContent=cat.sleeping||cat.bedtime?'☀ Встать':'🌙 Спать';
@@ -1648,8 +1666,20 @@ function companion(dt,t){
   if(document.querySelector('dialog[open]'))return;
   if(!greeted){
     greeted=true;
-    if(!hasInteracted&&!outdoors&&area==='hall')cat.moveTo(.76,1.17,{speed:2.55,faceYaw:.68});
-    if(!hasInteracted&&!celebrateLetters()){showBubble(mail?.pending?'Письмо для тебя! 📬':life.night?'Добрый вечер!':'Привет! 🐾',2200);cat.celebrate(.57)}
+    const hello=greeting(read(readingKey));
+    meet();
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(!hasInteracted&&!outdoors&&area==='hall'&&!still)cat.moveTo(.76,1.17,{speed:2.55,faceYaw:.68});
+    if(!hasInteracted&&!celebrateReading()&&!celebrateLetters()){
+      const text=hello.far||hello.stroked?hello.hello:hello.recall||hello.hello;
+      showBubble(mail?.pending?'Письмо для тебя! 📬':text,3200);
+      if(!still){
+        if(hello.pose==='cuddle'){
+          atlas?.magic.love();
+          spawnHearts(cat.getHeadWorldPosition(new THREE.Vector3()),4);
+        }else cat.celebrate(.57);
+      }
+    }
   }
   if(bringing){
     const p=cat.group.position;
@@ -1834,6 +1864,36 @@ function showAlbum(type){
     nav('Отметить буквы','/treker-bukv/');nav('Письмо котёнка','/zadanie-na-segodnya/');
   }else if(type==='shelf'){
     title.textContent='Моя полка';
+    const plan=read(readingKey),rank=readingRank(plan);
+    const corner=document.createElement('div'),perks=document.createElement('section');
+    corner.className='bk-corner';
+    const welcome=greeting(plan);
+    const pet=readingPet(welcome.pose);
+    const speech=document.createElement('p');
+    speech.className='bk-memory';
+    speech.setAttribute('role','status');
+    speech.textContent=welcome.far?welcome.hello:welcome.recall||welcome.hello;
+    pet.addEventListener('click',()=>speech.textContent=welcome.reply);
+    if(!document.hidden)meet();
+    corner.append(pet,perks);
+    const label=document.createElement('strong');
+    label.textContent='Умения · '+rank+' из 3';
+    perks.append(label);
+    readerPrizes.forEach(({name},i)=>{
+      const icon=prizeIcon(i);
+      icon.alt=icon.title=name+(i<rank?' · открыто':' · нужно собрать карточек без помощи — '+(i+1)*3);
+      if(i>=rank)icon.classList.add('bk-locked');
+      perks.append(icon);
+    });
+    const lesson=add(plan.active?'Продолжить занятие':'Читать вместе',()=>location.assign('/skazki/moya-kniga/'));
+    perks.append(document.createElement('br'),lesson);
+    body.append(speech,corner);
+    const trip=add('Приключения Буквоши',()=>location.assign('/priklyucheniya/'));
+    if(metOnMap('hare')){
+      const photo=new Image(110,88);
+      photo.src='/img/adventure/photo.webp';photo.alt='Пуша вернулся домой';
+      trip.prepend(photo);
+    }
     const books=document.createElement('div');books.className='album-books';body.append(books);
     const buttons=new Map();
     for(const [url,name] of Object.entries(read('shelf'))){
@@ -1941,6 +2001,10 @@ function habits(dt){
 }
 
 function initWorlds(){
+  // Do not show one child's memories in an old room tab after a profile change.
+  const checkFamily=()=>{if(currentProfile()!==profile)location.reload()};
+  window.addEventListener('storage',e=>{if(e.key==='bukwosha_family'||e.key===null)checkFamily()});
+  window.addEventListener('pageshow',checkFamily);
   yard=createGarden(world.scene,room.group);
   life=createLife(world,room,yard);
   homeSetup();

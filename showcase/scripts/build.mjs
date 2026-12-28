@@ -20,6 +20,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { skazkiPages } from './skazki-pages.mjs';
+import { readingAssets } from '../src/scripts/reading-plan.js';
 import { dorogiPages } from './dorogi-pages.mjs';
 import { igryPages } from './igry-pages.mjs';
 import { ekranyPages } from './ekrany-pages.mjs';
@@ -175,6 +176,11 @@ const ASSET_SOURCES = {
   '/js/daily.js': 'scripts/daily.js',
   '/js/tropa.js': 'scripts/tropa.js',
   '/js/start-picker.js': 'scripts/start-picker.js',
+  '/js/reader.js': 'scripts/reader.js',
+  '/js/world.js': 'scripts/world.js',
+  '/js/portal.js': 'scripts/portal.js',
+  '/css/reading.css': 'styles/reading.css',
+  '/css/adventure.css': 'styles/adventure.css',
   '/js/otchet.js': 'scripts/otchet.js',
   '/css/azbuka.css': 'styles/azbuka.css',
   '/js/azbuka-words.js': 'scripts/azbuka-words.js',
@@ -211,6 +217,13 @@ for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
   if (!fs.existsSync(srcPath)) throw new Error(`cache-bust: нет исходника ${srcRel}`);
   ASSET_VER[url] = '?v=' + crypto.createHash('sha1').update(fs.readFileSync(srcPath)).digest('hex').slice(0, 8);
 }
+// Кэш service worker может пережить переход на новую страницу. Версия
+// импортирующих модулей меняется и при обновлении их зависимостей.
+const readingModules = ['reading-plan.js', 'reading-diary.js', 'reader.js', 'world.js', 'library.js', 'adventure-plan.js', 'adventure-motion.js', 'adventure.js'];
+const readingVersion = crypto.createHash('sha1');
+for (const name of readingModules) readingVersion.update(read(path.join(SRC, 'scripts', name)));
+const readingQuery = '?v=' + readingVersion.digest('hex').slice(0, 8);
+for (const name of readingModules) ASSET_VER['/js/' + name] = readingQuery;
 /* Добавляет ?v= ко всем ссылкам на статические ассеты в HTML/sw.js */
 const bust = (html) => {
   for (const [u, v] of Object.entries(ASSET_VER)) html = html.split(u).join(u + v);
@@ -392,6 +405,8 @@ const PAGES = [
   { file: 'tropa.html', dist: 'tropa/index.html', url: '/tropa/' },
   { file: 'changelog.html', dist: 'changelog/index.html', url: '/changelog/' },
   { file: 'otchet.html', dist: 'otchet/index.html', url: '/otchet/' },
+  { file: 'moya-kniga.html', dist: 'skazki/moya-kniga/index.html', url: '/skazki/moya-kniga/' },
+  { file: 'priklyucheniya.html', dist: 'priklyucheniya/index.html', url: '/priklyucheniya/' },
   /* Инструменты печати и персонализации (2026-12-10): азбука с фото, пакет по путаемым
      буквам, именные дипломы, сказка с именем ребёнка и план на неделю. Скрипты -
      src/scripts/azbuka-words.js (общие данные) + по одному на инструмент. */
@@ -745,7 +760,7 @@ const AD_SIDE_HOME_PAGES = ['/', '/en/'];
 /* Страницы, на которых рекламы нет вовсе (2026-12-04): оплата, оферта, возврат,
    политика. Человек пришёл решать денежный/правовой вопрос - баннеры здесь
    только мешают и снижают доверие. */
-const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html'];
+const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html', '/skazki/moya-kniga/', '/priklyucheniya/'];
 /* Боковой блок R-A-20510314-5 (240×600) на страницах, где раньше боковой
    рекламы не было: игры, сказки и лендинги игр. Один блок, без второго
    (страницы детские/родительские, три поверхности на экран не ставим). */
@@ -774,7 +789,7 @@ const AD_SIDE_5_PAGES = [
   '/game/',
 ];
 const wantAdSide5 = (url) =>
-  !wantAdSide(url) &&
+  !NO_ADS_PAGES.includes(url) && !wantAdSide(url) &&
   (AD_SIDE_5_PREFIXES.some((prefix) => url.startsWith(prefix)) || AD_SIDE_5_PAGES.includes(url));
 /* Прямоугольный блок R-A-20510314-6 (300×250) внутри текста лендингов игр -
    вместо второго горизонтального 728×90: читается как часть статьи и не
@@ -1893,6 +1908,9 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
     );
   }
 
+  if (page.url === '/skazki/moya-kniga/') {
+    TALES.push({path:page.url,title:'Моя первая книжка',cover:'/img/tropa/tropa-prop-book.webp',time:3});
+  }
   if (page.url.startsWith('/skazki/') && html.includes(' tale-text')) {
     const story = html.split(' tale-text')[1]?.split('</section>')[0] || '';
     const words = story.replace(/<[^>]*>/g, '').trim().split(/\s+/).length;
@@ -1939,7 +1957,7 @@ write(path.join(DIST, 'js', 'search-index.js'), 'window.BUKWOSHA_SEARCH=' + JSON
 // Publish only the runtime files, excluding Blender sources and backups.
 const petRoot = path.resolve(SHOWCASE, '..', 'catroom3d');
 const petDist = path.join(DIST, 'kot');
-for (const part of ['src', 'vendor', 'style.css', 'assets/models/kitten.glb','assets/models/daisy.glb']) {
+for (const part of ['src', 'vendor', 'style.css', 'assets/reader', 'assets/models/kitten.glb','assets/models/daisy.glb']) {
   mkdir(path.dirname(path.join(petDist,part)));
   copy(path.join(petRoot,part), path.join(petDist,part));
 }
@@ -1951,6 +1969,7 @@ let petHtml = read(path.join(petRoot,'index.html'))
   .replace('href="./src/playroom.css"', 'href="/kot/src/playroom.css"')
   .replace('href="./src/voyage.css"', 'href="/kot/src/voyage.css"')
   .replace('href="./src/mail.css"', 'href="/kot/src/mail.css"')
+  .replace('href="./src/reader-pet.css"', 'href="/kot/src/reader-pet.css"')
   .replace('src="./src/main.js"', 'src="/kot/src/main.js"')
   .replace('  <title>', '  <meta name="robots" content="noindex, follow">\n  <title>');
 // Сама игра и ссылки с параметрами не конкурируют со страницей для родителей.
@@ -1976,6 +1995,10 @@ for (const f of fs.readdirSync(path.join(DIST, 'css'))) {
     .trim());
 }
 copy(path.join(SRC, 'scripts'), path.join(DIST, 'js'));
+for (const name of readingModules) {
+  const file = path.join(DIST, 'js', name);
+  write(file, read(file).replace(/\.\/(?:reading-plan|reading-diary|adventure-plan|adventure-motion|library)\.js(?=['"])/g, url => url + readingQuery));
+}
 /* Шрифты (веб-шрифты раздела /pechat/): в dist/css их не держим - минимизатор
    css читает каталог как файлы; тут они копируются как есть, лицензия рядом. */
 if (fs.existsSync(path.join(SRC, 'fonts'))) {
@@ -2011,6 +2034,16 @@ if (fs.existsSync(path.join(SRC, 'assets'))) {
    Отдельный путь /audio/, не /img/ - это звук, а не картинки. */
 if (fs.existsSync(path.join(SRC, 'assets', 'audio'))) {
   copy(path.join(SRC, 'assets', 'audio'), path.join(DIST, 'audio'));
+}
+for (const [image, audio] of Object.entries(readingAssets)) {
+  const assets = path.join(SHOWCASE, '..', 'assets');
+  copy(path.join(assets, 'images', 'words', image + '.webp'), path.join(DIST, 'img', 'words', image + '.webp'));
+  copy(path.join(assets, 'audio', 'bukvi', 'words', audio + '.mp3'), path.join(DIST, 'audio', 'words', image + '.mp3'));
+}
+copy(path.join(SHOWCASE,'..','assets','audio','sentences','kot_pet_moloko.mp3'),path.join(DIST,'audio','actions','kot_pet_moloko.mp3'));
+for (const clip of ['naidibukvu', 'poprobuietotslog', 'najminakartinu','soberislovo','soberipredlozhenie','narisui','nazhmisyuda']) {
+  const file = path.join('audio', 'actions', clip + '.mp3');
+  copy(path.join(SHOWCASE, '..', 'assets', file), path.join(DIST, file));
 }
 /* 2026-12-04: чистые og-обложки (без плашки с заголовком) не попадают в dist,
    если для них есть ogt-пара: og:image тогда берёт ogt-версию, а видимые карточки
@@ -2099,6 +2132,8 @@ const GENERATED_SOURCES = [
   { test: u => u === '/word-album/', file: 'showcase/scripts/ekrany-pages.mjs' },
   { test: u => u === '/poleznoe/trenazher-scheta/', file: 'showcase/scripts/cifry-pages.mjs' },
   { test: u => u.startsWith('/poleznoe/trafarety-'), file: 'showcase/src/data/trafarety.mjs' },
+  { test: (url) => url === '/skazki/moya-kniga/', file: 'showcase/src/pages/moya-kniga.html' },
+  { test: (url) => url === '/priklyucheniya/', file: 'showcase/src/pages/priklyucheniya.html' },
   { test: (url) => url.startsWith('/skazki/po-slogam/'), file: 'showcase/scripts/skazki-pages.mjs' },
   { test: (url) => url.startsWith('/skazki/'), file: 'showcase/src/data/skazki.mjs' },
   { test: (url) => url.startsWith('/en/skazki/'), file: 'showcase/src/data/skazki.en.mjs' },
@@ -2154,6 +2189,8 @@ const lastmodFor = (page) => {
   if (page.url.startsWith('/pechat/labirinty/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/src/data/letterMazes.mjs');
   if (page.url.startsWith('/raskraski/bukva-')) files.push('showcase/scripts/raskraski-pages.mjs', 'showcase/scripts/picture-games.mjs', 'showcase/scripts/picture-search.mjs', 'showcase/scripts/letter-paint.mjs', 'showcase/src/data/picture-words.json');
   if (page.url === '/changelog/') files.push('showcase/src/partials/devlog.html');
+  if (page.url === '/priklyucheniya/') files.push('showcase/src/scripts/adventure.js', 'showcase/src/scripts/adventure-plan.js', 'showcase/src/scripts/adventure-motion.js');
+  if (page.url === '/skazki/moya-kniga/') files.push('showcase/src/scripts/reader.js', 'showcase/src/scripts/reading-plan.js', 'showcase/src/scripts/reading-diary.js');
   if (page.url.startsWith('/bukva/')) files.push('showcase/src/data/letterFacts.mjs');
   if (page.url.startsWith('/poleznoe/trafarety-') || page.url === '/poleznoe/novogodnie-trafarety/' || page.url.startsWith('/pechat/trafarety/')) {
     files.push('showcase/scripts/trafarety-pages.mjs', 'showcase/scripts/stencil-art.mjs', 'showcase/scripts/stencil-motifs.mjs', 'showcase/src/data/stencil-cuts.json');

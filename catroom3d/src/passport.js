@@ -1,4 +1,5 @@
 import {read,write,suffix,progress} from './book.js';
+import {metOnMap} from './map-friends.js';
 import {deliveries} from './mailstore.js';
 import {cardFor,localSite} from './post.js';
 
@@ -82,7 +83,7 @@ export function passport(){
   const count=prizes.length+activities.size;
   const reader=Math.max(stats.read||0,stats.stories||0);
   return {...stats,read:reader,prizes,visits,activities,count,birthday:read('petBirthday','')===today(),
-    free:0,met:friends.filter(f=>visits?.[f[4]]).length};
+    free:0,met:friends.filter(f=>visits?.[f[4]]||metOnMap(f[0])).length};
 }
 export function condition(land,data){
   const [,,,field,need]=land,n=data[field]||0;

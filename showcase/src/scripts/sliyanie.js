@@ -491,11 +491,15 @@
       goalSent = true;
       window.ym(114364041, 'reachGoal', 'sliyanie_done');
     }
-    if (Object.keys(doneVowels).length === current.vowels.length) {
+    if (finishEl.hidden && Object.keys(doneVowels).length === current.vowels.length) {
       var nextC = CONSONANTS[(CONSONANTS.indexOf(current) + 1) % CONSONANTS.length];
       finishText.textContent = 'Молодец! Все слоги с ' + current.letter + ' 🎉';
       nextBtn.textContent = 'Дальше: ' + nextC.letter + ' →';
       finishEl.hidden = false;
+      document.dispatchEvent(new CustomEvent('reading:heard', {
+        detail: current.vowels.map(function (v) { return current.letter + v[0]; })
+      }));
+      if (typeof window.ym === 'function') window.ym(114364041, 'reachGoal', 'sliyanie_set_done');
       if (window.BukwoshaTropa) {
         try { window.BukwoshaTropa.step('play'); } catch (e) { /* ок */ }
       }

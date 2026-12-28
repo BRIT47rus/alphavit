@@ -4799,6 +4799,21 @@ main p > a:not([class]) { padding: 11px 0; }
 .dz-link-card {
   position: relative;
 }
+.dz-link-card textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 74px;
+  margin: 12px 0;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--text-muted);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  resize: vertical;
+  font: inherit;
+  font-size: 16px;
+}
 
 .dz-confetti__dot {
   position: absolute;

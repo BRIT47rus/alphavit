@@ -29,6 +29,13 @@ export async function start({$,path,node,button,link,panel,hero,note,save,celebr
   }
   const story=$('.tale-text');
   if(!story)return;
+  const quiz=path.match(/^\/skazki\/po-slogam\/(repka|teremok|kolobok|kurochka-ryaba)\/$/);
+  if(quiz){
+    const row=node('div','mw mw-line');
+    row.append(link('Кто в сказке? Игра с картинками','/skazki/moya-kniga/?tale='+quiz[1]));
+    story.after(row);
+    hero.append(row.cloneNode(true));
+  }
   const title=$('main h1').textContent.trim(),paras=[...story.querySelectorAll(':scope > p:not([class]), :scope > p.fsent')];
   let index=resume?.path===path?Math.min(resume.index||0,Math.max(0,paras.length-1)):0;
   const top=node('div','mw mw-line'), bottom=node('div','mw mw-line'),cat=node('img','mw-cat');

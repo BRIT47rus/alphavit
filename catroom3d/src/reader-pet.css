@@ -1,0 +1,43 @@
+/* The heart gesture uses a separate texture loaded on demand. */
+.bk-pet,#album .bk-pet{
+  display:block;position:relative;isolation:isolate;flex-shrink:0;
+  background:transparent;padding:0;border:0;margin:0;cursor:pointer;
+  min-width:44px;min-height:44px;aspect-ratio:1;border-radius:20%;touch-action:manipulation;
+}
+.bk-pet:focus-visible,#album .bk-pet:focus-visible{outline:3px solid currentColor;outline-offset:-3px}
+.bk-pose{display:block;position:absolute;inset:0;background:url('../assets/reader/frame00.webp') 0 0/100% 100% no-repeat;
+  filter:drop-shadow(0 4px 3px rgb(64 37 18 / .14));pointer-events:none}
+.bk-pet[data-reaction=wave]::before,.bk-pet[data-reaction=wave]::after{
+  position:absolute;content:'';z-index:1;right:1%;top:7%;width:17%;aspect-ratio:1;
+  background:url('../assets/reader/star.webp') center/contain no-repeat;pointer-events:none
+}
+.bk-pet[data-reaction=wave]::after{right:auto;left:1%;top:27%;width:13%}
+@media (prefers-reduced-motion:no-preference){
+  .bk-pet[data-reaction=wave]::before,.bk-pet[data-reaction=wave]::after{animation:bk-shine 1.4s both}
+  .bk-pet[data-reaction=wave]::after{animation-delay:.18s}
+  @keyframes bk-shine{
+    from{transform:translateY(60%) scale(.3);opacity:0}
+    32%,70%{transform:rotate(-9deg);opacity:1}
+    to{transform:translateY(-46%) scale(.8);opacity:0}
+  }
+}
+.bk-prize{display:inline-block;width:40px;height:40px;object-fit:contain;vertical-align:middle}
+#album .bk-corner{
+  display:flex;align-items:center;gap:8px;overflow:hidden;padding:8px 8px 0;
+  border-radius:var(--r-card);margin-bottom:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--sun) 36%,var(--cream)),var(--cream) 58%,color-mix(in srgb,var(--mint) 46%,var(--cream)))
+}
+#album .bk-corner .bk-pet{width:42%;align-self:end}
+#album .bk-corner section{flex:1;min-width:0;padding:4px 0 10px;text-align:center}
+#album .bk-corner button:not(.bk-pet){background:var(--mint);color:var(--ink)}
+#album .bk-corner strong{display:block}
+#album .bk-memory{margin:0 0 6px;text-align:center;color:var(--ink)}
+#album .bk-corner .bk-prize{width:min(30%,44px);height:auto}
+.bk-locked{filter:grayscale(1);opacity:.36}
+.bk-pet[data-reaction=cuddle]::after{
+  content:'♥';font-size:clamp(19px,3vw,30px);position:absolute;right:0;top:12%;
+  color:var(--coral-deep,var(--accent-orange-dark));transform:rotate(16deg);
+  text-shadow:0 1px 2px white;pointer-events:none
+}
+@media(prefers-reduced-motion:no-preference){
+  .bk-pet[data-reaction=cuddle]::after{animation:bk-shine 2.3s both}
+}

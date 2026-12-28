@@ -1,4 +1,6 @@
 import {progress,read} from './book.js';
+import {metOnMap} from './map-friends.js';
+import {readerPrizes,readingAsset,readingRank,readingKey} from './reader-pet.js';
 import * as T from 'three';
 
 const colors=new Map();
@@ -179,6 +181,15 @@ export function createGarden(scene,room){
     const y=2.44+.48*Math.sin(i*2);
     box(g,cream,0,y/2,0,.012,y,.012);oval(g,paint('Ш',yellow,i%2),0,y,0,.31,.392,.31);
   }
+  if(metOnMap('hare')){
+    const memory=group(room,2.99,3.00,-3.83);
+    box(memory,wood,0,0,0,1.06,.9,.08);
+    box(memory,cream,0,0,.046,.96,.8,.02);
+    const tex=new T.TextureLoader().load('/img/adventure/photo.webp');
+    tex.colorSpace=T.SRGBColorSpace;
+    const photo=new T.Mesh(new T.PlaneGeometry(.88,.704),new T.MeshBasicMaterial({map:tex}));
+    photo.position.z=.062;memory.add(photo);target(memory,'pusha',inside);
+  }
   if(frame?.image?.startsWith('data:image/')){
     const tex=new T.TextureLoader().load(frame.image);tex.colorSpace=T.SRGBColorSpace;
     const picture=new T.Mesh(new T.PlaneGeometry(.77,.77),new T.MeshBasicMaterial({map:tex}));
@@ -209,6 +220,21 @@ export function createGarden(scene,room){
       });
     }).catch(()=>{});
     target(shelf,'shelf',inside);
+  }
+  // Pendants follow the movable shelf. Only earned prizes request a texture.
+  const rank=readingRank(read(readingKey));
+  if(rank&&!titles.length)target(shelf,'shelf',inside);
+  for(let i=0;i<rank;i++){
+    const hook=group(shelf,.24,0,(i-1)*.55);
+    const length=i===1?.49:.35;
+    oval(hook,yellow,0,0,0,.065);
+    box(hook,wood,0,-length/2,0,.025,length,.025);
+    const icon=new T.TextureLoader().load(readingAsset(readerPrizes[i].id));
+    icon.colorSpace=T.SRGBColorSpace;
+    const charm=new T.Sprite(new T.SpriteMaterial({map:icon,depthWrite:false,alphaTest:.05}));
+    charm.position.set(.03,-length,0);
+    charm.scale.setScalar(.53);
+    hook.add(charm);
   }
   if(titles.length>=5){
     oval(room,0xffd760,-3.41,1.76,.01,.094,.36,.36);
@@ -249,7 +275,7 @@ export function createGarden(scene,room){
     water(){splash=2.7},
     feed(){dinner=4.2}, next(){spot=(spot+1)%points.length;},
     decorate(items){for(const [id,g] of Object.entries({shelf,house,lights,pond}))g.visible=!!items[id==='shelf'?'books':id];
-      shelf.visible ||= !!titles.length;pond.visible ||= !!art.Р;house.visible ||= !!art.Д;
+      shelf.visible ||= !!titles.length||rank>0;pond.visible ||= !!art.Р;house.visible ||= !!art.Д;
     },
     update(t){
       const dt=Math.min(.06,t-clock);clock=t;splash=Math.max(0,splash-dt);dinner=Math.max(0,dinner-dt);
