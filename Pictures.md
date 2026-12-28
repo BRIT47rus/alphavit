@@ -1,5 +1,29 @@
 # Иллюстрации «Буквоши»
 
+## Раскраски букв на витрине
+
+Контуры для поиска хранятся в `showcase/src/data/picture-words.json`. Скрипт `python -B scripts/build-picture-letters.py` из корня проекта собирает их из фигур лабиринтов и дополнительных рисунков. Он также создаёт `podezd.webp`, `syr.webp`, `medved.webp` и их миниатюры в `showcase/src/assets/raskraski/` и подпапке `preview/`. Для запуска нужны Pillow, PyMuPDF и Node.js.
+
+Фигуры с буквами для раскрашивания по цветам описаны в `showcase/scripts/letter-paint.mjs`. Иллюстрации в шапках взяты из `showcase/src/assets/propisi/`.
+
+## Трафареты для вырезания
+
+В `showcase/src/assets/trafarety/` лежат 239 миниатюр WebP 256×256 для карточек и поиска. Печатные рисунки векторные. Исходные фигуры из `showcase/src/data/trafarety.mjs` используются и в других заданиях. Отдельные рисунки для вырезания, в том числе зверята, снеговики и олени, создаёт `showcase/scripts/stencil-motifs.mjs`. Три макета листа собирает `showcase/scripts/stencil-art.mjs`.
+
+После изменения геометрии запустите из корня `python showcase/scripts/stencil-cuts.py` с Node.js, NumPy, Pillow и PyMuPDF. Скрипт обновляет миниатюры и замкнутые линии реза в `showcase/src/data/stencil-cuts.json`. Он проверяет, что контур охватывает все детали рисунка. Обычная сборка использует готовые файлы и обходится без Python.
+
+## Прописи на каждую букву и зимняя серия
+
+В `showcase/src/assets/propisi/` лежат 113 прозрачных WebP из Blender. Для каждой буквы файлы `<slug>-0..2.webp` соответствуют трём словам из `showcase/src/data/propisi.mjs`. Ещё 14 иллюстраций нужны для заголовков и зимних заданий. Пересборка из корня проекта — `python -B scripts/render-propisi.py "путь/к/blender.exe"` с Blender 5.3 и Pillow.
+
+Штрихи букв, разлиновка и узоры строятся как SVG в `showcase/scripts/propisi-art.mjs`. В `showcase/src/assets/pechat/preview/` находятся 33 миниатюры `propisi-bukva-*.webp` и 7 миниатюр `propisi-zima-*.webp`.
+
+## Лабиринты с буквами для печати
+
+В `showcase/src/assets/labirinty/` лежат 90 пар файлов `bukva-<slug>-<1..3>.webp` и `.svg`. Цветные иллюстрации 1280×1280 отрендерены в Blender, а контурные векторы для раскрашивания построены по той же геометрии. Они заменяют прежний набор 1024×1024. Для каталога обновлены 30 миниатюр `showcase/src/assets/pechat/preview/labirinty-bukva-<slug>.webp`.
+
+Пары слов заданы в `showcase/src/data/letterMazes.mjs`, модели 180 предметов и персонажей — в `scripts/letter_mazes/figures.py`. Пересборка описана в [отчёте о лабиринтах](docs/labirinty-bukvy-2026-12-28.md).
+
 ## Декорации и объёмные игровые детали
 
 В `assets/images/playsets/` размещены 16 прозрачных WebP. Есть пять воздушных шаров, две пары состояний домиков, валик и каретка машинки, лупа, книжная полка и три положения дверцы сейфа. Рендеры для каждого состояния используют одинаковую камеру. Буквы и слова рисуются в игре отдельно.
