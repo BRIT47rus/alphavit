@@ -5,7 +5,8 @@
  * (src/assets/raskraski/{id}.webp) и значение ?id= в игре (game.bukwosha.ru/coloring-canvas?id=...);
  * word - предмет на картинке (title и озвучка в игре).
  *
- * Ъ, Ы, Ь не нужны (решение владельца 2026-11-27). Стихи и загадки берутся при сборке
+ * RASKRASKI остаётся списком 30 букв игры и лабиринтов. На сайте добавлены
+ * Ъ, Ы и Ь в COLOR_LETTERS. Стихи и загадки берутся при сборке
  * из страницы poleznoe/stihi-dlya-bukv.html по букве - здесь их нет.
  */
 export const RASKRASKI = [
@@ -39,6 +40,14 @@ export const RASKRASKI = [
   { letter: 'Э', slug: 'eh', id: 'euu', word: 'Эскимо' },
   { letter: 'Ю', slug: 'yu', id: 'yoo', word: 'Юла' },
   { letter: 'Я', slug: 'ya', id: 'ya', word: 'Яблоко' },
+];
+
+export const COLOR_LETTERS = [
+  ...RASKRASKI.slice(0,27),
+  { letter: 'Ъ', slug: 'tvyordyj-znak', id: 'podezd', word: 'Подъезд', siteOnly: true },
+  { letter: 'Ы', slug: 'y', id: 'syr', word: 'Сыр', siteOnly: true },
+  { letter: 'Ь', slug: 'myagkij-znak', id: 'medved', word: 'Медведь', siteOnly: true },
+  ...RASKRASKI.slice(27),
 ];
 
 /**

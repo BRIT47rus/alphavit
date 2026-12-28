@@ -93,6 +93,7 @@ const countSheets = () => {
     if (html == null && p.file) html = read(path.join(SRC, 'pages', p.file));
     if (!html) continue;
     let n = (html.match(/class="sheet-wrap\b/g) || []).length + (html.match(/class="print-sheet\b/g) || []).length;
+    n += (html.match(/data-lp-game="/g) || []).length;
     if (/^\/pechat\/logopediya\/bukvy\/[^/]+\/$/.test(p.url)) n -= 1; // скрытая вкладка «Диплом»
     total += n;
   }
@@ -161,6 +162,7 @@ const ASSET_SOURCES = {
   '/js/podbor.js': 'scripts/podbor.js',
   '/js/katalog.js': 'scripts/katalog.js',
   '/js/raskraska.js': 'scripts/raskraska.js',
+  '/js/picture-games.js': 'scripts/picture-games.js',
   '/css/raskraski.css': 'styles/raskraski.css',
   '/js/share.js': 'scripts/share.js',
   '/js/trenazher.js': 'scripts/trenazher.js',
@@ -472,7 +474,7 @@ PAGES.push(...SKAZKI_PAGES.filter((p) => p.lang !== 'en').map((p) => ({ url: p.u
    данные вшиваются inline JSON, без JS печатается статический путь. */
 PAGES.push(...dorogiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
-/* Раздел «Раскраски» (решение владельца 2026-11-27): /raskraski/ и 30 страниц /raskraski/bukva-*\/.
+/* Раздел «Раскраски»: /raskraski/ и 33 страницы /raskraski/bukva-*\/.
    Генерируется из src/data/raskraski.mjs; ссылка - с /poleznoe/, в sitemap попадает. */
 PAGES.push(...raskraskiPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
@@ -519,9 +521,7 @@ PAGES.push(...slogiSeoPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.d
 PAGES.push(...novogodniePages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Сезонные кластеры (2026-12-07): 23 февраля и 8 марта - /pechat/23-fevralya/, /pechat/8-marta/ */
 PAGES.push(...sezonyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
-/* Трафареты для вырезания (2026-12-07): хаб /pechat/trafarety/, 8 листов и
-   SEO-статья /poleznoe/novogodnie-trafarety/ - все генерируются из одного модуля
-   (фигуры - inline SVG из src/data/trafarety.mjs). */
+/* Трафареты для вырезания, тематические статьи и три листа на каждую фигуру. */
 PAGES.push(...trafaretyPages(URL_PLACEHOLDER).map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 /* Генераторы «своих слов» (2026-12-09): /pechat/labirint-svoe-slovo/ и
    /pechat/krossvord-svoi-slova/ - лист собирается на клиенте (maze-word.js,
@@ -1037,6 +1037,7 @@ const searchThumb = (page, html) => {
     ? `/img/pechat/preview/${sheetSlug[1]}-${sheetSlug[2]}.webp`
     : null;
   const candidates = [
+    parent === 'trafarety' ? `/img/trafarety/${slug}.webp` : null,
     firstContent,
     letterArt ? `/img/raskraski/preview/${letterArt.id}.webp` : null,
     sheetArt,
@@ -2149,9 +2150,14 @@ const lastmodFor = (page) => {
     rel = gen ? gen.file : null;
   }
   const files = [rel];
+  if (page.url.startsWith('/pechat/propisi/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/scripts/propisi-art.mjs', 'showcase/src/data/propisi.mjs');
+  if (page.url.startsWith('/pechat/labirinty/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/src/data/letterMazes.mjs');
+  if (page.url.startsWith('/raskraski/bukva-')) files.push('showcase/scripts/raskraski-pages.mjs', 'showcase/scripts/picture-games.mjs', 'showcase/scripts/picture-search.mjs', 'showcase/scripts/letter-paint.mjs', 'showcase/src/data/picture-words.json');
   if (page.url === '/changelog/') files.push('showcase/src/partials/devlog.html');
   if (page.url.startsWith('/bukva/')) files.push('showcase/src/data/letterFacts.mjs');
-  if (page.url.startsWith('/poleznoe/trafarety-')) files.push('showcase/scripts/trafarety-pages.mjs');
+  if (page.url.startsWith('/poleznoe/trafarety-') || page.url === '/poleznoe/novogodnie-trafarety/' || page.url.startsWith('/pechat/trafarety/')) {
+    files.push('showcase/scripts/trafarety-pages.mjs', 'showcase/scripts/stencil-art.mjs', 'showcase/scripts/stencil-motifs.mjs', 'showcase/src/data/stencil-cuts.json');
+  }
   // Без истории git дату лучше пропустить, чем выдавать дату сборки за правку.
   return files.filter(Boolean).map(gitLastmod).filter(Boolean).sort().at(-1);
 };

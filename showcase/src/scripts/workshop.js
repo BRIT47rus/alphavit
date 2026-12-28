@@ -29,9 +29,12 @@ export function start({$,path,node,button,link,panel,hero,note,save,celebrate,po
     save(key,set);refresh();
   }
   function controls(item,where){
-    const b=button('',()=>toggle(basket,'basket',item)),f=button('',()=>toggle(fav,'paperFav',item));
+    const card={item};
+    const b=button('',()=>toggle(basket,'basket',card.item)),f=button('',()=>toggle(fav,'paperFav',card.item));
     f.setAttribute('aria-label','В избранное · '+item.title);
-    where.append(b,f);cards.push({item,b,f});
+    where.append(b,f);
+    cards.push(Object.assign(card,{b,f}));
+    return card;
   }
   const name=node('input');name.placeholder='Имя для обложки';name.maxLength=24;name.setAttribute('aria-label',name.placeholder);
   const print=button('Печать тетради',async()=>{
@@ -44,9 +47,23 @@ export function start({$,path,node,button,link,panel,hero,note,save,celebrate,po
     try{
       const items=basket.slice();
       for(const item of items){
-        if(!/^\/(pechat|raskraski)\/[\w/-]+\/$/.test(item.url))throw Error();
+        if(!/^\/(pechat|raskraski)\/[\w/-]+\/(?:#lab-[1-4]-(?:color|outline)|#words|#pendant|#flags)?$/.test(item.url))throw Error();
         const doc=new DOMParser().parseFromString(await (await fetch(item.url)).text(),'text/html');
         let page=doc.querySelector('.sheet');
+        if(doc.querySelector('[data-stencil-tabs]')){
+          const pane=item.url.endsWith('#flags')?3:item.url.endsWith('#pendant')?2:1;
+          page=doc.querySelector('#lab-pane-'+pane+' .sheet');
+        }
+        if(item.url.endsWith('#words') && doc.querySelector('[data-writing-tabs]')){
+          page=doc.querySelector('#lab-pane-2 .sheet');
+        }
+        const maze=/#lab-([1-4])-(color|outline)$/.exec(item.url);
+        if(maze){
+          page=doc.querySelector('#lab-pane-'+maze[1]+' .sheet');
+          if(!page)throw Error();
+          page.classList.toggle('lab-outline',maze[2]==='outline');
+          page.querySelectorAll('[data-lab-art]').forEach(img=>img.hidden=img.dataset.labArt!==maze[2]);
+        }
         const outline=doc.querySelector('[data-lines]');
         if(outline&&!page){
           page=node('div','mw-coverpage');
@@ -94,15 +111,29 @@ export function start({$,path,node,button,link,panel,hero,note,save,celebrate,po
     box.append(note('Добавить набор по текущим фильтрам · один лист на каждые пять минут'),sets);
   }
   if(sheet){
-    const item={url:path,title:$('main h1').textContent.trim()};
-    controls(item,row);
+    const styles=$('[data-lab-styles], [data-writing-tabs], [data-stencil-tabs]');
+    const currentItem=()=>{
+      const title=$('main h1').textContent.trim();
+      if(!styles)return {url:path,title};
+      const tab=$('[data-lab-tab][aria-selected="true"]');
+      const suffix=styles.dataset.selection||'';
+      return {url:path+suffix,title:title+' · '+tab.textContent+(suffix.endsWith('-outline')?' · раскраска':'')};
+    };
+    const card=controls(currentItem(),row);
+    if(styles){
+      styles.addEventListener('labchange',()=>{
+        card.item=currentItem();
+        card.f.setAttribute('aria-label','В избранное · '+card.item.title);
+        refresh();
+      });
+    }
     const done=button(works[path]?'✓ Выполнено':'Подтвердить выполнение',()=>{
       if(works[path])return;
       works[path]=today();if(!save('works',works))return;
       done.textContent='✓ Выполнено';celebrate(done);award('task');
     });
     row.append(done,link('К коту','/kot/'));box.append(note('За выполненный лист на столе появится наклейка. За пять разных листов — мольберт.'));
-    window.addEventListener('beforeprint',()=>{if(!document.body.classList.contains('mw-printing'))save('paperHistory',[item,...history.filter(i=>i.url!==path)].slice(0,30))});
+    window.addEventListener('beforeprint',()=>{if(!document.body.classList.contains('mw-printing'))save('paperHistory',[card.item,...read('paperHistory',[]).filter(i=>i.url!==card.item.url)].slice(0,30))});
   }
   refresh();
 }

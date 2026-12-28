@@ -91,7 +91,7 @@ const letterPage = (site, p, idx, poemsMap) => {
   paper.push(`<li><a href="${PROPISI_BASE}bukva-${p.slug}/"><b>Пропись «${p.letter}»</b><span>обвести по контуру, потренировать строчки и раскрасить ${esc(p.word.toLowerCase())}</span></a></li>`);
   const bz = BUKVY_BY_LETTER[p.letter];
   if (bz) paper.push(`<li><a href="/pechat/logopediya/bukvy/${bz.slug}/"><b>Задания «Буква ${p.letter}»</b><span>рабочие листы и онлайн-игры: характеристика звука, место в слове, слоги и слова</span></a></li>`);
-  if (hasImage) paper.push(`<li><a href="/raskraski/bukva-${p.slug}/"><b>Раскраска «${p.letter}»</b><span>${esc(p.word)} - раскрасить онлайн или распечатать на А4</span></a></li>`);
+  paper.push(`<li><a href="/raskraski/bukva-${p.slug}/"><b>Раскраска «${p.letter}»</b><span>${esc(p.word)} - раскрасить онлайн или распечатать на А4</span></a></li>`);
   if (lab) paper.push(`<li><a href="${LABIRINTY_BASE}bukva-${p.slug}/"><b>Лабиринт «${p.letter}»</b><span>4 листа: собрать слово по буквам и пройти лабиринты внутри буквы</span></a></li>`);
   /* Посадочные слогов (2026-12-14): согласные и знаки - отдельная страница
      со складами и словами; гласные уже ведут на слоговые таблицы. */
@@ -208,7 +208,7 @@ ${factsItems}
   const resources = [
     { name: `Пропись «${p.letter}»`, url: `${PROPISI_BASE}bukva-${p.slug}/` },
     ...(bz ? [{ name: `Задания «Буква ${p.letter}»`, url: `/pechat/logopediya/bukvy/${bz.slug}/` }] : []),
-    ...(hasImage ? [{ name: `Раскраска «${p.letter}»`, url: `/raskraski/bukva-${p.slug}/` }] : []),
+    { name: `Раскраска «${p.letter}»`, url: `/raskraski/bukva-${p.slug}/` },
     ...(lab ? [{ name: `Лабиринт «${p.letter}»`, url: `${LABIRINTY_BASE}bukva-${p.slug}/` }] : []),
     { name: `Стихи и загадки для букв`, url: '/poleznoe/stihi-dlya-bukv/' },
     ...(tale ? [{ name: `Сказка «${tale.title}»`, url: tale.url }] : []),

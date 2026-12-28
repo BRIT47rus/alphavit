@@ -1,8 +1,9 @@
-/* Генератор раздела «Раскраски»: /raskraski/ (каталог) и /raskraski/bukva-{slug}/ (30 страниц).
+/* Генератор раздела «Раскраски»: /raskraski/ (каталог) и /raskraski/bukva-{slug}/ (33 страницы).
    Данные букв - src/data/raskraski.mjs; стихи и загадки - из poleznoe/stihi-dlya-bukv.html
    (scripts/stihi.mjs, один источник правды с разделом /pechat/). Раздел ссылается с
    /poleznoe/ и /pechat/ и попадает в sitemap. */
-import { RASKRASKI, RASKRASKI_NY, RASKRASKI_PALETTE } from '../src/data/raskraski.mjs';
+import { COLOR_LETTERS as RASKRASKI, RASKRASKI_NY, RASKRASKI_PALETTE } from '../src/data/raskraski.mjs';
+import { pictureGames, tabs } from './picture-games.mjs';
 import { SYL_TABLES } from '../src/data/pechat.mjs';
 import { LETTER_NOTES } from '../src/data/letterNotes.mjs';
 import { GAME_URL } from '../src/config.mjs';
@@ -97,7 +98,7 @@ ${extraScript}  <script src="/js/main.js" defer></script>
 const slugOf = (r) => `bukva-${r.slug}`;
 const urlOf = (r) => `${BASE}${slugOf(r)}/`;
 
-/* Фильтр каталога по букве (2026-12-14): без JS видны все 30 карточек,
+/* Фильтр каталога по букве (2026-12-14): без JS видны все карточки,
    с JS - чипы А–Я оставляют только выбранную. Разметка карточек уже
    содержит data-letter, поэтому фильтр работает без перерисовки DOM. */
 const letterFilterScript = `  <script>
@@ -141,12 +142,12 @@ const indexPage = (site) => {
           </a>
         </li>`).join('\n');
   const letterChips = RASKRASKI.map((r) => `          <button class="raskraski-alpha__chip" type="button" data-letter="${r.letter}" aria-pressed="false">${r.letter}</button>`).join('\n');
-  const title = 'Раскраски для детей 2–7 лет: буквы А–Я | Буквоша';
-  const description = 'Раскраски по буквам русского алфавита для детей 2–7 лет: 30 картинок от Арбуза до Яблока. Раскрасьте онлайн или скачайте лист А4 бесплатно.';
+  const title = 'Раскраски для детей — 33 буквы онлайн и на А4 | Буквоша';
+  const description = 'Игры и раскраски для всех 33 букв русского алфавита. Найдите картинки в большой букве, раскрасьте рисунки по буквам или распечатайте задания на А4 бесплатно.';
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Раскраски для детей</h1>
-        <p class="lead">Буквы от А до Я с картинками-подсказками: раскрашивайте прямо в браузере или печатайте лист А4. Выбор цвета - за ребёнком.</p>
+        <p class="lead">Выберите любую из 33 букв. Ищите спрятанные картинки, раскрашивайте по буквам или рисуйте кисточкой. Под каждой игрой можно распечатать задание на А4.</p>
       </div>
 
       <section class="section-card accent-edge--gold" aria-labelledby="letters">
@@ -201,8 +202,8 @@ const letterPage = (site, r, idx) => {
   const items = [HOME, PECHAT, SECTION, { name: `Буква ${r.letter}`, url }];
   const prev = RASKRASKI[idx - 1];
   const next = RASKRASKI[idx + 1];
-  const title = `Раскраска Буква ${r.letter} (${r.word}) для детей 2–7 лет | Буквоша`;
-  const description = `Раскраска буквы ${r.letter} - ${r.word} для детей 2–7 лет. Раскрасьте онлайн на телефоне или компьютере, скачайте картинку или распечатайте лист А4.`;
+  const title = `Раскраска буквы ${r.letter} — ${r.word}, игры и печать А4 | Буквоша`;
+  const description = `Буква ${r.letter} и слово «${r.word}». Найдите шесть картинок в букве, раскрасьте по буквам или рисуйте кисточкой онлайн. Распечатайте три листа А4 для детей бесплатно.`;
   const gameLink = `${GAME_ROOT}/coloring-canvas?id=${r.id}`;
   /* Уникальный текст по букве (2026-12-08) + «С этим листом смотрят». */
   const note = LETTER_NOTES[r.letter];
@@ -212,7 +213,7 @@ const letterPage = (site, r, idx) => {
   const rel = [
     [`/bukva/${r.slug}/`, `Всё о букве ${r.letter}`, 'стих, загадка, слова, листы и игра на одной странице'],
     [`/pechat/propisi/bukva-${r.slug}/`, `Прописи: буква ${r.letter}`, 'обведите ту же букву на строчках - лист А4'],
-    [`/pechat/labirinty/bukva-${r.slug}/`, `Лабиринт: ${esc(r.word)}`, 'проведите котёнка и соберите слово по буквам'],
+    ...(!r.siteOnly ? [[`/pechat/labirinty/bukva-${r.slug}/`, `Лабиринт: ${esc(r.word)}`, 'проведите котёнка и соберите слово по буквам']] : []),
     ...(syl ? [[`/pechat/slogi/${syl.slug}/`, `Слоги с буквой ${r.letter}`, 'таблица складов с этой гласной']] : []),
     ['/pechat/propisi-po-imeni/', 'Пропись с именем ребёнка', 'свой лист с буквами имени - собирается за минуту'],
     ['/poleznoe/stihi-dlya-bukv/', 'Стихи и загадки для букв', `стих и загадка на букву ${r.letter}`],
@@ -227,10 +228,12 @@ const letterPage = (site, r, idx) => {
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Раскраска: буква ${r.letter} - ${esc(r.word)}</h1>
-        <p class="lead">Выберите цвет и закрасьте картинку. Ластик стирает ошибки, «Очистить» начинает заново.</p>
+        <p class="lead">Выбери игру или раскрась картинку кисточкой.</p>
+        ${tabs}
       </div>
 
-      <section class="section-card" aria-labelledby="paint">
+      ${pictureGames(r,idx,urlOf(next || RASKRASKI[0]))}
+      <section class="section-card" id="lp-2" role="tabpanel" aria-labelledby="lp-tab-2">
         <h2 id="paint" class="visually-hidden">Онлайн-раскраска</h2>
         <div class="raskraska" data-raskraska data-letter="${r.letter}" data-word="${esc(r.word)}" data-slug="${r.slug}" data-id="${r.id}">
           <div class="raskraska__tools js-only" role="toolbar" aria-label="Инструменты раскраски">
@@ -244,15 +247,15 @@ ${palette('#FF3B30')}
           </div>
           <div class="raskraska__board" data-board>
             <canvas class="raskraska__ink" data-ink width="1024" height="1024" aria-label="Холст для раскраски"></canvas>
-            <img class="raskraska__lines" data-lines src="/img/raskraski/${r.id}.webp" width="1024" height="1024" alt="Раскраска: буква ${r.letter}, ${esc(r.word)}">
+            <img class="raskraska__lines" loading="eager" data-lines src="/img/raskraski/${r.id}.webp" width="1024" height="1024" alt="Раскраска: буква ${r.letter}, ${esc(r.word)}">
           </div>
           <div class="raskraska__actions">
             <button class="btn js-only" type="button" data-download>Скачать картинку</button>
             <button class="btn btn--outline js-only" type="button" data-print>Распечатать А4</button>
-            <a class="btn btn-cta" href="${gameLink}" target="_blank" rel="noopener">Открыть в приложении Буквоша</a>
+            ${r.siteOnly ? '' : `<a class="btn btn-cta" href="${gameLink}" target="_blank" rel="noopener">Открыть в приложении Буквоша</a>`}
           </div>
         </div>
-        <p class="subscribe__note">Раскраска открывается в игре «Буквоша» тем же рисунком: там буква и слово произносятся вслух.</p>
+        <p class="subscribe__note">Выбери цвет и рисуй пальцем или мышкой. Ластик сотрёт лишнее. Можно скачать рисунок или распечатать его.</p>
       </section>
 
       <section class="section-card" aria-labelledby="poems">
@@ -276,7 +279,7 @@ ${poemBlocks}
         <p><strong>Типичная ошибка.</strong> ${note.mistake}</p>
         <p><strong>Как проверить.</strong> ${note.check}</p>
         <p>Слова для устного разбора: ${note.words.map((w) => hl(w, r.letter)).join(', ')}.</p>
-        <p class="subscribe__note">Раскраска продолжает занятие без экрана: распечатайте <a href="/pechat/propisi/bukva-${r.slug}/">прописи с буквой ${r.letter}</a> и <a href="/pechat/labirinty/bukva-${r.slug}/">лабиринт «${esc(r.word)}»</a>. Или обведите букву пальцем в игре: <a href="${GAME_ROOT}/draw-letter?letter=${encodeURIComponent(r.letter)}" target="_blank" rel="noopener">«Рисовалка» с буквой ${r.letter}</a>.</p>
+        <p class="subscribe__note">Распечатайте <a href="/pechat/propisi/bukva-${r.slug}/">прописи с буквой ${r.letter}</a>${r.siteOnly ? '' : ` или пройдите <a href="/pechat/labirinty/bukva-${r.slug}/">лабиринт «${esc(r.word)}»</a>`}.</p>
       </section>
 
 ${relatedList(rel)}
@@ -291,7 +294,7 @@ ${relatedList(rel)}
         <p class="print-sheet__footer"><img src="/img/logo-360.webp" width="40" height="40" alt="">Буквоша - развивающие игры, сказки и раскраски для детей: bukwosha.ru</p>
       </div>`;
 
-  const extraScript = '  <script src="/js/raskraska.js" defer></script>\n';
+  const extraScript = '  <script src="/js/raskraska.js" defer></script>\n  <script src="/js/picture-games.js" defer></script>\n';
   return {
     url,
     dist: `${url.slice(1)}index.html`,
