@@ -3,6 +3,7 @@ import { extraSheet } from './logogames-sheets.mjs';
 import { roomUrl, paperUrl } from './adventure-data.mjs';
 import { activityPages, enhanceActivity } from './adventure-pages.mjs';
 import { tripPages, connectTrip, isTrip } from './trip-pages.mjs';
+import { kitUrl } from './trip-content.mjs';
 
 // Общий каталог «Полезного» и оформление только его игровых страниц.
 const activities = [
@@ -55,6 +56,21 @@ const catalog = () => `
   <span class="visually-hidden" role="status" data-lg-status></span>`;
 
 export const gameExtras = site => [...activityPages(site,activities),...tripPages(site,activities)];
+
+// Дополнительные источники lastmod для страниц, которые дополняет withLogoGames.
+export function logoGameSources(url) {
+  const files = ['logogames'];
+  if (url === '/skazki/' || url.startsWith('/raskraski/') || url.startsWith('/pechat/propisi/')) {
+    files.push('workshop-pages');
+  } else if (url !== '/priklyucheniya/') {
+    files.push('trip-pages', 'trip-content', 'workshop-pages', 'adventure-data');
+    if (url === kitUrl) files.push('trip-print');
+    if (url === paperUrl) files.push('adventure-paper');
+    if (!isTrip(url)) files.push('adventure-pages', 'logogames-sheets');
+  }
+  return files.map(name => `showcase/scripts/${name}.mjs`);
+}
+
 export function withLogoGames(url, html, site) {
   const shared='<link rel="stylesheet" href="/css/journey.css"><script defer src="/js/journey.js"></script>';
   if(url==='/priklyucheniya/')return html.replace('</head>',shared+'</head>').replace('<div class="mw journey" data-adventure>',`<details class="mw jq-menu"><summary>Острова, сказка и награды</summary><nav class="mw jq-links" aria-label="Другие приключения">

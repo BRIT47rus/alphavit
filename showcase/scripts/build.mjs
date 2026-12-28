@@ -26,7 +26,7 @@ import { igryPages } from './igry-pages.mjs';
 import { ekranyPages } from './ekrany-pages.mjs';
 import { raskraskiPages } from './raskraski-pages.mjs';
 import { pechatPages } from './pechat-pages.mjs';
-import { withLogoGames, gameExtras } from './logogames.mjs';
+import { withLogoGames, gameExtras, logoGameSources } from './logogames.mjs';
 import { paroliPages } from './paroli-pages.mjs';
 import { volshebnayaBukvaPages } from './volshebnaya-bukva-pages.mjs';
 import { pervyeBukvyPages } from './pervye-bukvy-pages.mjs';
@@ -1324,7 +1324,9 @@ const HUB_STAMPS = {
 
 for (const page of PAGES) {
   let html = page.html ?? read(path.join(SRC, 'pages', page.file));
+  const original = html;
   html = withLogoGames(page.url, html, URL_PLACEHOLDER);
+  if (html !== original) page.gameSources = logoGameSources(page.url);
 
   /* Карточки раскрасок/прописей: токен стоит внизу, сразу под кнопками
      «Все …»/«Следующая буква». Убираем его - верхний баннер добавит билд. */
@@ -2204,7 +2206,7 @@ const lastmodFor = (page) => {
     const gen = GENERATED_SOURCES.find((g) => g.test(page.url));
     rel = gen ? gen.file : null;
   }
-  const files = [rel];
+  const files = [rel, ...(page.gameSources ?? [])];
   if (page.url.startsWith('/pechat/propisi/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/scripts/propisi-art.mjs', 'showcase/src/data/propisi.mjs');
   if (page.url.startsWith('/pechat/labirinty/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/src/data/letterMazes.mjs');
   if (page.url.startsWith('/raskraski/bukva-')) files.push('showcase/scripts/raskraski-pages.mjs', 'showcase/scripts/picture-games.mjs', 'showcase/scripts/picture-search.mjs', 'showcase/scripts/letter-paint.mjs', 'showcase/src/data/picture-words.json');
