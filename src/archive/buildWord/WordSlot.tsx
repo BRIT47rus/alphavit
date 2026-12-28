@@ -16,6 +16,7 @@ import Reanimated, {
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import { syllableColor } from '../../utils/buildWordColors';
+import BlockRim from './BlockRim';
 import type { ShuffledSyllable, TouchableOpacityRef } from './types';
 
 // Фокус клавиатурой - обводка accentBlue (web, паттерн PressButton).
@@ -47,7 +48,7 @@ const styles = StyleSheet.create({
   },
   slotText: {
     fontWeight: 'bold',
-    color: APP_THEME.white,
+    color: APP_THEME.textOnAccent,
   },
   slotInner: {
     flex: 1,
@@ -229,7 +230,6 @@ function WordSlot({
             height,
             borderRadius: radius,
             marginHorizontal: margin,
-            backgroundColor: syllable ? syllableColor(syllable.sound) : APP_THEME.surfaceMuted,
           },
           syllable
             ? styles.slotFilled
@@ -243,7 +243,8 @@ function WordSlot({
       >
         {syllable ? (
           <>
-            <Text style={[styles.slotText, { fontSize: font }]}>{syllable.text}</Text>
+            <BlockRim color={syllableColor(syllable.sound)} />
+            <Text style={[styles.slotText, { fontSize: Math.min(font, width * 0.97 / syllable.text.length) }]}>{syllable.text}</Text>
             {!celebrating && <Text style={[styles.slotUndo, { fontSize: Math.max(12, font * 0.4) }]}>↩️</Text>}
           </>
         ) : (

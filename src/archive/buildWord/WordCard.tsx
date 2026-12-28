@@ -82,6 +82,7 @@ const styles = StyleSheet.create({
 });
 
 type WordCardProps = {
+  reading?: number | 'whole' | null;
   word: BuildWord;
   runKey: number;
   emojiSize: number;
@@ -103,7 +104,7 @@ type WordCardProps = {
   innerRef?: (el: TouchableOpacityRef | null) => void;
 };
 
-function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmojiScale, image, padH = 18, reduceMotion, onPress, innerRef }: WordCardProps) {
+function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmojiScale, image, padH = 18, reduceMotion, onPress, innerRef, reading }: WordCardProps) {
   const enter = useSharedValue(reduceMotion ? 1 : 0);
   const pulse = useSharedValue(1);
   // Эмодзи на победе плавно растёт (2.3)
@@ -197,7 +198,6 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
       <TouchableOpacity
         ref={innerRef}
         activeOpacity={0.85}
-        disabled={celebrating}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`Слово ${word.text}. Нажми, чтобы услышать ещё раз`}
@@ -221,7 +221,18 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
             />
           </Reanimated.View>
         </View>
-        {celebrating && (
+        {celebrating && reading != null && (
+          <Text style={{ marginTop: 4, fontSize: font, fontWeight: 'bold', color: APP_THEME.textPrimary }}>
+            {word.syllables.map((s, i) => (
+              <Text key={i} style={reading === i || reading === 'whole'
+                ? { backgroundColor: APP_THEME.glowYellow, color: APP_THEME.textOnAccent, textDecorationLine: 'underline' }
+                : undefined}>
+                {s.text}
+              </Text>
+            ))}
+          </Text>
+        )}
+        {celebrating && reading == null && (
           <AnimatedWord
             text={word.text}
             runKey={runKey}

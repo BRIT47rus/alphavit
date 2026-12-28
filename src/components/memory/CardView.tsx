@@ -1,19 +1,23 @@
 // Карточка «Мемори». Разнесено из src/app/memory.tsx (2026-11-09),
 // поведение не изменено: 3D-переворот, каскадное появление, пульс
 // совпадения, тряска ошибки. Зависит только от пропсов и пулов данных.
-// 2026-11-16 (улучшения по запросу владельца): блик на рубашке (R1,
-// LinearGradient) и зелёная вспышка при совпадении (R2) - reduceMotion
-// статичен, механика не затронута.
+// Звёздочка с рубашки остаётся на открытой паре для повторного прослушивания.
 
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { ROOM_TOYS } from '../../data/roomToys';
 import { getBuildWordImage } from '../../data/buildWordImages';
-import { CARD_BACK_COLORS, type Card } from '../../data/memoryPools';
+import type { Card } from '../../data/memoryPools';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
+
+// Рисунок зависит только от места в сетке, никогда от pairId.
+const backs = [
+  require('../../../assets/images/playsets/pair-blue.webp'),
+  require('../../../assets/images/playsets/pair-aqua.webp'),
+  require('../../../assets/images/playsets/pair-lilac.webp'),
+];
 
 type CardViewProps = {
   card: Card;
@@ -28,7 +32,6 @@ type CardViewProps = {
   size: number;
   gap: number;
   emojiSize: number;
-  questionSize: number;
   borderRadius: number;
 };
 
@@ -45,7 +48,6 @@ function CardView({
   size,
   gap,
   emojiSize,
-  questionSize,
   borderRadius,
 }: CardViewProps) {
   const flipAnim = useRef(new Animated.Value(isFaceUp ? 1 : 0)).current;
@@ -143,13 +145,14 @@ function CardView({
 
   return (
     <TouchableOpacity
-      activeOpacity={1}
+      activeOpacity={isMatched ? 0.72 : 1}
       onPress={onPress}
-      disabled={isFaceUp || isMatched}
+      disabled={isFaceUp && !isMatched}
       style={{ width: size, height: size, margin: gap / 2 }}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: isFaceUp, disabled: isMatched }}
+      accessibilityHint={isMatched ? 'Нажми, чтобы ещё раз услышать пару' : undefined}
+      accessibilityState={{ selected: isFaceUp, disabled: isFaceUp && !isMatched }}
     >
       {/* Слой 1: каскадное появление - scale-пружинка */}
       <Animated.View
@@ -168,7 +171,7 @@ function CardView({
           }}
         >
           <View style={{ width: size, height: size, position: 'relative' }}>
-            {/* Рубашка - 3 цвета по позиции, с большим белым «?» (задача 5.1) */}
+            {/* Рубашка поворачивается вместе с корпусом карточки. */}
             <Animated.View
               style={[
                 styles.cardFace,
@@ -176,29 +179,14 @@ function CardView({
                   width: size,
                   height: size,
                   borderRadius,
-                  backgroundColor: CARD_BACK_COLORS[card.id % 3],
                   transform: [{ perspective: 1000 }, { rotateY: frontRotate }],
                 },
               ]}
             >
-              <Text style={[styles.cardQuestion, { fontSize: questionSize }]}>?</Text>
-              {/* Блик на рубашке (R1, 2026-11-16): мягкий белый градиент
-                  сверху - «объём» и «стеклянность» */}
-              <LinearGradient
-                pointerEvents="none"
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  borderRadius,
-                }}
-                colors={[APP_THEME.glossTop, 'transparent']}
-              />
+              <Image source={backs[card.id % backs.length]} style={StyleSheet.absoluteFill} contentFit="contain" />
             </Animated.View>
 
-            {/* Лицо - цвет пары (5.2); у совпавших - зелёная рамка и приглушение (5.10) */}
+            {/* У найденных пар зелёная рамка и звёздочка. */}
             <Animated.View
               style={[
                 styles.cardFace,
@@ -209,7 +197,6 @@ function CardView({
                   backgroundColor: card.color,
                   borderWidth: isMatched ? 3 : 0,
                   borderColor: APP_THEME.accentGreen,
-                  opacity: isMatched ? 0.85 : 1,
                   transform: [{ perspective: 1000 }, { rotateY: backRotate }],
                 },
               ]}
@@ -230,6 +217,13 @@ function CardView({
                   <Text style={[styles.cardEmoji, { fontSize: emojiSize }]}>{card.value}</Text>
                 );
               })()}
+              {isMatched && (
+                <Image
+                  source={require('../../../assets/images/playsets/pair-star.webp')}
+                  style={{ position: 'absolute', top: -size * 0.06, right: -size * 0.06, width: size * 0.32, height: size * 0.32 }}
+                  contentFit="contain"
+                />
+              )}
             </Animated.View>
 
             {/* Вспышка совпадения (R2, 2026-11-16): зелёная, гаснет за 220 мс */}
@@ -262,10 +256,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backfaceVisibility: 'hidden',
     ...SIZES.shadowMd,
-  },
-  cardQuestion: {
-    color: APP_THEME.white,
-    fontWeight: 'bold',
   },
   cardEmoji: {
     textAlign: 'center',

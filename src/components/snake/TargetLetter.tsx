@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Image } from 'expo-image';
+import { Text } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -10,7 +11,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
-import { readableTextOn } from '../../utils/contrast';
+import { SIZES } from '../../utils/sharedStyles';
 import { SNAKE_STYLES as styles } from './snakeStyles';
 import type { PixelPoint, Point } from '../../utils/snakeEngine';
 import { HEART_MS } from '../../data/snakeMechanics';
@@ -53,30 +54,31 @@ export function HeartFly({ pos, cell, offset }: { pos: PixelPoint; cell: number;
  */
 
 /**
- * Целевая буква на холсте: крупный круг с буквой, пульсирующая жёлтая
- * обводка (при «Уменьшить движение» - статичная).
+ * Целевая буква на холсте — яблоко с мягким ореолом.
  */
 export function TargetLetter({
   pos,
   letter,
   cell,
-  color,
+  cols,
+  rows,
+  final,
   reduceMotion,
 }: {
   pos: Point;
   letter: string;
   cell: number;
-  color: string;
+  cols: number;
+  rows: number;
+  final: boolean;
   reduceMotion: boolean;
 }) {
-  const d = cell * 1.1; // чуть больше клетки - легче «поймать» змейкой
+  const d = cell * 1.28; // чуть больше клетки - легче «поймать» змейкой
   const pulse = useSharedValue(1);
-  const glow = useSharedValue(0.55);
 
   useEffect(() => {
     if (reduceMotion) {
       pulse.value = 1;
-      glow.value = 0.9;
       return;
     }
     pulse.value = withRepeat(
@@ -87,45 +89,35 @@ export function TargetLetter({
       -1,
       false,
     );
-    glow.value = withRepeat(
-      withTiming(1, { duration: 650, easing: Easing.inOut(Easing.quad) }),
-      -1,
-      true,
-    );
-  }, [pulse, glow, reduceMotion]);
+  }, [pulse, reduceMotion]);
 
   const circleStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
-  const ringStyle = useAnimatedStyle(() => ({ opacity: glow.value }));
 
-  // 2.3 → 2.4: внешний жёлтый glow - синхронизирован с пульсом через ту же
-  // sharedValue (без отдельного таймера). При reduceMotion - статичный.
-  // 2.4: ореол КРУПНЕЕ (spread 1.7×) и ЯРЧЕ (пульс opacity 0.4 → 0.7) -
-  // ребёнок 2–7 должен замечать цель мгновенно.
+  // Ореол синхронен с яблоком, но не закрывает соседние объекты.
   const glowSpotStyle = useAnimatedStyle(() => {
     if (reduceMotion) {
-      return { opacity: 0.7, transform: [{ scale: 1.4 }] };
+      return { opacity: 0.38, transform: [{ scale: 1 }] };
     }
     return {
-      opacity: interpolate(pulse.value, [1, 1.18], [0.5, 0.8]),
-      transform: [{ scale: interpolate(pulse.value, [1, 1.18], [1.35, 1.85]) }],
+      opacity: interpolate(pulse.value, [1, 1.18], [0.4, 0.18]),
+      transform: [{ scale: interpolate(pulse.value, [1, 1.18], [0.85, 1.15]) }],
     };
   });
 
-  // Контрастный цвет буквы на цветном фоне (WCAG, utils/contrast.ts)
-  const textColor = readableTextOn(color, APP_THEME.white, APP_THEME.textDark);
-
+  // Центр светлой вставки яблока находится на 61,4 % высоты рендера.
+  const art = d * 1.14;
   return (
     <Animated.View
       pointerEvents="none"
       style={[
         styles.letterCircle,
         {
-          left: pos.x * cell + (cell - d) / 2,
-          top: pos.y * cell + (cell - d) / 2,
+          // У края оставляем яблоко внутри поля. Сдвиг меньше радиуса захвата.
+          left: pos.x * cell + (cell - d) / 2 + cell * (pos.x === 0 ? 0.21 : pos.x === cols - 1 ? -0.21 : 0),
+          top: pos.y * cell + (cell - d) / 2 + cell * (pos.y === 0 ? 0.38 : pos.y === rows - 1 ? -0.15 : 0),
           width: d,
           height: d,
-          borderRadius: d / 2,
-          backgroundColor: color,
+          borderRadius: SIZES.radiusRound,
         },
         circleStyle,
       ]}
@@ -140,26 +132,20 @@ export function TargetLetter({
             top: -d * 0.35,
             width: d * 1.7,
             height: d * 1.7,
-            borderRadius: d * 0.85,
+            borderRadius: SIZES.radiusRound,
             backgroundColor: APP_THEME.glowYellow,
           },
           glowSpotStyle,
         ]}
       />
-      {/* Пульсирующая жёлтая обводка */}
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            borderRadius: d / 2,
-            borderWidth: Math.max(2, cell * 0.07),
-            borderColor: APP_THEME.glowYellow,
-          },
-          ringStyle,
-        ]}
+      <Image
+        source={final
+          ? require('../../../assets/images/playsets/apple-gold.webp')
+          : require('../../../assets/images/playsets/apple-red.webp')}
+        transition={0}
+        style={{ position: 'absolute', width: art, height: art, top: d / 2 - art * 0.614 }}
       />
-      <Text style={{ fontSize: Math.round(cell * 0.65), fontWeight: 'bold', color: textColor }}>
+      <Text style={{ fontSize: Math.round(cell * 0.63), fontWeight: '900', color: APP_THEME.textOnAccent }}>
         {letter}
       </Text>
     </Animated.View>

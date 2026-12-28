@@ -16,6 +16,7 @@ import { hexToRgba } from '../../utils/studyColors';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
 import type { ShuffledSyllable } from './types';
+import BlockRim from './BlockRim';
 
 // Фокус клавиатурой - обводка accentBlue (web, паттерн PressButton/SnakeHeaderButtons).
 // Вне StyleSheet.create: Platform.select с undefined не типизируется внутри create.
@@ -56,6 +57,7 @@ type SyllableButtonProps = {
   color: string;
   index: number;
   height: number;
+  width?: number;
   radius: number;
   margin: number;
   font: number;
@@ -80,6 +82,7 @@ function SyllableButton({
   color,
   index,
   height,
+  width,
   radius,
   margin,
   font,
@@ -187,18 +190,20 @@ function SyllableButton({
           styles.syllableButton,
           {
             height,
+            width,
             marginHorizontal: margin,
             // Кнопка по содержимому: «МА» уже, чем «МАШ» (крупнее - 1.5)
-            minWidth: 72,
+            minWidth: 56,
             paddingHorizontal: padH,
             borderRadius: radius,
             // Использованная - бледная подложка (2.1), текст гасится анимацией
-            backgroundColor: syl.used ? hexToRgba(color, 0.35) : color,
+            backgroundColor: syl.used ? hexToRgba(color, 0.35) : undefined,
           },
           isHint && styles.syllableHint,
           focused && !syl.used && !celebrating ? FOCUS_RING : null,
         ]}
       >
+        {!syl.used && <BlockRim color={color} />}
         <Reanimated.Text style={[styles.syllableText, { fontSize: font }, textFadeStyle]}>
           {syl.text}
         </Reanimated.Text>

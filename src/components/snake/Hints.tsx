@@ -21,13 +21,15 @@ export function HintArrow({
   from,
   to,
   cell,
-  boardSize,
+  boardW,
+  boardH,
   reduceMotion,
 }: {
   from: PixelPoint;
   to: PixelPoint;
   cell: number;
-  boardSize: number;
+  boardW: number;
+  boardH: number;
   reduceMotion: boolean;
 }) {
   const fromCx = from.x;
@@ -42,10 +44,10 @@ export function HintArrow({
 
   const arrow = Math.max(20, Math.min(cell, 34));
   // Стрелка рядом с буквой, но со стороны змейки (букву не перекрывает)
-  const cx = toCx - cosA * cell * 0.95;
-  const cy = toCy - sinA * cell * 0.95;
-  const left = Math.max(0, Math.min(boardSize - arrow, cx - arrow / 2));
-  const top = Math.max(0, Math.min(boardSize - arrow, cy - arrow / 2));
+  const cx = toCx - cosA * cell * 1.55;
+  const cy = toCy - sinA * cell * 1.55;
+  const left = Math.max(0, Math.min(boardW - arrow, cx - arrow / 2));
+  const top = Math.max(0, Math.min(boardH - arrow, cy - arrow / 2));
 
   const bob = useSharedValue(0);
 

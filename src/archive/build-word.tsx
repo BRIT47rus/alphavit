@@ -15,6 +15,7 @@ import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import { SkiaConfettiOnDemand as Confetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
 import Mascot, { type MascotPose } from '../components/Mascot';
+import BlockRim from './buildWord/BlockRim';
 import WordSlot from './buildWord/WordSlot';
 import SyllableButton from './buildWord/SyllableButton';
 import WordCard from './buildWord/WordCard';
@@ -85,8 +86,8 @@ const HINT_AFTER = 2; // ошибок подряд → пульс правиль
 const AUTO_PLACE_AFTER = 4; // ошибок подряд → ставим правильный слог сами
 const IDLE_HINT_MS = 8000; // бездействие → авто-подсказка
 const FLIGHT_MS = 420; // полёт слога от кнопки к слоту
-const FLY_BADGE_W = 60; // размер «летящего» бейджа
-const FLY_BADGE_H = 44;
+const FLY_BADGE_W = 96;
+const FLY_BADGE_H = 64;
 /** Праздник победы: сколько эмодзи разлетается (ТЗ Q5 - 10, источник word.emoji) */
 const WIN_BURST_COUNT = 10;
 
@@ -193,7 +194,8 @@ export default function BuildWordScreen() {
   const victorySpeechTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   /** Задание раунда («Собери слово X») - handle playVoiceSequence, отменяется при раздаче/уходе */
   const taskVoiceRef = useRef<ReturnType<typeof playVoiceSequence> | null>(null);
-  const flyingRef = useRef(false);
+  const [reading, setReading] = useState<number | 'whole' | null>(null);
+  const flyingRef = useRef<ShuffledSyllable | null>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Страховка «залип в празднике» - отдельно, чтобы её мог снять тап «🎵 Стих» (3) */
   const nextWordFallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -430,11 +432,12 @@ export default function BuildWordScreen() {
       setWordIndex(index);
       setRound(fresh);
       setCelebrating(false);
+      setReading(null);
       setHintSyllableId(null);
       // Сброс трясочного стейта - на новом слове не должно остаться «залипшей» тряски
       setWrong({ id: 0, token: 0 });
       // Полёт и таймер бездействия не переживают раздачу
-      flyingRef.current = false;
+      flyingRef.current = null;
       setFlying(null);
       setWinBurst(null);
       setComboBadge(null);
@@ -482,7 +485,7 @@ export default function BuildWordScreen() {
         taskVoiceRef.current?.cancel();
         taskVoiceRef.current = null;
         if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-        flyingRef.current = false;
+        flyingRef.current = null;
         setFlying(null);
         Speech.stop();
         stopActionSound();
@@ -527,6 +530,31 @@ export default function BuildWordScreen() {
     // Страховка: измерение не пришло - центр экрана
     schedule(() => setWinBurst((cur) => cur ?? { origin: fallback, emojis }), 120);
   }, [word.emoji, r.width, r.height, schedule]);
+
+  // Автоматическое чтение и повтор используют одни записи и одни тайминги.
+  const readSyllables = useCallback((delay: number) => {
+    let t = delay;
+    word.syllables.forEach((s, index) => {
+      const at = t;
+      scheduleVictorySpeech(() => {
+        setReading(index);
+        Speech.stop();
+        stopSyllableSound();
+        void playSyllableSound(s.sound).then((played) => {
+          if (!played) reportMissingVoice('syllable', s.sound);
+        });
+      }, at);
+      t += sylDur(s.sound) + SYL_GAP_MS;
+    });
+    scheduleVictorySpeech(() => {
+      setReading('whole');
+      Speech.stop();
+      stopWordSound();
+      void playWordSound(word.text.toLowerCase()).then((played) => {
+        if (!played) reportMissingVoice('word', word.text.toLowerCase());
+      });
+    }, t + 100);
+  }, [word, scheduleVictorySpeech, reportMissingVoice]);
 
   /** Поставить слог в слот (общее для верного тапа и авто-подсказки) */
   const placeSyllable = useCallback(
@@ -612,28 +640,7 @@ export default function BuildWordScreen() {
           });
         }, winDelay);
 
-        // Похвала → 200 мс → слог1 → 200 мс → слог2 → … → 100 мс → слово целиком.
-        // Перед каждым шагом глушим его канал, чтобы хвост предыдущей записи
-        // не наложился (B2).
-        let t = winDelay + actionDur('molodectusobralslovo') + PRAISE_GAP_MS;
-        word.syllables.forEach((s) => {
-          const at = t;
-          scheduleVictorySpeech(() => {
-            Speech.stop();
-            stopSyllableSound();
-            void playSyllableSound(s.sound).then((played) => {
-              if (!played) reportMissingVoice('syllable', s.sound);
-            });
-          }, at);
-          t += sylDur(s.sound) + SYL_GAP_MS;
-        });
-        scheduleVictorySpeech(() => {
-          Speech.stop();
-          stopWordSound();
-          void playWordSound(word.text.toLowerCase()).then((played) => {
-            if (!played) reportMissingVoice('word', word.text.toLowerCase());
-          });
-        }, t + 100);
+        readSyllables(winDelay + actionDur('molodectusobralslovo') + PRAISE_GAP_MS);
 
         // Страховка (1.1): если ребёнок «залип» в празднике - через 30 с тихо идём дальше.
         // Отдельный таймер (а не общий schedule): тап «🎵 Стих» снимает его - ребёнок активен,
@@ -654,13 +661,13 @@ export default function BuildWordScreen() {
         })();
       }
     },
-    [dealWord, pickNextWord, schedule, scheduleVictorySpeech, totalSlots, word, setRoundSync, reduceMotion, flashOpacity, launchWinBurst, reportMissingVoice],
+    [dealWord, pickNextWord, schedule, scheduleVictorySpeech, readSyllables, totalSlots, word, setRoundSync, reduceMotion, flashOpacity, launchWinBurst, reportMissingVoice],
   );
 
   /** Коммит слога в слот после приземления (или сразу, если полёт не нужен) */
   const commitPlacement = useCallback(
     (syl: ShuffledSyllable, slotIndex: number) => {
-      flyingRef.current = false;
+      flyingRef.current = null;
       setFlying(null);
       placeSyllable(syl, slotIndex);
     },
@@ -677,27 +684,22 @@ export default function BuildWordScreen() {
         commitPlacement(syl, slotIndex);
         return;
       }
-      flyingRef.current = true;
+      flyingRef.current = syl;
+      // Каждый таймер завершает только свой полёт. При возврате слога в лоток
+      // создаётся новый объект, даже если его id остался прежним.
+      const land = () => {
+        if (flyingRef.current === syl) commitPlacement(syl, slotIndex);
+      };
       setFlying({ id: syl.id, text: syl.text, color: syllableColor(syl.sound) });
       playSfx('whoosh'); // короткий «свист» полёта (три варианта, без вибрации)
       // Страховка (1.6): если measureInWindow не вызовется (размонтирование, веб-глюк),
       // flyingRef «залипнет» и все тапы заблокируются - добиваем placement принудительно
-      schedule(() => {
-        if (flyingRef.current) commitPlacement(syl, slotIndex);
-      }, FLIGHT_MS + 500);
-      const flightWord = wordIndexRef.current; // защита от раздачи слова посреди полёта
+      schedule(land, FLIGHT_MS + 500);
       btn.measureInWindow((bx, by, bw, bh) => {
         slot.measureInWindow((sx, sy, sw, sh) => {
-          // Слово сменилось, пока шли измерения - полёт отменяется
-          if (wordIndexRef.current !== flightWord) {
-            flyingRef.current = false;
-            setFlying(null);
-            return;
-          }
-          // Полёт уже добит страховкой (или отменён раздачей) - не ставим слог второй раз
-          if (!flyingRef.current) return;
-          if (bw <= 0 && bh <= 0) {
-            commitPlacement(syl, slotIndex);
+          if (flyingRef.current !== syl) return;
+          if (!bw || !bh || !sw || !sh) {
+            land();
             return;
           }
           flyX.value = bx + bw / 2;
@@ -712,7 +714,7 @@ export default function BuildWordScreen() {
           );
           flyOpacity.value = withDelay(FLIGHT_MS - 80, withTiming(0, { duration: 80 }));
           // Приземление - через общий планировщик (чистится при уходе/раздаче)
-          schedule(() => commitPlacement(syl, slotIndex), FLIGHT_MS + 20);
+          schedule(land, FLIGHT_MS + 20);
         });
       });
     },
@@ -789,7 +791,7 @@ export default function BuildWordScreen() {
   /** Тап по заполненному слоту - вернуть слог в ряд (undo); по пустому - озвучить номер слота */
   const handleSlotPress = useCallback(
     (slotIndex: number) => {
-      if (celebratingRef.current) return;
+      if (celebratingRef.current || flyingRef.current) return;
       const p = roundRef.current.placed[slotIndex];
       resetIdleTimer();
       if (!p) {
@@ -827,15 +829,27 @@ export default function BuildWordScreen() {
     dealWord(pickNextWord(wordIndexRef.current));
   }, [dealWord, pickNextWord]);
 
-  /** Тап по картинке - услышать слово ещё раз (mp3 из bukvi/words/, A3) */
+  /** На победе повторяем все слоги с подсветкой, затем слово целиком. */
   const handleWordPress = useCallback(() => {
-    if (celebratingRef.current) return;
+    taskVoiceRef.current?.cancel();
+    taskVoiceRef.current = null;
     Speech.stop();
+    stopWordSound();
+    stopActionSound();
+    stopSyllableSound();
+    stopVerseSound();
+    if (celebratingRef.current) {
+      cancelVictorySpeech();
+      if (nextWordFallbackRef.current) clearTimeout(nextWordFallbackRef.current);
+      nextWordFallbackRef.current = null;
+      readSyllables(0);
+      return;
+    }
     void playWordSound(word.text).then((played) => {
       if (!played) reportMissingVoice('word', word.text);
     });
     resetIdleTimer();
-  }, [word, resetIdleTimer, reportMissingVoice]);
+  }, [word, resetIdleTimer, reportMissingVoice, cancelVictorySpeech, readSyllables]);
 
   /** Кнопка 💡: озвучить нужный слог записью (обычный темп; медленной записи нет)
    *  + тройной пульс его слота - визуальная подсказка остаётся главной (A4) */
@@ -863,6 +877,7 @@ export default function BuildWordScreen() {
     playSfx('click');
     // Победная речь ещё в очереди - снимаем её, иначе «Молодец!»/слоги оборвут стих (2)
     cancelVictorySpeech();
+    setReading(null);
     // Пульс «заметьте кнопку» больше не нужен - стих уже играет (6)
     cancelAnimation(versePulse);
     versePulse.value = 1;
@@ -958,9 +973,10 @@ export default function BuildWordScreen() {
       // Хром кнопки слога: trayPadH×2 + рамка 3×2 (SyllableButton); на портрете
       // паддинг компактный r.s(12) (дефолт 22) - вместе с шрифтом-капом даёт
       // однорядный лоток на 320 px даже для 4-сложных (Е|ДИ|НО|РОГ).
-      const trayPadH = portraitPhone ? r.s(12) : 22;
+      const compactTray = portraitPhone && totalSlots === 4;
+      const trayPadH = compactTray ? 5 : portraitPhone ? r.s(12) : 22;
       const trayChromeW = trayPadH * 2 + 6;
-      const trayRowW = r.width;
+      const trayRowW = availW;
       // Шрифт слогов: кап из условия «ряд гарантированно влезает» (0.95em/буква -
       // запас над live-метриками жирного кириллического текста, максимум 0.894
       // у Roboto/Android; canvas-замер всех 89 слов пула, 2026-11-18). Высота
@@ -983,7 +999,7 @@ export default function BuildWordScreen() {
           (sum, s) => sum + trayChromeW + buttonFont * 0.95 * s.text.length,
           0,
         ) + slotGap * 2 * totalSlots;
-      const trayRows = Math.max(1, Math.ceil(trayNeedW / trayRowW));
+      const trayRows = compactTray ? 1 : Math.max(1, Math.ceil(trayNeedW / trayRowW));
   const slotRadius = r.isSmall ? SIZES.radiusSm : SIZES.radiusLg;
   const buttonRadius = slotRadius;
 
@@ -1194,6 +1210,7 @@ export default function BuildWordScreen() {
                 <WordCard
                   word={word}
                   runKey={wordIndex}
+                  reading={reading}
                   emojiSize={emojiSize}
                   font={cardFont}
                   celebrating={celebrating}
@@ -1304,7 +1321,8 @@ export default function BuildWordScreen() {
                     height={buttonH}
                     radius={buttonRadius}
                     margin={slotGap}
-                    font={buttonFont}
+                    width={compactTray ? slotW : undefined}
+                    font={compactTray ? Math.min(buttonFont, (slotW - trayChromeW) / (s.text.length * 0.94)) : buttonFont}
                     padH={trayPadH}
                     wrong={wrong}
                     hintId={hintSyllableId}
@@ -1340,8 +1358,9 @@ export default function BuildWordScreen() {
         {flying && (
           <Reanimated.View
             pointerEvents="none"
-            style={[styles.flyBadge, flyStyle, { backgroundColor: flying.color }]}
+            style={[styles.flyBadge, flyStyle]}
           >
+            <BlockRim color={flying.color} />
             <Text style={styles.flyText}>{flying.text}</Text>
           </Reanimated.View>
         )}
@@ -1360,7 +1379,10 @@ export default function BuildWordScreen() {
         )}
 
         {/* Котёнок-маскот: радуется победе, подсказывает при затруднении */}
-        <View pointerEvents="none" style={{ position: 'absolute', left: r.s(8), bottom: mascotBottom }}>
+        <View pointerEvents="none" style={[
+          { position: 'absolute', left: r.s(8) },
+          portraitPhone ? { top: topBarPadTop, left: paddingH + topBarBtnH + 8 } : { bottom: mascotBottom },
+        ]}>
           <Mascot pose={mascotPose} size={mascotSize} reduceMotion={reduceMotion} />
         </View>
 

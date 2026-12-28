@@ -52,6 +52,29 @@ const word: BuildWord = {
 };
 
 describe('резервный контейнер картинки (волна v2, блок A)', () => {
+  it('на победе можно повторить слово и видеть читаемый слог без анимации', () => {
+    const onPress = jest.fn();
+    const fox = {
+      text: 'ЛИСА', emoji: '🦊',
+      syllables: [{ text: 'ЛИ', sound: 'ли' }, { text: 'СА', sound: 'са' }],
+    };
+    let tree!: TestRenderer.ReactTestRenderer;
+    TestRenderer.act(() => {
+      tree = TestRenderer.create(
+        <WordCard word={fox} runKey={1} emojiSize={90} font={24} celebrating
+          golden={false} winEmojiScale={1.5} reduceMotion reading={1} onPress={onPress} />,
+      );
+    });
+    const button = tree.root.findByProps({ accessibilityRole: 'button', onPress });
+    expect(button.props.disabled).toBeFalsy();
+    button.props.onPress();
+    expect(onPress).toHaveBeenCalledTimes(1);
+    const highlighted = tree.root.findAll(n => n.props.style?.textDecorationLine === 'underline');
+    expect(highlighted.length).toBeGreaterThan(0);
+    expect(highlighted.every(n => n.props.children === 'СА')).toBe(true);
+    TestRenderer.act(() => tree.unmount());
+  });
+
   it('вне праздника контейнер равен базовому размеру (карточка не раздувается)', () => {
     expect(reservedEmojiBox(100, 1.5, false)).toEqual({ width: 100, height: 100 });
   });

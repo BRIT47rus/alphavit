@@ -157,7 +157,6 @@ export default function MemoryScreen() {
   const cardSize = gridUnfit ? Math.floor(cardByW) : Math.max(40, Math.floor(Math.min(cardByW, cardByH)));
 
   const cardEmojiSize = Math.floor(cardSize * 0.6);
-  const cardQuestionSize = Math.floor(cardSize * 0.5);
   // Мягкое «детское» скругление ~20% размера карточки (задача 5.3)
   const cardRadius = Math.round(cardSize * 0.2);
 
@@ -228,7 +227,7 @@ export default function MemoryScreen() {
 
       setBannerItem(item);
       bannerOpacity.setValue(0);
-      bannerScale.setValue(0.6);
+      bannerScale.setValue(reduceMotion ? 1 : 0.6);
       setActiveSyllable(null);
 
       Animated.parallel([
@@ -335,7 +334,7 @@ export default function MemoryScreen() {
             useNativeDriver: true,
           }),
           Animated.timing(bannerScale, {
-            toValue: 0.6,
+            toValue: reduceMotion ? 1 : 0.6,
             duration: 280,
             useNativeDriver: true,
           }),
@@ -347,7 +346,7 @@ export default function MemoryScreen() {
         });
       }, hideAt);
     },
-    [bannerOpacity, bannerScale, schedule, stopAllVoice, reportMissingVoice],
+    [bannerOpacity, bannerScale, schedule, stopAllVoice, reportMissingVoice, reduceMotion],
   );
 
   const startNewGame = useCallback(
@@ -447,7 +446,15 @@ export default function MemoryScreen() {
       interacted.current = true;
       if (checkingRef.current) return;
       if (flippedRef.current.includes(card.id)) return;
-      if (matchedPairs.has(card.pairId)) return;
+      if (matchedPairs.has(card.pairId)) {
+        // Повтор использует знакомый баннер, не меняет счёт и открытый первый ход.
+        if (allDone) return;
+        checkingRef.current = true;
+        showMatchBanner(roundSet[card.pairId], () => {
+          checkingRef.current = false;
+        });
+        return;
+      }
 
       playSfx('click');
 
@@ -463,6 +470,7 @@ export default function MemoryScreen() {
       }
 
       const newFlipped = [...flippedRef.current, card.id];
+      flippedRef.current = newFlipped;
       setFlipped(newFlipped);
 
       if (newFlipped.length === 2) {
@@ -540,7 +548,7 @@ export default function MemoryScreen() {
         }
       }
     },
-    [deck, roundSet, matchedPairs, schedule, showMatchBanner, reportMissingVoice],
+    [deck, roundSet, matchedPairs, allDone, schedule, showMatchBanner, reportMissingVoice],
   );
 
   // Разбиваем колоду на строки: обычный режим - 3×4, «малыш» - 2×3
@@ -736,7 +744,6 @@ export default function MemoryScreen() {
                         size={cardSize}
                         gap={gap}
                         emojiSize={cardEmojiSize}
-                        questionSize={cardQuestionSize}
                         borderRadius={cardRadius}
                       />
                     );

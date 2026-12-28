@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import BackButton from '../BackButton';
 import MusicButton from '../MusicButton';
 import SnakeHeaderButtons from './SnakeHeaderButtons';
@@ -31,6 +31,9 @@ export default function SnakeTopBar({
   targetWord,
   collectedCount,
   statFontSize,
+  onHint,
+  canHint,
+  showHint,
   onShuffle,
   onSkip,
   buttonsDisabled,
@@ -39,6 +42,9 @@ export default function SnakeTopBar({
   collectedCount: number;
   /** Размер мелкого текста счётчика N/M (нужен и строке прогресса в экране) */
   statFontSize: number;
+  onHint: () => void;
+  canHint: boolean;
+  showHint: boolean;
   onShuffle: () => void;
   onSkip: () => void;
   buttonsDisabled: boolean;
@@ -82,7 +88,19 @@ export default function SnakeTopBar({
 
       {/* Центр - прогресс слова БЕЗ текста: [🐱] [К][О][_ 2/3 */}
       <View style={[styles.headerZone, styles.headerZoneCenter]}>
-        <View style={styles.belly}>
+        <Pressable
+          style={({ pressed }) => [styles.belly, {
+            minHeight: 44,
+            minWidth: 44,
+            paddingHorizontal: SIZES.paddingSm,
+            borderRadius: SIZES.radiusRound,
+            backgroundColor: pressed ? APP_THEME.surface : APP_THEME.glassLight,
+          }]}
+          onPress={onHint}
+          disabled={!canHint}
+          accessibilityRole="button"
+          accessibilityLabel={`${counterLabel}. Показать и озвучить следующую букву`}
+        >
           <Text
             numberOfLines={1}
             style={{ fontSize: layout.emojiSize, marginRight: SIZES.paddingXs, flexShrink: 0 }}
@@ -107,12 +125,16 @@ export default function SnakeTopBar({
                 key={`${ch}-${i}`}
                 style={{
                   color:
-                    i < collectedCount
+                    i < collectedCount || (showHint && i === collectedCount)
                       ? DEEP_LETTER_COLORS[ch] ?? APP_THEME.textPrimary
                       : APP_THEME.textMuted,
+                  ...(showHint && i === collectedCount && {
+                    backgroundColor: APP_THEME.glowYellow,
+                    color: APP_THEME.textOnAccent,
+                  }),
                 }}
               >
-                {i < collectedCount ? ch : '_'}
+                {i < collectedCount || (showHint && i === collectedCount) ? ch : '_'}
               </Text>
             ))}
           </Text>
@@ -132,7 +154,7 @@ export default function SnakeTopBar({
               {collectedCount}/{wordLength}
             </Text>
           )}
-        </View>
+        </Pressable>
       </View>
 
       {/* Правая зона - кнопки раунда + музыка, ширина по контенту, не сжимается */}

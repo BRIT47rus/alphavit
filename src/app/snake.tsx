@@ -64,7 +64,9 @@ import {
   SafeAreaView,
   PanResponder,
 } from 'react-native';
-import type { GestureResponderEvent, ViewStyle } from 'react-native';import Animated, {
+import type { GestureResponderEvent, ViewStyle } from 'react-native';
+import Animated, {
+  type FrameInfo,
   type SharedValue,
   useSharedValue,
   useAnimatedStyle,
@@ -77,7 +79,6 @@ import type { GestureResponderEvent, ViewStyle } from 'react-native';import Anim
   cancelAnimation,
   Easing,
 } from 'react-native-reanimated';
-import type { FrameInfo } from 'react-native-reanimated';
 import { useResponsive } from '../utils/responsive';
 import { computeSnakeLayout } from '../utils/snakeLayout';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -671,6 +672,7 @@ export default function SnakeScreen() {
     weatherRef.current = weather;
   }, [weather]);
   const bgFade = useSharedValue(0); // crossfade фона при смене погоды
+  const weatherTransition = useAnimatedStyle(() => ({ opacity: reduceMotion ? 0 : bgFade.value }));
   const weatherFade = useSharedValue(0); // проявление частиц
   const weatherIntro = useSharedValue(0); // интро-эмодзи 0→пружинка→0
   const weatherSeqRef = useRef(0); // гонки быстрых смен погоды
@@ -2874,15 +2876,25 @@ export default function SnakeScreen() {
   const tailDiameter = Math.max(6, segBase * 0.9);
   // Уже собранные буквы - они же отображены в кругах змейки
   const lettersInSnake = targetWord.word.slice(0, collectedCount);
-  // Ночью (погода) целевая буква - светящаяся жёлтая, как в старом ночном режиме
-  const letterColor = weather?.key === 'night'
-    ? APP_THEME.glowYellow
-    : letterPos
-      ? LETTER_COLORS[targetWord.word[collectedCount]] ?? APP_THEME.accentYellow
-      : APP_THEME.accentYellow;
   const currentTargetChar = targetWord.word[collectedCount] ?? '';
 
-  // 2.2: подпись «Живот:» удалена - теперь эмодзи + буквы + счётчик N/M
+  // Попросить подсказку можно и во время паузы бездействия.
+  const revealTarget = () => {
+    const letter = wordRef.current.word[collectedRef.current];
+    if (!letterPosRef.current || !letter || !focused || gameState !== 'playing' || showCard || bonusModal) return;
+    clearHintTimer();
+    idleVoicePlayedRef.current = true;
+    setHintVisible(true);
+    taskVoiceRef.current?.cancel();
+    taskVoiceRef.current = null;
+    Speech.stop();
+    stopActionSound();
+    stopWordSound();
+    stopLetterSound();
+    void playLetterSound(letter).then((played) => {
+      if (!played) reportMissingVoice('letter', letter);
+    });
+  };
 
   // Погоды: фон холста - от активной погоды (старые night/сезоны ушли)
   const boardBg = weather ? weather.boardBg : null;
@@ -2974,6 +2986,9 @@ export default function SnakeScreen() {
           targetWord={targetWord}
           collectedCount={collectedCount}
           statFontSize={statFontSize}
+          onHint={revealTarget}
+          canHint={!!letterPos && gameState === 'playing' && !showCard && !bonusModal}
+          showHint={!!letterPos && hintVisible}
           onShuffle={handleShuffle}
           onSkip={handleSkip}
           buttonsDisabled={!!bonusModal}
@@ -3033,10 +3048,10 @@ export default function SnakeScreen() {
                 priority="low"
                 style={{
                   position: 'absolute',
-                  width: boardSize * 0.6,
-                  height: boardSize * 0.6,
-                  left: boardSize * 0.2,
-                  top: boardSize * 0.2,
+                  width: boardW * 0.78,
+                  height: boardH * 0.78,
+                  left: boardW * 0.11,
+                  top: boardH * 0.11,
                   opacity: reduceMotion ? 0.05 : 0.08,
                 }}
               />
@@ -3060,6 +3075,12 @@ export default function SnakeScreen() {
                 ∠ {((Math.round(normalizeAngle(angleRef.current) * 180 / Math.PI) + 360) % 360)}°
               </Text>
             )}
+
+            {/* Переход погоды касается только фона. Змейка и буквы всегда выше. */}
+            <Animated.View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, { backgroundColor: crossfadeColor }, weatherTransition]}
+            />
 
             {/* 2.1: всплывающий тост серии 🔥 (пороги 3/5/10) */}
             {streakToast !== null && (
@@ -3162,17 +3183,19 @@ export default function SnakeScreen() {
                 pos={letterPos}
                 letter={currentTargetChar}
                 cell={cellSize}
-                color={letterColor}
+                cols={COLS}
+                rows={ROWS}
+                final={collectedCount === targetWord.word.length - 1}
                 reduceMotion={reduceMotion}
               />
             )}
 
             {/* Этап 3: стрелки у края - буква в крайнем столбце: wrap змейка
                 выйдет с противоположного края, стрелка держит ориентир */}
-            {letterPos && (letterPos.x === 0 || letterPos.x === COLS - 1) && (
+            {letterPos && !hintVisible && (letterPos.x === 0 || letterPos.x === COLS - 1) && (
               <EdgeLetterArrow
                 side={letterPos.x === 0 ? 'left' : 'right'}
-                top={letterPos.y * cellSize + cellSize * 0.28}
+                top={(letterPos.y + (letterPos.y < ROWS / 2 ? 1.24 : -1.03)) * cellSize}
                 cell={cellSize}
                 reduceMotion={reduceMotion}
               />
@@ -3357,7 +3380,8 @@ export default function SnakeScreen() {
                 from={snakeRef.current[0]}
                 to={cellCenter(letterPos, cellSize)}
                 cell={cellSize}
-                boardSize={boardSize}
+                boardW={boardW}
+                boardH={boardH}
                 reduceMotion={reduceMotion}
               />
             )}
@@ -3400,16 +3424,6 @@ export default function SnakeScreen() {
                 reduceMotion={reduceMotion}
               />
             )}
-
-            {/* Перекрёстная заливка при смене погоды: белый/погодный цвет
-                вспыхивает на 400 мс, пока фон холста меняется */}
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: crossfadeColor, opacity: bgFade },
-              ]}
-            />
 
             {/* 2.6: оверлеи зимы/дискотеки удалены вместе с событиями */}
             {flashVisible && (
