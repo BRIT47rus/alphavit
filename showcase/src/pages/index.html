@@ -95,8 +95,8 @@
           <b>БУКВОША　·　2–7 ЛЕТ</b>
           <h1>От буквы<br>к первой сказке</h1>
           <p>Учим буквы, читаем по слогам и собираем подарки для котёнка.</p>
-          <a class="pet-go" href="/skazki/moya-kniga/">Читать с котёнком</a>
-          <a class="pet-second" href="/igry/">Все игры</a>
+          <a class="pet-go" href="https://game.bukwosha.ru/" data-game-link>▶ Играть</a>
+          <a class="pet-second" href="/skazki/moya-kniga/">Читать с котёнком</a>
         </div>
         <img src="/img/logo-360.webp" alt="Буквоша с буквой А" fetchpriority="high">
       </section>
@@ -106,7 +106,7 @@
         <a href="/kot/"><img src="/img/tropa/tropa-prop-house.webp" alt=""><span>К котёнку<small>Дом и сад</small></span></a>
         <a href="/tropa/"><img src="/img/tropa/tropa-prop-yarn.webp" alt=""><span>Моя тропа<small data-prize>Мои подарки</small></span></a>
       </nav>
-      <section><div class="pet-row"><h2>Поиграем?</h2><a href="/igry/">Все {{COUNT_GAMES}} →</a></div>
+      <section><div class="pet-row"><h2>Поиграем?</h2><a href="/igry/">Все игры<span data-catalog-total></span> →</a></div>
         <div id="quick-games" class="pet-grid"></div>
       </section>
       <!-- ─── С чего начнём: выбор уровня ребёнка (2026-12-17) ─── -->
@@ -163,9 +163,8 @@
               <div>
                 <h3 class="game-card__title" id="card-title-bukvosha">Буквоша - РУ/EN алфавит</h3>
                 <p class="game-card__text">
-                  Азбука для тех, кто ещё путает «А» и «Я»: {{COUNT_GAMES}} мини-игра на русском -
-                  от первой буквы до первого предложения. Плюс английский A–Z со
-                  звуками и словами. Всё с русской озвучкой, читать задания не обязательно.
+                  Учим буквы, собираем слова из слогов и читаем первые предложения.
+                  Задания можно слушать. В английском алфавите A–Z у каждой буквы есть звук и слово.
                 </p>
                 <span class="game-card__cta">Подробнее и играть →</span>
               </div>
@@ -316,7 +315,7 @@
         </div>
           </div>
         </details>
-        <p class="cta-secondary"><a class="btn btn--outline" href="/igry/">Все {{COUNT_GAMES}} мини-игру «Буквоши» с описанием</a></p>
+        <p class="cta-secondary"><a class="btn btn--outline" href="/igry/">Каталог игр по возрасту и темам →</a></p>
       </section>
 
       <!-- ─── Печать и сказки на главной (2026-12-10): разделы были доступны
@@ -324,7 +323,7 @@
            Блоки листовые: карточки-хабы уже живут на /pechat/ и /skazki/. ─── -->
       <section class="section-card accent-edge--gold" aria-labelledby="home-pechat">
         <h2 id="home-pechat">Распечатай и играй</h2>
-        <p>Листы А4 для занятий без экрана. На каждом - QR-код в игру с той же буквой: поиграли, распечатали, дочитали.</p>
+        <p>Распечатайте задания на А4. На листах с QR-кодом можно открыть игру по теме занятия.</p>
         <ul class="pechat-tiles">
           <li class="pechat-tile">
             <a class="pechat-tile__link" href="/pechat/kvest-naydi-klad/">
@@ -357,7 +356,7 @@
             </a>
           </li>
         </ul>
-        <p class="cta-secondary"><a class="btn btn--outline" href="/pechat/">Все {{COUNT_SHEETS}} листов для печати</a></p>
+        <p class="cta-secondary"><a class="btn btn--outline" href="/pechat/">Листы для печати · {{COUNT_SHEETS}} →</a></p>
       </section>
 
       <section class="section-card accent-edge--purple" aria-labelledby="home-skazki">
@@ -395,7 +394,7 @@
             </a>
           </li>
         </ul>
-        <p class="cta-secondary"><a class="btn btn--outline" href="/skazki/">Все сказки</a></p>
+        <p class="cta-secondary"><a class="btn btn--outline" href="/skazki/">Все сказки · {{COUNT_SKAZKI}} →</a></p>
       </section>
 
       <!-- ─── Новое на сайте (2026-12-08): свежие материалы за один взгляд.
@@ -480,9 +479,8 @@
           </summary>
           <div class="disclosure__body">
             <p>
-              {{COUNT_GAMES}} мини-игра разложена по трём полкам - по тому, чему ребёнок
-              учится на этом шаге. Названия и задания озвучены, так что даже
-              нечитающий ребёнок найдёт нужную игру сам (и, скорее всего, быстрее вас).
+              Нажмите <a href="https://game.bukwosha.ru/" data-game-link>«Играть»</a> и выберите один из четырёх разделов.
+              Если ищете занятие по возрасту, откройте <a href="/igry/">каталог игр</a>.
             </p>
             <h3>Учимся</h3>
             <p>
@@ -512,8 +510,12 @@
               слова по порядку, пока не получится фраза.
               <strong>«Кубики Зайцева»</strong> - собираем слово из складов:
               золотые, синие и зелёные кубики по известной методике.
-              <strong>«Слоги»</strong> - пианино, где каждая клавиша произносит
-              слог вслух.
+              В <strong>«Пианино»</strong> нажимайте на клавиши со зверятами, чтобы слушать слоги или ноты.
+            </p>
+            <h3>Логопедия и игры с буквами</h3>
+            <p>
+              Слушаем слова, находим первый звук, различаем твёрдые и мягкие согласные.
+              В играх с паролями складываем слово из первых букв или слогов.
             </p>
           </div>
         </details>
@@ -559,6 +561,7 @@
         <details class="disclosure">
           <summary><span class="disclosure__line"></span><span class="disclosure__title" id="devlog-title">Последние изменения</span><span class="disclosure__chevron" aria-hidden="true">▾</span><span class="disclosure__line"></span></summary>
           <div class="disclosure__body faq">
+            <details><summary><time datetime="2026-12-28">28.12.2026</time> — Обновили 11 мини-игр Буквоши</summary><p>Нажмите <a href="https://game.bukwosha.ru/" data-game-link>«Играть»</a>, чтобы выбрать раздел. В «Шариках» коснитесь буквы наверху, и нужные шарики засветятся. В «Пианино» зверята поют слоги, а в «Три в ряд» стрелка подсказывает ход. <a href="/changelog/#mini-games-20261228">Что изменилось во всех 11 играх →</a></p></details>
             <details><summary><time datetime="2026-12-28">28.12.2026</time> — 11 островов с играми про буквы и звуки</summary><p>Выберите остров на <a href="/poleznoe/karta-priklyucheniy/">карте Буквоши</a>, послушайте задание и соберите первую фигурку для <a href="/poleznoe/komnata-bukvoshi/">своей комнаты</a>. А для игры за столом распечатайте <a href="/pechat/puteshestvie-bukvoshi/">паспорт путешественника и наклейки</a>.</p></details>
             <details><summary><time datetime="2026-12-28">28.12.2026</time> — Помогите Пуше найти дорогу домой</summary><p>На <a href="/priklyucheniya/">карте приключений</a> найдите букву З, соберите слог ЗА и слово ЗАЯЦ. Почините мост и проведите зайчонка через лабиринт. Его фотография появится в <a href="/kot/?shelf">комнате котёнка</a>.</p></details>
             <details><summary><time datetime="2026-12-28">28.12.2026</time> — Первая книжка с Буквошей</summary><p>На <a href="/skazki/moya-kniga/">занятии с котёнком</a> пройдите три карточки и распечатайте книжку с картинками. Буквоша запомнит, что вы читали вместе, а в <a href="/otchet/">дневнике</a> подскажет, что повторить.</p></details>
@@ -611,7 +614,7 @@
     </div>
 
     <div class="play-bar" role="region" aria-label="Быстрый запуск игры">
-      <a class="btn btn-cta" href="https://game.bukwosha.ru/game">▶ Играть бесплатно</a>
+      <a class="btn btn-cta" href="https://game.bukwosha.ru/" data-game-link>▶ Играть бесплатно</a>
       <span class="play-bar__note">без регистрации</span>
     </div>
     <script>

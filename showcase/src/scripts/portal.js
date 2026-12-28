@@ -1,4 +1,4 @@
-import {cards as mailCards,cardFor,playUrl} from '/kot/src/post.js';
+import {cards as mailCards,cardFor,playUrl,gameCount} from '/kot/src/post.js';
 import {deliveries,unopened} from '/kot/src/mailstore.js';
 import {progress,gifts,award,read,write} from '/kot/src/book.js';
 const $=q=>document.querySelector(q);
@@ -13,8 +13,10 @@ const games=[
  ['build-sentence','Собери предложение','Чтение',6],['slovarnye-slova-beta','Словарные слова','Чтение',6],['rebus','Ребусы','Логика',5],
  ['trainer','Тренажёр','Буквы',4],['word-train','Поезд слов','Чтение',5],
  ['typewriter','Печатная машинка','Чтение',5],['skazki-po-slogam','Сказки по слогам','Чтение',5],
+ ['find-cats','Найди котика','Логика',3],
  ...mailCards.filter(c=>c.section===3).map(c=>[c.id,c.title,'Логопедия',4])
 ];
+document.querySelectorAll('[data-catalog-total]').forEach(el=>{el.textContent=' · '+games.length;});
 const url=id=>cardFor(id)?playUrl(id):id.startsWith('/')?id:'https://game.bukwosha.ru/'+id;
 const saved=k=>{const a=read(k,[]);return Array.isArray(a)?a.map(id=>id==='/raskraski/'?'coloring':id).filter(id=>games.some(g=>g[0]===id)):[];};
 let fav=saved('petFav'),filter='Все',age=9;
@@ -82,7 +84,7 @@ function refresh(){
   if(mailRoot){
     const newItems=unopened(),count=mailCards.filter(c=>c.section!==4&&received.has(c.id)).length;
     arrival(newItems.at(-1));
-    postLink.querySelector('small').textContent=newItems.length?'Новых посылок — '+newItems.length:count?'Подарки из игр · '+count+' из 32':'32 игры с подарками для дома и сада';
+    postLink.querySelector('small').textContent=newItems.length?'Новых посылок — '+newItems.length:count?'Подарки из игр · '+count+' из '+gameCount:'Игры с подарками для дома и сада · '+gameCount;
     postLink.href='/kot/?mail'+(newItems.length?'='+newItems.at(-1):'');
     for(const card of cards){
       const stamp=card.querySelector('.game-stamp');if(!stamp)continue;
@@ -186,9 +188,8 @@ refresh();
 function mountShowcase(banner){
   const first=banner.querySelector('div'),image=banner.querySelector('img');
   const reader=read('bukwosha_reading_v1');
-  const lesson=first.querySelector('.pet-go');
-  lesson.href='/skazki/moya-kniga/';
-  lesson.textContent=reader.round||reader.active?'Продолжить занятие':'Читать с котёнком';
+  const lesson=first.querySelector('.pet-second');
+  if(reader.round||reader.active)lesson.textContent='Продолжить занятие';
   const sections=[
     ['ПРИКЛЮЧЕНИЯ','Помоги','Пуше','Найди букву в лесу, почини мост и проведи зайчонка домой.','На карту','/priklyucheniya/','Ещё прогулки','/kot/?adventure=map','adventure/pusha','mint'],
     ['СКАЗКИ','Читаем','вместе','Выбери сказку на вечер или открой книгу с закладки.','К книгам','/skazki/','По слогам','/skazki/po-slogam/','mascot/cat-peek-top-open-book-10','lavender'],
@@ -223,6 +224,7 @@ function mountShowcase(banner){
     heading.append(line1,document.createElement('br'),line2);text.querySelector('h1').replaceWith(heading);
     text.querySelector('p').textContent=description;
     const [main,alt]=text.querySelectorAll('a');main.href=url;main.textContent=cta;alt.href=more;alt.textContent=secondary;
+    main.removeAttribute('data-game-link');
     const pic=new Image();pic.alt='';pic.decoding='async';pic.src='/img/'+src+'.webp';
     append(text,pic,theme,label);
   }

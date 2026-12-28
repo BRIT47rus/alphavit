@@ -2035,7 +2035,7 @@ if (fs.existsSync(path.join(SRC, 'assets'))) {
   };
   const routes = [
     'study','game','missing-letter','spot-it','draw-letter','coloring','dorozhka','parovozik-zvukov','trainer',
-    'bubbles','match3','memory','trace-letter','snake','mosaic','zaitsev-cubes','letter-piano','build-word',
+    'bubbles','find-cats','match3','memory','trace-letter','snake','mosaic','zaitsev-cubes','letter-piano','build-word',
     'build-sentence','rebus','skazki-po-slogam','word-train','typewriter',
     'logopediya-parol-bukv','logopediya-parol-slogi','logopediya-volshebnaya-bukva','logopediya-kruzhochki',
     'logopediya-glasnye-soglasnye','logopediya-pervyj-zvuk','logopediya-tverdye-myagkie','logopediya-mozaika','logopediya-bukvy'
