@@ -3,8 +3,8 @@
    Паровоз с тремя вагонами; ребёнок тащит (или тапает) картинку-груз
    и отпускает её в вагон. Задание озвучено записями из игры «Буквоша»:
    звук буквы - /audio/zvuki/*.mp3, слово - /audio/words/*.mp3 (те же
-   наборы, что в «Собери слово»). Фраза-вопрос - системный синтез речи
-   браузера (ru-RU), как в тренажёре чтения: сама буква в фразе НЕ
+   наборы, что в «Собери слово»). Фраза-вопрос — запись рассказчицы,
+   при ошибке загрузки — синтез браузера (ru-RU). Сама буква в фразе НЕ
    произносится (синтез прочитал бы «Р» как «эр») - сначала звучит
    запись звука, потом слово, потом вопрос про «этот звук».
    Ошибки мягкие: 2 промаха подряд - вагон-подсказка пульсирует, с
@@ -138,10 +138,11 @@
   /* Одна запись; ошибка загрузки - синтез тем же текстом. */
   var playFile = function (base, file, text, onDone) {
     var doneFlag = false;
-    var finish = function () {
-      if (doneFlag) return;
+    var token = taskToken;
+    var finish = function (played) {
+      if (doneFlag || token !== taskToken) return;
       doneFlag = true;
-      if (onDone) onDone();
+      if (onDone) onDone(played === true);
     };
     var a;
     try {
@@ -151,8 +152,9 @@
       finish();
       return;
     }
-    a.onended = finish;
+    a.onended = function () { finish(true); };
     a.onerror = function () {
+      if (doneFlag || token !== taskToken) return;
       audioCache[base + file] = null;
       if (text) speak(text);
       finish();
@@ -162,6 +164,7 @@
       var p = a.play();
       if (p && p.catch) {
         p.catch(function () {
+          if (doneFlag || token !== taskToken) return;
           audioCache[base + file] = null;
           if (text) speak(text);
           finish();
@@ -332,16 +335,17 @@
       els.task.textContent = 'Это вагон «' + POS_SHORT[pos] + '». Слушай задание ещё раз!';
       els.feedback.textContent = '❌ Не тот вагон. Попробуй ещё!';
       els.feedback.className = 'parovozik__feedback parovozik__feedback--miss';
-      playFile(PHRASES_BASE, 'ne-tot-vagon-popytay-eshchyo', 'Не тот вагон! Попробуй ещё.', null);
-      if (misses >= HINT_AFTER) {
+      var repeatSound = misses >= HINT_AFTER;
+      playFile(PHRASES_BASE, 'ne-tot-vagon-popytay-eshchyo', 'Не тот вагон! Попробуй ещё.', function (played) {
+        // Только после конца записи. При ошибке вслух ещё читается резервная фраза.
+        if (played && repeatSound) playFile(SOUNDS_BASE, round.sf, 'Звук ' + round.s, null);
+      });
+      if (repeatSound) {
         var rightWagon = wagons.filter(function (w) {
           return Number(w.getAttribute('data-pos')) === round.pos;
         })[0];
         rightWagon.classList.add('is-hint');
         els.feedback.textContent = '💡 Слушай звук ещё раз и найди его вагон.';
-        window.setTimeout(function () {
-          playFile(SOUNDS_BASE, round.sf, 'Звук ' + round.s, null);
-        }, 600);
       }
       busy = false;
     }
