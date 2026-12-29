@@ -536,7 +536,7 @@
 | Ю | `yu.mp3` | `assets/audio/bukvi/yu.mp3` |
 | Я | `ya.mp3` | `assets/audio/bukvi/ya.mp3` |
 
-## Слова — `assets/audio/bukvi/words/` (394)
+## Слова — `assets/audio/bukvi/words/` (395)
 
 | Слово (текст озвучки) | Файл | Где лежит | Примечание |
 |---|---|---|---|
@@ -616,6 +616,7 @@
 | щётка | `shetka.mp3` | `assets/audio/bukvi/words/shetka.mp3` | — |
 | подъезд | `podezd.mp3` | `assets/audio/bukvi/words/podezd.mp3` | — |
 | въезд | `vezd.mp3` | `assets/audio/bukvi/words/vezd.mp3` | — |
+| объявление | `obyavlenie.mp3` | `assets/audio/bukvi/words/obyavlenie.mp3` | «Алфавит», Ъ. Целое слово из `assets/audio/styhi/tvznak.mp3` (5,461–6,525 с), 1100 мс с округлением |
 | сыр | `syr.mp3` | `assets/audio/bukvi/words/syr.mp3` | — |
 | мышь | `mysh.mp3` | `assets/audio/bukvi/words/mysh.mp3` | — |
 | лось | `los.mp3` | `assets/audio/bukvi/words/los.mp3` | — |
@@ -934,6 +935,49 @@
 | еда | `eda.mp3` | `assets/audio/actions/eda.mp3` | переиспользована · Пароль из первых букв, Пароль из слогов, Волшебная буква — actions/eda.mp3 (и showcase words/eda.mp3) |
 | конь | `kon.mp3` | `assets/audio/slogi/kon.mp3` | переиспользована · Пароль из первых букв, Тренажёр. Задания по буквам — slogi/kon.mp3 (и showcase words/kon.mp3) |
 | шарики | `shariki.mp3` | `assets/audio/actions/shariki.mp3` | переиспользована · Тренажёр. Задания по буквам — actions/shariki.mp3 (и showcase words/shariki.mp3) |
+
+## Тянем дорожку — удержание согласной, веб
+
+Отдельные длинные варианты для перетаскивания и автопоездки. Обычные варианты для повтора и всей остальной игры перечислены ниже. Длина в таблице дана для полного файла, время звучания в игре зависит от жеста. Метки и длительности находятся в `src/components/dorozhka/sustain.ts`.
+
+| Слог | Файл | Где лежит | Длительность и источник |
+|---|---|---|---|
+| ма (протяжно) | `ma.mp3` | `assets/audio/dorozhka/ma.mp3` | 2570 мс, Sound, рассказчица Буквоши |
+| мо (протяжно) | `mo.mp3` | `assets/audio/dorozhka/mo.mp3` | 2530 мс, Sound, рассказчица Буквоши |
+| ми (протяжно) | `mii.mp3` | `assets/audio/dorozhka/mii.mp3` | 2151 мс, обработка записи slogi/mii.mp3 |
+| на (протяжно) | `na.mp3` | `assets/audio/dorozhka/na.mp3` | 1720 мс, Sound, рассказчица Буквоши |
+| но (протяжно) | `no.mp3` | `assets/audio/dorozhka/no.mp3` | 2595 мс, Sound, рассказчица Буквоши |
+| ну (протяжно) | `nu.mp3` | `assets/audio/dorozhka/nu.mp3` | 1630 мс, Sound, рассказчица Буквоши |
+| ни (протяжно) | `ni.mp3` | `assets/audio/dorozhka/ni.mp3` | 2610 мс, Sound, рассказчица Буквоши |
+| ла (протяжно) | `la.mp3` | `assets/audio/dorozhka/la.mp3` | 2277 мс, обработка записи slogi/la.mp3 |
+| ло (протяжно) | `lo.mp3` | `assets/audio/dorozhka/lo.mp3` | 2083 мс, обработка записи slogi/lo.mp3 |
+| лу (протяжно) | `lu.mp3` | `assets/audio/dorozhka/lu.mp3` | 2215 мс, обработка записи slogi/lu.mp3 |
+| ли (протяжно) | `li.mp3` | `assets/audio/dorozhka/li.mp3` | 2232 мс, обработка записи slogi/li.mp3 |
+| ле (протяжно) | `le.mp3` | `assets/audio/dorozhka/le.mp3` | 2071 мс, обработка записи slogi/le.mp3 |
+| лё (протяжно) | `lyo.mp3` | `assets/audio/dorozhka/lyo.mp3` | 2264 мс, обработка записи slogi/lyo.mp3 |
+| ля (протяжно) | `lya.mp3` | `assets/audio/dorozhka/lya.mp3` | 2331 мс, обработка записи slogi/lya.mp3 |
+| са (протяжно) | `sa.mp3` | `assets/audio/dorozhka/sa.mp3` | 2590 мс, Sound, рассказчица Буквоши |
+| со (протяжно) | `so.mp3` | `assets/audio/dorozhka/so.mp3` | 2610 мс, Sound, рассказчица Буквоши |
+| сы (протяжно) | `syi.mp3` | `assets/audio/dorozhka/syi.mp3` | 2680 мс, Sound, рассказчица Буквоши |
+| си (протяжно) | `si.mp3` | `assets/audio/dorozhka/si.mp3` | 2500 мс, Sound, рассказчица Буквоши |
+| ва (протяжно) | `va.mp3` | `assets/audio/dorozhka/va.mp3` | 2321 мс, обработка записи slogi/va.mp3 |
+| во (протяжно) | `vo.mp3` | `assets/audio/dorozhka/vo.mp3` | 2099 мс, обработка записи slogi/vo.mp3 |
+| ви (протяжно) | `vii.mp3` | `assets/audio/dorozhka/vii.mp3` | 2436 мс, обработка записи slogi/vii.mp3 |
+| ве (протяжно) | `ve.mp3` | `assets/audio/dorozhka/ve.mp3` | 2270 мс, обработка записи slogi/ve.mp3 |
+| за (протяжно) | `za.mp3` | `assets/audio/dorozhka/za.mp3` | 2620 мс, Sound, рассказчица Буквоши |
+| зи (протяжно) | `zi.mp3` | `assets/audio/dorozhka/zi.mp3` | 2219 мс, обработка записи slogi/zi.mp3 |
+| зе (протяжно) | `ze.mp3` | `assets/audio/dorozhka/ze.mp3` | 2307 мс, обработка записи slogi/ze.mp3 |
+| ра (протяжно) | `ra.mp3` | `assets/audio/dorozhka/ra.mp3` | 2400 мс, Sound, рассказчица Буквоши |
+| ро (протяжно) | `ro.mp3` | `assets/audio/dorozhka/ro.mp3` | 2581 мс, Sound, рассказчица Буквоши |
+| ри (протяжно) | `ri.mp3` | `assets/audio/dorozhka/ri.mp3` | 1629 мс, Sound, рассказчица Буквоши |
+| ре (протяжно) | `re.mp3` | `assets/audio/dorozhka/re.mp3` | 1650 мс, Sound, рассказчица Буквоши |
+| ща (протяжно) | `shcha.mp3` | `assets/audio/dorozhka/shcha.mp3` | 2179 мс, обработка записи slogi/shcha.mp3 |
+| ще (протяжно) | `she.mp3` | `assets/audio/dorozhka/she.mp3` | 2518 мс, обработка записи slogi/she.mp3 |
+| щу (протяжно) | `shu.mp3` | `assets/audio/dorozhka/shu.mp3` | 1940 мс, Sound, рассказчица Буквоши |
+| ша (протяжно) | `sha.mp3` | `assets/audio/dorozhka/sha.mp3` | 2585 мс, Sound, рассказчица Буквоши |
+| ши (протяжно) | `shi.mp3` | `assets/audio/dorozhka/shi.mp3` | 2164 мс, обработка записи slogi/shi.mp3 |
+| жа (протяжно) | `ja.mp3` | `assets/audio/dorozhka/ja.mp3` | 2615 мс, Sound, рассказчица Буквоши |
+| жи (протяжно) | `ji.mp3` | `assets/audio/dorozhka/ji.mp3` | 2625 мс, Sound, рассказчица Буквоши |
 
 ## Слоги — `assets/audio/slogi/` (417)
 
