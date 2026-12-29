@@ -746,6 +746,10 @@ details[open]::details-content {
   border-radius: var(--radius-md);
 }
 .slider__track::-webkit-scrollbar { display: none; }
+/* До приближения к галерее сохраняем её высоту. Без JS остаётся
+   обычная лента с нативной прокруткой и loading="lazy". */
+.js [data-lazy-sliders] .slider:not(.is-near) .slider__track { aspect-ratio: 16 / 10; }
+.js [data-lazy-sliders] .slider:not(.is-near) .slider__track img { display: none; }
 .slider__track img {
   scroll-snap-align: start;
   flex: 0 0 100%;
@@ -1754,79 +1758,108 @@ html:not(.js) .riddle-reveal { display: none; }
 }
 .contact-vk:hover .contact-vk__icon { opacity: 0.8; }
 
-/* ─── Декор фона: картинки и позиции из BACKGROUND_PRESETS.menu (игра) ───
-   Слой fixed за контентом, 9 элементов на страницу (лимит 12). Размеры -
-   доли экрана (vw/%), как в игре. Анимации CSS, отключаются reduced-motion. */
+/* Небо веб-игры (SkyDecor). Шесть облаков и шесть пар искр.
+   Фон остаётся на месте и на длинных страницах со сказками. */
 .decor {
+  --spark-size: clamp(14px, 4.6vmin, 34px);
+  /* Середина поля рядом с карточками сайта (ширина контента до 1056px). */
+  --sky-edge: clamp(12px, 25% - 264px, 8%);
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  /* Градиент главного экрана игры: APP_THEME.backgroundGradient,
-     цвета/локации 0 / 0.5 / 1 (theme.ts, GradientBackground) */
-  background: linear-gradient(
-    180deg,
-    var(--bg-grad-top) 0%,
-    var(--bg-grad-mid) 50%,
-    var(--bg-grad-bottom) 100%
-  );
+  background: var(--sky-gradient);
 }
-.decor__item,
-.decor__bubble {
+.decor__cloud {
   position: absolute;
-  display: block;
+  width: 46vmin;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: url('/img/decor/bg-cloud-1.webp') center / contain no-repeat;
+  animation: sky-drift 12s cubic-bezier(.77, 0, .175, 1) -3.2s infinite alternate;
 }
-.decor__item {
-  background: no-repeat center / contain;
+.decor__cloud:nth-child(1) { left: 2%; top: 10%; }
+.decor__cloud:nth-child(2) { left: 98%; top: 26%; width: 36vmin; animation-duration: 12.9s; animation-delay: -4.5s; }
+.decor__cloud:nth-child(3) { left: -4%; top: 52%; animation-duration: 13.8s; animation-delay: -5.8s; }
+.decor__cloud:nth-child(4) { left: 100%; top: 65%; width: 39vmin; animation-duration: 14.7s; animation-delay: -7.1s; }
+.decor__cloud:nth-child(5) { left: 12%; top: 94%; width: 50vmin; animation-duration: 15.6s; animation-delay: -8.4s; }
+.decor__cloud:nth-child(6) { left: 89%; top: 99%; width: 42vmin; animation-duration: 16.5s; animation-delay: -9.7s; }
+.decor__cloud:nth-child(even) { animation-direction: alternate-reverse; }
+@keyframes sky-drift {
+  from { transform: translate(-59%, -50%); }
+  to { transform: translate(-41%, -50%); }
 }
-.decor--cloud-1 {
-  left: -5%; top: 8%; width: 28vw; height: 28vw; opacity: 0.18;
-  background-image: url('/img/decor/bg-cloud-1.webp');
-  animation: drift 8s ease-in-out infinite alternate;
-}
-.decor--cloud-2 {
-  right: -4%; top: 44%; width: 22vw; height: 22vw; opacity: 0.14;
-  background-image: url('/img/decor/bg-cloud-2.webp');
-  animation: drift 10s ease-in-out infinite alternate-reverse;
-}
-.decor--sun {
-  right: -2%; top: 3%; width: 18vw; height: 18vw; opacity: 0.15;
-  background-image: url('/img/decor/bg-sun.webp');
-  animation: pulse 4s ease-in-out infinite alternate;
-}
-.decor--stars-1 {
-  left: 2%; bottom: 6%; width: 15vw; height: 15vw;
-  background-image: url('/img/decor/bg-stars-cluster-1.webp');
-  animation: glow 3s ease-in-out infinite alternate;
-}
-.decor--stars-2 {
-  right: 4%; top: 30%; width: 12vw; height: 12vw;
-  background-image: url('/img/decor/bg-stars-cluster-2.webp');
-  animation: glow 3s ease-in-out infinite alternate-reverse;
-}
-.decor--rainbow {
-  left: -3%; bottom: -2%; width: 24vw; height: 24vw;
-  background-image: url('/img/decor/bg-rainbow-1.webp');
-  animation: breathe 5s ease-in-out infinite alternate;
-}
-.decor__bubble {
-  border-radius: 50%;
-  animation: float 12s ease-in-out infinite alternate;
-}
-.decor--bubble-1 { left: 38%; top: 58%; width: 90px; height: 90px; background: var(--decor-bubble-1); opacity: 0.45; }
-.decor--bubble-2 { right: 12%; top: 20%; width: 130px; height: 130px; background: var(--decor-bubble-2); opacity: 0.4; animation-duration: 16s; animation-direction: alternate-reverse; }
-.decor--bubble-3 { left: 14%; top: 72%; width: 70px; height: 70px; background: var(--decor-bubble-3); opacity: 0.4; animation-duration: 14s; }
 
-@keyframes drift { from { transform: translateX(-15px); } to { transform: translateX(15px); } }
-@keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
-@keyframes glow { from { opacity: 0.2; } to { opacity: 0.35; } }
-@keyframes breathe { from { opacity: 0.12; } to { opacity: 0.2; } }
-@keyframes float { from { transform: translateY(-10px); } to { transform: translateY(10px); } }
+.decor__stars::before,
+.decor__stars::after {
+  content: "";
+  position: absolute;
+  width: calc(var(--spark-size) * var(--scale, 1));
+  aspect-ratio: 1;
+  background: var(--white);
+  clip-path: polygon(50% 0, 60% 40%, 90% 50%, 60% 60%, 50% 100%, 40% 60%, 10% 50%, 40% 40%);
+  transform: translate(-50%, -50%);
+  animation: sky-twinkle 2.1s cubic-bezier(.77, 0, .175, 1) infinite alternate;
+}
+.decor__stars::after { animation-duration: 2.51s; }
+.decor__stars:nth-child(even)::before { animation-duration: 2.92s; }
+.decor__stars:nth-child(even)::after { animation-duration: 3.33s; }
+.decor__stars:nth-child(7)::before  { left: var(--sky-edge); top: 27%; --scale: .75; background: var(--sky-spark); }
+.decor__stars:nth-child(7)::after   { left: 83%; top: 15%; animation-delay: -.83s; }
+.decor__stars:nth-child(8)::before  { left: 78%; top: 39%; --scale: .8; animation-delay: -1.66s; }
+.decor__stars:nth-child(8)::after   { left: min(12%, var(--sky-edge) * 1.3); top: 46%; --scale: 1.1; background: var(--sky-spark); animation-delay: -2.49s; }
+.decor__stars:nth-child(9)::before  { left: calc(100% - var(--sky-edge) * .8); top: 51%; --scale: 1.1; animation-delay: -3.32s; }
+.decor__stars:nth-child(9)::after   { left: 10%; top: 74%; animation-delay: -4.15s; }
+.decor__stars:nth-child(10)::before { left: 83%; top: 80%; --scale: .8; background: var(--sky-spark); animation-delay: -4.98s; }
+.decor__stars:nth-child(10)::after  { left: 24%; top: 86%; --scale: .5; animation-delay: -5.81s; }
+.decor__stars:nth-child(11)::before { left: 66%; top: 84%; --scale: .65; animation-delay: -6.64s; }
+.decor__stars:nth-child(11)::after  { left: calc(100% - var(--sky-edge)); top: 37%; --scale: .75; background: var(--sky-spark); animation-delay: -7.47s; }
+.decor__stars:nth-child(12)::before { left: 24%; top: 17%; --scale: .8; animation-delay: -8.3s; }
+.decor__stars:nth-child(12)::after  { left: 31%; top: 60%; --scale: .7; animation-delay: -9.13s; }
+@keyframes sky-twinkle {
+  from { opacity: .45; transform: translate(-50%, -50%) scale(.72); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+}
 
+:is(.theme-night, .theme-flash) .decor {
+  --spark-size: clamp(11px, 3.6vmin, 27px);
+}
+:is(.theme-night, .theme-flash) .decor__cloud { opacity: .12; }
+:is(.theme-night, .theme-flash) .decor::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url('/img/decor/sky-stars.svg') center / 100% 100% no-repeat;
+}
+:is(.theme-night, .theme-flash) .decor::after {
+  content: "";
+  position: absolute;
+  width: min(164px, 21vmin, max(54px, 100% - 1076px));
+  aspect-ratio: 1;
+  top: max(130px, 19%);
+  right: var(--sky-edge);
+  transform: translate(50%, -50%);
+  background: url('/img/decor/sky-moon.svg') center / contain no-repeat;
+}
+/* На узких экранах месяц виден в просвете над скруглённым углом карточки. */
+@media (max-width: 1120px) {
+  .decor { --sky-edge: 16px; --spark-size: 19px; }
+  :is(.theme-night, .theme-flash) .decor { --spark-size: 15px; }
+  :is(.theme-night, .theme-flash) .decor::after { top: 95px; }
+}
+@media (max-width: 600px) {
+  .decor { --sky-edge: 8px; --spark-size: 15px; }
+  :is(.theme-night, .theme-flash) .decor { --spark-size: 12px; }
+  :is(.theme-night, .theme-flash) .decor::after { top: 89px; right: 12px; width: 42px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .decor__item,
-  .decor__bubble { animation: none; }
+  .decor__cloud,
+  .decor__stars::before,
+  .decor__stars::after { animation: none; }
+}
+@media print {
+  .decor { display: none; }
 }
 
 /* Панель под текст, стоящий прямо на градиенте (контраст: белый 60 % поверх светлого верха) */
@@ -2496,6 +2529,13 @@ html:not(.js) .riddle-reveal { display: none; }
   gap: 10px;
   margin-top: 12px;
 }
+.hero-panel.has-query .search-chips,.hero-panel.has-query .hero-art{display:none}
+.hero-panel.hero-panel--art.has-query{grid-template-columns:1fr}
+.search-results__body{overflow-wrap:anywhere}
+@media(max-width:600px){
+  .hero-panel.has-query .lead{display:none}
+  .search-form .btn{padding-inline:12px}
+}
 .search-form input[type='search'] {
   font-family: inherit;
   font-size: 1rem;
@@ -2765,7 +2805,14 @@ body:has(.pwa-banner:not([hidden])) .play-bar { display: none; }
 .pwa-banner .btn { min-height: 44px; padding: 8px 18px; font-size: 0.95rem; box-shadow: none; }
 .pwa-banner__actions .btn--outline { border-width: 2px; }
 
-/* Хлебные крошки раздела «Полезное» */
+/* На насыщенном небе ссылки читаются и при прохождении облака. */
+.crumbs,
+.page > p:not([class]):has(> a:only-child) {
+  width: fit-content;
+  padding-inline: var(--space-sm);
+  background: var(--panel-glass);
+  border-radius: var(--radius-md);
+}
 .crumbs {
   display: flex;
   flex-wrap: wrap;

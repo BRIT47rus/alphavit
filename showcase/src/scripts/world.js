@@ -1,7 +1,9 @@
-import {passport,suits,playthings,themes,gardenTrips} from '/kot/src/passport.js';
-import {cardFor} from '/kot/src/post.js';
-import {unopened} from '/kot/src/mailstore.js';
-import {read,write,progress,award,profile} from '/kot/src/book.js';
+import {cardFor,gameCount} from '/kot/src/post.js';
+import {unopened} from '/kot/src/site-post.js';
+import {gardenKeepsakes} from '/kot/src/garden-keepsakes.js';
+import {adventureKey} from '/kot/src/map-friends.js';
+import {restoreMagic} from './adventure-plan.js';
+import {read,write,progress,award,profile,currentProfile} from '/kot/src/book.js';
 const $=s=>document.querySelector(s), path=location.pathname;
 const page=$('main .page')||$('main');
 const hero=$('main .page-panel')||$('main h1');
@@ -40,19 +42,27 @@ function celebrate(at){
   }
 }
 function mapView(){
-  const d=pop('Мир Буквоши'), field=node('div','mw-map');
-  for(const [name,url] of [['🌳 Дерево','/treker-bukv/'],['📚 Библиотека','/skazki/'],['🎨 Мастерская','/raskraski/'],['🏠 Дом','/kot/'],['🌷 Сад','/kot/?garden'],['🐠 Пруд','/kot/?garden&pond'],['✉ Почта','/zadanie-na-segodnya/'],['🏆 Награды','/tropa/'],['🖨 Тетрадь','/pechat/katalog/']]){
-    const a=link(name.slice(name.indexOf(' ')+1),url);
-    a.prepend(node('span','',name.split(' ')[0]));field.append(a);
+  const d=pop('Мир Буквоши');
+  const groups=[
+    ['Занятия',[['💌 Задание дня','/zadanie-na-segodnya/'],['🌱 Сад слов','/priklyucheniya/#sad'],['🐰 Приключения','/priklyucheniya/'],['📚 Библиотека','/skazki/'],['🎨 Мастерская','/raskraski/'],['🖨 Тетрадь','/pechat/katalog/']]],
+    ['У котёнка',[['🏠 Комната','/kot/'],['🌷 Двор котёнка','/kot/?garden'],['📬 Посылки','/kot/?mail'],['🐠 Пруд','/kot/?garden&pond'],['✨ Прогулки','/kot/?adventure=map'],['🛋 Интерьер','/kot/?adventure=sets']]],
+    ['Мои успехи',[['🐾 Моя тропа','/tropa/'],['🌳 Дерево букв','/treker-bukv/'],['🎬 Ожившие слова','/kot/?adventure=words'],['🏆 Диплом и фото','/kot/?adventure=album'],['📖 Книга на память','/kniga-na-pamyat/']]]
+  ];
+  for(const [title,entries] of groups){
+    const field=node('div','mw-map');
+    for(const [name,url] of entries){
+      const a=link(name.slice(name.indexOf(' ')+1),url);
+      a.prepend(node('span','',name.split(' ')[0]));field.append(a);
+    }
+    d.append(node('h3','',title),field);
   }
-  const routes=node('div','mw-line');
-  routes.append(link('🐰 Приключения','/priklyucheniya/'),link('✨ Карта прогулок','/kot/?adventure=map'),link('🎬 Ожившие слова','/kot/?adventure=words'),link('🛋 Обустроить дом','/kot/?adventure=sets'));
-  d.append(routes,field,note('Открыто букв — '+progress().letters+' из 33. Книг на полке — '+Object.keys(read('shelf')).length+'.'),link('Родителям','/roditelyam/'));
+  d.append(note('Открыто букв — '+progress().letters+' из 33. Книг на полке — '+Object.keys(read('shelf')).length+'.'),link('Родителям','/roditelyam/'));
 }
-function report(box){
+async function report(box){
+  const {passport,suits,playthings,themes,gardenTrips,today:monthDay}=await import('/kot/src/passport.js');
   const p=passport(),row=node('div','mw-figures'),visited=read('walkCounts');
   for(const [caption,url,total] of [
-    ['Игры с подарком','/kot/?mail',p.prizes.length+' / 32'],
+    ['Игры с подарком','/kot/?mail',p.prizes.length+' / '+gameCount],
     ['Собрано слов','/kot/?adventure=words',p.words],
     ['Разные прогулки','/kot/?adventure=map',p.activities.size],
     ['Новые друзья','/kot/?adventure=friends',p.met+' / 5']
@@ -68,6 +78,17 @@ function report(box){
   if(next.length)box.append(note('За следующую новую игру или прогулку откроются '+next.join(', ')+'.'));
   else box.append(note('Все наборы для комнаты открыты. Можно вместе выбрать новую обстановку.'));
   const extra=node('details','mw-bday'),controls=node('div','mw-line');
+  extra.id='birthday';
+  const party=link('Посмотреть праздник','/kot/?birthday-preview');
+  const postcard=button('Открытка с именем',async()=>{
+    if(currentProfile()!==profile){location.reload();return}
+    postcard.disabled=true;
+    try{
+      const {openBirthdayCard}=await import('/kot/src/birthday-card.js');
+      openBirthdayCard();
+    }catch{status.textContent='Не удалось открыть открытку. Попробуйте ещё раз.'}
+    finally{postcard.disabled=false}
+  });
   const month=node('select','mw-btn'),day=node('select','mw-btn'),status=note('');
   status.setAttribute('role','status');
   month.setAttribute('aria-label','Месяц');day.setAttribute('aria-label','День');
@@ -81,41 +102,55 @@ function report(box){
     day.value=fmt(Math.min(max,Number(chosen)||1))
   }
   function show(){
-    const saved=read('petBirthday','');
+    const raw=read('petBirthday','');
+    const saved=typeof raw==='string'&&/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(raw)?raw:'';
     if(saved){
       month.value=saved.slice(0,2);adjust(saved.slice(-2));
       status.textContent='Котёнок поздравит с днём рождения '+Number(day.value)+' '+names[Number(month.value)-1]+'.'
     }else{
       month.value='01';adjust(1);status.textContent='Дата не задана'
     }
-    clear.hidden=!saved
+    clear.hidden=!saved;
+    const ready=saved===monthDay();
+    party.href=ready?'/kot/?birthday':'/kot/?birthday-preview';
+    party.textContent=ready?'Праздник в комнате':'Посмотреть праздник';
   }
   month.onchange=()=>adjust(day.value);
-  const set=button('Сохранить',()=>{if(save('petBirthday',month.value+'-'+day.value)){show();celebrate(set)}});
-  const clear=button('Убрать дату',()=>{if(save('petBirthday',null))show()});
+  const set=button('Сохранить',()=>{
+    if(currentProfile()!==profile){location.reload();return}
+    if(save('petBirthday',month.value+'-'+day.value)){show();celebrate(set)}
+  });
+  const clear=button('Убрать дату',()=>{
+    if(currentProfile()!==profile){location.reload();return}
+    if(save('petBirthday',null))show();
+  });
   show();controls.append(day,month,set,clear);
-  extra.append(node('summary','','🎂 Поздравление в день рождения'),note('По желанию укажите день и месяц. Дата хранится в этом браузере для выбранного профиля. В день праздника в комнате появится торт со свечками.'),controls,status);
-  box.append(extra)
+  const preview=node('div','mw-line');preview.append(postcard,party);
+  extra.append(node('summary','','🎂 Поздравление в день рождения'),note('По желанию укажите день и месяц. Дата хранится в этом браузере для выбранного профиля. В день рождения котёнок украсит комнату и приготовит торт с подарком.'),controls,status,preview,
+    note('Можно посмотреть праздник и скачать открытку без сохранения даты.'));
+  box.append(extra);
+  if(location.hash==='#birthday'){extra.open=true;extra.scrollIntoView({block:'center'})}
 }
-function updateCompanion(anchor){
-  const room=read('bukwosha_cat_room_v1'),letters=progress().letters,newItems=unopened();
-  const msg=newItems.length?'Посылки · '+newItems.length:room.mood>=90?'Мур-р, как здорово!':room.mood<40?'Погладь меня':letters===33?'Праздник азбуки':letters?'Уже знаем букв · '+letters:'Пойдём на рыбалку?';
-  anchor.textContent='🐾 '+msg;
-  anchor.href=newItems.length?'/kot/?mail='+newItems.at(-1):!letters&&room.mood===undefined?'/kot/?adventure=lake':'/kot/'
+function updateHome(){
+  const day=$('[data-day-note]'),room=$('[data-room-note]'),game=$('[data-garden-note]');
+  if(!day||!room||!game)return;
+  const items=unopened(),{count,found,book}=gardenKeepsakes();
+  day.textContent=read('bukwosha_daily').days?.[today()]?'Готово ✓':'Письмо котёнка';
+  room.textContent=items.length?'Посылки · '+items.length:'Комната и двор';
+  game.textContent=count===6?(found<5?'Поручения · '+found+'/5':book?'Всё собрано ✓':'Читать сказку'):
+    count?'Слова · '+count+'/6':read('petLast','')==='garden'?'Продолжить':'Играть с Пушей';
 }
 function navigation(){
   const row=node('nav','mw mw-line mw-route');row.setAttribute('aria-label','Мир котёнка');
-  row.append(button('🗺 Мир Буквоши',mapView),link('🐾 К коту','/kot/'));
+  row.append(button('🗺 Мир Буквоши',mapView));
   if(path==='/'){
-    const friend=link('','/kot/');
-    friend.classList.add('mw-invite');
-    row.insertBefore(link('✨ Приключения','/priklyucheniya/'),row.lastChild);
-    row.insertBefore(friend,row.lastChild);updateCompanion(friend);
-    for(const ev of ['focus','pageshow','pet:update','storage'])window.addEventListener(ev,()=>updateCompanion(friend));
-  }
+    row.append(link('🐾 Моя тропа','/tropa/'));
+    updateHome();
+    for(const ev of ['focus','pageshow','pet:update','storage'])window.addEventListener(ev,updateHome);
+  }else row.append(link('🐾 К коту','/kot/'));
   if(profile)row.append(link(['','Лисёнок','Зайчонок','Мишка'][profile],'/roditelyam/'));
   const anchor=$('.pet-hero')||hero;
-  if(path==='/')anchor?.after(row);else if($('.crumbs'))$('.crumbs').after(row);else anchor?.before(row);
+  if(path==='/')($('.pet-links')||anchor)?.after(row);else if($('.crumbs'))$('.crumbs').after(row);else anchor?.before(row);
   const season=new Date().getMonth();
   if(['/','/skazki/','/roditelyam/','/pechat/','/poleznoe/'].includes(path)){
     const bg=node('div','mw-weather');bg.setAttribute('aria-hidden','true');
@@ -175,7 +210,8 @@ function studio(){
     }
     const preview=node('img','mw-fly');preview.src=art[letter].image;preview.alt='Рисунок для котёнка';
     msg.replaceChildren(preview,note(scene?'Твои цвета появились в саду!':'Рисунок уже на стене комнаты!'),link('Посмотреть в комнате','/kot/'));
-    if(scene)msg.append(link('В сад','/kot/?garden'));
+    msg.append(link('Открыть в книге','/kniga-na-pamyat/#risunok'));
+    if(scene)msg.append(link('Во двор котёнка','/kot/?garden'));
   });
   actions.append(send,msg);root.before(actions);
   const tools=$('[data-download]');tools?.before(button('🐾 Подарить коту',()=>{send.click();actions.scrollIntoView({block:'center'})}));
@@ -184,18 +220,20 @@ function tree(){
   const box=panel('Дерево азбуки'), row=node('div','mw-line');
   function draw(){
     const stats=progress();
-    row.replaceChildren(note('Познакомились с буквами · '+stats.letters+' из 33'),link('🌳 К дереву в сад','/kot/?garden&tree'));
+    row.replaceChildren(note('Познакомились с буквами · '+stats.letters+' из 33'),link('🌳 К дереву во дворе','/kot/?garden&tree'));
     const marks=read('bukwosha_treker'),keys=Array.isArray(marks)?marks:Object.keys(marks);
     const next=[1,5,10,15,20,25,33].find(v=>v>stats.letters);
     row.append(note('Уверенно узнаём по отметкам взрослого · '+keys.length+'. '+(next?'Следующий этап роста — '+next+' букв.':'На дереве сияет звезда!')));
   }
   box.append(row);hero.after(box);draw();
-  $('[data-treker-grid]')?.addEventListener('change',()=>{draw();celebrate(row)});
+  $('[data-treker-grid]')?.addEventListener('change',draw);
+  window.addEventListener('pageshow',draw);
+  window.addEventListener('storage',draw);
   document.addEventListener('click',e=>{if(e.target.closest('[data-treker-reset]'))draw()});
 }
 function mail(){
   const task=$('[data-daily]');if(!task)return;
-  const box=panel('Почта котёнка'),letter=node('div','mw-letter'),linkBox=node('div','mw-line');
+  const box=panel('Письмо котёнка'),letter=node('div','mw-letter'),linkBox=node('div','mw-line');
   const open=button('💌 Открыть письмо',()=>{
     letter.hidden=false;open.hidden=true;celebrate(letter);
   });
@@ -206,7 +244,7 @@ function mail(){
     const plant=button('🌱 Посадить семечко',()=>{
       if(!seeds.includes(today())&&save('seeds',[...seeds,today()])){celebrate(plant);update()}
     });
-    linkBox.replaceChildren(seeds.includes(today())?note('Росток уже в саду. Завтра он зацветёт!'):plant,link('Посмотреть сад','/kot/?garden'),link('🐦 Гость в скворечнике','/kot/?adventure=feed'));
+    linkBox.replaceChildren(seeds.includes(today())?note('Росток уже во дворе. Завтра он зацветёт!'):plant,link('Во двор котёнка','/kot/?garden'),link('🐦 Гость в скворечнике','/kot/?adventure=feed'));
   }
   letter.append(note('Привет! Я нашёл семечко. Давай выполним задание и посадим его у моего домика?'),task,linkBox);
   letter.hidden=true;box.append(open,letter);hero.after(box);update();
@@ -226,29 +264,51 @@ function parents(){
     b.setAttribute('aria-pressed',String(profile===i));profiles.append(b);
   });
   const calendar=node('div','mw-calendar'), chart=node('div','mw-chart');
+  // The garden can be the only activity that day. Count dated first attempts
+  // in the family calendar without granting extra game rewards.
+  const {garden,magic}=read(adventureKey);
+  const dates=new Set(stats.dates);
+  for(const entry of Object.values(restoreMagic(magic)))if(entry.date)dates.add(entry.date);
+  if(Array.isArray(garden?.dates)){
+    const {count}=gardenKeepsakes(garden);
+    for(const date of garden.dates.slice(0,count))dates.add(date);
+  }
   const days=[];
   for(let i=27;i>=0;i--){
     const d=new Date();d.setDate(d.getDate()-i);const key=today(d);
-    const day=node('span',stats.dates.includes(key)?'mw-on':'',String(d.getDate()));
-    day.title=d.toLocaleDateString('ru-RU')+(stats.dates.includes(key)?' · занимались':'');calendar.append(day);
+    const day=node('span',dates.has(key)?'mw-on':'',String(d.getDate()));
+    day.title=d.toLocaleDateString('ru-RU')+(dates.has(key)?' · занимались':'');calendar.append(day);
     if(i<7)days.push(key);
   }
-  for(const l of 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'){
-    const a=link(l,'/treker-bukv/');if(known.includes(l))a.classList.add('mw-on');else if(stats.known.includes(l))a.classList.add('mw-met');chart.append(a);
+  const alphabet='АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+  const slugs='a b v g d e yo zh z i j k l m n o p r s t u f kh ts ch sh shch tvyordyj-znak y myagkij-znak eh yu ya'.split(' ');
+  const practice=l=>'/bukva/'+slugs[alphabet.indexOf(l)]+'/';
+  for(const l of alphabet){
+    const a=link(l,practice(l));
+    const marked=known.includes(l),met=stats.known.includes(l);
+    if(marked)a.classList.add('mw-on');else if(met)a.classList.add('mw-met');
+    a.setAttribute('aria-label','Буква «'+l+'»'+(marked?' — отмечена взрослым':met?' — уже знакомились':'')+'. Открыть занятия');
+    chart.append(a);
   }
-  const hard=Object.keys(stats.miss).filter(l=>/^[А-ЯЁ]$/.test(l)).sort((a,b)=>stats.miss[b]-stats.miss[a]).slice(0,3);
+  const hard=Object.keys(stats.miss).filter(l=>/^[А-ЯЁ]$/.test(l)&&Number.isInteger(stats.miss[l])&&stats.miss[l]>0).sort((a,b)=>stats.miss[b]-stats.miss[a]).slice(0,3);
   const repeat=hard[0]||stats.known.find(l=>!known.includes(l))||'А';
+  const weekDays=days.filter(x=>dates.has(x)).length;
   box.append(profiles,note('Четыре профиля на этом устройстве. После смены профиля обновите другие открытые вкладки. Аккаунт и рекорды игр остаются общими.'),
-    node('h3','','Занимались '+days.filter(x=>stats.dates.includes(x)).length+' дней за неделю'),calendar,note('Последние 28 дней · зелёным отмечены дни занятий.'),
-    chart,note('Жёлтые — познакомились, зелёные — уверенно узнаём по отметкам взрослого. Всего знакомых букв '+stats.letters+', отмечено '+known.length+'.'),
+    node('h3','','Дней с занятиями за неделю — '+weekDays),calendar,note('Последние 28 дней · зелёным отмечены дни занятий.'),
+    node('h3','','Выберите букву для занятия'),chart,note('Жёлтые — познакомились, зелёные — уверенно узнаём по отметкам взрослого. Всего знакомых букв '+stats.letters+', отмечено '+known.length+'.'),
     note('Сказок на полке — '+Object.keys(read('shelf')).length+'. Бумажных заданий — '+Object.keys(read('works')).length+'. Рисунков — '+Object.keys(read('artwork')).length+'.'),
     note(hard.length?'Стоит повторить по ошибкам в «Найди букву» — '+hard.join(', '):'Сегодня попробуйте найти букву «'+repeat+'» в любимой сказке.'));
-  const links=node('div','mw-line');links.append(link('Повторить «'+repeat+'»','/treker-bukv/'),link('План на неделю','/plan-na-nedelyu/'),link('Подбор занятия','/podbor/'),link('Подробный отчёт','/otchet/'),button('Печать сводки',()=>{
+  const links=node('div','mw-line');links.append(link('Повторить «'+repeat+'»',practice(repeat)),link('Отметить знакомые буквы','/treker-bukv/'),link('План на неделю','/plan-na-nedelyu/'),link('Подбор занятия','/podbor/'),link('Подробный отчёт','/otchet/'),button('Печать сводки',()=>{
     document.body.classList.add('mw-print');window.print();document.body.classList.remove('mw-print');
   }));
   box.classList.add('mw-report');box.append(links);report(box);hero.after(box);
 }
 if(page && !$('[data-reader],[data-adventure]')){
+  if(path==='/roditelyam/'||path==='/otchet/'){
+    const checkFamily=()=>{if(currentProfile()!==profile)location.reload()};
+    window.addEventListener('storage',checkFamily);
+    window.addEventListener('pageshow',checkFamily);
+  }
   navigation();
   if(path.startsWith('/raskraski/'))studio();
   if(path==='/roditelyam/')parents();
@@ -257,6 +317,6 @@ if(page && !$('[data-reader],[data-adventure]')){
   if(['/roditelyam/','/zadanie-na-segodnya/','/otchet/','/plan-na-nedelyu/','/tropa/','/trenazher-sliyaniya/'].includes(path)){
     import('./reading-diary.js').then(m=>m.mount({$,path,hero,node,link,note,panel}));
   }
-  if(path.startsWith('/skazki/'))import('./library.js').then(m=>m.start({$,path,node,button,link,panel,hero,note,save,celebrate}));
+  if(path.startsWith('/skazki/'))import('./library.js').then(m=>m.start({$,path,node,button,link,panel,hero,note,save}));
   if(path.startsWith('/pechat/'))import('./workshop.js').then(m=>m.start({$,path,node,button,link,panel,hero,note,save,celebrate,pop,today}));
 }

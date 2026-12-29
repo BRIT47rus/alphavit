@@ -42,9 +42,11 @@
 }
 
 :root {
-  /* ─── Фон страниц: градиент главного экрана игры (APP_THEME.backgroundGradient,
-         стопы 0 / 50 / 100 %). Светлый верх #A8D8FF: тёмный текст на нём - только
-         внутри белых карточек или полупрозрачных панелей (.page-panel). ─── */
+  /* Небо веб-игры из APP_THEME.sky, 29.12.2026. */
+  --sky-gradient: linear-gradient(180deg, #619fff 12.5%, #8be7fa 37.5%, #ffefbc 62.5%, #ffb177 87.5%);
+  --sky-spark: #ffda53;
+
+  /* Пастельные подложки упражнений и карточек. */
   --bg-grad-top: #a8d8ff;
   --bg-grad-mid: #e8f4ff;
   --bg-grad-bottom: #fff3c4;
@@ -110,11 +112,19 @@
   --paper-text: #3d2b1f;
   --paper-muted: #7d6352;
   --paper-alt: #fff1e0;
+  /* Палитра обложек и рисунков остаётся печатной в обеих темах. */
+  --paper-sky: #b6e4ff;
+  --paper-mint: #aeecd8;
+  --paper-peach: #ffd1b2;
+  --paper-ink: #203d60;
+  --paper-berry: #ae3e49;
+  --paper-teal: #18665d;
+  --paper-yellow: #ffda67;
+  --paper-petal: #ff7468;
+  --paper-leaf: #53b69a;
+  --paper-meadow: #b5dea0;
 
-  /* ─── Декор фона: пузырьки = APP_THEME/DECOR_BUBBLE_COLORS; панель под текст ─── */
-  --decor-bubble-1: #ffffff;
-  --decor-bubble-2: #ffe4f0;
-  --decor-bubble-3: #d4f1d4;
+  /* ─── Панель под текст ─── */
   --panel-glass: rgba(255, 255, 255, 0.7);
 
   /* ─── Тени - тёплые, не серые ─── */
@@ -208,6 +218,7 @@
 .theme-night,
 .theme-flash {
   color-scheme: dark;
+  --sky-gradient: linear-gradient(180deg, #111d48, #233d77 42%, #443c82 74%, #754f8c);
   --bg-grad-top: #1b1a33;
   --bg-grad-mid: #23214a;
   --bg-grad-bottom: #2d2a52;
@@ -270,9 +281,3 @@
     background: #fff8f0;
   }
 }
-
-/* Солнце и радуга днём - декор; ночью почти не видны. */
-.theme-night .decor--sun,
-.theme-night .decor--rainbow,
-.theme-flash .decor--sun,
-.theme-flash .decor--rainbow { opacity: 0.12; }

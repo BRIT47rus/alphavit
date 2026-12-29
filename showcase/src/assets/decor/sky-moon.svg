@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#fff5c4" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#fff5c4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="moon" x2="35%" y2="100%">
+      <stop stop-color="#fff5c4"/>
+      <stop offset="1" stop-color="#ffc45c"/>
+    </linearGradient>
+  </defs>
+  <circle cx="80" cy="80" r="80" fill="url(#halo)"/>
+  <path d="M75 41 C45 45 30 81 50 106 C70 131 111 120 119 91 Q120 86 115 89 C80 105 53 73 78 46 Q82 40 75 41Z" fill="url(#moon)" stroke="#fff5c4" stroke-width="2"/>
+  <path d="M50 82 Q50 65 64 54" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>
+  <path d="M96 48 Q97 63 108 64 Q97 65 96 80 Q95 65 84 64 Q95 63 96 48Z" fill="#fff5c4"/>
+</svg>

@@ -22,6 +22,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { skazkiPages } from './skazki-pages.mjs';
 import { spellingPages } from './word-pages.mjs';
 import { readingAssets } from '../src/scripts/reading-plan.js';
+import { scriptWeight } from './page-weight.mjs';
+import { readRoomVersion } from './room-version.mjs';
 import { dorogiPages } from './dorogi-pages.mjs';
 import { igryPages } from './igry-pages.mjs';
 import { ekranyPages } from './ekrany-pages.mjs';
@@ -196,6 +198,12 @@ const ASSET_SOURCES = {
   '/js/reader.js': 'scripts/reader.js',
   '/js/world.js': 'scripts/world.js',
   '/js/portal.js': 'scripts/portal.js',
+  '/css/portal.css': 'styles/portal.css',
+  '/css/letter-magic.css': 'styles/letter-magic.css',
+  '/css/lesson.css': 'styles/lesson.css',
+  '/css/memory-book.css': 'styles/memory-book.css',
+  '/css/weekly-recap.css': 'styles/weekly-recap.css',
+  '/css/world.css': 'styles/world.css',
   '/css/reading.css': 'styles/reading.css',
   '/css/adventure.css': 'styles/adventure.css',
   '/js/otchet.js': 'scripts/otchet.js',
@@ -234,17 +242,31 @@ for (const [url, srcRel] of Object.entries(ASSET_SOURCES)) {
   if (!fs.existsSync(srcPath)) throw new Error(`cache-bust: нет исходника ${srcRel}`);
   ASSET_VER[url] = '?v=' + crypto.createHash('sha1').update(fs.readFileSync(srcPath)).digest('hex').slice(0, 8);
 }
+// На главной нужны только карточки с обложками. Правила листов А4
+// остаются в мастерской, а стили карточек и их брейкпоинты имеют один источник.
+const tileCss = read(path.join(SRC, 'styles/pechat.css'))
+  .match(/\/\* home-tiles:start \*\/([\s\S]*?)\/\* home-tiles:end \*\//)?.[1];
+if (!tileCss?.includes('.pechat-tiles')) {
+  throw new Error('В pechat.css не найден блок home-tiles');
+}
+ASSET_VER['/css/pechat-tiles.css'] = '?v=' + crypto.createHash('sha1').update(tileCss).digest('hex').slice(0, 8);
 // Кэш service worker может пережить переход на новую страницу. Версия
 // импортирующих модулей меняется и при обновлении их зависимостей.
-const readingModules = ['reading-plan.js', 'reading-diary.js', 'reader.js', 'world.js', 'library.js', 'adventure-plan.js', 'adventure-motion.js', 'adventure.js'];
-const readingVersion = crypto.createHash('sha1');
+const readingModules = ['reading-plan.js', 'reading-diary.js', 'weekly-recap.js', 'reader.js', 'world.js', 'library.js', 'adventure-plan.js', 'adventure-motion.js', 'adventure.js', 'portal.js', 'home-return.js', 'word-garden.js', 'garden-tale.js', 'garden-visit.js'];
+readingModules.push('kitten.js', 'keepsake-flight.js', 'lesson-picker.js', 'lesson-practice.js', 'lesson-plan.js', 'lesson.js');
+readingModules.push('garden-magic.js');
+readingModules.push('memory-book.js', 'memory-pages.js', 'memory-paper.js', 'memory-pdf.js');
+const petRoot = path.resolve(SHOWCASE, '..', 'catroom3d');
+const room = readRoomVersion(petRoot);
+readingModules.push('journey.js', 'treker.js', 'workshop.js');
+const readingVersion = crypto.createHash('sha1').update(room.query);
 for (const name of readingModules) readingVersion.update(read(path.join(SRC, 'scripts', name)));
 const readingQuery = '?v=' + readingVersion.digest('hex').slice(0, 8);
 for (const name of readingModules) ASSET_VER['/js/' + name] = readingQuery;
 /* Добавляет ?v= ко всем ссылкам на статические ассеты в HTML/sw.js */
 const bust = (html) => {
   for (const [u, v] of Object.entries(ASSET_VER)) html = html.split(u).join(u + v);
-  return html;
+  return html.includes('/kot/src/') || html.includes('/kot/style.css') ? room.html(html) : html;
 };
 
 /* Отложенная загрузка картинок (2026-12-10): всё, что ниже первого экрана, не
@@ -257,6 +279,11 @@ const lazyImages = (html) => {
   let first = true;
   return html.replace(/<img\b[^>]*>/gi, (tag) => {
     if (TRACKING_IMG.test(tag)) return tag;
+    // Размеры миниатюр задаём на этапе оптимизации. Общий шаблон заданий
+    // участвует в lastmod всех связанных с ним листов для печати.
+    if (/\ssrc="\/img\/logogames\/trip\/mini-\d+-\d+\.webp"/.test(tag) && !/\s(?:width|height)=/.test(tag)) {
+      tag = tag.replace(/(\ssrc="[^"]+")/, '$1 width="216" height="216"');
+    }
     if (first) {
       first = false;
       return tag;
@@ -424,6 +451,7 @@ const PAGES = [
   { file: 'tropa.html', dist: 'tropa/index.html', url: '/tropa/' },
   { file: 'changelog.html', dist: 'changelog/index.html', url: '/changelog/' },
   { file: 'otchet.html', dist: 'otchet/index.html', url: '/otchet/' },
+  { file: 'kniga-na-pamyat.html', dist: 'kniga-na-pamyat/index.html', url: '/kniga-na-pamyat/' },
   { file: 'moya-kniga.html', dist: 'skazki/moya-kniga/index.html', url: '/skazki/moya-kniga/' },
   { file: 'priklyucheniya.html', dist: 'priklyucheniya/index.html', url: '/priklyucheniya/' },
   /* Инструменты печати и персонализации (2026-12-10): азбука с фото, пакет по путаемым
@@ -785,7 +813,7 @@ const AD_SIDE_HOME_PAGES = ['/', '/en/'];
 /* Страницы, на которых рекламы нет вовсе (2026-12-04): оплата, оферта, возврат,
    политика. Человек пришёл решать денежный/правовой вопрос - баннеры здесь
    только мешают и снижают доверие. */
-const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html', '/skazki/moya-kniga/', '/priklyucheniya/'];
+const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html', '/skazki/moya-kniga/', '/priklyucheniya/', '/poleznoe/zvezda-dlya-pushi/', '/kniga-na-pamyat/'];
 /* Боковой блок R-A-20510314-5 (240×600) на страницах, где раньше боковой
    рекламы не было: игры, сказки и лендинги игр. Один блок, без второго
    (страницы детские/родительские, три поверхности на экран не ставим). */
@@ -872,7 +900,7 @@ const AD_SIDE_ARTICLES = [
   '/razvivayushchie-igry-dlya-malyshey-2-7-let/',
 ];
 const wantAdSide = (url) =>
-  AD_SIDE_PREFIXES.some((prefix) => url.startsWith(prefix)) || AD_SIDE_ARTICLES.includes(url);
+  !NO_ADS_PAGES.includes(url) && (AD_SIDE_PREFIXES.some((prefix) => url.startsWith(prefix)) || AD_SIDE_ARTICLES.includes(url));
 
 /* Горизонтальные баннеры РСЯ (R-A-20510314-1) на статьях и в «Полезном» - схема
    2026-11-27: №1 под заголовком, №2 в конце, №3 по середине больших статей.
@@ -1027,6 +1055,8 @@ const adBannerWarnings = [];
 const TALES = [];
 const SEARCH_ROWS = [];
 const SEARCH_SECTIONS = {
+  priklyucheniya: 'Приключения',
+  podbor: 'Родителям',
   pechat: 'Распечатай и играй',
   poleznoe: 'Полезное',
   raskraski: 'Раскраски',
@@ -1353,15 +1383,17 @@ for (const page of PAGES) {
     `  ${THEME_INIT}\n  <script>document.documentElement.classList.add('js')</script>\n</head>`,
   );
 
-  // Яндекс Метрика: код счётчика на каждой странице (без вебвизора)
-  if (cfg.YM_COUNTER_ID) {
+  // На странице с именем и детскими рисунками оставляем только собственные скрипты.
+  const personalBook = page.url === '/kniga-na-pamyat/';
+  if (!personalBook && cfg.YM_COUNTER_ID) {
     html = html.replace('</head>', `${metrikaSnippet(cfg.YM_COUNTER_ID)}\n</head>`);
     html = html.replace('</body>', `  ${metrikaPixel(cfg.YM_COUNTER_ID)}\n</body>`);
   }
 
-  // Top.Mail.Ru: пиксель аналитики на каждой странице
-  html = html.replace('</head>', `${mailruScript}\n</head>`);
-  html = html.replace('</body>', `  ${mailruPixel}\n</body>`);
+  if (!personalBook) {
+    html = html.replace('</head>', `${mailruScript}\n</head>`);
+    html = html.replace('</body>', `  ${mailruPixel}\n</body>`);
+  }
 
   /* ── Реклама РСЯ: горизонтальные баннеры ── */
   let adBanners = 0;
@@ -1748,8 +1780,10 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
       if (nb.next) html = html.replace('</head>', `  <link rel="next" href="${SITE_URL.replace(/\/$/, '')}${nb.next.url}">\n</head>`);
     }
 
-    // Обработчик «Поделиться» - отдельный маленький скрипт (на листах /pechat/
-    // тот же обработчик живёт в pechat.js; статьи его не грузят).
+    // У статей и материалов для печати общий обработчик «Поделиться».
+    html = html.replace('</body>', '  <script src="/js/share.js" defer></script>\n</body>');
+  }
+  if (html.includes('data-share') && html.includes('src="/js/pechat.js"') && !html.includes('src="/js/share.js"')) {
     html = html.replace('</body>', '  <script src="/js/share.js" defer></script>\n</body>');
   }
 
@@ -1846,9 +1880,10 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
     }
     if (ogPath) {
       const ogUrl = `${siteUrl}${ogPath}`;
+      const described = html.includes('property="og:image" content="' + ogUrl + '"');
       const altText = (html.match(/<title>([^<]+)<\/title>/) || [])[1] || 'Обложка статьи';
       html = html.replace(/(<meta property="og:image" content=")[^"]+(")/, `$1${ogUrl}$2`);
-      html = html.replace(/(<meta property="og:image:alt" content=")[^"]+(")/, `$1${altText}$2`);
+      if (!described) html = html.replace(/(<meta property="og:image:alt" content=")[^"]+(")/, `$1${altText}$2`);
       html = html.replace(/(<meta name="twitter:image" content=")[^"]+(")/, `$1${ogUrl}$2`);
     }
   }
@@ -1950,15 +1985,20 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
     const thumb = '/img/og-thumbs/'+slug+'.webp';
     if (title) TALES.push({path:page.url,title,cover,thumb:fs.existsSync(path.join(SRC,'assets','og-thumbs',slug+'.webp'))?thumb:cover,time:Math.max(1,Math.ceil(words/105))});
   }
+  // The reader and the adventure already own their controls and award listener.
+  const lesson = page.url === '/priklyucheniya/' || page.url === '/skazki/moya-kniga/';
   if (page.lang !== 'en' && !/^\/(?:en|igry|play|privacy|oferta|vozvrat|subscription)(\/|$)/.test(page.url) && html.includes('<main')) {
-    html = html.replace('</head>', '<link rel="stylesheet" href="/css/world.css"></head>')
-      .replace('</body>', '<script type="module" src="/js/world.js"></script></body>');
+    html = html.replace('</head>', '<link rel="stylesheet" href="/css/world.css"></head>');
+    if (!lesson) html = html.replace('</body>', '<script type="module" src="/js/world.js"></script></body>');
   }
   const playPage = ['/', '/igry/', '/tropa/', '/otchet/', '/zadanie-na-segodnya/'].includes(page.url);
-  if (playPage || /src="\/js\/(?:tropa|treker|bukvy-zadaniya|daily|karaoke|trenazher|parovozik-zvukov|sliyanie)\.js/.test(html)) {
+  if (!lesson && (playPage || /src="\/js\/(?:tropa|bukvy-zadaniya|daily|karaoke|trenazher|parovozik-zvukov|sliyanie)\.js/.test(html))) {
     html = html.replace('</body>', '<script type="module" src="/js/portal.js"></script></body>');
     if (playPage) html = html.replace('</head>', '<link rel="stylesheet" href="/css/portal.css"></head>')
       .replace('<body>', '<body class="pet-page">');
+  }
+  if (lesson || ['/trenazher-sliyaniya/', '/poleznoe/pusha-i-semechko/', '/poleznoe/rybka-ishchet-mamu/'].includes(page.url)) {
+    html = html.replace('</body>', '<script type="module" src="/js/lesson.js"></script></body>');
   }
   write(path.join(DIST, page.dist), bust(stripHtmlComments(lazyImages(html))));
 
@@ -1985,23 +2025,16 @@ write(path.join(DIST, 'js', 'search-index.js'), 'window.BUKWOSHA_SEARCH=' + JSON
 
 /* ── 3. Стили, скрипты, ассеты ── */
 // Publish only the runtime files, excluding Blender sources and backups.
-const petRoot = path.resolve(SHOWCASE, '..', 'catroom3d');
 const petDist = path.join(DIST, 'kot');
 for (const part of ['src', 'vendor', 'style.css', 'assets/reader', 'assets/models/kitten.glb','assets/models/daisy.glb']) {
   mkdir(path.dirname(path.join(petDist,part)));
   copy(path.join(petRoot,part), path.join(petDist,part));
 }
-let petHtml = read(path.join(petRoot,'index.html'))
-  .replace('</head>', '<script defer src="/js/journey.js"></script></head>')
+for (const [name, code] of room.scripts) write(path.join(petDist, name), code);
+let petHtml = room.html(read(path.join(petRoot,'index.html')), true)
+  .replace('</head>', '<script defer src="/js/journey.js' + readingQuery + '"></script></head>')
   .replace(/<link rel="icon" [^>]+>/, '<link rel="icon" href="/img/logo-360.webp">')
-  .replace('href="./style.css"', 'href="/kot/style.css"')
-  .replace('href="./vendor/three.module.js"', 'href="/kot/vendor/three.module.js"')
-  .replace('href="./src/main.js"', 'href="/kot/src/main.js"')
-  .replace('href="./src/playroom.css"', 'href="/kot/src/playroom.css"')
-  .replace('href="./src/voyage.css"', 'href="/kot/src/voyage.css"')
-  .replace('href="./src/mail.css"', 'href="/kot/src/mail.css"')
-  .replace('href="./src/reader-pet.css"', 'href="/kot/src/reader-pet.css"')
-  .replace('src="./src/main.js"', 'src="/kot/src/main.js"')
+  .replace(/href="\.\/(vendor|assets\/models)\//g, 'href="/kot/$1/')
   .replace('  <title>', '  <meta name="robots" content="noindex, follow">\n  <title>');
 // Сама игра и ссылки с параметрами не конкурируют со страницей для родителей.
 if (cfg.YM_COUNTER_ID) {
@@ -2014,6 +2047,7 @@ if (cfg.YM_COUNTER_ID) {
 }
 write(path.join(petDist,'index.html'), petHtml);
 copy(path.join(SRC, 'styles'), path.join(DIST, 'css'));
+write(path.join(DIST, 'css/pechat-tiles.css'), tileCss);
 // CSS: убираем комментарии и пробелы (без внешних минификаторов)
 for (const f of fs.readdirSync(path.join(DIST, 'css'))) {
   const p = path.join(DIST, 'css', f);
@@ -2028,7 +2062,8 @@ for (const f of fs.readdirSync(path.join(DIST, 'css'))) {
 copy(path.join(SRC, 'scripts'), path.join(DIST, 'js'));
 for (const name of readingModules) {
   const file = path.join(DIST, 'js', name);
-  write(file, read(file).replace(/\.\/(?:reading-plan|reading-diary|adventure-plan|adventure-motion|library)\.js(?=['"])/g, url => url + readingQuery));
+  write(file, room.imports(read(file)).replace(/\.\/([\w-]+\.js)(?=['"])/g,
+    (url, name) => readingModules.includes(name) ? url + readingQuery : url));
 }
 /* Шрифты (веб-шрифты раздела /pechat/): в dist/css их не держим - минимизатор
    css читает каталог как файлы; тут они копируются как есть, лицензия рядом. */
@@ -2231,8 +2266,10 @@ const lastmodFor = (page) => {
   if (page.url.startsWith('/pechat/labirinty/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/src/data/letterMazes.mjs');
   if (page.url.startsWith('/raskraski/bukva-')) files.push('showcase/scripts/raskraski-pages.mjs', 'showcase/scripts/picture-games.mjs', 'showcase/scripts/picture-search.mjs', 'showcase/scripts/letter-paint.mjs', 'showcase/src/data/picture-words.json');
   if (page.url === '/changelog/') files.push('showcase/src/partials/devlog.html');
-  if (page.url === '/priklyucheniya/') files.push('showcase/src/scripts/adventure.js', 'showcase/src/scripts/adventure-plan.js', 'showcase/src/scripts/adventure-motion.js');
+  if (page.url === '/priklyucheniya/') files.push('showcase/src/scripts/adventure.js', 'showcase/src/scripts/adventure-plan.js', 'showcase/src/scripts/adventure-motion.js', 'showcase/src/scripts/word-garden.js', 'showcase/src/scripts/garden-tale.js', 'showcase/src/scripts/garden-visit.js');
+  if (page.url === '/priklyucheniya/') files.push('showcase/src/scripts/garden-magic.js');
   if (page.url === '/skazki/moya-kniga/') files.push('showcase/src/scripts/reader.js', 'showcase/src/scripts/reading-plan.js', 'showcase/src/scripts/reading-diary.js');
+  if (page.url === '/kniga-na-pamyat/') files.push(...['memory-book.js','memory-pages.js','memory-paper.js','memory-pdf.js'].map(file => 'showcase/src/scripts/' + file));
   if (page.url.startsWith('/bukva/')) files.push('showcase/src/data/letterFacts.mjs');
   if (page.url.startsWith('/poleznoe/trafarety-') || page.url === '/poleznoe/novogodnie-trafarety/' || page.url.startsWith('/pechat/trafarety/')) {
     files.push('showcase/scripts/trafarety-pages.mjs', 'showcase/scripts/stencil-art.mjs', 'showcase/scripts/stencil-motifs.mjs', 'showcase/src/data/stencil-cuts.json');
@@ -2521,7 +2558,9 @@ if (/Disallow: \/play\//.test(robotsOut)) errors.push('robots.txt: /play/ зап
   }
 }
 
-// 5.7. JS на страницу (gzip): main.js - на всех страницах, subscription.js - только на /subscription/
+// 5.7. Отдельно измеряем локальные скрипты с их статическими зависимостями.
+report.staticScripts = Object.fromEntries(['index.html', 'priklyucheniya/index.html', 'skazki/moya-kniga/index.html', 'otchet/index.html']
+  .map(file => [file, scriptWeight(DIST, file)]));
 for (const [file, key] of [['js/main.js', 'jsGzipKB'], ['js/subscription.js', 'subscriptionJsGzipKB']]) {
   const gz = zlib.gzipSync(fs.readFileSync(path.join(DIST, file)));
   report[key] = +(gz.length / 1024).toFixed(2);
@@ -2600,6 +2639,6 @@ write(
 for (const w of warnings) console.warn('WARN:', w);
 for (const e of errors) console.error('ERROR:', e);
 console.log(`\nСобрано в ${DIST}`);
-console.log(`JS на страницу: ${report.jsGzipKB} КБ gzip`);
+console.log(`main.js: ${report.jsGzipKB} КиБ gzip, статические скрипты главной: ${(report.staticScripts['index.html'].gzipBytes/1024).toFixed(2)} КиБ gzip`);
 if (errors.length) { process.exit(1); }
 console.log('Проверки: OK');

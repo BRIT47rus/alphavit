@@ -71,14 +71,16 @@
       <div class="page-panel hero-panel hero-panel--art">
         <div class="hero-panel__body">
         <h1>Поиск по сайту</h1>
-        <p class="lead">Прописи, лабиринты, раскраски, сказки, стихи и статьи - всё в одном поиске. Начните печатать, дальше мы сами.</p>
+        <p class="lead">Ищите по букве, игре или названию сказки.</p>
         <form class="search-form" data-search-form role="search" action="/poisk/">
           <label class="visually-hidden" for="q">Поиск по сайту</label>
-          <input id="q" type="search" name="q" data-search-input placeholder="Например: прописи буква Ы, лабиринт, стихи" maxlength="80" autocomplete="off">
+          <input id="q" type="search" name="q" data-search-input placeholder="Буква А, Сад слов…" maxlength="80" autocomplete="off">
           <button class="btn" type="submit">Найти</button>
         </form>
         <noscript><p class="form-status">Поиск работает с включённым JavaScript. Без него откройте нужный раздел - они перечислены ниже.</p></noscript>
-        <p class="search-chips">Часто ищут:
+        <p class="search-chips">
+          <a href="/poisk/?q=Сад+слов">Сад слов</a>
+          <a href="/poisk/?q=комната+котёнка">комната котёнка</a>
           <a href="/poisk/?q=прописи">прописи</a>
           <a href="/poisk/?q=слоги">слоги</a>
           <a href="/poisk/?q=лабиринт">лабиринт</a>
