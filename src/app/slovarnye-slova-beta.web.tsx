@@ -1,15 +1,8 @@
 import { petReward } from '../utils/petRewards';
 /**
- * «Словарные слова» - тренажёр словарных слов 1–4 классов. БЕТА.
- *
- * ВЕБ-ONLY (2026-12-10, задача RuStore): файл живёт как
- * slovarnye-slova-beta.web.tsx - в нативную (RuStore) сборку маршрут
- * не попадает вовсе (решение владельца: бета остаётся на вебе).
- *
- * Открытая бета (решение владельца 2026-12-04): игры в главном меню по-прежнему
- * нет, но маршрут `/slovarnye-slova-beta` открыт всем по прямой ссылке
- * (game.bukwosha.ru/slovarnye-slova-beta) - ВХОД ПО КОДУ СНЯТ. Плашка
- * «бета» остаётся (hero-карточка), игра дорабатывается по впечатлениям.
+ * «Словарные слова» — веб-тренажёр для 1–4 классов.
+ * Сохраняем адрес /slovarnye-slova-beta для старых ссылок и закладок.
+ * На нативных платформах остаётся отдельный маршрут с редиректом.
  * Как у остальных игр: РСЯ-полоса снизу + боковые колонны на своём домене
  * (вне Яндекс Игр, без подписки) и цели Метрики (game_start - из _layout,
  * game_win - в finishRound).
@@ -318,7 +311,7 @@ export default function SlovarnyeSlovaScreen() {
   const gradeCardW = Math.floor((Math.min(760, r.width - 2 * paddingH) - gradeGap) / 2);
   const isPhone = r.isSmall || r.isMobilePhone;
 
-  // ─── Реклама (открытая бета, 2026-12-04) ────────────────
+  // ─── Реклама ────────────────
   // Полоса РСЯ снизу: web-не-телефон вне Яндекс Игр без подписки
   // (bottomRsyLayout); телефоны не трогаем - их контент дороже.
   // contentArea (flex:1) ужимается, все вьюхи - ScrollView.
@@ -773,11 +766,7 @@ export default function SlovarnyeSlovaScreen() {
       ]}
     >
       <BackButton noBack onPress={handleBackPress} />
-      {view === 'home' && !low ? (
-        <View style={[styles.betaBadge, { borderRadius: SIZES.radiusRound, marginLeft: 8 }]}>
-          <Text style={styles.betaBadgeText}>бета</Text>
-        </View>
-      ) : (
+      {(view !== 'home' || low) && (
         <Text numberOfLines={1} style={[styles.topTitle, { fontSize: r.s(isPhone ? 16 : 20), marginLeft: r.s(10) }]}>
           {topTitle}
         </Text>
@@ -1884,7 +1873,7 @@ export default function SlovarnyeSlovaScreen() {
           )}
         </View>
 
-        {/* РСЯ-полоса снизу (открытая бета, 2026-12-04): web-не-телефон вне
+        {/* РСЯ-полоса снизу: web-не-телефон вне
             Яндекс Игр; зазор BANNER_SAFE_GAP держит тап-зоны от баннера. */}
         {showStrip && (
           <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>

@@ -43,21 +43,6 @@ export const VOCAB_STYLES = StyleSheet.create({
     color: APP_THEME.textSecondary,
   },
 
-  // Плашка «бета» на hero-карточке (гейт снят 2026-12-04, статус остаётся).
-  betaBadge: {
-    alignSelf: 'center',
-    backgroundColor: APP_THEME.surfaceMuted,
-    borderWidth: 1,
-    borderColor: APP_THEME.borderWarm,
-    paddingHorizontal: SIZES.paddingMd,
-    paddingVertical: SIZES.paddingXs,
-  },
-  betaBadgeText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: APP_THEME.textSecondary,
-    letterSpacing: 0.5,
-  },
   // Низ РСЯ (2026-12-04): полоса центрируется, высота/зазор - инлайном.
   rsyArea: {
     alignItems: 'center',
