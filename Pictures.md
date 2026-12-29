@@ -1,5 +1,11 @@
 # Иллюстрации «Буквоши»
 
+## Словарные слова
+
+На витрине логотип котёнка со словарём находится в `showcase/src/assets/games/slovarnye-slova.webp` (512×512). Шесть скриншотов веб-игры в `showcase/src/assets/screens/slovarnye-slova/` (1200×750) показывают выбор класса, знакомство и четыре задания.
+
+`GradeDeck.tsx` использует игрушки из `assets/images/room-toys/`. В `VocabScene.tsx` холмы, ёлки и цветы нарисованы в SVG, а облака и котята взяты из `assets/images/background/` и `assets/images/mascot-game/`. Для слова игра ищет иллюстрацию через `getBuildWordImage`. Пока она загружается или если её нет, виден котёнок или игрушка. В диктанте до проверки показывается печатная машинка. Новых файлов изображений нет.
+
 ## Игровые предметы островов
 
 Скрипт Blender `showcase/scripts/render-workshop.py` создаёт 13 прозрачных WebP 320×320 в `showcase/src/assets/logogames/workshop/`. Это три рыбки (`fish`, `bluefish`, `berryfish`), лодка `boat`, льдинка `ice`, росток `sprout`, солнце `sun`, цветок `flower` и пять положений крышки сундука `box-0…4`. Они используются в заданиях, сказках и наградах.
