@@ -1,12 +1,21 @@
 import {read,write,progress,profile,currentProfile,suffix} from '/kot/src/book.js';
 import {adventureKey as key,adventureGuests,metOnMap} from '/kot/src/map-friends.js';
 import {readingPet} from '/kot/src/reader-pet.js';
+import {putOnShelf,gardenKeepsakes} from '/kot/src/garden-keepsakes.js';
+import {unopened} from '/kot/src/site-post.js';
 import {tales,pictures,audioOf,alphabet} from './reading-plan.js';
-import {today} from './reading-diary.js';
-import {places,restore,finish,daily,path,neighbors,hint} from './adventure-plan.js';
+import {today,lessonAward} from './reading-diary.js';
+import {places,restore,finish,daily,path,neighbors,hint,pushaVisit,gardenWords,magicWords} from './adventure-plan.js';
+import {gardenScene} from './word-garden.js';
+import {gardenVisit} from './garden-visit.js';
+import {toWindow} from './keepsake-flight.js';
 import {animateMap} from './adventure-motion.js';
+import {practiceLetters,practiceTarget} from './lesson-practice.js';
+import {beginMagic} from './garden-magic.js';
 
 const root=document.querySelector('[data-adventure]');
+const practiceEntry=location.hash.startsWith('#povtor-');
+document.addEventListener('pet:earn',lessonAward);
 let plan=restore(read(key));
 const names=['Пуша','Бублик','Рыжуля','Лёдик','Умка'];
 const prompts=['Найди букву З','Собери слог ЗА','Собери слово ЗАЯЦ','Проведи Пушу домой',
@@ -47,9 +56,11 @@ function shuffle(items){
 }
 const status=note(''),warning=note(''),content=div('aj-content');
 status.setAttribute('role','status');warning.setAttribute('role','alert');
-function save(){
+function save(activity='map'){
   if(currentProfile()!==profile){location.reload();return}
   write(key,plan);
+  write('petLast',activity);
+  if(plan.garden.flower)putOnShelf();
   warning.textContent=JSON.stringify(read(key))===JSON.stringify(plan)?'':'Память браузера недоступна. После закрытия страницы прогресс может потеряться.';
 }
 const voice=new Audio();
@@ -98,6 +109,7 @@ function screen(title,home,...items){
   stop();repeat=move=null;status.textContent='';
   head.textContent=title;
   nav.replaceChildren(home?link('← Главная','/'):button('← Карта',()=>map()),sound);
+  if(practiceEntry)nav.insertBefore(link('К подборке','/podbor/#lesson'),sound);
   nav.className='aj-row aj-nav';
   content.replaceChildren(head,...items,status);
   if(!home||root.getBoundingClientRect().top<0){
@@ -132,12 +144,206 @@ function map(message=''){
     button(home?prompts[next]:stage?'Дальше →':'Помочь Пуше →',()=>launch(next),'aj-go'));
   const bottom=row(link('Друзья в комнате','/kot/?adventure=friends'),link('Другие прогулки','/kot/?adventure=map'),link('Читать с котёнком','/skazki/moya-kniga/'));
   const links=row();
-  if(home)links.append(button('Повторить главу',()=>launch(0,true)));
+  if(home)links.append(button(pushaVisit(plan).title,()=>pushaHouse()),button('Повторить главу',()=>launch(0,true)));
   else links.append(button((plan.daily===day?'✓ ':'')+'Сегодня · '+places[loc(bonus)],()=>launch(bonus)));
+  links.append(button('🌱 Сад слов',()=>gardenHome()));
+  links.append(button('✨ Оживи слово',()=>magic()));
   const scene=landscape(next),toggle=button('',null);
   screen('Приключения Буквоши',true,intro,scene,links,note('Друзья на карте · '+count+' из 5'),bottom);
   nav.insertBefore(toggle,sound);
   leaveMap=animateMap(scene,stage,toggle,read('adventureStill',false),still=>write('adventureStill',still));
+}
+const starStory='/poleznoe/zvezda-dlya-pushi/#star-story';
+function housePicture(built){
+  const picture=div('aj-house',image('adventure/photo','Пуша у домика'));
+  if(built){
+    const fence=div('aj-fence');
+    fence.setAttribute('aria-hidden','true');
+    for(let i=0;i<7;i++){
+      const plank=node('i');
+      plank.style.animationDelay=i*85+'ms';
+      fence.append(plank);
+    }
+    const star=link('★',starStory);
+    star.className='aj-star';star.setAttribute('aria-label','Открыть сказку «Звезда для Пуши»');
+    picture.append(fence,star);
+  }
+  return picture;
+}
+function printHouse(){
+  const sheet=node('section','aj-print',node('h2','','Домик Пуши'),image('adventure/photo','Пуша у дома'),
+    note('Обведи одинаковое начало двух слов.'),node('strong','','ЗАЯЦ　ЗАБОР'),
+    note('Дорисуй забор и звезду для Пуши.'),div('aj-sketch'));
+  document.body.append(sheet);
+  try{window.print()}finally{sheet.remove()}
+}
+function pushaHouse(){
+  const {home,built}=pushaVisit(plan);
+  if(!home)return map();
+  if(!built){
+    screen('Письмо от Пуши',false,housePicture(false),
+      note('Помнишь наш мост? Давай из тех же букв построим забор для моего сада.'),
+      button('Построить забор',()=>buildFence(),'aj-go'));
+    return;
+  }
+  const story=link('Читать «Звезду для Пуши»',starStory);
+  story.classList.add('aj-go');
+  screen('ЗА + БОР = ЗАБОР',false,housePicture(true),note('Спасибо! Морковка под защитой. А в небе что-то блестит…'),
+    row(story,button('🌱 Сад слов',()=>gardenHome(),'aj-go')),
+    row(button('Сыграть ещё',()=>buildFence()),button('Распечатать открытку',printHouse),link('Итоги для родителей','/otchet/')));
+}
+function printGarden(scene,title,items){
+  // Keep the loaded illustration and its SVG definitions together while printing.
+  const marker=document.createComment('garden');
+  scene.replaceWith(marker);
+  const sheet=node('section','aj-print',node('h2','',title),scene,...items);
+  document.body.append(sheet);
+  try{window.print()}finally{marker.replaceWith(scene);sheet.remove()}
+}
+function openGardenPage(title,listen,...items){
+  screen(title,false,...items);
+  nav.firstChild.replaceWith(button('← В сад',()=>gardenHome()));
+  repeat=listen;listen?.();
+}
+function magic(word,quiet=false){
+  beginMagic(plan,word,quiet,{
+    node,row,button,link,say,shuffle,today,save:()=>save('garden'),home:()=>gardenHome(),
+    still:()=>read('adventureStill',false),
+    open:(title,listen,silent,view)=>{
+      openGardenPage(title,silent?null:listen,view);
+      repeat=listen;
+    }
+  });
+}
+function gardenHome(fresh,entry='',firstTime=false){
+  const garden=plan.garden,count=garden.results.length,total=gardenWords.length;
+  const known=gardenWords.slice(0,count);
+  const caption=note(fresh?.message||(count?'Коснись картинки. Кто оживёт?':'Погладь Пушу и собери слово МАК. На полянке распустится цветок!'));
+  caption.setAttribute('role','status');
+  const scene=gardenScene(garden,fresh?.id,id=>{
+    const word=known.find(w=>w.id===id);
+    caption.textContent=word?word.parts.join('')+' · '+word.message:'Пуша рад тебе! ♥';
+    say('words/'+(word?id:'zajka'));
+  });
+  for(const tap of scene.querySelectorAll('.wg-touch')){
+    tap.setAttribute('aria-label','Оживить · '+tap.getAttribute('aria-label'));
+  }
+  const items=[scene,caption],actions=row();
+  if(count<total){
+    const label=garden.part||garden.helped?'Продолжить':count?'Дальше →':'Собрать слово';
+    actions.append(button(label,()=>gardenPlay(count),'aj-go'));
+  }
+  actions.append(button('✨ Оживи слово',()=>magic()));
+  if(known.some(w=>w.id==='luna')){
+    actions.append(button(garden.night?'☀️ День':'🌙 Ночь',()=>{
+      garden.night=!garden.night;save('garden');gardenHome();
+    }));
+  }
+  const {actions:visit,readBook,resumeBook}=gardenVisit(garden,{node,row,note,button,link,open:openGardenPage,home:()=>gardenHome(),save:()=>save('garden'),say,print:printGarden});
+  if(entry==='#rostok'&&gardenKeepsakes(garden).book)return readBook();
+  if(entry==='#skazka'&&garden.page>0&&garden.page<4)return resumeBook();
+  if(count===total)items.push(visit,actions);
+  else if(count>=2)items.push(actions,visit);
+  else items.push(actions);
+  if(count){
+    const rewards=gardenKeepsakes(garden);
+    const arriving=firstTime&&fresh?.id===rewards.flower;
+    toWindow(scene,rewards.flower,arriving);
+    if(arriving)caption.textContent+=' Посмотри на окно котёнка!';
+    const waiting=rewards.parcel&&unopened().includes('garden-quest');
+    const roomLink=waiting?link('🎁 Открыть посылку','/kot/?mail=garden-quest'):
+      link('🏠 К котёнку','/kot/');
+    actions.append(roomLink);
+    const album=row(...known.map((w,i)=>button(w.parts.join(''),()=>gardenPlay(i))));
+    album.classList.add('wg-album');
+    const print=()=>printGarden(scene,'Мой сад слов',[
+      note('Найди на рисунке всё, что сможешь прочитать.'),
+      node('strong','',known.map(w=>w.parts.join('')).join('  ·  ')),
+      note('Нарисуй, что ещё могло бы появиться в саду Пуши.'),div('aj-sketch')]);
+    const extra=node('details','wg-extras',node('summary','','Повторить слова и распечатать'),album,
+      row(button('Распечатать сад',print),link('Итоги для родителей','/otchet/')));
+    items.push(extra);
+  }
+  screen((count===total?'Сад расцвёл!':'Сад слов')+' · '+count+' из '+total,false,...items);
+  if(fresh){
+    repeat=()=>say('words/'+fresh.id,'frazy/verno');
+    repeat();
+  }
+}
+function gardenPlay(index,quietStart=false){
+  const word=gardenWords[index],{parts}=word,garden=plan.garden;
+  const replay=index<garden.results.length;
+  // During practice keep the unfinished new word and the original results intact.
+  const round=replay?{part:0,helped:false}:garden;
+  const tiles=shuffle(parts);
+  if(tiles.every((x,i)=>parts[i]===x))tiles.reverse();
+  const slots=row(...parts.map((x,i)=>node('b','aj-slot'+(i<round.part?' aj-filled':''),i<round.part?x:'·')));
+  const choices=row(),listen=()=>say('actions/soberislovo','words/'+word.id);
+  function help(){
+    round.helped=true;
+    if(!replay)save('garden');
+    const next=parts[round.part];
+    practiceTarget(next,true,word.id);
+    for(const tile of choices.children)tile.classList.toggle('aj-hint',tile.textContent===next);
+    status.textContent='Нажми на «'+next+'».';
+    say(audioOf(next));
+  }
+  for(const x of tiles){
+    const tile=button(x,()=>{
+      if(x!==parts[round.part])return help();
+      const slot=slots.children[round.part++];
+      slot.textContent=x;slot.classList.add('aj-filled');
+      tile.disabled=true;tile.classList.remove('aj-hint');
+      status.textContent='';
+      if(round.part<parts.length){
+        if(!replay)save('garden');
+        say(audioOf(x));return;
+      }
+      if(!round.helped)practiceTarget(x,false,word.id);
+      if(!replay){
+        garden.results.push(round.helped?'helped':'solo');
+        garden.dates.push(today());
+        garden.part=0;garden.helped=false;
+      }
+      if(word.id==='luna')garden.night=true;
+      save('garden');
+      gardenHome(word,'',!replay);
+    },'aj-letter');
+    tile.disabled=parts.slice(0,round.part).includes(x);
+    choices.append(tile);
+  }
+  openGardenPage('Собери слово',quietStart?null:listen,node('strong','wg-word',parts.join('')),slots,choices,
+    row(button(quietStart?'▶ Слушать':'Повторить',listen),button('💡 Подсказка',help)));
+  repeat=listen;
+}
+function buildFence(){
+  const choices=row(),target=node('strong','aj-word','… БОР');
+  let correct;
+  function help(){
+    if(!plan.fence){plan.fence='hint';save()}
+    status.textContent='З и А вместе дают ЗА.';
+    correct.classList.add('aj-hint');
+    say('slogi/za');
+  }
+  for(const syllable of shuffle(['ЗО','АЗ','ЗА'])){
+    const choice=button(syllable,()=>{
+      if(syllable!=='ЗА'){choice.disabled=true;help();return}
+      // Replaying the chapter must not overwrite the first result.
+      if(!pushaVisit(plan).built){
+        plan.fence=plan.fence==='hint'?'helped':'solo';
+        save();
+      }
+      pushaHouse();
+      say('slogi/za','words/zabor','frazy/verno');
+    },'aj-letter');
+    if(syllable==='ЗА')correct=choice;
+    choices.append(choice);
+  }
+  const listen=()=>say('actions/soberislovo','words/zabor');
+  screen('Забор для Пуши',false,housePicture(false),note('Выбери первый слог.'),target,choices,
+    row(button('Повторить',listen),button('💡 Подсказка',help)));
+  repeat=listen;
+  listen();
 }
 function win(id,replay=false){
   const day=today(),first=plan.date!==day,advance=id===plan.stage&&id<4;
@@ -147,12 +353,13 @@ function win(id,replay=false){
   const actions=row(button('На карту',()=>map(),id<3?'':'aj-go'));
   const gift=div('aj-gift');
   if(id===3){
-    actions.append(link('Сказка «Звезда для Пуши»','/poleznoe/zvezda-dlya-pushi/'));
-    gift.append(image('adventure/photo','Пуша у своего дома'),note('Фотография Пуши теперь в комнате Буквоши.'));
+    actions.append(button(pushaVisit(plan).title,pushaHouse),link('Сказка «Звезда для Пуши»',starStory));
+    gift.append(housePicture(pushaVisit(plan).built),note('Фотография Пуши теперь в комнате Буквоши.'));
     actions.prepend(link('Посмотреть фото','/kot/?shelf'));
   }else{
     if(id===0||id===1){
       const view=div('aj-change aj-change-'+id,readingPet('wave'));
+      if(id===1)view.append(row(node('b','aj-slot','З'),node('b','aj-slot','А')));
       gift.append(view);
     }else gift.append(readingPet('wave'));
     if(id<3&&(advance||replay))actions.prepend(button('Дальше →',()=>launch(id+1,replay),'aj-go'));
@@ -165,7 +372,7 @@ function win(id,replay=false){
   screen(victories[id],false,gift,actions);
   say(...(id===1?['slogi/za']:id===2?['words/zayaz']:id===4?['actions/kot_pet_moloko']:[]),'frazy/verno');
 }
-function launch(id,replay=false){
+function launch(id,replay=false,quietStart=false){
   if(id<4&&id>plan.stage){
     screen(places[loc(id)],false,image('adventure/pusha'),note('Сначала поможем Пуше. '+captions[plan.stage]),
       row(button(prompts[plan.stage],()=>launch(plan.stage),'aj-go')));
@@ -177,20 +384,29 @@ function launch(id,replay=false){
   if(id<4)scene.append(image('adventure/pusha'));
   screen(prompts[id],false,scene,board,tools);
   const solved=()=>win(id,replay);
-  let answer;
+  let answer,hinted=false;
+  const letterRound=[0,1,2,7].includes(id);
   function reveal(){
     if(!answer)return;
+    if(letterRound&&!hinted){
+      hinted=true;
+      practiceTarget(answer.textContent,true);
+    }
     answer.classList.add('aj-hint');
     status.textContent='Вот сюда!';
+  }
+  function accepted(target){
+    if(letterRound&&!hinted)practiceTarget(target,false);
+    hinted=false;
   }
   function wrong(){
     status.textContent='Попробуй ещё раз';pet.react('think');
     say('frazy/logopediya-gs-podumaj-ewyo');reveal();
   }
-  function controls(play,show=reveal){
+  function controls(play,show=reveal,quiet=false){
     repeat=play;
-    tools.append(button('Повторить',play),button('💡 Подсказка',show));
-    play();
+    tools.append(button(quiet?'▶ Слушать':'Повторить',play),button('💡 Подсказка',show));
+    if(!quiet)play();
   }
   const main=id<4&&id===plan.stage;
   if(id===3){
@@ -252,7 +468,7 @@ function launch(id,replay=false){
   }
   if(id===0||id===5||id===7){
     const miss=progress().miss;
-    const stars=[...new Set([...Object.keys(miss).filter(x=>x.length===1&&alphabet.includes(x)&&miss[x]>0)
+    const stars=[...new Set([...practiceLetters(),...Object.keys(miss).filter(x=>x.length===1&&alphabet.includes(x)&&miss[x]>0)
       .sort((a,b)=>miss[b]-miss[a]),...'МАО'])].slice(0,3);
     const rounds=id===7?stars:id===5?tales.repka[1].map(t=>t[3]):['З'];
     let index=0;
@@ -269,6 +485,7 @@ function launch(id,replay=false){
       for(const x of shuffle(id===0?'СЗЭ':rounds)){
         const b=button(id===5?image('words/'+pictures[x],x):x,()=>{
           if(x!==target)return wrong();
+          accepted(target);
           if(++index===rounds.length)return solved();
           status.textContent='Верно!';pet.react('wave');ask();
         },'aj-letter'+(id===7?' aj-star':''));
@@ -276,10 +493,12 @@ function launch(id,replay=false){
         choices.append(b);
       }
       tools.replaceChildren();
+      const quiet=quietStart&&index===0;
+      if(quiet)label.textContent='1 из 3 · Найди '+target;
       controls(()=>{
         if(id===7)label.textContent=(index+1)+' из 3 · '+(muted?'Найди '+target:'Послушай букву');
         say(...clips);
-      });
+      },reveal,quiet);
     }
     ask();return;
   }
@@ -289,16 +508,18 @@ function launch(id,replay=false){
     id===1?['actions/poprobuietotslog','slogi/za']:['actions/soberislovo','words/zayaz'];
   const slots=row(),choices=row();
   slots.classList.add('aj-slots');
+  if(id===1)slots.classList.add('aj-bridge');
   let part=main?plan.part:0;
   const options=shuffle(id===1?[...word,'О']:word);
   if(options.every((x,i)=>word[i]===x))options.reverse();
   board.append(node('strong','aj-word',word.join(train?' ':'')),slots,choices);
   function draw(){
     choices.replaceChildren();slots.replaceChildren();
-    word.forEach((x,i)=>slots.append(node('b','aj-slot',i<part?x:'·')));
+    word.forEach((x,i)=>slots.append(node('b','aj-slot'+(i<part?' aj-filled':''),i<part?x:'·')));
     for(const x of options){
       const b=button(x,()=>{
         if(x!==word[part])return wrong();
+        if(choices.querySelectorAll('button:enabled').length>1)accepted(x);
         if(++part===word.length)return solved();
         if(main){plan.part=part;save()}
         if(!train)say(audioOf(x));
@@ -311,4 +532,16 @@ function launch(id,replay=false){
   }
   draw();controls(()=>say(...clips));
 }
-map();
+if(plan.garden.flower)putOnShelf();
+// A direct link from the book or the diary can replay an unlocked word or
+// resume the next one. It cannot skip a word or overwrite an earlier result.
+const requestedWord=gardenWords.findIndex(w=>location.hash===(practiceEntry?'#povtor-':'#slovo-')+w.id);
+const requestedMagic=magicWords.find(w=>location.hash===(practiceEntry?'#povtor-':'#')+w.id);
+if(requestedMagic||location.hash==='#chudo')magic(requestedMagic,true);
+else if(location.hash==='#povtor-zvezdy')launch(7,false,true);
+else if(requestedWord>=0&&requestedWord<=plan.garden.results.length)gardenPlay(requestedWord,true);
+else if(location.hash.startsWith('#slovo-'))gardenHome();
+else if(location.hash==='#slovo'&&(plan.garden.part||plan.garden.helped))gardenPlay(plan.garden.results.length,true);
+else if(['#rostok','#sad','#skazka','#slovo'].includes(location.hash))gardenHome(null,location.hash);
+else if(location.hash==='#pusha')pushaHouse();
+else map();

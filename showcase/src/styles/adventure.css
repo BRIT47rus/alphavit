@@ -111,6 +111,9 @@ button.aj-here{background:var(--mw-paper)}
   .journey .aj-nav .mw-btn{padding-inline:8px;min-width:44px}
 }
 @media(prefers-reduced-motion:no-preference){
+  .aj-intro img[src$="/adventure/pusha.webp"],.aj-scene img[src$="/adventure/pusha.webp"]{
+    content:url('/img/adventure/pusha-wave.webp')
+  }
   .aj-walk{animation:aj-steps .8s steps(12,end) var(--wait) infinite}
   @keyframes aj-steps{
     0%,100%{background-image:url('/img/adventure/walk.webp');background-size:1200% 100%}
@@ -152,3 +155,153 @@ button.aj-here{background:var(--mw-paper)}
   }
 }
 .aj-scenery.aj-paused *,.aj-scenery.aj-paused *:before{animation-play-state:paused!important}
+.aj-house{position:relative;isolation:isolate;width:min(78%,330px,36vh);aspect-ratio:5/4;overflow:hidden;border-radius:var(--radius-lg);box-shadow:var(--shadow-md)}
+.journey .aj-house img{display:block;width:100%;height:100%;margin:0;transform:none;border:0;object-fit:cover}
+.journey a.aj-star{position:absolute;top:3%;right:5%;font-size:clamp(36px,6vw,52px);line-height:1;width:48px;height:48px;display:grid;place-items:center;text-decoration:none;color:gold!important;filter:drop-shadow(0 2px 1px sienna) drop-shadow(0 0 5px white)}
+.aj-bridge{padding:10px 24px;background:linear-gradient(105deg,transparent 11%,skyblue 12% 87%,transparent 88%);border-block:4px solid peru;border-radius:var(--radius-md)}
+.aj-bridge .aj-slot{background:var(--mw-paper)}
+.aj-bridge .aj-filled,.aj-change-1 .aj-slot{background:linear-gradient(bisque,burlywood);color:saddlebrown}
+.aj-change-1 .aj-row{position:absolute;inset:30% auto auto 22%;gap:3px}
+.aj-change-1 .aj-slot{min-width:clamp(26px,7vw,46px);min-height:38px}
+@media(prefers-reduced-motion:no-preference){
+  .aj-fence i,.aj-bridge .aj-filled{animation:aj-plank .42s ease-out backwards}
+  .aj-change-1 .aj-row{animation:aj-plank .45s 1s backwards}
+  @keyframes aj-plank{from{transform:translateY(100%);opacity:0}70%{transform:translateY(-8%)}}
+}
+.wg-scene{--zenith:skyblue;--horizon:lemonchiffon;--pane:paleturquoise;position:relative;isolation:isolate;width:min(100%,660px,82vh);aspect-ratio:800/440;overflow:hidden;border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+.wg-scene svg{display:block;width:100%;height:100%}
+.wg-scene.is-night{--zenith:midnightblue;--horizon:mediumpurple;--pane:gold}
+.is-night .wg-day,.wg-scene:not(.is-night) .wg-night{display:none}
+.is-night .wg-ground{filter:brightness(.76) saturate(.82)}
+.is-night [data-word=raduga]{opacity:.36}
+.is-night [data-word=oblako]{opacity:.68}
+.wg-rain{opacity:0}
+
+/* Оживи слово. Без движения сразу виден финал. */
+.mg-view,.mg-field{display:grid;align-items:center;justify-items:center;gap:12px;width:100%;min-width:0}
+.mg-view{grid-template-areas:"scene" "field" "list";grid-template-columns:minmax(0,1fr)}
+.mg-field{grid-area:field;gap:9px}
+.mg-sample{font-size:clamp(23px,4vw,36px);letter-spacing:.07em}
+.mg-field .aj-row{gap:6px}
+.mg-field .aj-letter,.mg-field .aj-slot{display:grid;place-items:center;min-width:clamp(46px,11vw,72px);min-height:clamp(50px,12vw,72px);padding:4px 6px;box-sizing:border-box;font-size:clamp(23px,5vw,36px)}
+.mg-list{grid-area:list}
+.mg-list .mw-btn{position:relative;font-size:25px;padding:4px 10px;border:2px solid transparent;min-width:48px;min-height:46px}
+.mg-list .mw-btn[aria-pressed=true]{border-color:var(--mw-ink)}
+.mg-earned:after{content:"✓";position:absolute;right:-4px;bottom:-4px;background:var(--btn-green-bg);color:var(--on-btn);font-size:14px;border:2px solid var(--mw-paper);border-radius:50%;width:19px;height:19px}
+.mg-view .mg-scene{grid-area:scene;width:min(100%,570px,65vh);pointer-events:none}
+.mg-view .mg-scene img.wg-hare{width:17%;left:12%;bottom:22%}
+.mg-scene .mg-cat,.mg-sparks,.mg-wing,.mg-rain{position:absolute;inset:0;display:none}
+.mg-cat:before{content:'';position:absolute;left:28%;top:32%;width:31%;aspect-ratio:1;background:url('/img/adventure/idle00.webp') center/contain no-repeat;filter:drop-shadow(0 3px 1px rgb(34 33 32 / .2))}
+.mg-scene[data-effect] .mg-cat,.mg-scene[data-effect=babochka] .mg-wing,.mg-scene[data-effect=dojd] .mg-rain{display:block}
+.mg-scene[data-effect=kot] .mg-cat{transform:translate(26%,12%) scale(.36)}
+.mg-wing .aj-wings{display:block;position:absolute;width:8%;height:auto;aspect-ratio:1;left:41%;top:46.5%;animation:none}
+.mg-scene[data-effect=dojd]{--zenith:steelblue;--horizon:lightcyan}
+.mg-scene[data-effect=dojd] .wg-day{display:none}
+.mg-rain:before,.mg-rain:after{content:'';position:absolute;inset:-30% -10%;background:radial-gradient(ellipse 2px 6px at center,white 60%,transparent 80%) 0 0/14% 20%;transform:skewX(-11deg);opacity:.84}
+.mg-rain:after{margin:7% 3%;opacity:.59;background-size:11% 22%}
+.mg-sparks i{position:absolute;inset:0;display:grid;place-items:center;color:var(--paper-yellow);text-shadow:0 0 4px white;font:900 clamp(18px,4vw,40px)/1 Nunito,sans-serif}
+.mg-flight{position:absolute;z-index:2;display:grid;place-items:center;min-width:44px;height:46px;padding-inline:5px;border-radius:var(--radius-md);color:var(--paper-ink);background:var(--paper-yellow);font-size:24px;font-weight:900}
+@media(max-width:600px){
+  .mg-view,.mg-field{gap:8px}
+  .mg-field .aj-row{gap:5px}
+  .mg-field .mw-btn:not(.aj-letter){padding-inline:10px;font-size:15px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .journey:has(.mg-view){max-width:740px}
+  .journey:has(.mg-view) .aj-nav{margin-bottom:4px}
+  .aj-content:has(.mg-view){gap:6px;padding:8px}
+  .aj-content:has(.mg-view) h1{font-size:20px}
+  .mg-view{grid-template-areas:"scene field" "list field";grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:6px}
+  .mg-view .mg-scene{width:min(100%,69vh)}
+  .mg-view .mg-list,.mg-view .aj-row{gap:4px}
+  .mg-field .aj-letter,.mg-field .aj-slot{min-width:44px;min-height:44px;font-size:24px}
+  .mg-list .mw-btn{padding:3px;min-width:44px}
+  .mg-field{gap:5px}
+  .mg-field .mw-btn:not(.aj-letter),.journey .mg-field .mw-btn.aj-go{font-size:14px;padding:5px 8px;min-height:44px}
+  .journey .mg-field p{font-size:15px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .mg-moving .mg-cat:before{animation:mg-appear .8s both}
+  .mg-moving[data-effect=kot] .mg-cat{animation:mg-run 3.65s both}
+  .mg-moving[data-effect=kot] .mg-cat:before{animation:mg-appear .78s both,aj-steps .72s steps(12,end) 1.4s 3}
+  .mg-moving[data-effect=babochka] .mg-wing{animation:mg-land 3.15s both}
+  .mg-moving .aj-wings{animation:aj-beat .24s steps(4,end) 14 alternate}
+  .mg-moving[data-effect=luna] .wg-night{animation:mg-rise 1.6s ease-out both}
+  .mg-moving .mg-rain:before{animation:mg-shower .92s linear 5}
+  .mg-moving .mg-rain:after{animation:mg-shower 1.17s linear 4}
+  .mg-moving .mg-sparks{display:block}
+  .mg-moving .mg-sparks i{animation:mg-burst 1.2s .35s ease-out both}
+  @keyframes mg-shower{from{transform:translate(3%,-20%) skewX(-11deg)}to{transform:translate(0,0) skewX(-11deg)}}
+  @keyframes mg-rise{from{opacity:0;transform:translateY(25%)}}
+  @keyframes mg-appear{0%,44%{transform:scale(0)}80%{transform:scale(1.12)}100%{transform:scale(1)}}
+  @keyframes mg-burst{0%{opacity:0;transform:translate(-7%,10%) scale(.28)}30%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+  @keyframes mg-run{0%,38%{transform:none}65%{transform:translate(12%,18%) scale(.76)}100%{transform:translate(26%,12%) scale(.36)}}
+  @keyframes mg-land{0%,15%{opacity:0;transform:translate(-5%,35%) scale(.5)}35%{opacity:1;transform:translate(25%,-20%) rotate(9deg) scale(1.36)}63%{transform:translate(-9%,-32%) rotate(-12deg)}84%{transform:translate(2%,-11%) rotate(6deg)}100%{transform:none}}
+}
+.wg-scene img.wg-hare{position:absolute;bottom:13%;left:33%;width:24%;height:auto;object-fit:contain;transform:none;margin:0;border:0}
+.wg-scene .wg-touch{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:max(44px,18%);height:max(44px,30%);box-sizing:border-box;margin:0;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;touch-action:manipulation}
+.wg-scene .wg-touch:is(:focus-visible,:active,.wg-point){outline:3px solid white;outline-offset:-3px;box-shadow:inset 0 0 0 6px darkslateblue}
+.wg-scene .wg-touch.wg-done{cursor:default}
+.wg-touch:is(.wg-point,.wg-done):after,.wg-sleep .wg-touch:is([data-target=mak],[data-target=roza]):not(.wg-done):after{position:absolute;right:0;top:0;background:var(--mw-paper);color:var(--mw-teal);border-radius:var(--radius-md);padding:2px 6px;font-size:16px;line-height:1.15;font-weight:900;box-shadow:var(--shadow-sm)}
+.wg-sleep .wg-touch:is([data-target=mak],[data-target=roza]):not(.wg-done):after{content:'Zz';font-size:13px}
+.wg-touch.wg-point:after{content:'↓'}
+.wg-touch.wg-done:after{content:'✓'}
+.wg-prompt{color:var(--mw-teal);font-size:clamp(21px,4vw,30px)}
+.journey .wg-text{font-size:clamp(16px,2.1vw,22px);line-height:1.36;max-width:48ch;text-align:left;text-wrap:pretty}
+.journey .wg-choice{min-height:54px;font-size:clamp(16px,2.7vw,22px);padding-inline:clamp(8px,2vw,18px)}
+.wg-ending{font-size:clamp(18px,3vw,26px);color:var(--mw-teal)}
+.aj-content:has(.wg-text) .wg-scene{width:min(100%,600px,72vh)}
+.aj-content:has(.wg-text) .aj-row:last-of-type .mw-btn{padding-inline:8px}
+@media(max-width:420px){
+  .aj-content:has(.wg-text) .aj-row{gap:6px}
+  .aj-content:has(.wg-text) .mw-btn:not(.wg-choice){font-size:15px}
+  .aj-content:has(.wg-text) h1{font-size:20px}
+}
+@media(max-height:420px) and (orientation:landscape){
+  .aj-content:has(.wg-prompt,.wg-text){grid-template-columns:1fr 1fr;gap:6px 10px;padding:8px}
+  .aj-content:has(.wg-prompt,.wg-text) h1{grid-column:1/-1;font-size:19px}
+  .aj-content:has(.wg-prompt,.wg-text) .wg-scene{grid-row:2/5;grid-column:1;width:100%}
+  .aj-content:has(.wg-text) .wg-scene{grid-row:2/4;max-width:245px}
+  .aj-content:has(.wg-text) .aj-row:last-of-type{grid-column:1/-1}
+  .journey .aj-content:has(.wg-text) .aj-row .mw-btn{min-height:44px;padding:5px 7px;font-size:14px}
+  .journey:has(.wg-text) .aj-nav{margin-bottom:4px}
+  .aj-content:has(.wg-prompt,.wg-text) .aj-row{gap:5px}
+  .aj-content:has(.wg-prompt,.wg-text) .mw-btn{font-size:14px;padding:5px 7px}
+  .journey .wg-text{font-size:15px;line-height:1.22}
+  .journey:has(.wg-prompt,.wg-text){max-width:900px}
+}
+.wg-word{font-size:clamp(34px,6vw,54px);letter-spacing:.07em}
+.journey .wg-album button{min-height:44px;font-size:16px;padding:6px 12px}
+.wg-extras{width:100%;border-top:1px solid var(--mw-soft)}
+.wg-extras summary{min-height:44px;box-sizing:border-box;padding:12px 4px;cursor:pointer;color:var(--mw-teal);font-weight:800;line-height:1.3}
+.wg-extras[open] .wg-album{margin:2px auto 12px}
+@media screen and (prefers-reduced-motion:no-preference){
+  .wg-new{transform-box:fill-box;transform-origin:center bottom}
+  .wg-new:is([data-word=mak],[data-word=roza]){animation:wg-grow .85s ease-out}
+  .wg-new[data-word=sova]{animation:wg-land 1.2s ease-out}
+  .wg-new[data-word=luna]{animation:wg-rise 1s ease-out}
+  .wg-new[data-word=raduga]{animation:wg-reveal 1.3s ease-in-out}
+  .wg-new[data-word=oblako]{animation:wg-drift 1s ease-out}
+  .wg-new .wg-rain{animation:wg-shower .85s .8s 3 linear}
+  @keyframes wg-grow{from{transform:scale(.06)}65%{transform:scale(1.09)}}
+  @keyframes wg-land{from{transform:translate(350px,-240px) rotate(24deg)}75%{transform:translate(27px,-15px) rotate(-12deg)}}
+  @keyframes wg-rise{from{transform:translateY(180px);opacity:0}}
+  @keyframes wg-reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+  @keyframes wg-drift{from{transform:translateX(-250px);opacity:0}}
+  @keyframes wg-shower{15%,75%{opacity:1}to{transform:translateY(208px);opacity:0}}
+}
+.aj-print{display:none}
+@media print{
+  .wg-touch{display:none}
+  .wg-scene [data-motion]{transform:none!important}
+  .wg-scene .wg-heart,.wg-scene .wg-rain{opacity:0!important}
+  .aj-print:has(.wg-landing) p{font-size:14pt;color:black;line-height:1.25;text-align:left;margin:3mm auto}
+  .aj-print:has(.wg-landing) .wg-scene{max-width:148mm}
+  body:has(>.aj-print)>:not(.aj-print){display:none!important}
+  .aj-print{display:block!important;background:white;color:black;text-align:center;padding:8mm;border:1px dashed gray}
+  .aj-print img{display:block;width:80mm;margin:4mm auto}
+  .aj-print .wg-scene{margin:auto;width:100%;print-color-adjust:exact}
+  .aj-print .wg-scene+ p~strong{font-size:21pt;letter-spacing:normal}
+  .aj-print strong{font-size:28pt;letter-spacing:.08em}
+  .aj-sketch{height:55mm;border:1px solid gray}
+}
