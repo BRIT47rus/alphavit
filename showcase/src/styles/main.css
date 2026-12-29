@@ -690,6 +690,35 @@ details[open]::details-content {
 .game-card--cifry { border-color: var(--accent-purple); }
 .game-card--raskraski { border-color: var(--accent-green); }
 .game-card--laberint { border-color: var(--accent-gold); }
+.game-card--laberint .game-card__cta {
+  position: relative;
+  z-index: 2;
+  min-height: 44px;
+}
+@media (max-width: 400px) {
+  html[lang="en"] body:has(.slider--laberint) .site-header__slogan { max-width: 46vw; }
+}
+.slider--laberint .slider__track img,
+.js [data-lazy-sliders] .slider--laberint:not(.is-near) .slider__track {
+  aspect-ratio: 16 / 9;
+}
+.slider--laberint .slider__track img { height: auto; object-fit: contain; }
+@media (max-width: 899px) {
+  .hero-panel--laberint.hero-panel--art {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: var(--space-md) var(--space-sm);
+  }
+  .hero-panel--laberint .hero-panel__body { display: contents; }
+  .hero-panel--laberint.hero-panel--art .hero-art {
+    grid-area: 1 / 1;
+    width: 64px;
+  }
+  .hero-panel--laberint h1 { margin: 0; font-size: clamp(1.25rem, 5vw, 2rem); }
+  .hero-panel--laberint .lead,
+  .hero-panel--laberint .btn-row { margin: 0; grid-column: 1 / -1; }
+  .hero-panel--laberint .btn-cta,
+  .slider--laberint ~ .btn-row .btn-cta { padding: 14px 10px; font-size: 1.15rem; }
+}
 .game-card--slovarnye { border-color: var(--accent-orange); }
 .game-card--risuyka { border-color: var(--accent-coral); }
 .game-card--risuyka .game-card__cta { color: var(--accent-red-dark); }

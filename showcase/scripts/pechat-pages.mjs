@@ -1034,7 +1034,7 @@ const labSheet = (l, site) => {
         ${mazeSvg(l.word, l.letter)}
       </div>
       <p class="sheet__task">Слово: <b>${slots}</b></p>`;
-  return sheetFrame(`Лабиринт · ${esc(l.word)}`, body, `${site}/laberint/`, `Игра «Лабиринт» и другие игры: <b>bukwosha.ru</b>`);
+  return sheetFrame(`Лабиринт · ${esc(l.word)}`, body, `${site}/laberint/`, `Игра «Лабиринты» и другие игры: <b>bukwosha.ru</b>`);
 };
 
 /* Два оформления используют один и тот же маршрут из scripts/letter_mazes. */
@@ -1053,7 +1053,7 @@ const labMazeSheet = (l, v, n, site) => {
         <img class="sheet__maze-img" data-lab-art="outline" src="/img/labirinty/${base}.svg" width="1280" height="1280" loading="eager" alt="${alt}. Раскраска" hidden>
       </div>
       <p class="lab-words">${label(v.start)} <span aria-hidden="true">→</span> ${label(v.goal)}</p>`;
-  return sheetFrame(`Буква ${l.letter} · вариант ${n}`, body, `${site}/laberint/`, 'Игра «Лабиринт» и другие игры на <b>bukwosha.ru</b>');
+  return sheetFrame(`Буква ${l.letter} · вариант ${n}`, body, `${site}/laberint/`, 'Игра «Лабиринты» и другие игры на <b>bukwosha.ru</b>');
 };
 
 const labTabs = maze => {
@@ -1168,7 +1168,7 @@ const labLetterPage = (site, l, idx, poems) => {
         ${labTabs(maze)}
         ${maze.variants.map((v, i) => labPane(labMazeSheet(l, v, i+1, site), i+1, i !== 0)).join('\n        ')}
         ${labPane(labSheet(l, site), 4, true)}
-        ${printActions(gameLink, 'Скоро: игра «Лабиринт»')}
+        ${printActions(gameLink, 'Играть в «Лабиринты»')}
         <noscript><p class="subscribe__note">Переключатель листов работает с JavaScript. Первый лист доступен для печати и без него.</p></noscript>
       </section>
 

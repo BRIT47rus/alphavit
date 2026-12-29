@@ -13,7 +13,8 @@ const games=[
  ['dorozhka','Тянем дорожку','Чтение',4],['parovozik-zvukov','Паровозик звуков','Чтение',4],
  ['bubbles','Шарики','Буквы',2],['match3','Три в ряд','Логика',4],['memory','Мемори','Логика',3],
  ['trace-letter','Рисовалка','Рисование',3],['snake','Змейка','Логика',5],['mosaic','Мозаика','Логика',3],
- ['risuika/','Рисуй-ка','Рисование',3],['zaitsev-cubes','Кубики Зайцева','Чтение',4],
+ ['risuika/','Рисуй-ка','Рисование',3],['laberint/','Лабиринты','Логика',2],
+ ['zaitsev-cubes','Кубики Зайцева','Чтение',4],
  ['letter-piano','Пианино слогов','Чтение',4],['build-word','Собери слово','Чтение',5],
  ['build-sentence','Собери предложение','Чтение',6],['slovarnye-slova-beta','Словарные слова','Чтение',6],['rebus','Ребусы','Логика',5],
  ['trainer','Тренажёр','Буквы',4],['word-train','Поезд слов','Чтение',5],
@@ -41,12 +42,13 @@ const visibleGames=catalog?games:home?shortcuts.map(id=>games.find(g=>g[0]===id)
 const cards=visibleGames.map(([id,title,category,min],i)=>{
   const old=previous[i], cover=old?.querySelector('img')?.getAttribute('src');
   const item=cardFor(id);
-  const img=id==='slovarnye-slova-beta'?'/img/games/slovarnye-slova.webp':item?'/img/game-menu/'+id+'.webp':cover||'/img/games/study.webp';
+  const img=id==='laberint/'?'/img/logos/laberint-kitten.png':id==='slovarnye-slova-beta'?'/img/games/slovarnye-slova.webp':item?'/img/game-menu/'+id+'.webp':cover||'/img/games/study.webp';
   const tile=document.createElement('article');
   tile.className='pet-tile';
   tile.dataset.cat=category;tile.dataset.game=id;
   tile.innerHTML='<a class="pet-play" href="'+url(id)+'"><img loading="lazy" src="'+img+'" alt=""><strong>'+title+'</strong><span>▶ Играть · '+min+'+</span></a>'+
    '<button class="pet-like" aria-label="Любимая игра — '+title+'">♡</button>';
+  if(id==='laberint/')tile.querySelector('.pet-play').setAttribute('data-game-link','');
   if(old && old.href!==url(id) && old.href!==new URL('https://game.bukwosha.ru/'+id,location.origin).href){
     const info=document.createElement('a');info.className='pet-info';info.textContent=id==='coloring'?'Для печати':'Как играть';info.href=old.href;tile.append(info);
   }
