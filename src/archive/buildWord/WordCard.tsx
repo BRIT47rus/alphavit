@@ -47,14 +47,14 @@ const styles = StyleSheet.create({
   wordCard: {
     alignItems: 'center',
     backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusXl,
+    borderRadius: SIZES.radiusPicture,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderWidth: 3,
-    borderColor: APP_THEME.accentGold,
+    borderColor: APP_THEME.white,
     // Волна v2 (блок A): клип убран - картинка вмещается резервным контейнером
     // (reservedEmojiBox), за границы карточки не выходит и не обрезается.
-    ...SIZES.shadowLg,
+    ...SIZES.shadowTile,
   },
   wordCardGolden: {
     borderColor: APP_THEME.goldBright,
@@ -210,7 +210,7 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
             Reanimated-контейнера (scale дрейфует opacity - двойной fade
             мигает, паттерн SpotObject). */}
         <View style={[styles.emojiBox, { width: emojiBox.width, height: emojiBox.height }]}>
-          <Reanimated.View style={[emojiStyle, styles.emojiScaleAnchor]}>
+          <Reanimated.View style={[emojiStyle, styles.emojiScaleAnchor, { borderRadius: SIZES.radiusXl, overflow: 'hidden' }]}>
             <ForLiveVideo
               word={word.text}
               width={emojiSize}
@@ -246,7 +246,7 @@ function WordCard({ word, runKey, emojiSize, font, celebrating, golden, winEmoji
         {golden && !reduceMotion && (
           <Reanimated.View
             pointerEvents="none"
-            style={[styles.goldBorderOverlay, { borderRadius: SIZES.radiusXl }, goldBorderStyle]}
+            style={[styles.goldBorderOverlay, { borderRadius: SIZES.radiusPicture }, goldBorderStyle]}
           />
         )}
       </TouchableOpacity>

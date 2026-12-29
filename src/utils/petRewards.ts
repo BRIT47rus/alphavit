@@ -30,6 +30,13 @@ export function petVisitGift(id: string) {
 }
 
 let timeout: ReturnType<typeof setTimeout> | undefined;
+/** Снимаем только своё уведомление при переходе к новому заданию. */
+export function dismissPetGift(id: string) {
+  if (typeof document === 'undefined') return;
+  const notice = document.getElementById('pet-letter');
+  if (notice?.dataset.game === id) notice.remove();
+}
+
 function notify(id: string, extra = false) {
   const item = cardFor(id);
   if (!item || !document.body) return;
@@ -37,6 +44,7 @@ function notify(id: string, extra = false) {
   if (timeout) clearTimeout(timeout);
   const el = document.createElement('aside');
   el.id = 'pet-letter';
+  el.dataset.game = id;
   el.setAttribute('role','status');
   el.style.cssText = `position:fixed;z-index:320;top:max(env(safe-area-inset-top),6px);left:50%;transform:translateX(-50%);display:flex;align-items:center;max-width:min(90vw,395px);width:max-content;background:${APP_THEME.surface};color:${APP_THEME.textPrimary};border:2px solid ${APP_THEME.accentGold};border-radius:26px;font:800 15px/1.2 system-ui`;
   // Keep the 44 px navigation controls reachable even on a 320 px screen.
@@ -69,6 +77,8 @@ function notify(id: string, extra = false) {
     ], { duration: 480, easing: 'ease-out' });
   }
   timeout = setTimeout(() => el.remove(), id === 'coloring' ? 14000 : 4800);
+  // Экран может освободить место для следующего задания раньше таймера.
+  return () => el.remove();
 }
 
 export function petReward(kind: string, value = '') {
@@ -84,7 +94,7 @@ export function petWin(id: string, kind = 'task', value = '', firstOnly = false)
     const fresh = deliver(id);
     if (!fresh && firstOnly) return;
     const unlocked = award(kind, value, true);
-    if (fresh || unlocked || id === 'coloring') notify(id, !fresh);
+    if (fresh || unlocked || id === 'coloring') return notify(id, !fresh);
   } catch { /* Storage restrictions must not interrupt a round. */ }
 }
 

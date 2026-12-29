@@ -7,6 +7,60 @@
 import { Platform } from 'react-native';
 
 const LIGHT_THEME = {
+  // Палитра ролика «01-Bukwosha-KOT».
+  sky: {
+    colors: ['#619FFF', '#8BE7FA', '#FFEFBC', '#FFB177'] as const,
+    locations: [0.125, 0.375, 0.625, 0.875] as const,
+    nightColors: ['#111D48', '#233D77', '#443C82', '#754F8C'] as const,
+    nightLocations: [0, 0.42, 0.74, 1] as const,
+    moonLight: '#FFF5C4',
+    moonGold: '#FFC45C',
+    starlight: '#C6E6FF',
+    ink: '#193D67',
+    caption: '#2167C4',
+    tileShadow: 'rgba(57, 134, 212, 0.26)',
+    keyLight: 'rgba(255,255,255,0.42)',
+    keyShade: 'rgba(34,84,160,0.16)',
+    keyFace: 'linear-gradient(180deg, rgba(255,255,255,0.30), rgba(255,255,255,0.04) 42%, transparent 58%, rgba(35,97,186,0.08))',
+    captionFade: ['rgba(255,255,255,0)', 'rgba(255,255,255,0.93)', '#FFFFFF'] as const,
+    spark: '#FFDA53',
+    empty: '#E3FAFF',
+    question: '#527EA8',
+  },
+  soap: {
+    colors: [
+      { hue: '#42BFFF', ice: '#A7EEFF', letter: '#175995', edge: '#AE9BFF' },
+      { hue: '#FF78B6', ice: '#FFD0D8', letter: '#B32657', edge: '#FFCF61' },
+      { hue: '#27DAB2', ice: '#ACFFDF', letter: '#00675D', edge: '#FFDE72' },
+      { hue: '#AD8AFF', ice: '#E5CCFF', letter: '#6534A5', edge: '#5DC6FF' },
+    ],
+    gold: { hue: '#FFB323', ice: '#FFF695', letter: '#8F4811', edge: '#FF8B46' },
+    skySheen: '#DEFBFF', peach: '#FFF5B0', lilac: '#FFD1F4', glint: '#FFFFFFCC',
+    frost: '#FFFFFFB0', film: '#FFFFFF78', shade: '#3861A637',
+    star: '#FFAE00', ray: '#FFF372',
+    stripes: ['#FF687F', '#FFAB45', '#FFE057', '#65D795', '#68CCFF', '#A689FF'],
+    fur: '#FFA144', stripe: '#BA5828', muzzle: '#FFF4DB', nose: '#FF8187',
+  },
+  lostStar: {
+    keys: [
+      { top: '#A3E5FF', base: '#54C1FF', edge: '#2496E8', ink: '#123F82' },
+      { top: '#FFCAE0', base: '#FF8EB9', edge: '#E55D96', ink: '#891944' },
+      { top: '#9FFAE1', base: '#53DFB4', edge: '#22B68D', ink: '#005748' },
+      { top: '#E6CEFF', base: '#BD9BFF', edge: '#9770E2', ink: '#542194' },
+    ],
+    sun: '#FFF986', honey: '#FFCA2C', toasted: '#F49322', blush: '#FF8A65',
+    face: '#784328', sky: '#D5F4FF', skyEdge: '#79BDF5', starSlot: '#FFF4C7',
+    goldInk: '#984605', shadow: 'rgba(24,78,158,.20)', glare: 'rgba(255,255,255,.77)',
+    deepSlot: '#454580', deepEdge: '#9894DE', veiling: 'rgba(21,38,86,.49)', lavender: '#D9C6FF',
+  },
+  cloudCard: {
+    // Акценты слова и крупной буквы в порядке палитр studyColors.
+    vowels: ['#CB3156', '#B3490D', '#996000', '#B8356C', '#AD337B'],
+    consonants: ['#205DC4', '#007280', '#16764B', '#8740B4', '#465ACA', '#00736F', '#6E43CD'],
+    mist: '#E5F3FF',
+    nightMist: '#454479',
+    gold: '#FFAE19',
+  },
   vocab: {
     sky: ['#87D9FF', '#CEF2FF', '#FFF6D0'] as const,
     title: '#204672', blue: '#2266AE', shadow: '#6DB7D8',
@@ -66,6 +120,8 @@ const LIGHT_THEME = {
   siteVowel: '#B8443A',
   // «Волшебный фонарик» сказок по слогам (как .flash-dim/.fsyl--lit на сайте)
   flashWarm: '#FFE9A8',
+  beamCenter: 'rgba(255, 222, 129, 0.24)',
+  beamEdge: 'rgba(9, 6, 36, 0.34)',
   flashWarmDeep: '#FFDB76',
   flashDim: '#090624',
   flashHighlight: 'rgba(255, 236, 170, 0.97)',
@@ -79,6 +135,11 @@ const LIGHT_THEME = {
   nightText: '#F1ECFF',
   nightTextSecondary: '#CFC6EA',
   nightVowel: '#FF9A90',
+  menuNight: {
+    rim: '#ADBFFA',
+    captionFade: ['rgba(31,35,81,0)', 'rgba(31,35,81,0.86)', '#202453'] as const,
+    locations: [0, 0.32, 1] as const,
+  },
 
   // ─── Дополнительные акценты (буквы, карточки игр) ─────
   accentCyan: '#3BC9DB',

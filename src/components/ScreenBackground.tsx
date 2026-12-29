@@ -1,6 +1,6 @@
 /**
- * Единый фон приложения: градиент (GradientBackground, с пузырьками) +
- * слой BG-иконок по пресету экрана (BackgroundDecor → BACKGROUND_PRESETS).
+ * Веб — небо с облаками и звёздочками. На нативных экранах сохранены
+ * градиент с пузырьками и иконки пресета (BackgroundDecor → BACKGROUND_PRESETS).
  *
  * Решение владельца 2026-11-09: фоновые иллюстрации были только на главном
  * экране - теперь каждый экран получает свой пресет с поверхности
@@ -14,6 +14,10 @@
  * подменяет градиент - декор выключаем, WeatherLayer не трогаем).
  */
 import type { ReactNode } from 'react';
+import { Platform } from 'react-native';
+import { APP_THEME } from '../utils/theme';
+import { useThemeMode } from '../utils/themeMode';
+import SkyDecor from './SkyDecor';
 import type { ViewStyle } from 'react-native';
 import GradientBackground from './GradientBackground';
 import { BackgroundDecor } from './menu/BackgroundDecor';
@@ -50,16 +54,22 @@ export default function ScreenBackground({
   decorActive = true,
 }: Props) {
   const reduceMotion = useReduceMotion();
+  const night = useThemeMode() === 'night';
+  // Погода «Шариков» и сцены с собственным небом задают свой градиент.
+  const sky = Platform.OS === 'web' && decor && !colors;
+  const palette = APP_THEME.sky;
 
   return (
     <GradientBackground
       style={style}
-      colors={colors}
-      locations={locations}
-      animated={animated}
+      colors={sky ? (night ? palette.nightColors : palette.colors) : colors}
+      locations={sky ? (night ? palette.nightLocations : palette.locations) : locations}
+      animated={sky ? false : animated}
       paused={paused}
     >
-      {decor && (
+      {sky ? (
+        <SkyDecor night={night} menu={preset === 'menu'} active={!reduceMotion && !paused && decorActive && animated !== false} />
+      ) : decor && (
         <BackgroundDecor preset={preset} reduceMotion={reduceMotion} active={decorActive} />
       )}
       {children}

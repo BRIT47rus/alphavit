@@ -10,7 +10,8 @@ import { ROOM_TOYS } from '../../data/roomToys';
 import { getBuildWordImage } from '../../data/buildWordImages';
 import type { Card } from '../../data/memoryPools';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
+import { SIZES, SKY_KEY, SKY_LETTER, textShadowStyle } from '../../utils/sharedStyles';
+import TileShine from '../TileShine';
 
 // Рисунок зависит только от места в сетке, никогда от pairId.
 const backs = [
@@ -199,10 +200,14 @@ function CardView({
                   borderColor: APP_THEME.accentGreen,
                   transform: [{ perspective: 1000 }, { rotateY: backRotate }],
                 },
+                card.kind === 'letter' && !isMatched && SKY_KEY,
               ]}
             >
               {card.kind === 'letter' ? (
-                <Text style={[styles.cardLetter, { fontSize: emojiSize }]}>{card.value}</Text>
+                <>
+                  <TileShine />
+                  <Text style={[styles.cardLetter, { fontSize: emojiSize }]}>{card.value}</Text>
+                </>
               ) : (() => {
                 const img = card.kind === 'toys' ? ROOM_TOYS[card.value]
                   : card.word ? getBuildWordImage(card.word) : null;
@@ -264,7 +269,7 @@ const styles = StyleSheet.create({
   cardLetter: {
     color: APP_THEME.textOnAccent,
     fontWeight: 'bold',
-    ...textShadowStyle(0, 1, 2, APP_THEME.inkShadow),
+    ...(SKY_LETTER ?? textShadowStyle(0, 1, 2, APP_THEME.inkShadow)),
   },
 });
 

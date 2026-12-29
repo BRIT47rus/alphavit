@@ -2,12 +2,25 @@ import { Image } from 'expo-image';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { cubicBezier } from 'react-native-reanimated';
-import { SIZES } from '../../utils/sharedStyles';
+import { SIZES, SKY_KEY, SKY_LETTER } from '../../utils/sharedStyles';
+import TileShine from '../TileShine';
 import { APP_THEME } from '../../utils/theme';
 
 type KeyProps = { letter: string; size: number; color: string };
 
 export function LetterKey({ letter, size, color }: KeyProps) {
+  if (SKY_KEY) {
+    return (
+      <View pointerEvents="none" style={[SKY_KEY, {
+        width: size, height: size, backgroundColor: color,
+        borderRadius: size < 80 ? SIZES.radiusSm : SIZES.radiusLg,
+        justifyContent: 'center', alignItems: 'center',
+      }]}>
+        <TileShine />
+        <Text style={[SKY_LETTER, { fontSize: size * 0.68 }]}>{letter}</Text>
+      </View>
+    );
+  }
   return (
     <View pointerEvents="none" style={{ width: size, height: size }}>
       <Image source={require('../../../assets/images/playsets/letter-key.webp')} style={StyleSheet.absoluteFill} />

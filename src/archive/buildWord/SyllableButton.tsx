@@ -14,7 +14,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { hexToRgba } from '../../utils/studyColors';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES } from '../../utils/sharedStyles';
+import { SKY_LETTER } from '../../utils/sharedStyles';
 import type { ShuffledSyllable } from './types';
 import BlockRim from './BlockRim';
 
@@ -33,16 +33,6 @@ const styles = StyleSheet.create({
   syllableButton: {
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 3,
-    borderColor: 'transparent',
-    ...SIZES.shadowMd,
-  },
-  syllableHint: {
-    borderColor: APP_THEME.accentGold,
-  },
-  syllableText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textOnAccent,
   },
   syllableUsedCheck: {
     position: 'absolute',
@@ -57,7 +47,7 @@ type SyllableButtonProps = {
   color: string;
   index: number;
   height: number;
-  width?: number;
+  width: number;
   radius: number;
   margin: number;
   font: number;
@@ -66,10 +56,6 @@ type SyllableButtonProps = {
   celebrating: boolean;
   /** Слог летит в слот - кнопка приглушена и заблокирована */
   dimmed: boolean;
-  /** Горизонтальный паддинг кнопки (дефолт 22 - «пухлые» кнопки; портрет
-   *  телефона передаёт компактный r.s(12), чтобы ряд слогов влезал в ширину
-   *  экрана и не переносился под РСЯ-полосу, волна 2026-11-18). */
-  padH?: number;
   reduceMotion: boolean;
   onPress: () => void;
   onLongPress: () => void;
@@ -90,7 +76,6 @@ function SyllableButton({
   hintId,
   celebrating,
   dimmed,
-  padH = 22,
   reduceMotion,
   onPress,
   onLongPress,
@@ -192,19 +177,15 @@ function SyllableButton({
             height,
             width,
             marginHorizontal: margin,
-            // Кнопка по содержимому: «МА» уже, чем «МАШ» (крупнее - 1.5)
-            minWidth: 56,
-            paddingHorizontal: padH,
             borderRadius: radius,
             // Использованная - бледная подложка (2.1), текст гасится анимацией
             backgroundColor: syl.used ? hexToRgba(color, 0.35) : undefined,
           },
-          isHint && styles.syllableHint,
           focused && !syl.used && !celebrating ? FOCUS_RING : null,
         ]}
       >
-        {!syl.used && <BlockRim color={color} />}
-        <Reanimated.Text style={[styles.syllableText, { fontSize: font }, textFadeStyle]}>
+        {!syl.used && <BlockRim radius={radius} color={color} edge={isHint ? APP_THEME.sky.ink : undefined} />}
+        <Reanimated.Text style={[SKY_LETTER, { fontSize: font }, textFadeStyle]}>
           {syl.text}
         </Reanimated.Text>
         {/* Галочка у использованного слога - яркая, ребёнку понятно «уже взяли» (2.1) */}

@@ -24,7 +24,9 @@ function readStoredMode(): ThemeMode {
   return 'light';
 }
 
-let currentMode: ThemeMode = readStoredMode();
+let preferredMode: ThemeMode = readStoredMode();
+let currentMode = preferredMode;
+let nightUsers = 0;
 const listeners = new Set<() => void>();
 
 function applyThemeClass(mode: ThemeMode): void {
@@ -54,9 +56,30 @@ export function getThemeMode(): ThemeMode {
   return currentMode;
 }
 
-export function setThemeMode(mode: ThemeMode): void {
+function refreshTheme(): void {
+  const mode = nightUsers ? 'night' : preferredMode;
   if (mode === currentMode) return;
   currentMode = mode;
+  applyThemeClass(mode);
+  listeners.forEach((listener) => listener());
+}
+
+/** Ночь на время чтения. Не записываем её в настройки семьи. */
+export function acquireNightTheme(): () => void {
+  nightUsers++;
+  refreshTheme();
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    nightUsers--;
+    refreshTheme();
+  };
+}
+
+export function setThemeMode(mode: ThemeMode): void {
+  if (mode === preferredMode) return;
+  preferredMode = mode;
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(THEME_STORAGE_KEY, mode);
@@ -64,8 +87,7 @@ export function setThemeMode(mode: ThemeMode): void {
   } catch {
     // без сохранения - тема всё равно применится в текущей сессии
   }
-  applyThemeClass(mode);
-  listeners.forEach((listener) => listener());
+  refreshTheme();
 }
 
 /**

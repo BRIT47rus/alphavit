@@ -50,7 +50,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
-import { DEEP_LETTER_COLORS } from '../utils/studyColors';
+import { DEEP_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
 import { letterWordsFor, type WordEntry } from '../data/bubbles';
 import {
   playSfx,
@@ -65,7 +65,7 @@ import { stopAllSounds } from '../utils/audioEngine';
 import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { reportMissingVoice } from '../utils/studyHelpers';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES, SKY_KEY, SKY_LETTER, textShadowStyle } from '../utils/sharedStyles';
 import { addStars, getSettings, isLetterInRange, type LetterRange } from '../utils/storage';
 import { reportLetterAnswer } from '../utils/letterStats';
 import { fullAlphabetFor } from '../data/gameLetters';
@@ -554,6 +554,10 @@ export default function TypewriterScreen() {
                               borderRadius: SIZES.radiusRound,
                               borderColor: DEEP_LETTER_COLORS[letter] ?? APP_THEME.borderWarm,
                             },
+                            r.isWeb && {
+                              ...SKY_KEY, borderBottomWidth: 2, borderRadius: SIZES.radiusSm,
+                              backgroundColor: LETTER_COLORS[letter],
+                            },
                             pressed && styles.keyPressed,
                             hoveredLetter === letter && !locked && !pressed && styles.keyHovered,
                             isRight && styles.keyRight,
@@ -578,6 +582,7 @@ export default function TypewriterScreen() {
                                   ? APP_THEME.textOnLetter
                                   : DEEP_LETTER_COLORS[letter] ?? APP_THEME.textPrimary,
                               },
+                              !isRight && !isWrong && SKY_LETTER,
                             ]}
                           >
                             {letter}

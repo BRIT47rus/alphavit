@@ -19,7 +19,8 @@ import { cancelVoiceSequence, playVoiceSequence, type VoiceSequenceHandle } from
 import { stopActionSound, stopLetterSound } from '../utils/sounds';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { useReduceMotion } from '../utils/motion';
-import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
+import { SCREEN_STYLES, SIZES, SKY_KEY, SKY_LETTER } from '../utils/sharedStyles';
+import TileShine from '../components/TileShine';
 import { useSubscriptionActive } from '../utils/subscription';
 import { APP_THEME } from '../utils/theme';
 import { RSY_SIDE_ID } from '../utils/rsyConfig';
@@ -290,6 +291,7 @@ export default function TrainerScreen() {
       accessibilityLabel={`Буква ${letter}`}
       style={[
         styles.letterCard,
+        SKY_KEY,
         {
           width: letterCardSize,
           height: letterCardSize,
@@ -298,6 +300,7 @@ export default function TrainerScreen() {
         },
       ]}
     >
+      <TileShine />
       {LivingLetter ? (
         // Живая буква карточки: анимация-ассоциация живёт, пока буква на экране
         <View key={letter} style={{ width: letterCardSize, height: letterCardSize, alignItems: 'center', justifyContent: 'center' }}>
@@ -503,6 +506,7 @@ const styles = StyleSheet.create({
   letterText: {
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
+    ...SKY_LETTER,
   },
   progressBlock: {
     width: '100%',

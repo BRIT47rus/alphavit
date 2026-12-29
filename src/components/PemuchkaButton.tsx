@@ -10,6 +10,7 @@ type Props = {
   word: string;
   /** Цвет обводки - цвет буквы экрана. */
   accent: string;
+  cloudCorner?: 'left' | 'right';
 };
 
 /**
@@ -17,7 +18,7 @@ type Props = {
  * Ставится ПОВЕРХ карточки, вне её области тапа, чтобы не листать картинки.
  * Озвучка - записанный факт (data/pemuchka.ts), без TTS.
  */
-export default function PemuchkaButton({ word, accent }: Props) {
+export default function PemuchkaButton({ word, accent, cloudCorner }: Props) {
   const fact = pemuchkaFor(word);
 
   useEffect(() => () => stopSentenceSound(), [word]);
@@ -27,10 +28,16 @@ export default function PemuchkaButton({ word, accent }: Props) {
   return (
     <Pressable
       onPress={() => void playPemuchkaSound(word)}
-      hitSlop={8}
+      hitSlop={cloudCorner ? 0 : 8}
       accessibilityRole="button"
       accessibilityLabel={`Почемучка: ${fact.question}`}
-      style={[styles.button, { borderColor: accent }, SIZES.shadowSm]}
+      style={[
+        styles.button,
+        cloudCorner && styles.cloudButton,
+        cloudCorner === 'right' && { left: 'auto', right: 3 },
+        { borderColor: accent },
+        SIZES.shadowSm,
+      ]}
     >
       <Text style={styles.text}>?</Text>
     </Pressable>
@@ -51,6 +58,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     backgroundColor: APP_THEME.surface,
   },
+  cloudButton: { width: 44, height: 44, left: 3, top: 3, bottom: 'auto' },
   text: {
     fontSize: 20,
     fontWeight: '900',

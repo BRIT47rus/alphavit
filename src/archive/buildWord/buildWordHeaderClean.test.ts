@@ -4,22 +4,17 @@ const path = jest.requireActual<{ join: (...parts: string[]) => string }>('path'
 declare const __dirname: string;
 
 /**
- * Волна v3 (2026-11-16/17): шапка «Собери слово» без текстов.
+ * Веб-шапка «Собери слово».
  *
  * A. Строка-инструкция «Слушай слово и тапай слоги по порядку» удалена из
  *    визуала целиком (JSX + стили + константы + анимация появления/таяния).
  *    Она НЕ содержала целевого слова (общая фраза), поэтому компактный бейдж
  *    не понадобился: целевое слово видно картинкой на карточке, а задание
  *    озвучено mp3-склейкой «soberislovo + слово» - озвучка не тронута.
- * B. Название «Собери слово» убрано из шапки (решение §8.4 волны v1 отменено
- *    владельцем). Центр шапки пуст; название в mp3-задании раунда - осталось.
+ * B. В центре короткий заголовок из ролика. На победе он сменяется похвалой.
  * C. Воздух в шапке: контейнерный фикс (паддинги полосы + высота по самой
  *    высокой кнопке), общие BackButton/MusicButton не тронуты - паттерн
  *    memory → game v2 → missing-letter → bubbles → build-sentence.
- *
- * Примечание: слово «Собери слово» встречается в комментариях экрана - это
- * ссылки на mp3-задание раунда (аудио), а не разметка; тест проверяет именно
- * отсутствие разметки/стилей/констант, а не подстроку в файле целиком.
  */
 describe('шапка build-word чистая (волна v3)', () => {
   const screenSrc = fs.readFileSync(
@@ -53,13 +48,12 @@ describe('шапка build-word чистая (волна v3)', () => {
     expect(screenSrc).toMatch(/hasUserGesture\(\)/);
   });
 
-  it('B: разметки/стилей названия в шапке нет (titleBox/titleText удалены)', () => {
-    expect(screenSrc).not.toMatch(/titleBox/);
-    expect(screenSrc).not.toMatch(/titleText/);
-    expect(screenSrc).not.toMatch(/accessibilityRole="header"/);
+  it('B: цветной заголовок меняется на победе, котёнок в портрете ниже шапки', () => {
+    expect(screenSrc).toContain("<ColoredWord text={celebrating ? 'Молодец!' : 'Собери слово!'}");
+    expect(screenSrc).toContain('top: topBarH + groupLayout.paddingTop');
   });
 
-  it('B: шапка - «Назад» слева, правая группа 💡/🔄/музыка, без центрального текста', () => {
+  it('B: шапка - «Назад» слева, правая группа 💡/🔄/музыка', () => {
     expect(screenSrc).toMatch(/import BackButton from/);
     expect(screenSrc).toMatch(/<BackButton \/>/);
     expect(screenSrc).toMatch(/<MusicButton hideOnPhone \/>/);
@@ -115,15 +109,9 @@ describe('шапка build-word чистая (волна v3)', () => {
     expect(screenSrc).toMatch(/import \{ getScreenRole, getGroupLayout \} from '\.\.\/utils\/groupLayout'/);
     expect(screenSrc).toMatch(/styles\.gameGroup/);
     expect(screenSrc).toMatch(/\{ justifyContent: groupLayout\.justifyContent, paddingTop: groupLayout\.paddingTop \}/);
-    // зазоры группы (волна spacing 2026-11-18): две щели - карточка↔слоты и
-    // слоты↔слоги; ландшафт телефона аккуратный +2, портрет телефона с «вплотную»
-    // s(2) вырос до s(12)/s(8) - просил владелец («отступы побольше»)
-    expect(screenSrc).toMatch(
-      /const gapCardSlots = portraitPhone \? r\.s\(12\) : tabletPortrait \? r\.s\(16\) : landscapePhone \? r\.s\(10\) : r\.s\(14\)/,
-    );
-    expect(screenSrc).toMatch(
-      /const gapSlotsTray = portraitPhone \? r\.s\(8\) : tabletPortrait \? r\.s\(12\) : landscapePhone \? r\.s\(10\) : r\.s\(12\)/,
-    );
+    // У плиток и слотов одинаковые размеры, даже если длины слогов различаются.
+    expect(screenSrc.match(/width=\{slotW\}/g)).toHaveLength(2);
+    expect(screenSrc.match(/height=\{slotH\}/g)).toHaveLength(2);
     expect(screenSrc).toMatch(/\{ marginTop: gapCardSlots, minHeight: slotH \}/);
     expect(screenSrc).toMatch(/marginTop: gapSlotsTray/);
     // карточка от РЕАЛЬНЫХ ширин - вылет невозможен по построению (урок 650f833)
@@ -142,14 +130,14 @@ describe('шапка build-word чистая (волна v3)', () => {
     expect(screenSrc).toMatch(/const tabletPortrait = tabletViewport && r\.height > r\.width/);
     expect(screenSrc).toMatch(/const portraitScope = portraitPhone \|\| tabletPortrait/);
     // Картинка - герой портрета: кап ×2 прежнего r.s(110), высота без /1.15
-    expect(screenSrc).toMatch(/portraitScope \? r\.s\(220\) : r\.s\(r\.isSmall \? 72 : r\.isTablet \? 150 : 110\)/);
+    expect(screenSrc).toMatch(/portraitScope \? r\.s\(220\)/);
     expect(screenSrc).toMatch(/portraitScope \? emojiAvailH : Math\.floor\(emojiAvailH \/ 1\.15\)/);
     // Бюджет точен: minHeight ряда слогов учтён (trayMinH); обе щели группы
-    expect(screenSrc).toMatch(/const trayMinH = buttonH \* trayRows \+ r\.s\(10\)/);
-    expect(screenSrc).toMatch(/const slotsWordsH = slotH \+ trayMinH \+ gapCardSlots \+ gapSlotsTray \+ trayBottomPad/);
+    expect(screenSrc).toContain('const trayMinH = slotH + trayBottomPad');
+    expect(screenSrc).toContain('const slotsWordsH = slotH + trayMinH + gapCardSlots + gapSlotsTray');
     // Слоты/кнопки лотка на портрете телефона не крупнее карточки, тап-зоны ≥ 44
-    expect(screenSrc).toMatch(/portraitPhone \? 96 : 130\)/);
-    expect(screenSrc).toMatch(/portraitPhone \? 96 : 120\)/);
+    expect(screenSrc).toContain('const slotH = Math.max(56, Math.min(slotW,');
+    expect(screenSrc).toMatch(/portraitPhone \? 94 : 120\)/);
     // Праздник: кнопки всегда под карточкой на портрете - карточка по центру экрана
     expect(screenSrc).toMatch(/const canFitSide = r\.width >= 360 && !portraitScope/);
     // Тап-зона кнопок победы ≥ 48 на портрете; подписи однострочные

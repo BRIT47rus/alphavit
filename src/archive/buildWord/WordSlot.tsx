@@ -1,7 +1,7 @@
 // Слот для слога - субкомпонент экрана «Собери слово». Разнесено из
 // src/app/build-word.tsx, поведение (Reanimated-значения, эффекты) не изменено.
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Text, StyleSheet, TouchableOpacity, View, type ViewStyle } from 'react-native';
+import { Platform, Text, StyleSheet, TouchableOpacity, type ViewStyle } from 'react-native';
 import Reanimated, {
   useSharedValue,
   useAnimatedStyle,
@@ -14,9 +14,8 @@ import Reanimated, {
   Easing,
 } from 'react-native-reanimated';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES } from '../../utils/sharedStyles';
-import { syllableColor } from '../../utils/buildWordColors';
-import BlockRim from './BlockRim';
+import { SKY_LETTER } from '../../utils/sharedStyles';
+import BlockRim, { tileColor } from './BlockRim';
 import type { ShuffledSyllable, TouchableOpacityRef } from './types';
 
 // Фокус клавиатурой - обводка accentBlue (web, паттерн PressButton).
@@ -34,38 +33,6 @@ const styles = StyleSheet.create({
   slot: {
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  slotEmpty: {
-    backgroundColor: APP_THEME.surfaceMuted,
-    borderWidth: 3,
-    borderColor: APP_THEME.borderWarm,
-    borderStyle: 'dashed',
-    // Мягкая подложка пустых слотов (блок E, по аналогии со study)
-    ...SIZES.shadowSm,
-  },
-  slotFilled: {
-    ...SIZES.shadowMd,
-  },
-  slotText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textOnAccent,
-  },
-  slotInner: {
-    flex: 1,
-    width: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  slotNumber: {
-    position: 'absolute',
-    top: 4,
-    left: 6,
-    fontSize: 14,
-    fontWeight: '600',
-    color: APP_THEME.slotNumberText,
-  },
-  slotDot: {
-    color: APP_THEME.borderWarm,
   },
   slotUndo: {
     position: 'absolute',
@@ -226,32 +193,26 @@ function WordSlot({
         style={[
           styles.slot,
           {
-            minWidth: width,
+            width,
             height,
             borderRadius: radius,
             marginHorizontal: margin,
           },
-          syllable
-            ? styles.slotFilled
-            : [
-                styles.slotEmpty,
-                // Обводка следующего слота - цветом правильного слога (2.7)
-                isNext && !celebrating && { borderColor: correctColor ?? APP_THEME.accentBlue },
-              ],
           focused ? FOCUS_RING : null,
         ]}
       >
         {syllable ? (
           <>
-            <BlockRim color={syllableColor(syllable.sound)} />
-            <Text style={[styles.slotText, { fontSize: Math.min(font, width * 0.97 / syllable.text.length) }]}>{syllable.text}</Text>
+            <BlockRim color={tileColor(syllable.id)} radius={radius} />
+            <Text style={[SKY_LETTER, { fontSize: font }]}>{syllable.text}</Text>
             {!celebrating && <Text style={[styles.slotUndo, { fontSize: Math.max(12, font * 0.4) }]}>↩️</Text>}
           </>
         ) : (
-          <View style={styles.slotInner}>
-            <Text style={styles.slotNumber}>{index + 1}</Text>
-            <Text style={styles.slotDot}>•</Text>
-          </View>
+          <>
+            <BlockRim color={APP_THEME.sky.empty} radius={radius}
+              edge={isNext && !celebrating ? correctColor ?? undefined : undefined} />
+            <Text style={[SKY_LETTER, { fontSize: font, color: APP_THEME.sky.question }]}>?</Text>
+          </>
         )}
         {syllable && !reduceMotion && (
           <Reanimated.View

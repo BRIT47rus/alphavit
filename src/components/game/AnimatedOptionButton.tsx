@@ -17,7 +17,8 @@ import Animated, {
 import type { SharedValue } from 'react-native-reanimated';
 import { playSfx } from '../../utils/sounds';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES } from '../../utils/sharedStyles';
+import { SIZES, SKY_KEY, SKY_LETTER } from '../../utils/sharedStyles';
+import TileShine from '../TileShine';
 import type { WordEntry } from '../../data/bubbles';
 
 const BALLOONS = [
@@ -401,6 +402,7 @@ function AnimatedOptionButton({
           styles.optionButtonBase,
           !balloon && SIZES.shadowLg,
           animStyle,
+          !balloon && !isRight && SKY_KEY,
           // Праздник: мягкое свечение угаданной буквы (токен sparkGlow, не литерал;
           // статично - анимация boxShadow в worklet на web даёт deprecation-варнинг)
           !balloon && celebrationState === 'correct-revealed'
@@ -417,7 +419,12 @@ function AnimatedOptionButton({
               color: isWrong ? APP_THEME.redTextDark : isRight ? APP_THEME.greenTextDark : APP_THEME.textOnAccent,
             }]}>{letter}</Text>
           </>
-        ) : <Text style={[styles.optionText, { fontSize: font }]}>{letter}</Text>}
+        ) : (
+          <>
+            <TileShine />
+            <Text style={[styles.optionText, SKY_LETTER, { fontSize: font }]}>{letter}</Text>
+          </>
+        )}
 
         {/* мягкий пульс рамки подсказки после 3 ошибок (волна B, B4):
             кольцо 3 px accentGreen поверх кнопки, opacity 1↔0.6; reduceMotion -

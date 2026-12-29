@@ -1,17 +1,23 @@
-import { Image } from 'expo-image';
+import TileShine from '../../components/TileShine';
 import { StyleSheet, View } from 'react-native';
+import { APP_THEME } from '../../utils/theme';
+import { SIZES, SKY_KEY } from '../../utils/sharedStyles';
 
-/** Открытая середина оставляет видимым цвет слога под рамкой. */
-export default function BlockRim({ color }: { color: string }) {
+/** Цвет закреплён за слогом при перемешивании, перелёте и возврате. */
+export function tileColor(id: number) {
+  const colors = [APP_THEME.accentOrange, APP_THEME.accentCyan, APP_THEME.accentRose,
+    APP_THEME.accentGreen, APP_THEME.accentBlue];
+  return colors[(id - 1) % colors.length];
+}
+
+export default function BlockRim({ color, radius, edge = APP_THEME.white }: {
+  color: string; radius: number; edge?: string;
+}) {
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View style={{ position: 'absolute', top: '9%', bottom: '9%', left: '5%', right: '5%', backgroundColor: color }} />
-      <Image
-        source={require('../../../assets/images/playsets/syllable-block.webp')}
-        style={StyleSheet.absoluteFill}
-        contentFit="fill"
-        transition={0}
-      />
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, color === APP_THEME.sky.empty ? SIZES.shadowTile : SKY_KEY, {
+      backgroundColor: color, borderRadius: radius, borderColor: edge, borderWidth: 3,
+    }]}>
+      <TileShine />
     </View>
   );
 }

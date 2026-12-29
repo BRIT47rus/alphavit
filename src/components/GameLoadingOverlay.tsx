@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import GradientBackground from './GradientBackground';
+import ScreenBackground from './ScreenBackground';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
@@ -147,7 +147,7 @@ export default function GameLoadingOverlay({ visible, progress, logo }: Props) {
       accessibilityLabel="Загрузка игры"
       importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
     >
-      <GradientBackground animated={!reduceMotion}>
+      <ScreenBackground preset="menu" decor={Platform.OS === 'web'} animated={!reduceMotion}>
         <View style={styles.center}>
           {logo != null && (
             <View style={styles.logoBadge}>
@@ -173,7 +173,7 @@ export default function GameLoadingOverlay({ visible, progress, logo }: Props) {
           )}
           <Text style={styles.caption}>{lang === 'en' ? 'Loading game…' : 'Загружаем игру…'}</Text>
         </View>
-      </GradientBackground>
+      </ScreenBackground>
     </Animated.View>
   );
 }

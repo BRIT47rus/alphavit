@@ -13,6 +13,7 @@ export const SIZES = {
   radiusMd: 16,
   radiusLg: 20,
   radiusXl: 24,
+  radiusPicture: 36,
   radiusRound: 999,
 
   // Отступы
@@ -23,6 +24,36 @@ export const SIZES = {
   paddingXl: 24,
 
   // Тени
+  shadowTile: {
+    boxShadow: [
+      { offsetX: 0, offsetY: 3, blurRadius: 0, color: APP_THEME.sky.keyLight },
+      { offsetX: 0, offsetY: 6, blurRadius: 10, color: APP_THEME.sky.tileShadow },
+    ],
+  } as ViewStyle,
+  // CSS-тени веб-пузыря реагируют на цвет оболочки и ночную тему.
+  shadowSoap: (hue: string, night: boolean) => [
+    `inset 0 0 0 2px ${APP_THEME.white}`,
+    `inset 0 -3px 5px 1px ${APP_THEME.soap.frost}`,
+    `inset 0 0 0 5px ${APP_THEME.soap.film}`,
+    `inset 0 0 13px 4px ${hue}`,
+    night ? `0 0 18px ${hue}` : `0 6px 10px ${APP_THEME.soap.shade}`,
+  ].join(','),
+  shadowHint: `0 0 0 3px ${APP_THEME.white}, 0 0 0 7px ${APP_THEME.soap.star}, 0 0 18px 8px ${APP_THEME.soap.ray}`,
+  shadowSoapControl: `0 4px 0 ${APP_THEME.sky.keyShade}, 0 6px 12px ${APP_THEME.soap.shade}`,
+  shadowFirefly: `0 0 5px 2px ${APP_THEME.soap.ray}, 0 0 14px 5px ${APP_THEME.soap.star}`,
+  shadowPuzzleKey: (edge: string) => [
+    `inset 0 3px 0 ${APP_THEME.lostStar.glare}`, `0 5px 0 ${edge}`,
+    `0 9px 13px ${APP_THEME.lostStar.shadow}`,
+  ].join(','),
+  shadowSticker: `0 5px 0 ${APP_THEME.sky.keyShade}, 0 8px 18px ${APP_THEME.lostStar.shadow}`,
+  shadowStarSlot: `inset 0 2px 3px ${APP_THEME.sky.keyShade}`,
+  shadowKey: {
+    boxShadow: [
+      { inset: true, offsetX: 0, offsetY: 2, blurRadius: 0, color: APP_THEME.sky.keyLight },
+      { inset: true, offsetX: 0, offsetY: -4, blurRadius: 0, color: APP_THEME.sky.keyShade },
+      { offsetX: 0, offsetY: 3, blurRadius: 4, color: APP_THEME.sky.tileShadow },
+    ],
+  } as ViewStyle,
   shadowSm: {
     boxShadow: [{ offsetX: 0, offsetY: 2, blurRadius: 4, color: APP_THEME.shadowSmColor }],
   },
@@ -36,6 +67,26 @@ export const SIZES = {
     boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 16, color: APP_THEME.shadowXlColor }],
   },
 } as const;
+
+/** Веб-оформление из ролика «КОТ». На нативных экранах остаются исходные стили. */
+export const SKY_HEADING: TextStyle | undefined = Platform.OS === 'web' ? {
+  fontFamily: 'Nunito',
+  fontWeight: '900',
+  color: APP_THEME.sky.caption,
+} : undefined;
+
+export const SKY_LETTER: TextStyle | undefined = Platform.OS === 'web'
+  ? { ...SKY_HEADING, color: APP_THEME.sky.ink }
+  : undefined;
+
+export const SKY_KEY: ViewStyle | undefined = Platform.OS === 'web'
+  ? {
+      ...SIZES.shadowKey,
+      backgroundImage: APP_THEME.sky.keyFace,
+      borderWidth: 2,
+      borderColor: APP_THEME.white,
+    } as ViewStyle
+  : undefined;
 
 /**
  * Цветная тень «в цвет карточки» (волна стиля 2026-12-07): мягкая тень

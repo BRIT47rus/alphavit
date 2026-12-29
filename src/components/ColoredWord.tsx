@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import { Platform, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { APP_THEME } from '../utils/theme';
-import { textShadowStyle } from '../utils/sharedStyles';
+import { SIZES, SKY_HEADING, textShadowStyle } from '../utils/sharedStyles';
 
 /**
  * Слово/заголовок, раскрашенный по буквам цветом «Буквоши» - как «БУКВОША»
@@ -40,7 +40,7 @@ const ColoredWord = forwardRef<View, ColoredWordProps>(function ColoredWord(
   { text, style, withShadow = false, wrapWords = false, accessibilityRole = 'text' },
   ref,
 ) {
-  const shadow = withShadow ? [textShadowStyle(0, 1, 3, APP_THEME.overlayDeep)] : [];
+  const shadow = withShadow && Platform.OS !== 'web' ? [textShadowStyle(0, 1, 3, APP_THEME.overlayDeep)] : [];
   let colorIndex = 0;
   if (Platform.OS !== 'web') {
     // Native (Android/Roboto): одна строка Text с вложенными цветными Text.
@@ -77,11 +77,10 @@ const ColoredWord = forwardRef<View, ColoredWordProps>(function ColoredWord(
   }
   const letters = (word: string) => Array.from(word).map((char, i) => {
     // /[a-zа-яё]/i без флага unicode: латиница + кириллица (буквы красим)
-    if (/[a-zа-яё]/i.test(char)) {
-      const color = LETTER_COLORS[colorIndex % LETTER_COLORS.length];
-      colorIndex += 1;
+    if (/[a-zа-яё!?]/i.test(char)) {
+      const color = LETTER_COLORS[colorIndex++ % LETTER_COLORS.length];
       return (
-        <Text key={`${i}-${char}`} style={[style, { color }, ...shadow]}>
+        <Text key={`${i}-${char}`} style={[style, SKY_HEADING, { color }]}>
           {char}
         </Text>
       );
@@ -100,6 +99,8 @@ const ColoredWord = forwardRef<View, ColoredWordProps>(function ColoredWord(
       accessibilityRole={accessibilityRole}
       accessibilityLabel={text}
       style={{ flexDirection: 'row', flexWrap: 'wrap',
+        ...(withShadow && { backgroundColor: APP_THEME.glassSolid,
+          borderRadius: SIZES.radiusLg, paddingHorizontal: SIZES.paddingSm }),
         ...(wrapWords && { justifyContent: 'center', columnGap: 5, maxWidth: '100%' }) }}
     >
       {wrapWords ? text.split(/\s+/).map((word, i) => (

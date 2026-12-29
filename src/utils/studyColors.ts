@@ -61,6 +61,7 @@ export function hexToRgba(hex: string, alpha: number): string {
 export const LETTER_COLORS: Record<string, string> = {};
 export const DARK_LETTER_COLORS: Record<string, string> = {};
 export const DEEP_LETTER_COLORS: Record<string, string> = {};
+export const CLOUD_LETTER_COLORS: Record<string, string> = {};
 
 // Буквы EN (латиница) - в той же палитре: ключи не пересекаются с кириллицей
 const IS_WEB = Platform.OS === 'web';
@@ -74,7 +75,11 @@ const nightDeepCss: string[] = [];
   alphabet.forEach((letter, i) => {
     const palette = vowels.includes(letter) ? VOWEL_COLORS : CONSONANT_COLORS;
     const base = palette[i % palette.length];
-    LETTER_COLORS[letter] = base;
+    const ink = vowels.includes(letter) ? APP_THEME.cloudCard.vowels : APP_THEME.cloudCard.consonants;
+    CLOUD_LETTER_COLORS[letter] = ink[i % ink.length];
+    // На вебе осветляем только фон клавиш, сохраняя различие гласных и согласных.
+    // Тёмная версия изученных букв и цвета текста ниже рассчитываются от исходной палитры.
+    LETTER_COLORS[letter] = IS_WEB ? lightenHex(base, 0.15) : base;
     DARK_LETTER_COLORS[letter] = darkenHex(base, 0.28);
     const lightDeep = darkenHex(base, 0.5);
     if (IS_WEB) {

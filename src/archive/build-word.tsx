@@ -15,7 +15,8 @@ import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import { SkiaConfettiOnDemand as Confetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
 import Mascot, { type MascotPose } from '../components/Mascot';
-import BlockRim from './buildWord/BlockRim';
+import BlockRim, { tileColor } from './buildWord/BlockRim';
+import ColoredWord from '../components/ColoredWord';
 import WordSlot from './buildWord/WordSlot';
 import SyllableButton from './buildWord/SyllableButton';
 import WordCard from './buildWord/WordCard';
@@ -31,9 +32,8 @@ import { ymGameWin } from '../utils/metrikaGame';
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { APP_THEME } from '../utils/theme';
 import { getScreenRole, getGroupLayout } from '../utils/groupLayout';
-import { SIZES, SCREEN_STYLES } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES, SKY_LETTER } from '../utils/sharedStyles';
 import { shuffle } from '../utils/randomize';
-import { syllableColor } from '../utils/buildWordColors';
 import { playVoiceSequence } from '../utils/voiceSequence';
 import { ACTION_DURATIONS_MS } from '../utils/actionAudio';
 import { SYLLABLE_DURATIONS_MS } from '../utils/syllableAudio';
@@ -690,7 +690,7 @@ export default function BuildWordScreen() {
       const land = () => {
         if (flyingRef.current === syl) commitPlacement(syl, slotIndex);
       };
-      setFlying({ id: syl.id, text: syl.text, color: syllableColor(syl.sound) });
+      setFlying({ id: syl.id, text: syl.text, color: tileColor(syl.id) });
       playSfx('whoosh'); // короткий «свист» полёта (три варианта, без вибрации)
       // Страховка (1.6): если measureInWindow не вызовется (размонтирование, веб-глюк),
       // flyingRef «залипнет» и все тапы заблокируются - добиваем placement принудительно
@@ -937,19 +937,13 @@ export default function BuildWordScreen() {
   const paddingH = r.padding;
 
   const availW = r.width - paddingH * 2;
-  const maxSlots = Math.max(totalSlots, 3);
-  // Ширина слота: минимум 56 (детская тап-зона), потолок 120 (1.5); зазор = margin × 2 на слот
-  const slotMargin = 5;
-  const slotW = Math.max(56, Math.min(Math.floor((availW - slotMargin * 2 * maxSlots) / maxSlots), 120));
-  // Защита от переполнения: если ряд не влезает - зазор между слотами 3px, ширину слота не трогаем
-  const rowOverflow = slotW * maxSlots + slotMargin * 2 * maxSlots > availW;
-  const slotGap = rowOverflow ? 3 : slotMargin;
-  const slotH = Math.max(60, Math.floor(Math.min(r.height * 0.24, portraitPhone ? 96 : 130)));
-  const slotFont = Math.floor(slotH * 0.52);
-
-  const buttonH = Math.max(56, Math.floor(Math.min(r.height * 0.22, portraitPhone ? 96 : 120)));
-  // Портрет телефона: высота слога (тап-зона) не меняется, шрифт ограничен -
-  // при 62 px «ВЕДЬ» шире ряда, два слога вылезали за края (320 px)
+  // Два одинаковых ряда, по одной плитке на слог. Длинные слоги уменьшаем
+  // внутри своей плитки, чтобы при перелёте соседние кнопки не смещались.
+  const slotGap = r.width < 360 ? 4 : r.width < 600 ? 6 : 9;
+  const slotW = Math.max(56, Math.min(140, Math.floor(availW / totalSlots) - slotGap * 2));
+  const slotH = Math.max(56, Math.min(slotW, Math.floor(r.height * 0.18), portraitPhone ? 94 : 120));
+  const tileFont = (text: string) => Math.floor(Math.min(slotH * 0.55, (slotW - 14) / (0.93 * text.length)));
+  const slotRadius = slotH < 76 ? SIZES.radiusMd : SIZES.radiusXl;
 
   // ─── Заглушка РСЯ внизу (волна build-word-rsy, 2026-11-18) ───
   // ТОЛЬКО портрет телефона (INCLUDE_TABLET_PORTRAIT - выключатель планшетов,
@@ -969,39 +963,6 @@ export default function BuildWordScreen() {
   const rsyGapTop = rsyShown ? BANNER_SAFE_GAP : 0;
   const rsyAreaH = rsyShown ? rsyGapTop + rsySize.height : 0;
 
-      // ─── Лоток слогов: ширина ряда по построению ─────────────
-      // Хром кнопки слога: trayPadH×2 + рамка 3×2 (SyllableButton); на портрете
-      // паддинг компактный r.s(12) (дефолт 22) - вместе с шрифтом-капом даёт
-      // однорядный лоток на 320 px даже для 4-сложных (Е|ДИ|НО|РОГ).
-      const compactTray = portraitPhone && totalSlots === 4;
-      const trayPadH = compactTray ? 5 : portraitPhone ? r.s(12) : 22;
-      const trayChromeW = trayPadH * 2 + 6;
-      const trayRowW = availW;
-      // Шрифт слогов: кап из условия «ряд гарантированно влезает» (0.95em/буква -
-      // запас над live-метриками жирного кириллического текста, максимум 0.894
-      // у Roboto/Android; canvas-замер всех 89 слов пула, 2026-11-18). Высота
-      // тап-зоны (buttonH) не меняется - ужимается только шрифт.
-      const trayFontFit = Math.max(
-        18,
-        Math.floor(
-          (trayRowW - slotGap * 2 * totalSlots - trayChromeW * totalSlots) /
-            (0.95 * word.syllables.reduce((n, s) => n + s.text.length, 0)),
-        ),
-      );
-      const buttonFont = Math.floor(
-        Math.min(buttonH * 0.52, 44, trayFontFit),
-      );
-      // Оценка ширины ряда и числа рядов (страховка на сверхузких окнах, где
-      // шрифт упёрся в минимум 18): недо-резерв накрыл бы лоток РСЯ-полосой,
-      // пере-резерв лишь ужимает карточку - наезд невозможен по построению.
-      const trayNeedW =
-        word.syllables.reduce(
-          (sum, s) => sum + trayChromeW + buttonFont * 0.95 * s.text.length,
-          0,
-        ) + slotGap * 2 * totalSlots;
-      const trayRows = compactTray ? 1 : Math.max(1, Math.ceil(trayNeedW / trayRowW));
-  const slotRadius = r.isSmall ? SIZES.radiusSm : SIZES.radiusLg;
-  const buttonRadius = slotRadius;
 
   const skipSize = r.isSmall ? 48 : 52;
   const mascotSize = r.s(r.isSmall ? 40 : 56);
@@ -1030,57 +991,29 @@ export default function BuildWordScreen() {
   const groupLayout = getGroupLayout(
     getScreenRole({ isMobilePhone: r.isMobilePhone, isLandscape: r.isLandscape, tabletViewport }),
   );
-  // Зазоры группы (волна spacing 2026-11-18): просьба владельца - больше
-  // воздуха между карточкой, слотами и слогами. Раньше была одна щель
-  // groupGap (портрет телефона s(2) - «слоги вплотную» по образцу
-  // build-sentence, остальные роли SIZES.paddingSm). Теперь две независимые
-  // щели: карточка↔слоты (главный воздух) и слоты↔слоги. Ландшафт телефона
-  // аккуратно +2 px на щель - запас под группой там ~16 px; десктоп/планшет -
-  // место есть. Бюджет slotsWordsH учитывает обе щели (карточка пересчитана).
-  const landscapePhone = r.isMobilePhone && r.isLandscape;
-  const gapCardSlots = portraitPhone ? r.s(12) : tabletPortrait ? r.s(16) : landscapePhone ? r.s(10) : r.s(14);
-  const gapSlotsTray = portraitPhone ? r.s(8) : tabletPortrait ? r.s(12) : landscapePhone ? r.s(10) : r.s(12);
-  // Нижний воздух лотка слогов: на портрете ужат до s(2) - лоток сидит у
-  // РСЯ-полосы, тап-зоны слогов (buttonH ≥ 56) не уменьшены.
-  const trayBottomPad = portraitPhone ? r.s(2) : r.s(16);
-  // Слоты + слоги (с резервом на перенос ряда на сверхузких окнах) + зазоры
-  // группы - игровой штат (худший случай бюджета карточки; на победе слоты/
-  // слоги исчезают, места только больше). trayMinH - фактическая minHeight
-  // ряда слогов (buttonH×рядов + s(10) воздуха) - бюджет совпадает с фактом.
-  const trayMinH = buttonH * trayRows + r.s(10);
-  const slotsWordsH = slotH + trayMinH + gapCardSlots + gapSlotsTray + trayBottomPad;
+  const gapCardSlots = r.height < 400 ? 10 : portraitPhone ? 14 : 22;
+  const gapSlotsTray = r.height < 400 ? 12 : portraitPhone ? 18 : 24;
+  const trayBottomPad = portraitPhone ? 6 : r.s(12);
+  const trayMinH = slotH + trayBottomPad;
+  const slotsWordsH = slotH + trayMinH + gapCardSlots + gapSlotsTray;
   // Резерв РСЯ-полосы (портрет телефона) и нижних sibling-полос вычтен из
   // бюджета карточки - по образцу build-sentence (этап C, 2026-11-18):
   // rsyAreaH - полоса РСЯ, bannerHeight - AdBanner (планшет/десктоп web),
   // paddingTop группы - воздух над карточкой (портретные роли: s(8)).
-  // Для ландшафта/десктопа вычитаемые не меняют итог: там кап r.s(110/150)
-  // связывает раньше высоты (проверено замерами «до/после» до px).
   const cardSpaceH =
     r.height - topBarH - slotsWordsH - rsyAreaH - bannerHeight - groupLayout.paddingTop;
   const emojiAvailH = cardSpaceH - 26; // 26 - вертикальный хром карточки (padV 20 + рамка 6)
 
-  // Ширина карточки - от РЕАЛЬНЫХ ширин (урок 650f833 в build-sentence: web
-  // r.padding = 24, карточка 270 была шире контейнера 252 → вылет на победе).
-  // winRowPadH - паддинг строки «карточка + кнопки», cardPadH прокидывается
-  // в WordCard (портрет s(10) vs 18 - как SentenceCard.padH).
   const winRowPadH = portraitPhone ? r.s(4) : r.s(12);
   const cardMaxW = Math.min(r.width, r.contentMaxWidth) - winRowPadH * 2;
-  const cardPadH = portraitPhone ? r.s(10) : 18;
+  const cardPadH = 10;
   // Хром карточки по ширине: cardPadH×2 + рамка 3×2 (WordCard.styles.wordCard)
   const wordCardChromeW = cardPadH * 2 + 6;
-  // Эмодзи на победе: на маленьких экранах рост умереннее, чтобы не переполнить высоту (2.3).
-  // Волна build-word-portrait (2026-11-18): на портрете телефона И планшета
-  // картинка/видео - герой экрана; прежний кап r.s(110) связывал раньше
-  // высоты/ширины (320×568: 94 px, 768×1024: 110 px при сотнях px воздуха).
-  // Новый фикс-кап портрета = ×2 прежнего (r.s(220)); высотный кап - весь
-  // emojiAvailH без страховочного /1.15 (победный рост учтён reservedEmojiBox,
-  // а не запасом высоты карточки в игре). Ландшафт/десктоп - прежние капы и
-  // /1.15 (замеры до px не меняются: кап 110/150 связывает там раньше).
   const winEmojiScale = r.isSmall ? 1.3 : 1.5;
   const emojiSize = Math.max(
     52, // минимум (детская тап-зона) - на сверхузких окнах может перевесить ширинный кап
     Math.min(
-      portraitScope ? r.s(220) : r.s(r.isSmall ? 72 : r.isTablet ? 150 : 110),
+      portraitScope ? r.s(220) : r.s(r.isSmall ? 72 : 184),
       portraitScope ? emojiAvailH : Math.floor(emojiAvailH / 1.15),
       // Вылет невозможен по построению: победный резерв-контейнер картинки
       // (emojiSize × winEmojiScale + 8 - EMOJI_BOX_PAD в WordCard) вместе с
@@ -1106,7 +1039,7 @@ export default function BuildWordScreen() {
   const sideBtnPadH = r.s(14);
   // Маскот живёт ВЫШЕ ряда кнопок слогов (не перекрывает их даже на маленьких
   // экранах); на портрете телефона - ещё и над РСЯ-полосой (как в build-sentence)
-  const mascotBottom = (r.isSmall ? 16 : 24) + buttonH + bannerHeight + rsyAreaH;
+  const mascotBottom = (r.isSmall ? 16 : 24) + slotH + bannerHeight + rsyAreaH;
 
   // Маскот: happy → sad → thinking → hint → idle (2.6)
   const mascotPose: MascotPose = celebrating
@@ -1122,15 +1055,13 @@ export default function BuildWordScreen() {
   const isGolden = (wordIndex + 1) % 5 === 0;
   // Обводка следующего слота - цветом правильного слога (2.7)
   const nextCorrect = nextEmpty === -1 ? null : round.shuffled.find((s) => !s.used && s.originalIndex === nextEmpty) ?? null;
-  const nextCorrectColor = nextCorrect ? syllableColor(nextCorrect.sound) : null;
+  const nextCorrectColor = nextCorrect ? tileColor(nextCorrect.id) : null;
+  const headingSize = Math.min(42, topBarBtnH * 0.7,
+    Math.max(14, (availW - topBarBtnH - hintBtnSize - skipSize - (r.isMobilePhone ? 32 : 98)) / 7.8));
 
   return (
     <ScreenBackground preset="buildWord">
       <SafeAreaView style={styles.safeArea}>
-        {/* Шапка: назад · 💡/🔄/музыка справа, центр пуст. Счётчики (рекорд/✅/⭐)
-            убраны (волна 2026-11-16), название «Собери слово» убрано (волна v3,
-            блок B - прежнее решение §8.4 отменено владельцем): данные продолжают
-            писаться в AsyncStorage, UI их больше не показывает. */}
         <View
           style={[
             styles.topBar,
@@ -1138,6 +1069,13 @@ export default function BuildWordScreen() {
           ]}
         >
           <BackButton />
+
+          <View pointerEvents="none" style={r.width >= 700 ? styles.headingCenter : undefined}>
+            <View style={styles.heading}>
+              <ColoredWord text={celebrating ? 'Молодец!' : 'Собери слово!'}
+                style={{ fontSize: headingSize, fontWeight: '900' }} />
+            </View>
+          </View>
 
           <View style={styles.headerButtons}>
             <PressButton
@@ -1286,7 +1224,7 @@ export default function BuildWordScreen() {
                     height={slotH}
                     radius={slotRadius}
                     margin={slotGap}
-                    font={slotFont}
+                    font={p ? tileFont(p.text) : slotH * 0.74}
                     pulseToken={slotPulseToken}
                     correctColor={nextCorrectColor}
                     reduceMotion={reduceMotion}
@@ -1298,13 +1236,9 @@ export default function BuildWordScreen() {
                 ))}
               </View>
 
-              {/* Доступные слоги. flexWrap - страховка на сверхузких окнах
-                  (шрифт-кап trayFontFit гарантирует один ряд на ≥ 320 px);
-                  minHeight по оценке рядов - бюджет карточки совпадает с фактом. */}
               <View
                 style={[
                   styles.syllablesRow,
-                  { flexWrap: 'wrap' },
                   {
                     marginTop: gapSlotsTray,
                     paddingBottom: trayBottomPad,
@@ -1317,13 +1251,12 @@ export default function BuildWordScreen() {
                     key={s.id}
                     syl={s}
                     index={i}
-                    color={syllableColor(s.sound)}
-                    height={buttonH}
-                    radius={buttonRadius}
+                    color={tileColor(s.id)}
+                    height={slotH}
+                    radius={slotRadius}
                     margin={slotGap}
-                    width={compactTray ? slotW : undefined}
-                    font={compactTray ? Math.min(buttonFont, (slotW - trayChromeW) / (s.text.length * 0.94)) : buttonFont}
-                    padH={trayPadH}
+                    width={slotW}
+                    font={tileFont(s.text)}
                     wrong={wrong}
                     hintId={hintSyllableId}
                     celebrating={celebrating}
@@ -1360,7 +1293,7 @@ export default function BuildWordScreen() {
             pointerEvents="none"
             style={[styles.flyBadge, flyStyle]}
           >
-            <BlockRim color={flying.color} />
+            <BlockRim color={flying.color} radius={SIZES.radiusMd} />
             <Text style={styles.flyText}>{flying.text}</Text>
           </Reanimated.View>
         )}
@@ -1381,7 +1314,9 @@ export default function BuildWordScreen() {
         {/* Котёнок-маскот: радуется победе, подсказывает при затруднении */}
         <View pointerEvents="none" style={[
           { position: 'absolute', left: r.s(8) },
-          portraitPhone ? { top: topBarPadTop, left: paddingH + topBarBtnH + 8 } : { bottom: mascotBottom },
+          portraitPhone
+            ? { top: topBarH + groupLayout.paddingTop + SIZES.paddingSm, left: SIZES.paddingXs }
+            : { bottom: mascotBottom },
         ]}>
           <Mascot pose={mascotPose} size={mascotSize} reduceMotion={reduceMotion} />
         </View>
@@ -1434,9 +1369,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  // chip / chipEmoji / chipValue - компонент ScoreChip.tsx удалён вместе со
-  // счётчиками шапки (волна 2026-11-16, блок A); flex-блок с названием из
-  // центра шапки удалён (волна v3, блок B)
+  headingCenter: {
+    ...StyleSheet.absoluteFill,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  heading: {
+    backgroundColor: APP_THEME.white,
+    paddingHorizontal: SIZES.paddingMd,
+    borderRadius: SIZES.radiusRound,
+    ...SIZES.shadowSm,
+  },
 
   skipButton: {
     alignItems: 'center',
@@ -1533,9 +1476,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   flyText: {
-    fontWeight: 'bold',
-    fontSize: 20,
-    color: APP_THEME.textOnAccent,
+    ...SKY_LETTER,
+    fontSize: 21,
   },
   winFlash: {
     position: 'absolute',

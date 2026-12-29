@@ -35,7 +35,7 @@ import { getSyllableDuration } from '../utils/syllableAudio';
 import { getLetterDuration } from '../utils/letterAudio';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { APP_THEME } from '../utils/theme';
-import { SIZES } from '../utils/sharedStyles';
+import { SIZES, SKY_KEY, SKY_LETTER } from '../utils/sharedStyles';
 
 import {
   View,
@@ -1980,6 +1980,7 @@ export default function Match3Screen() {
                                 { scale: scales[rowIdx][colIdx] },
                               ],
                             },
+                            tile && tileMode === 'letter' && !isBomb && SKY_KEY,
                             isDragSource && styles.cellSelected,
                             isPicked && styles.cellPicked,
                             isHint && styles.cellHint,
@@ -1999,6 +2000,7 @@ export default function Match3Screen() {
                                     // на пастельных плитках белая буква давала 1.7–3.7:1
                                     color: APP_THEME.textOnAccent,
                                   },
+                                  SKY_LETTER,
                                 ]}
                               >
                                 {tile.letter}

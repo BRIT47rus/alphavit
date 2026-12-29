@@ -49,7 +49,8 @@ import { useTimers } from '../hooks/useTimers';
 import { useReduceMotion } from '../utils/motion';
 import { useResponsive } from '../utils/responsive';
 import { APP_THEME } from '../utils/theme';
-import { SCREEN_STYLES, SIZES } from '../utils/sharedStyles';
+import { SCREEN_STYLES, SIZES, SKY_KEY, SKY_LETTER } from '../utils/sharedStyles';
+import TileShine from '../components/TileShine';
 import { DARK_LETTER_COLORS, DEEP_LETTER_COLORS, LETTER_COLORS } from '../utils/studyColors';
 import { playSfx, refreshSoundSettings, stopActionSound, stopLetterSound, stopSyllableSound, stopWordSound } from '../utils/sounds';
 import { cancelVoiceSequence, playVoiceSequence, type VoiceStep } from '../utils/voiceSequence';
@@ -543,6 +544,7 @@ export default function LogopediyaBukvyScreen() {
                               : LETTER_COLORS[a.letter] ?? APP_THEME.surface,
                           opacity: !active ? 0.6 : pressed ? 0.8 : 1,
                         },
+                        active && SKY_KEY,
                       ]}
                       accessibilityRole="button"
                       accessibilityLabel={
@@ -552,16 +554,18 @@ export default function LogopediyaBukvyScreen() {
                       }
                       accessibilityState={{ disabled: !active }}
                     >
+                      {active && <TileShine />}
                       <Text
                         style={[
                           styles.alphaLetter,
+                          SKY_LETTER,
                           {
                             fontSize: tileFont,
                             color: !active
                               ? APP_THEME.textMuted
                               : isDone
-                                ? APP_THEME.surface
-                                : APP_THEME.textOnAccent,
+                                ? APP_THEME.white
+                                : APP_THEME.sky.ink,
                           },
                         ]}
                       >
