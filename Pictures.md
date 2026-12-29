@@ -1,5 +1,9 @@
 # Иллюстрации «Буквоши»
 
+## Лабиринты, 29.12.2026
+
+Иконка и заставка лежат в `laberint-game/assets/images/`. Для главной, каталога и страницы игры используем `showcase/src/assets/logos/laberint-kitten.png` из `laberint-game/public/maze-touch.png`. Обложка ссылок `showcase/src/assets/og/og-laberint.jpg` совпадает с `laberint-game/public/maze-cover.jpg`. Шесть игровых кадров без баннеров лежат в `showcase/src/assets/screens/laberint/`. [Оригиналы и описание](laberint-game/release/ART.md).
+
 ## «Алфавит» в браузере, 29.12.2026
 
 Для «Ъ» добавлен рисунок объявления с котёнком на кнопке (`assets/images/words/obyavlenie.webp`, прозрачный WebP 768×768, 50 КБ). Остальные 27 иллюстраций взяты из наборов слов и логопедии. Соответствия собраны в `src/data/studyVariants.ts`.
