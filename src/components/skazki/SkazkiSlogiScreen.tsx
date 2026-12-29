@@ -1,6 +1,6 @@
 import { petWin } from '../../utils/petRewards';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, SafeAreaView, StyleSheet, Text, View, type ScrollView, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { Asset } from 'expo-asset';
@@ -10,6 +10,7 @@ import ColoredWord from '../ColoredWord';
 import FlowButton from '../common/FlowButton';
 import MusicButton from '../MusicButton';
 import ScreenBackground from '../ScreenBackground';
+import ReadingLight from './ReadingLight';
 import { SKAZKI_SLOGI, type SkazkaPart, type SkazkaTale } from '../../data/skazkiSlogi';
 import { useReduceMotion } from '../../utils/motion';
 import { useResponsive } from '../../utils/responsive';
@@ -25,8 +26,7 @@ const PALETTE = [APP_THEME.accentBlue, APP_THEME.accentGreen, APP_THEME.accentOr
 const VOWELS = 'аеёиоуыэюя';
 /** Радиус луча фонарика: как --flash-r на сайте (clamp(72px, 13vw, 116px)). */
 const beamRadiusFor = (width: number) => Math.max(72, Math.min(116, Math.round(width * 0.13)));
-const FLASH_NEAR = 40; // «<киание> слога под лучом, px (как NEAR в flashlight.js)
-const FLASH_TOUCH_LIFT = 26; // на телефоне поднимаем луч над пальцем (как lineLift на сайте)
+const WEB = Platform.OS === 'web';
 const sylIdOf = (wordKey: string, i: number) => `skz-${wordKey}-${i}`;
 const sentenceKeyOfSylId = (id: string | null): string | null => {
   if (!id) return null;
@@ -62,6 +62,7 @@ type Bookmark = { read: Set<string>; line: number; total: number };
 
 export default function SkazkiSlogiScreen() {
   const r = useResponsive();
+  const scrollRef = useRef<ScrollView>(null);
   // Keep the family's place when switching books in the current library session.
   const [shelf, setShelf] = useState<Record<string, Bookmark>>({});
   const reduced = useReduceMotion();
@@ -102,7 +103,7 @@ export default function SkazkiSlogiScreen() {
           </View>
         </View>
 
-        <LogopediyaBody scrollKey={tale?.slug} r={r} contentStyle={[styles.content, { paddingHorizontal: r.padding }]}>
+        <LogopediyaBody scrollKey={tale?.slug} scrollRef={WEB && tale ? scrollRef : undefined} r={r} contentStyle={[styles.content, { paddingHorizontal: r.padding }]}>
           <View style={[styles.column, { maxWidth: 760 }]}>
             {tale === null ? (
               <View style={styles.stack}>
@@ -148,7 +149,7 @@ export default function SkazkiSlogiScreen() {
                 </SheetGrid>
               </View>
             ) : (
-              <TaleView key={tale.slug} tale={tale} saved={shelf[tale.slug]} onProgress={onProgress} />
+              <TaleView key={tale.slug} tale={tale} saved={shelf[tale.slug]} onProgress={onProgress} scrollRef={scrollRef} />
             )}
           </View>
         </LogopediyaBody>
@@ -158,7 +159,7 @@ export default function SkazkiSlogiScreen() {
 }
 
 /** Слог: гласные окрашены (как на витрине), согласные - обычным цветом текста. */
-function SyllableWord({
+const SyllableWord = React.memo(function SyllableWord({
   part,
   vowel,
   text,
@@ -174,6 +175,7 @@ function SyllableWord({
   playingSyl: string | null;
 }) {
   const syl = part.syl ?? [];
+  if (WEB && !syl.length) return <Text style={{ color: text }}>{part.t}</Text>;
   const plain = part.t.replace(/-/g, '');
   if (syl.length <= 1 || plain.length !== syl.join('').length) {
     const id = sylIdOf(wordKey, 0);
@@ -237,7 +239,7 @@ function SyllableWord({
       })}
     </Text>
   );
-}
+});
 
 function plainOf(sentence: SkazkaPart[]): string {
   return sentence.map((p) => p.t).join('').trim();
@@ -246,13 +248,17 @@ function plainOf(sentence: SkazkaPart[]): string {
 /** Ключ записи строки на витрине: skazka-<slug>-NN, NN - номер предложения в сказке (с 1). */
 const lineKey = (slug: string, n: number) => `skazka-${slug}-${String(n).padStart(2, '0')}`;
 
-function TaleView({ tale, saved, onProgress }: {
+function TaleView({ tale, saved, onProgress, scrollRef }: {
+  scrollRef: React.RefObject<ScrollView | null>;
   tale: SkazkaTale;
   saved?: Bookmark;
   onProgress: (slug: string, mark: Bookmark) => void;
 }) {
   const reduceMotion = useReduceMotion();
-  const sentences = tale.paragraphs.flatMap((p, pi) => p.map((s, si) => ({ key: `${pi}-${si}`, parts: s })));
+  const { width, height, isMobilePhone } = useResponsive();
+  const narrow = WEB && width < 600;
+  const sentences = React.useMemo(() =>
+    tale.paragraphs.flatMap((p, pi) => p.map((s, si) => ({ key: `${pi}-${si}`, parts: s }))), [tale]);
   const total = sentences.length;
   const [read, setRead] = useState<Set<string>>(() => new Set(saved?.read));
   const [line, setLine] = useState(saved?.line ?? 0);
@@ -261,7 +267,7 @@ function TaleView({ tale, saved, onProgress }: {
   const [active, setActive] = useState<string | null>(null);
   const [beam, setBeam] = useState<{ x: number; y: number } | null>(null);
   const [litSyl, setLitSyl] = useState<string | null>(null);
-  const [litSentence, setLitSentence] = useState<string | null>(null);
+  const litSentence = sentenceKeyOfSylId(litSyl);
   const [cardSize, setCardSize] = useState({ w: 0, h: 0 });
   const [burst, setBurst] = useState(0);
   const [status, setStatus] = useState('Нажми на строчку — её прочитают по слогам. Включи фонарик: станет ночью, светит луч.');
@@ -430,12 +436,13 @@ function TaleView({ tale, saved, onProgress }: {
 
     if (follow && typeof document !== 'undefined') {
       const node = document.getElementById(`skz-sent-${item.key}`);
-      if (node && typeof node.scrollIntoView === 'function') {
-        try {
-          node.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
-        } catch {
-          // прокрутка недоступна
-        }
+      const scroller = scrollRef.current as unknown as HTMLElement | null;
+      if (node && scroller) {
+        // scrollIntoView на телефоне сдвигает и внешний экран вместе с кнопкой «Назад».
+        const row = node.getBoundingClientRect();
+        const viewport = scroller.getBoundingClientRect();
+        const offset = row.top + row.height / 2 - (viewport.top + (viewport.height + 60) / 2);
+        scrollRef.current?.scrollTo({ y: Math.max(0, scroller.scrollTop + offset), animated: !reduceMotion });
       }
     }
 
@@ -505,17 +512,15 @@ function TaleView({ tale, saved, onProgress }: {
     }
   }
 
-  const tap = (i: number, key: string, parts: SkazkaPart[]) => {
+  const tap = (i: number, key: string) => {
     setActive(key);
-    setRead((prev) => {
-      if (prev.has(key)) return prev;
-      const next = new Set(prev);
-      next.add(key);
+    if (!read.has(key)) {
+      setRead(new Set(read).add(key));
       setBurst((b) => b + 1);
-      return next;
-    });
-    setTone('ok');
-    setStatus(`Прочитано ${Math.min(total, read.size + (read.has(key) ? 0 : 1))} из ${total}.${done ? '' : ' Читай дальше!'}`);
+    }
+    const count = read.size + (read.has(key) ? 0 : 1);
+    setTone(count === total ? 'win' : 'ok');
+    setStatus(`Прочитано ${count} из ${total}.${count === total ? '' : ' Читай дальше!'}`);
     playSentenceAt(i, false, false);
   };
 
@@ -535,6 +540,7 @@ function TaleView({ tale, saved, onProgress }: {
 
   const reset = () => {
     stopPlayback();
+    if (WEB) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
     completed.current = false;
     setLine(0);
     setRead(new Set());
@@ -546,73 +552,19 @@ function TaleView({ tale, saved, onProgress }: {
   const toggleFlash = () => {
     const next = !flash;
     setFlash(next);
-    if (next) {
+    setLitSyl(null);
+    if (next && !WEB) {
       const w = cardSize.w || 360;
       const h = cardSize.h || 320;
       setBeam({ x: Math.round(w / 2), y: Math.round(Math.min(h * 0.42, 190)) });
-      setLitSyl(null);
-      setLitSentence(null);
     } else {
       setBeam(null);
-      setLitSyl(null);
-      setLitSentence(null);
     }
     setStatus(next ? 'Фонарик включён: ночь и луч. Води пальцем или курсором по тексту.' : 'Фонарик выключен.');
     setTone('');
   };
 
-  /* Луч на вебе: client-координаты курсора/пальца -> позиция в карточке,
-     подсветка ближайшего слога (как litAt в flashlight.js) и строки. */
-  const updateBeamFromClient = useCallback((clientX: number, clientY: number) => {
-    const node = cardRef.current as unknown as HTMLElement | null;
-    if (!node || typeof node.getBoundingClientRect !== 'function') return;
-    const rect = node.getBoundingClientRect();
-    const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
-    const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
-    setBeam({ x, y });
-    if (typeof node.querySelectorAll !== 'function') {
-      setLitSyl(null);
-      setLitSentence(null);
-      return;
-    }
-    const els = node.querySelectorAll('[id^="skz-"]');
-    let best: string | null = null;
-    let bestD = Infinity;
-    for (const el of Array.from(els)) {
-      // Контейнер строки тоже начинается с skz- - луч ищем только по слогам.
-      if (el.id.startsWith('skz-sent-')) continue;
-      const er = el.getBoundingClientRect();
-      const dx = clientX < er.left ? er.left - clientX : clientX > er.right ? clientX - er.right : 0;
-      const dy = clientY < er.top ? er.top - clientY : clientY > er.bottom ? clientY - er.bottom : 0;
-      const d = dx * dx + dy * dy;
-      if (d < bestD) {
-        bestD = d;
-        best = el.id;
-      }
-    }
-    const near = bestD <= FLASH_NEAR * FLASH_NEAR ? best : null;
-    setLitSyl(near);
-    setLitSentence(sentenceKeyOfSylId(near));
-  }, []);
-
-  // Веб: луч следует за курсором/пальцем без нажатия (как pointermove на сайте).
-  useEffect(() => {
-    if (!flash || Platform.OS !== 'web') return;
-    const node = cardRef.current as unknown as HTMLElement | null;
-    if (!node || typeof node.addEventListener !== 'function') return;
-    const onPointer = (e: any) => {
-      const lift = e.pointerType === 'touch' ? FLASH_TOUCH_LIFT : 0;
-      updateBeamFromClient(e.clientX, e.clientY - lift);
-    };
-    node.addEventListener('pointermove', onPointer, { passive: true });
-    node.addEventListener('pointerdown', onPointer, { passive: true });
-    return () => {
-      node.removeEventListener('pointermove', onPointer);
-      node.removeEventListener('pointerdown', onPointer);
-    };
-  }, [flash, updateBeamFromClient]);
-
-  /* Нативный фолбэк (веб использует pointermove выше): луч за пальцем. */
+  /* Нативный фолбэк. На вебе лучом управляет ReadingLight. */
   const moveBeam = (pageX: number, pageY: number) => {
     setBeam({ x: pageX - cardOrigin.current.x, y: pageY - cardOrigin.current.y });
   };
@@ -633,13 +585,30 @@ function TaleView({ tale, saved, onProgress }: {
       <Praise trigger={burst} text="Молодец!" />
       <WinConfetti done={done} />
 
-      <View style={styles.actions}>
+      {WEB ? (
+        <View style={[styles.actions, styles.webActions]}>
+          <FlowButton title={flash ? '🔦 Выкл.' : '🔦 Фонарик'}
+            accessibilityLabel={flash ? 'Выключить фонарик' : 'Включить фонарик'}
+            variant={flash ? 'primary' : 'outline'} onPress={toggleFlash} reduceMotion={reduceMotion}
+            pillStyle={styles.tool} textStyle={styles.toolText} />
+          <FlowButton title={autoAll ? '⏹ Стоп' : line > 0 && !done ? '▶ Дальше' : narrow ? '▶ Читать' : '▶ Прочесть всё'}
+            accessibilityLabel={autoAll ? 'Остановить чтение' : line > 0 && !done ? 'Читать со строки ' + (line + 1) : 'Прочесть всё'}
+            variant={autoAll ? 'primary' : 'outline'} onPress={() => readAll(done ? 0 : line)} reduceMotion={reduceMotion}
+            pillStyle={styles.tool} textStyle={styles.toolText} />
+          <FlowButton title={narrow ? '↺' : '↺ Заново'} accessibilityLabel="Начать сказку заново"
+            variant="outline" onPress={reset} reduceMotion={reduceMotion}
+            pillStyle={styles.tool} textStyle={narrow ? styles.resetIcon : styles.toolText} />
+          {flash && isMobilePhone && height > width && (
+            <Text style={styles.flashHint}>Веди по словам · Листай справа ↕</Text>
+          )}
+        </View>
+      ) : <View style={styles.actions}>
         <FlowButton title={flash ? '🌙 Ночь: вкл' : '🔦 Фонарик'} variant={flash ? 'primary' : 'outline'} outlineColor={APP_THEME.accentBlueDark} onPress={toggleFlash} reduceMotion={reduceMotion} />
         {line > 0 && !done && !autoAll && <FlowButton title={'🔖 Со строки ' + (line + 1)}
           onPress={() => readAll(line)} reduceMotion={reduceMotion} />}
         <FlowButton title={autoAll ? '⏹ Остановить' : '▶ Прочесть всё'} variant="outline" outlineColor={APP_THEME.accentViolet} onPress={() => readAll(0)} reduceMotion={reduceMotion} />
         <FlowButton title="↺ Заново" variant="outline" outlineColor={APP_THEME.accentGreen} onPress={reset} reduceMotion={reduceMotion} />
-      </View>
+      </View>}
 
       <View
         ref={cardRef}
@@ -649,8 +618,9 @@ function TaleView({ tale, saved, onProgress }: {
         onResponderGrant={(e) => moveBeam(e.nativeEvent.pageX, e.nativeEvent.pageY)}
         onResponderMove={(e) => moveBeam(e.nativeEvent.pageX, e.nativeEvent.pageY)}
         onResponderRelease={() => setBeam(null)}
-        style={[styles.card, flash && styles.cardNight]}
+        style={[styles.card, narrow && { padding: 6 }, flash && styles.cardNight]}
       >
+        {WEB && flash && <ReadingLight card={cardRef} scrollRef={scrollRef} onHighlight={setLitSyl} playingSyl={playingSyl} />}
         {flash && beam ? (
           <View pointerEvents="none" style={styles.beamLayer}>
             <Svg
@@ -709,12 +679,12 @@ function TaleView({ tale, saved, onProgress }: {
                   ]}
                 >
                   <Pressable
-                    onPress={() => tap(n, key, parts)}
-                    onLongPress={() => playSentenceAt(n, false, false)}
+                    onPress={() => tap(n, key)}
+                    onLongPress={WEB && flash ? undefined : () => playSentenceAt(n, false, false)}
                     delayLongPress={350}
                     accessibilityRole="button"
                     accessibilityLabel={`Строчка: ${plainOf(parts)}`}
-                    style={styles.sentenceText}
+                    style={[styles.sentenceText, WEB && styles.webText, WEB && flash && { touchAction: 'none' }]}
                   >
                     <Text style={[styles.sentenceFont, { color: text }]}>
                       {parts.map((p, k) => (
@@ -724,8 +694,8 @@ function TaleView({ tale, saved, onProgress }: {
                           vowel={vowel}
                           text={text}
                           wordKey={`${key}-${k}`}
-                          litSyl={litSyl}
-                          playingSyl={playingSyl}
+                          litSyl={litSentence === key ? litSyl : null}
+                          playingSyl={isPlaying ? playingSyl : null}
                         />
                       ))}
                     </Text>
@@ -741,9 +711,9 @@ function TaleView({ tale, saved, onProgress }: {
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={isPlaying ? 'Остановить строчку' : 'Послушать строчку'}
-                    style={({ pressed }) => [styles.play, { opacity: pressed ? 0.7 : 1 }]}
+                    style={({ pressed }) => [styles.play, WEB && styles.webPlay, { opacity: pressed ? 0.7 : 1 }]}
                   >
-                    <Text style={styles.playText}>{isPlaying ? '⏹' : '▶'}</Text>
+                    <Text style={styles.playText}>{isPlaying ? '⏹' : WEB && isRead ? '✓' : '▶'}</Text>
                   </Pressable>
                 </View>
               );
@@ -790,6 +760,17 @@ const styles = StyleSheet.create({
   taleTitle: { fontSize: 18, fontWeight: '800', color: APP_THEME.textPrimary },
   taleNote: { fontSize: 13, color: APP_THEME.textSecondary },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
+  webActions: {
+    position: 'sticky', top: 0, zIndex: 6, gap: 6, paddingVertical: 4,
+    backgroundColor: APP_THEME.glassSolid, borderRadius: SIZES.radiusLg,
+    ...SIZES.shadowSm,
+  } as ViewStyle,
+  tool: { minHeight: 44, minWidth: 44, paddingHorizontal: 10, paddingVertical: 5 },
+  toolText: { fontSize: 15 },
+  resetIcon: { fontSize: 22 },
+  flashHint: { width: '100%', color: APP_THEME.nightTextSecondary, textAlign: 'center', fontSize: 13, fontWeight: '700' },
+  webText: { minHeight: 44, justifyContent: 'center' },
+  webPlay: { width: 44, height: 44, borderRadius: SIZES.radiusRound, zIndex: 5 },
   card: {
     backgroundColor: APP_THEME.surface,
     borderRadius: SIZES.radiusLg,
