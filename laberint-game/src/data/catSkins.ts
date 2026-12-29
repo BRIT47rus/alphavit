@@ -5,11 +5,22 @@
 // вернуться. Открываются суммой ЛУЧШИХ звёзд по всем уровням (максимум
 // 30 уровней × 4★ = 120). Выбор хранится в `@laberint_skin`.
 //
-// Рисуем аксессуар эмодзи над фирменным котом: новых ассетов не нужно,
-// а ребёнок видит, что «котик нарядился».
+// Наряд и окрас независимы. В любой игре аксессуары рисует AdventureSprite.
 // ─────────────────────────────────────────────────────────
 
-export type CatSkinId = 'none' | 'crown' | 'wizard' | 'pirate' | 'astro' | 'tophat' | 'bow' | 'scarf';
+export type CatPickupKind = 'gem' | 'wand' | 'parrot' | 'star' | 'coin' | 'heart' | 'snowflake';
+
+export type CatSkinId = 'none' | 'sailor' | 'crown' | 'wizard' | 'pilot' | 'pirate' |
+  'gardener' | 'astro' | 'tophat' | 'bow' | 'scarf';
+
+export const CAT_COATS = [
+  { id: 'ginger', label: 'Рыжий' },
+  { id: 'pearl', label: 'Снежный' },
+  { id: 'smoke', label: 'Дымчатый' },
+  { id: 'calico', label: 'Трёхцветный' },
+  { id: 'cocoa', label: 'Шоколадный' },
+] as const;
+export type CatCoatId = typeof CAT_COATS[number]['id'];
 
 export type CatSkin = {
   id: CatSkinId;
@@ -22,9 +33,12 @@ export type CatSkin = {
 
 export const CAT_SKINS: readonly CatSkin[] = [
   { id: 'none', emoji: '', label: 'Котёнок', needStars: 0 },
+  { id: 'sailor', emoji: '⚓', label: 'Моряк', needStars: 0 },
   { id: 'crown', emoji: '👑', label: 'Принц', needStars: 10 },
   { id: 'wizard', emoji: '🪄', label: 'Волшебник', needStars: 25 },
+  { id: 'pilot', emoji: '🛩️', label: 'Лётчик', needStars: 35 },
   { id: 'pirate', emoji: '🦜', label: 'Пират', needStars: 45 },
+  { id: 'gardener', emoji: '🌻', label: 'Садовник', needStars: 55 },
   { id: 'astro', emoji: '🪐', label: 'Космонавт', needStars: 70 },
   { id: 'tophat', emoji: '🎩', label: 'Джентльмен', needStars: 90 },
   { id: 'bow', emoji: '🎀', label: 'Нарядный', needStars: 105 },

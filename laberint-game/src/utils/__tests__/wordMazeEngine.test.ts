@@ -12,6 +12,10 @@ import {
   isStomp,
   overlaps,
   parallaxShift,
+  reachesCoin,
+  reachesSyllable,
+  runPuzzle,
+  runHint,
   RUN_CAT_H,
   RUN_FRIEND_GAP,
   RUN_FRIEND_SPEED,
@@ -106,7 +110,7 @@ describe('wordMazeEngine: трасса', () => {
       const again = buildRunLevel(sentence, { dogs: false });
       expect(level.bonuses).toEqual(again.bonuses);
       for (const b of level.bonuses) {
-        expect(['fish', 'shield', 'freeze']).toContain(b.kind);
+        expect(['fish', 'magnet']).toContain(b.kind);
         expect(b.x).toBeGreaterThan(level.startX + 1);
         expect(b.x).toBeLessThan(level.finishX);
         expect(b.y).toBeGreaterThan(2.5);
@@ -122,7 +126,46 @@ describe('wordMazeEngine: трасса', () => {
     expect(total).toBeGreaterThan(3);
   });
 
-  test('щенок-друг: есть только с пёсиками, посередине трассы', () => {
+  test('задания и монетки доступны во всех шести мирах', () => {
+    const worlds = new Set();
+    for (const sentence of RUN_SENTENCES) {
+      const level = buildRunLevel(sentence);
+      worlds.add(level.world.scene);
+      const quiz = runPuzzle(level);
+      expect(quiz.prompt.replace('…', quiz.answer)).toBe(sentence.text);
+      expect(quiz.choices.filter((choice) => choice === quiz.answer)).toHaveLength(1);
+      expect(new Set(quiz.choices).size).toBeGreaterThan(1);
+      const coin = level.coins[0]!;
+      const cat = { ...createRunner(level), x: coin.x };
+      expect(reachesCoin(cat, coin, false)).toBe(false);
+      expect(reachesCoin(cat, coin, true)).toBe(true);
+      expect(reachesCoin({ ...cat, x: cat.x + 3 }, coin, true)).toBe(false);
+      for (const dog of level.dogs) {
+        expect(level.platforms.some((p) => p.kind === 'block' && dog.minX - 0.5 < p.x + p.w && dog.maxX + 0.5 > p.x)).toBe(false);
+      }
+    }
+    expect(worlds.size).toBe(6);
+  });
+
+  test('пружина срабатывает на бегу, лёд продлевает скольжение, карамель тормозит', () => {
+    const right = { left: false, right: true, jumpPressed: false };
+    for (const sentence of RUN_SENTENCES) {
+      const level = buildRunLevel(sentence);
+      for (const pad of level.pads) {
+        const cat = { ...createRunner(level), x: pad.x + 0.2, vx: 4.6 };
+        const input = { ...right, right: pad.kind !== 'ice' };
+        const moved = stepRunner(cat, input, 32, level);
+        const basic = stepRunner(cat, input, 32, { ...level, pads: [] });
+        if (pad.kind === 'spring') {
+          expect(moved.vy).toBeLessThan(-11);
+          expect(stepRunner({ ...cat, vx: 0 }, { ...input, right: false }, 32, level).onGround).toBe(true);
+        } else if (pad.kind === 'syrup') expect(moved.x).toBeLessThan(basic.x);
+        else expect(moved.x).toBeGreaterThan(basic.x);
+      }
+    }
+  });
+
+  test('щенок-друг: доступен только с пёсиками и до первой встречи с ними', () => {
     for (const sentence of RUN_SENTENCES) {
       const withDogs = buildRunLevel(sentence, { dogs: true });
       const noDogs = buildRunLevel(sentence, { dogs: false });
@@ -131,7 +174,8 @@ describe('wordMazeEngine: трасса', () => {
       expect(withDogs.friend).not.toBeNull();
       const f = withDogs.friend!;
       expect(f.x).toBeGreaterThan(withDogs.startX + 2);
-      expect(f.x).toBeLessThan(withDogs.finishX);
+      expect(f.x).toBeLessThan(withDogs.syllables[0]!.x - 1);
+      expect(withDogs.dogs[0]!.minX).toBeGreaterThan(withDogs.syllables[0]!.x + 1);
       expect(f.y).toBeGreaterThan(1);
       expect(f.y).toBeLessThan(RUN_GROUND_Y);
     }
@@ -170,6 +214,33 @@ describe('wordMazeEngine: трасса', () => {
 });
 
 describe('wordMazeEngine: физика кота', () => {
+  test('прыжок над слогом засчитан, а под высоким слогом видна подсказка', () => {
+    const level = buildRunLevel(RUN_SENTENCES[1]!, { dogs: false });
+    const s = level.syllables[3]!;
+    const cat = { ...createRunner(level), x: s.x };
+    expect(reachesSyllable(cat, s)).toBe(false);
+    expect(runHint(cat, s, false, false)).toBe('👆');
+    expect(reachesSyllable({ ...cat, y: 1.8 }, s)).toBe(true);
+    expect(runHint({ ...cat, x: cat.x + 2 }, s, false, false)).toBe('👈');
+    expect(runHint(cat, undefined, true, false)).toBe('👉');
+    expect(runHint(cat, undefined, false, true)).toBe('👆');
+  });
+
+  test.each([16, 24, 33, 48])('удержание ↗ позволяет пройти все трассы при шаге %i мс', (dt) => {
+    for (const sentence of RUN_SENTENCES) {
+      const level = buildRunLevel(sentence, { dogs: false });
+      let cat = createRunner(level);
+      let count = 0;
+      for (let t = 0; t < 12000 && cat.x < level.finishX - 0.9; t += dt) {
+        cat = stepRunner(cat, { left: false, right: true, jumpPressed: false, holdJump: t > 1000 }, dt, level);
+        const syllable = level.syllables[count];
+        if (syllable && reachesSyllable(cat, syllable)) count++;
+      }
+      expect({ id: sentence.id, count }).toEqual({ id: sentence.id, count: level.syllables.length });
+      expect(cat.x).toBeGreaterThanOrEqual(level.finishX - 0.9);
+    }
+  });
+
   test('кот падает на землю и стоит: пол под лапами держит', () => {
     const level = buildRunLevel(RUN_SENTENCES[0]!, { dogs: false });
     let cat = { ...createRunner(level), y: 2, vy: 0, onGround: false };
@@ -396,7 +467,7 @@ describe('wordMazeEngine: прогресс слов', () => {
         maxX = Math.max(maxX, cat.x);
         // Тот же критерий сбора, что в экране.
         const syl = level.syllables[collected];
-        if (syl && overlaps(catBox(cat.x, cat.y), { x: syl.x - 0.6, y: syl.y - 0.45, w: 1.2, h: 0.9 })) {
+        if (syl && reachesSyllable(cat, syl)) {
           collected++;
         }
       }

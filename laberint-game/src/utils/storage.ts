@@ -1,5 +1,11 @@
-﻿import AsyncStorage from '@react-native-async-storage/async-storage';
+import { lightParams, type NightChoice, nightChoice } from './night';
+import { BAY_STARS } from '../data/islands';
+import { DAILY_PAWS_KEY, earnDailyPaw } from './dailyPaws';
+import { PRACTICE_KEY } from './practice';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CAT_SKINS, type CatSkinId } from '../data/catSkins';
+import { restoreHouse, type House } from '../data/house';
+import { resetCatCoat } from './catCoat';
 import type { MazeThemeSetting } from './theme';
 
 const COMPLETED_KEY = '@laberint_completed';
@@ -16,6 +22,7 @@ const AWARDS_KEY = '@laberint_awards';
 const STARS_KEY = '@laberint_stars';
 const SNIFF_KEY = '@laberint_sniff';
 const SKIN_KEY = '@laberint_skin';
+const HOUSE_KEY = '@laberint_house';
 // ─── «Словарный лабиринт» (второй режим) ─────────────────
 const RUN_COMPLETED_KEY = '@laberint_run_completed';
 const RUN_STARS_KEY = '@laberint_run_stars';
@@ -161,6 +168,19 @@ export async function loadCatSkin(): Promise<CatSkinId> {
 }
 export async function saveCatSkin(id: CatSkinId): Promise<void> { try { await AsyncStorage.setItem(SKIN_KEY, id); } catch {} }
 
+export async function loadHouse(completed: ReadonlySet<string>, secrets: number): Promise<House> {
+  try {
+    const raw = await AsyncStorage.getItem(HOUSE_KEY);
+    return restoreHouse(raw ? JSON.parse(raw) : null, completed, secrets);
+  } catch {
+    return restoreHouse(null, completed, secrets);
+  }
+}
+
+export async function saveHouse(house: House): Promise<void> {
+  try { await AsyncStorage.setItem(HOUSE_KEY, JSON.stringify(house)); } catch {}
+}
+
 // ─── «Словарный лабиринт»: прогресс предложений ──────────
 
 /** Пройденные предложения второго режима (id из RUN_SENTENCES). */
@@ -231,8 +251,12 @@ export async function saveWinterEnabled(enabled: boolean): Promise<void> { try {
 
 /** Ночной режим: темнота, фонарик у кота, зажигаемые фонарики. */
 const NIGHT_KEY = '@laberint_night';
-export async function loadNightEnabled(): Promise<boolean> { try { return (await AsyncStorage.getItem(NIGHT_KEY)) === '1'; } catch { return false; } }
-export async function saveNightEnabled(enabled: boolean): Promise<void> { try { await AsyncStorage.setItem(NIGHT_KEY, enabled ? '1' : '0'); } catch {} }
+export async function loadNightChoice(): Promise<NightChoice> {
+  try { return nightChoice(await AsyncStorage.getItem(NIGHT_KEY)); } catch { return 'auto'; }
+}
+export async function saveNightChoice(value: NightChoice) {
+  try { await AsyncStorage.setItem(NIGHT_KEY, value); } catch {}
+}
 
 /**
  * «Ворота-картинка»: после собранного слова звезда просит выбрать картинку
@@ -258,7 +282,7 @@ export async function loadMazeParams(): Promise<{
   sniff: boolean;
   skin: CatSkinId;
   free: boolean;
-  night: boolean;
+  night: NightChoice;
   winter: boolean;
   gate: boolean;
   vibration: boolean;
@@ -274,7 +298,7 @@ export async function loadMazeParams(): Promise<{
     loadSniffEnabled(),
     loadCatSkin(),
     loadFreeOrder(),
-    loadNightEnabled(),
+    loadNightChoice(),
     loadWinterEnabled(),
     loadWordGate(),
     loadVibration(),
@@ -295,7 +319,7 @@ export function mazeRouteParams(p: Awaited<ReturnType<typeof loadMazeParams>>): 
     sniff: p.sniff ? '1' : '0',
     skin: p.skin,
     free: p.free ? '1' : '0',
-    night: p.night ? '1' : '0',
+    ...lightParams(p.night),
     winter: p.winter ? '1' : '0',
     gate: p.gate ? '1' : '0',
     vibration: p.vibration ? '1' : '0',
@@ -347,6 +371,7 @@ export async function loadDailyStreak(): Promise<DailyStreak> {
 export async function bumpDailyStreak(day: string): Promise<number> {
   try {
     const current = await loadDailyStreak();
+    await earnDailyPaw(day, current);
     if (current.last === day) return current.count;
     const count = current.last === dayBefore(day) ? current.count + 1 : 1;
     await AsyncStorage.setItem(DAILY_STREAK_KEY, JSON.stringify({ count, last: day }));
@@ -362,6 +387,7 @@ export async function bumpDailyStreak(day: string): Promise<number> {
  * (сложность, тема, пёсик, ночь и т.д.) остаются как выбрали.
  */
 export async function resetAllProgress(): Promise<void> {
+  await resetCatCoat();
   try {
     await AsyncStorage.multiRemove([
       COMPLETED_KEY,
@@ -375,6 +401,13 @@ export async function resetAllProgress(): Promise<void> {
       RUN_COMPLETED_KEY,
       RUN_STARS_KEY,
       SKIN_KEY,
+      HOUSE_KEY,
+      PRACTICE_KEY, BAY_STARS, DAILY_PAWS_KEY,
+      '@laberint_island_gems',
+      '@laberint_expedition',
+      '@laberint_expedition_draft',
+      '@laberint_garden',
+      '@laberint_journey',
       BEST_TIME_KEY,
     ]);
   } catch {}

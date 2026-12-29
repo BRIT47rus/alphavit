@@ -1,6 +1,6 @@
 import React from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import Svg, { Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { interiorWallsPath, type MazeLevel } from '../../utils/mazeEngine';
 import { APP_THEME } from '../../utils/theme';
 
@@ -46,7 +46,7 @@ export default function MiniMap({
   const offset = (dot: number) => (miniCell - dot) / 2;
   const mapX = (value: Animated.Value, dot: number) =>
     value.interpolate({
-      inputRange: [0, boardSide],
+      inputRange: [0, boardSide * (1 - 1 / maze.size)],
       outputRange: [offset(dot), side - miniCell + offset(dot)],
       extrapolate: 'clamp',
     });
@@ -90,14 +90,14 @@ export default function MiniMap({
           stroke={wall}
           strokeWidth={0.12}
         />
-        <SvgText
-          x={maze.finish.x + 0.5}
-          y={maze.finish.y + 0.72}
-          fontSize={0.85}
-          textAnchor="middle"
-        >
-          ⭐
-        </SvgText>
+        <Path
+          transform={`translate(${maze.finish.x} ${maze.finish.y})`}
+          d="M.5 .04L.64 .34 .96 .38 .72 .61 .78 .94 .5 .79 .22 .94 .28 .61 .04 .38 .36 .34Z"
+          fill={APP_THEME.honey}
+          stroke={APP_THEME.cocoa}
+          strokeWidth={0.07}
+          strokeLinejoin="round"
+        />
       </Svg>
 
       {dogActive && (
@@ -136,7 +136,8 @@ export default function MiniMap({
 const styles = StyleSheet.create({
   wrap: {
     position: 'absolute',
-    right: 8,
+    right: '100%',
+    marginRight: 12,
     top: 8,
     borderWidth: 2,
     overflow: 'hidden',

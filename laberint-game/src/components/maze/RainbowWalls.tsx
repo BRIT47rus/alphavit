@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Animated, Easing } from 'react-native';
 import { Path, Rect, G } from 'react-native-svg';
 import { APP_THEME } from '../../utils/theme';

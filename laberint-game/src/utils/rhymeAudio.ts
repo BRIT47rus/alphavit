@@ -1,4 +1,4 @@
-import { playAsset } from './audioEngine';
+import { playSpeech } from './audioEngine';
 
 // ─────────────────────────────────────────────────────────
 // Стихи букв - записи из основного Буквоша (assets/audio/styhi/,
@@ -9,7 +9,7 @@ import { playAsset } from './audioEngine';
 // Э = eee. Слепая замена папки в путях сломала бы Х и Ц - это записано
 // и в корне.
 //
-// Играют на общем AudioContext через playAsset (громкость 1, не SFX -
+// Играют на общем AudioContext через playSpeech (громкость 1, не SFX -
 // в SOUND_PARAMS не вносить).
 // ─────────────────────────────────────────────────────────
 
@@ -85,11 +85,11 @@ export function hasWordRhymeVoice(slug: string): boolean {
 /** Прочитать стих буквы; нет записи - тишина. */
 export function playRhymeVoice(letter: string): void {
   const source = RHYME_AUDIO[letter];
-  if (source !== undefined) playAsset(source, { volume: 1, rate: 1 });
+  if (source !== undefined) playSpeech([source]);
 }
 
 /** Прочитать стих слова уровня, если он записан. */
 export function playWordRhymeVoice(slug: string): void {
   const source = WORD_RHYME_AUDIO[slug];
-  if (source !== undefined) playAsset(source, { volume: 1, rate: 1 });
+  if (source !== undefined) playSpeech([source]);
 }

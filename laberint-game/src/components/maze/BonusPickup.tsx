@@ -1,19 +1,13 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Text } from 'react-native';
+import ToyIcon from './ToyIcon';
+import { Animated, Easing } from 'react-native';
 
 /**
  * Бонус-подбирашка (🐟 рыбка = ускорение, 🫧 пузырь = щит,
  * ❄️ лёд = заморозка пёсика, ⏳ часы = замедление): мягко
  * покачивается над клеткой, пока не собрана.
  */
-export type BonusKind = 'fish' | 'shield' | 'freeze' | 'slow';
-
-const BONUS_ICON: Record<BonusKind, string> = {
-  fish: '🐟',
-  shield: '🫧',
-  freeze: '❄️',
-  slow: '⏳',
-};
+export type BonusKind = 'fish' | 'shield' | 'freeze' | 'slow' | 'jump';
 
 export default function BonusPickup({
   x,
@@ -59,7 +53,7 @@ export default function BonusPickup({
         transform: [{ translateY }, { scale }],
       }}
     >
-      <Text style={{ fontSize: cell * 0.46 }}>{BONUS_ICON[kind]}</Text>
+      <ToyIcon kind={kind} size={cell * 0.65} />
     </Animated.View>
   );
 }

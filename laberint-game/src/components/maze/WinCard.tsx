@@ -1,12 +1,18 @@
 import React, { useState } from 'react';
-import { Animated, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
 import { hasWordRhymeVoice } from '../../utils/rhymeAudio';
 import { formatClock } from '../../utils/format';
 import { BigButton, SecondaryButton } from './MazeButtons';
+import { BadgeIcon, BadgeLabel, PrizeStar } from '../BadgeIcon';
+import AdventureSprite from './AdventureSprite';
+import PuppyPicnic from './PuppyPicnic';
+import type { Landscape } from '../../data/gameArt';
+import { ymReachGoal } from '../../utils/metrikaGame';
 import Confetti from './Confetti';
+import { lightDecorNeeded, useReduceMotion } from '../../utils/motion';
 import WinBurst from './WinBurst';
 import type { LevelInfo, StageInfo } from '../../data/levels';
 import type { WordArt } from '../../data/wordImages';
@@ -54,8 +60,16 @@ export type WinProgress = {
 
 const PRAISE = ['Ура! Котик молодец!', 'Супер! Так держать!', 'Отлично! Ты умница!', 'Браво! Слово собрано!'];
 
-export default function WinCard({
+// При закрытии размонтируем и подробности, и прокрутку. Каждый следующий
+// раунд открывается с карточки слова, даже если прошлый завершили из итогов.
+export default function WinCard(props: React.ComponentProps<typeof VisibleWinCard>) {
+  return props.visible ? <VisibleWinCard {...props} /> : null;
+}
+
+function VisibleWinCard({
   visible,
+  world = 'meadow',
+  bayName,
   level,
   art,
   stage,
@@ -68,12 +82,15 @@ export default function WinCard({
   wordScale,
   onHearWord,
   onRhyme,
+  onHouse,
   onNext,
   onPrint,
   onAgain,
   onAllLetters,
 }: {
   visible: boolean;
+  world?: Landscape;
+  bayName?: string;
   level: LevelInfo;
   art: WordArt;
   stage: StageInfo;
@@ -88,166 +105,211 @@ export default function WinCard({
   wordScale: Animated.Value;
   onHearWord: () => void;
   onRhyme: () => void;
+  onHouse?: () => void;
   onNext: () => void;
   onPrint: () => void;
   onAgain: () => void;
   onAllLetters: () => void;
 }) {
+  const { width, height } = useWindowDimensions();
+  const wide = width >= 500 && height <= 440;
+  const compact = wide || width < 400 || height < 640;
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [picnic, setPicnic] = useState(false);
+  const reduce = useReduceMotion();
+  const light = reduce || lightDecorNeeded();
+  const reveal = React.useCallback((node: View | null) => {
+    if (!node || light || Platform.OS !== 'web') return;
+    (node as unknown as HTMLElement).animate?.([
+      { opacity: .2, transform: `translateX(${detailsOpen ? 16 : -16}px)` },
+      { opacity: 1, transform: 'translateX(0)' },
+    ], { duration: 235, easing: 'ease-out' });
+  }, [detailsOpen, light]);
+  const prize = React.useCallback((view: View | null) => {
+    if (!view || light || Platform.OS !== 'web') return;
+    (view as unknown as HTMLElement).animate?.([
+      { opacity: 0.32, transform: 'translateY(22px) scale(.92)' },
+      { opacity: 1, transform: 'translateY(-3px) scale(1.012)', offset: 0.72 },
+      { opacity: 1, transform: 'translateY(0) scale(1)' },
+    ], { duration: 390, easing: 'ease-out' });
+  }, [light]);
   const hasWordRhyme = hasWordRhymeVoice(level.slug);
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType="none"
       onRequestClose={() => {
+        if (picnic) setPicnic(false);
         /* Кнопки обязательны: выбор «дальше/заново/буквы» не делегируем системному «назад» */
       }}
     >
       <View style={styles.modalRoot}>
-        <Confetti />
-        <WinBurst />
-        <View style={[CARD_STYLES.base, styles.card, { padding: SIZES.paddingXl }]}>
-          {/* ── Этаж «ура!»: ребёнок видит праздник, а не таблицу ── */}
-          <Text style={styles.emoji}>🎉</Text>
-          <Text style={styles.title}>{PRAISE[level.number % 4]}</Text>
-          <Animated.View style={{ alignSelf: 'stretch', transform: [{ scale: wordScale }] }}>
-            <Pressable
-              onPress={() => { playSfx('click'); onHearWord(); }}
-              accessibilityRole="button"
-              accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать ещё раз`}
-              style={styles.wordCard}
-            >
-              {art.image ? (
-                <Image source={art.image} style={styles.wordImage} resizeMode="contain" accessibilityIgnoresInvertColors />
-              ) : (
-                <Text style={styles.wordEmoji}>{art.emoji ?? '🌟'}</Text>
-              )}
-              <View style={styles.wordTexts}>
-                <Text style={styles.word}>{level.word.toUpperCase()}</Text>
-                <Text style={styles.wordSyllables}>{syllablesLabel}</Text>
-                <Text style={styles.wordHint}>нажми, чтобы услышать слово</Text>
-              </View>
-            </Pressable>
-          </Animated.View>
-          <View
-            style={styles.rating}
-            accessibilityRole="text"
-            accessibilityLabel={`Рейтинг уровня: ${summary.stars} из 4`}
+        {!light && !picnic && <><Confetti /><WinBurst /></>}
+        {picnic && <PuppyPicnic host={world} level={level.number} reduceMotion={light} onClose={() => setPicnic(false)} />}
+        <View ref={prize} style={[CARD_STYLES.base, styles.card, wide && styles.wide, picnic && styles.hidden]}>
+          <ScrollView
+            key={detailsOpen ? 'details' : 'reward'}
+            style={wide ? styles.column : styles.info}
+            contentContainerStyle={styles.center}
           >
-            {[0, 1, 2, 3].map((i) => {
-              const a = summary.starAnims[i]!;
-              const earned = i < summary.stars;
-              return (
-                <Animated.Text
-                  key={i}
-                  style={[
-                    styles.ratingStar,
-                    {
-                      opacity: a.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: earned ? [0, 1] : [0, 0.25],
-                      }),
-                      transform: [{ scale: a }],
-                    },
-                  ]}
+            {detailsOpen ? (
+              <View ref={reveal} style={styles.details}>
+                <BadgeLabel symbol="⏱" size={17} style={styles.time}>{formatClock(summary.seconds)} · норматив {formatClock(summary.parSeconds)}</BadgeLabel>
+                {summary.newRecord ? (
+                  <BadgeLabel symbol="🎉" size={17} style={styles.record}>Новый рекорд скорости!</BadgeLabel>
+                ) : summary.bestSeconds ? (
+                  <BadgeLabel symbol="🏁" size={17} style={styles.bestTime}>Твой рекорд: {formatClock(summary.bestSeconds)}</BadgeLabel>
+                ) : null}
+                {summary.stars < 4 && (
+                  <BadgeLabel symbol="🌟" size={18} style={styles.starsHint}>
+                    {summary.catches > 0 ? `Пойман: ${summary.catches}. ` : 'Ни разу не пойман. '}
+                    {summary.hintUsed ? 'Была подсказка. ' : ''}
+                    Золотая звезда - быстрее норматива без поимок
+                  </BadgeLabel>
+                )}
+                {progress.bonusesTotal > 0 && progress.bonusesFound >= progress.bonusesTotal && (
+                  <BadgeLabel symbol="🎁" size={17} style={styles.goal}>Все бонусы найдены!</BadgeLabel>
+                )}
+                {progress.secretsTotal > 0 && (
+                  <BadgeLabel symbol="✨" size={17} style={styles.goal}>Секретики: {progress.secretsFound} из {progress.secretsTotal}</BadgeLabel>
+                )}
+                {progress.lampsTotal > 0 && (
+                  <BadgeLabel symbol="🏮" size={17} style={styles.goal}>Фонариков: {progress.lampsFound} из {progress.lampsTotal}</BadgeLabel>
+                )}
+                {!bayName && <Pressable
+                  onPress={() => { playSfx('click'); onPrint(); }}
+                  accessibilityRole="link"
+                  accessibilityLabel="Напечатать лабиринт для этой буквы на сайте Буквоша"
+                  style={styles.printLink}
                 >
-                  {i === 3 ? '🌟' : '⭐'}
-                </Animated.Text>
-              );
-            })}
-          </View>
-          {summary.stars === 4 && <Text style={styles.goal}>🌟 Золотая звезда - быстро и без поимок!</Text>}
-          <Pressable
-            onPress={() => { playSfx('click'); onRhyme(); }}
-            accessibilityRole="button"
-            accessibilityLabel={hasWordRhyme ? `Стих про ${level.word}` : `Стих про букву ${level.letter}`}
-            style={styles.rhymeBtn}
-          >
-            <Text style={styles.rhymeBtnText}>
-              {hasWordRhyme ? `🎵 Стих про ${level.word.toLowerCase()}` : `🎵 Стих про букву ${level.letter}`}
-            </Text>
-          </Pressable>
-          <Text style={styles.stageLine}>
-            Уровень {level.number} пройден! · {stage.icon} {stage.name}
-          </Text>
-          {stageJustCompleted && (
-            <View
-              style={styles.stageBanner}
-              accessibilityRole="text"
-              accessibilityLabel={`Стадия ${stageJustCompleted.name} пройдена. Наклейка ${stageJustCompleted.sticker}`}
-            >
-              <Animated.Text style={[styles.stageSticker, { transform: [{ scale: stickerScale }] }]}>
-                {stageJustCompleted.sticker}
-              </Animated.Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.stageTitle}>Стадия «{stageJustCompleted.name}» пройдена!</Text>
-                <Text style={styles.stageSub}>Наклейка добавлена в альбом 🏆</Text>
+                  <BadgeLabel symbol="🖨️" size={17} style={styles.printLinkText}>Напечатать лабиринт для этой буквы</BadgeLabel>
+                </Pressable>}
               </View>
+            ) : (
+              <>
+                {/* ── Этаж «ура!»: ребёнок видит праздник, а не таблицу ── */}
+                <View ref={reveal} style={styles.praise}>
+                  <AdventureSprite kind="cat" state="happy" size={compact ? 42 : 62} reduceMotion={reduce} />
+                  <Text style={[styles.title, compact && { fontSize: 18 }]}>{PRAISE[level.number % 4]}</Text>
+                </View>
+                <Animated.View style={{ alignSelf: 'stretch', transform: [{ scale: wordScale }] }}>
+                  <Pressable
+                    onPress={() => { playSfx('click'); onHearWord(); }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Слово ${level.word}. Нажми, чтобы услышать ещё раз`}
+                    style={({ pressed }) => [styles.wordCard, compact && styles.compactWord, pressed && styles.pressed]}
+                  >
+                    {art.image ? (
+                      <Image source={art.image} style={[styles.wordImage, compact && styles.smallArt]} resizeMode="contain" accessibilityIgnoresInvertColors />
+                    ) : (
+                      <BadgeIcon symbol={art.emoji ?? '🌟'} size={compact ? 36 : 58} />
+                    )}
+                    <View style={styles.wordTexts}>
+                      <Text style={[styles.word, compact && { fontSize: level.word.length > 6 ? 18 : 21 }]}>{level.word.toUpperCase()}</Text>
+                      <Text style={styles.wordSyllables}>{syllablesLabel}</Text>
+                      {!compact && <Text style={styles.wordHint}>Нажми, чтобы услышать слово</Text>}
+                    </View>
+                  </Pressable>
+                </Animated.View>
+                <View
+                  style={styles.rating}
+                  accessibilityRole="text"
+                  accessibilityLabel={`Рейтинг уровня: ${summary.stars} из 4`}
+                >
+                  {[0, 1, 2, 3].map((i) => {
+                    const a = summary.starAnims[i]!;
+                    const earned = i < summary.stars;
+                    return (
+                      <Animated.View
+                        key={i}
+                        style={{
+                          opacity: a.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: earned ? [0, 1] : [0, 0.55],
+                            extrapolate: 'clamp',
+                          }),
+                          transform: [
+                            { scale: a },
+                            { rotate: a.interpolate({ inputRange: [0, 1], outputRange: [i % 2 ? '26deg' : '-26deg', '0deg'] }) },
+                          ],
+                        }}
+                      >
+                        <PrizeStar earned={earned} special={i === 3} size={compact ? 29 : 38} />
+                      </Animated.View>
+                    );
+                  })}
+                </View>
+                {summary.stars === 4 && <BadgeLabel symbol="🌟" size={17} style={styles.goal}>Золотая звезда - быстро и без поимок!</BadgeLabel>}
+                {!stageJustCompleted && <BadgeLabel symbol={bayName ? undefined : stage.icon} size={19} style={styles.stageLine}>
+                  {bayName ? `Тайная бухта · ${bayName} найден!` : `Уровень ${level.number} пройден! · ${stage.name}`}
+                </BadgeLabel>}
+                {stageJustCompleted && (
+                  <Pressable
+                    onPress={onHouse}
+                    style={styles.stageBanner}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Открыть сундук в домике. Стадия ${stageJustCompleted.name} пройдена. Наклейка за прохождение`}
+                  >
+                    <Animated.View style={{ transform: [{ scale: stickerScale }] }}>
+                      <BadgeIcon symbol={stageJustCompleted.sticker} size={38} />
+                    </Animated.View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.stageTitle}>Стадия «{stageJustCompleted.name}» пройдена!</Text>
+                      <BadgeLabel symbol="🏆" size={17} style={styles.stageSub}>Наклейка в альбоме · Открыть сундук</BadgeLabel>
+                    </View>
+                  </Pressable>
+                )}
+              </>
+            )}
+          </ScrollView>
+          <View style={[styles.actions, wide && styles.column]}>
+            <BigButton
+              label={bayName ? '▶ В бухту' : `▶ Дальше: ${next.letter}`}
+              a11y={bayName ? 'Вернуться в Тайную бухту' : `Следующий уровень ${next.letter}, слово ${next.word}`}
+              onPress={onNext}
+            />
+            <View style={styles.secondaryRow}>
+              <SecondaryButton label="🔁 Ещё раз" a11y="Пройти уровень ещё раз" onPress={onAgain} />
+              <SecondaryButton label="🔤 Все буквы" a11y="Вернуться к выбору буквы" onPress={onAllLetters} />
             </View>
-          )}
-          <BigButton
-            label={`▶ Дальше: ${next.letter}`}
-            a11y={`Следующий уровень ${next.letter}, слово ${next.word}`}
-            onPress={onNext}
-          />
-          <View style={styles.secondaryRow}>
-            <SecondaryButton label="🔁 Ещё раз" a11y="Пройти уровень ещё раз" onPress={onAgain} />
-            <SecondaryButton label="🔤 Все буквы" a11y="Вернуться к выбору буквы" onPress={onAllLetters} />
-          </View>
-
-          {/* ── Этаж «Подробности»: статистика для родителя ── */}
-          <Pressable
-            onPress={() => { playSfx('click'); setDetailsOpen((v) => !v); }}
-            accessibilityRole="button"
-            accessibilityLabel={detailsOpen ? 'Скрыть подробности прохождения' : 'Подробности прохождения'}
-            accessibilityState={{ expanded: detailsOpen }}
-            style={styles.detailsToggle}
-          >
-            <Text style={styles.detailsToggleText}>
-              {detailsOpen ? '📊 Подробности ▴' : '📊 Подробности'}
-            </Text>
-          </Pressable>
-          {detailsOpen && (
-            <View style={styles.details}>
-              <Text style={styles.time}>
-                ⏱ {formatClock(summary.seconds)} · норматив {formatClock(summary.parSeconds)}
-              </Text>
-              {summary.newRecord ? (
-                <Text style={styles.record}>🎉 Новый рекорд скорости!</Text>
-              ) : summary.bestSeconds ? (
-                <Text style={styles.bestTime}>🏁 Твой рекорд: {formatClock(summary.bestSeconds)}</Text>
-              ) : null}
-              {summary.stars < 4 && (
-                <Text style={styles.starsHint}>
-                  {summary.catches > 0 ? `🐶 Пойман: ${summary.catches}. ` : '🐶 Ни разу не пойман. '}
-                  {summary.hintUsed ? '💡 Была подсказка. ' : ''}
-                  🌟 Золотая звезда - быстрее норматива без поимок
-                </Text>
-              )}
-              {progress.bonusesTotal > 0 && progress.bonusesFound >= progress.bonusesTotal && (
-                <Text style={styles.goal}>🎁 Все бонусы найдены!</Text>
-              )}
-              {progress.secretsTotal > 0 && (
-                <Text style={styles.goal}>
-                  ✨ Секретики: {progress.secretsFound} из {progress.secretsTotal}
-                </Text>
-              )}
-              {progress.lampsTotal > 0 && (
-                <Text style={styles.goal}>
-                  🏮 Фонариков: {progress.lampsFound} из {progress.lampsTotal}
-                </Text>
-              )}
+            <View style={styles.tools}>
               <Pressable
-                onPress={() => { playSfx('click'); onPrint(); }}
-                accessibilityRole="link"
-                accessibilityLabel="Напечатать этот лабиринт на сайте Буквоша"
-                style={styles.printLink}
+                onPress={() => {
+                  playSfx('click');
+                  setPicnic(true);
+                  ymReachGoal('puppy_picnic_start', { level: level.number, replay: false });
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Поиграть со щенками"
+                style={({ pressed }) => [styles.puppyButton, pressed && styles.pressed]}
               >
-                <Text style={styles.printLinkText}>🖨️ Напечатать этот лабиринт</Text>
+                <AdventureSprite kind="dog" world={world} state="happy" size={38} reduceMotion />
+                {!compact && <Text style={styles.rhymeBtnText}>Щенки</Text>}
+              </Pressable>
+              <Pressable
+                onPress={() => { playSfx('click'); onRhyme(); }}
+                accessibilityRole="button"
+                accessibilityLabel={hasWordRhyme ? `Стих про ${level.word}` : `Стих про букву ${level.letter}`}
+                style={({ pressed }) => [styles.rhymeBtn, pressed && styles.pressed]}
+              >
+                <BadgeLabel symbol="🎵" size={18} style={styles.rhymeBtnText}>
+                  {compact ? 'Стих' : hasWordRhyme ? `Стих про ${level.word.toLowerCase()}` : `Стих про букву ${level.letter}`}
+                </BadgeLabel>
+              </Pressable>
+              <Pressable
+                onPress={() => { playSfx('click'); setDetailsOpen((v) => !v); }}
+                accessibilityRole="button"
+                accessibilityLabel={detailsOpen ? 'Скрыть подробности прохождения' : 'Подробности прохождения'}
+                accessibilityState={{ expanded: detailsOpen }}
+                style={({ pressed }) => [styles.detailsToggle, pressed && styles.pressed]}
+              >
+                {compact ? <BadgeIcon symbol={detailsOpen ? '🏆' : '📊'} size={23} /> : (
+                  <Text style={styles.detailsToggleText}>{detailsOpen ? 'К победе' : 'Итоги'}</Text>
+                )}
               </Pressable>
             </View>
-          )}
+          </View>
         </View>
       </View>
     </Modal>
@@ -260,23 +322,42 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.overlaySoft,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: SIZES.paddingLg,
+    padding: SIZES.paddingSm,
   },
   card: {
-    alignItems: 'center',
-    maxWidth: 380,
+    maxWidth: 420,
+    maxHeight: '100%',
+    padding: SIZES.paddingMd,
+    gap: SIZES.paddingSm,
     width: '100%',
-    borderWidth: 3,
-    borderColor: APP_THEME.accentGold,
+    backgroundColor: APP_THEME.mazePaper,
     borderRadius: SIZES.radiusXl,
+    ...SIZES.shadowXl,
   },
-  emoji: {
-    fontSize: 44,
+  wide: {
+    flexDirection: 'row',
+    maxWidth: 720,
+    height: '100%',
   },
+  column: { flexBasis: 0, flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 0 },
+  info: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: SIZES.paddingXs },
+  actions: { justifyContent: 'center', alignItems: 'center' },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: SIZES.paddingXs, marginTop: SIZES.paddingSm },
+  praise: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
+    maxWidth: '100%',
+  },
+  pressed: { opacity: 0.76 },
   title: {
     ...TEXT_STYLES.title,
+    flexShrink: 1,
+    fontWeight: '900',
+    color: APP_THEME.lagoonEdge,
     fontSize: 24,
-    marginTop: SIZES.paddingXs,
+    textAlign: 'center',
   },
   wordCard: {
     flexDirection: 'row',
@@ -287,38 +368,38 @@ const styles = StyleSheet.create({
     backgroundColor: APP_THEME.surfaceLight,
     borderRadius: SIZES.radiusLg,
     padding: SIZES.paddingMd,
-    borderWidth: 3,
-    borderColor: APP_THEME.accentGold,
-    // Лёгкий «полароид»: карточка слова чуть повёрнута, как фотография.
-    transform: [{ rotate: '-2deg' }],
-    ...SIZES.shadowMd,
+    borderBottomWidth: 4,
+    borderBottomColor: APP_THEME.biscuit,
+    ...SIZES.shadowSm,
+  },
+  compactWord: {
+    padding: SIZES.paddingSm,
+    gap: SIZES.paddingXs,
+    marginTop: SIZES.paddingSm,
   },
   wordImage: {
     width: 72,
     height: 72,
   },
-  wordEmoji: {
-    fontSize: 52,
-    width: 72,
-    textAlign: 'center',
-  },
+  smallArt: { width: 44, height: 44 },
   wordTexts: {
     flex: 1,
   },
   word: {
     ...TEXT_STYLES.title,
     fontSize: 30,
-    color: APP_THEME.accentBlueDark,
+    color: APP_THEME.cocoa,
+    fontWeight: '900',
   },
   wordSyllables: {
-    color: APP_THEME.accentBlueDark,
+    color: APP_THEME.lagoon,
     fontWeight: '800',
     fontSize: 15,
     marginTop: 2,
     letterSpacing: 1,
   },
   wordHint: {
-    color: APP_THEME.textMuted,
+    color: APP_THEME.cocoa,
     fontSize: 13,
     marginTop: 4,
   },
@@ -326,25 +407,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: SIZES.paddingXs,
-    marginTop: SIZES.paddingMd,
+    marginTop: SIZES.paddingSm,
   },
-  ratingStar: {
-    fontSize: 26,
+  hidden: { display: 'none' },
+  puppyButton: {
+    minWidth: 48, minHeight: 44, flexDirection: 'row', justifyContent: 'center',
+    alignItems: 'center', backgroundColor: APP_THEME.softMint,
+    borderRadius: SIZES.radiusRound, paddingHorizontal: SIZES.paddingXs,
   },
   rhymeBtn: {
     minHeight: 44,
-    marginTop: SIZES.paddingSm,
-    paddingHorizontal: SIZES.paddingLg,
+    flexShrink: 1,
+    paddingHorizontal: SIZES.paddingSm,
     paddingVertical: SIZES.paddingSm,
     borderRadius: SIZES.radiusRound,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentViolet,
-    backgroundColor: APP_THEME.surface,
+    backgroundColor: APP_THEME.shell,
     alignItems: 'center',
     justifyContent: 'center',
   },
   rhymeBtnText: {
-    color: APP_THEME.accentViolet,
+    color: APP_THEME.lagoonEdge,
+    textAlign: 'center',
     fontWeight: '800',
     fontSize: 14,
   },
@@ -353,31 +436,25 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 14,
     marginTop: SIZES.paddingSm,
-    marginBottom: SIZES.paddingMd,
+    textAlign: 'center',
   },
   stageBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SIZES.paddingSm,
     alignSelf: 'stretch',
-    backgroundColor: APP_THEME.surfaceLight,
+    backgroundColor: APP_THEME.softMint,
     borderRadius: SIZES.radiusLg,
-    borderWidth: 2,
-    borderColor: APP_THEME.accentGold,
-    padding: SIZES.paddingMd,
-    marginTop: -SIZES.paddingSm,
-    marginBottom: SIZES.paddingMd,
-  },
-  stageSticker: {
-    fontSize: 38,
+    padding: SIZES.paddingSm,
+    marginTop: SIZES.paddingXs,
   },
   stageTitle: {
-    color: APP_THEME.goldTextDark,
+    color: APP_THEME.grass,
     fontWeight: '800',
     fontSize: 14,
   },
   stageSub: {
-    color: APP_THEME.textSecondary,
+    color: APP_THEME.lagoon,
     fontSize: 12,
     marginTop: 2,
   },
@@ -389,42 +466,41 @@ const styles = StyleSheet.create({
   },
   detailsToggle: {
     minHeight: 44,
-    marginTop: SIZES.paddingSm,
+    minWidth: 44,
+    backgroundColor: APP_THEME.shell,
+    borderRadius: SIZES.radiusRound,
     paddingHorizontal: SIZES.paddingMd,
     alignItems: 'center',
     justifyContent: 'center',
   },
   detailsToggleText: {
-    color: APP_THEME.accentBlueDark,
+    color: APP_THEME.lagoonEdge,
     fontWeight: '800',
-    fontSize: 13,
-    textDecorationLine: 'underline',
+    fontSize: 16,
   },
   details: {
     alignSelf: 'stretch',
     alignItems: 'center',
-    gap: 3,
-    backgroundColor: APP_THEME.surfaceLight,
-    borderRadius: SIZES.radiusMd,
-    borderWidth: 1,
-    borderColor: APP_THEME.borderWarm,
+    gap: SIZES.paddingXs,
+    backgroundColor: APP_THEME.parchment,
+    borderRadius: SIZES.radiusLg,
     padding: SIZES.paddingSm,
   },
   time: {
-    color: APP_THEME.goldTextDark,
+    color: APP_THEME.cocoa,
+    textAlign: 'center',
     fontSize: 14,
     fontWeight: '700',
     marginTop: SIZES.paddingXs,
   },
   goal: {
-    // Тёмно-синий на белом (4.88:1): зелёный accentGreen по карточке не проходил.
-    color: APP_THEME.accentBlueDark,
+    color: APP_THEME.lagoon,
     fontSize: 13,
     fontWeight: '700',
     textAlign: 'center',
   },
   record: {
-    color: APP_THEME.accentDeepOrange,
+    color: APP_THEME.grass,
     fontSize: 13,
     fontWeight: '800',
     marginTop: 2,
@@ -450,7 +526,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   printLinkText: {
-    color: APP_THEME.accentBlueDark,
+    color: APP_THEME.lagoonEdge,
+    textAlign: 'center',
     fontWeight: '800',
     fontSize: 13,
     textDecorationLine: 'underline',

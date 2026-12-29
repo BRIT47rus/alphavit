@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { CONFETTI_COLORS } from '../../utils/theme';
 import { useReduceMotion } from '../../utils/motion';

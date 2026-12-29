@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { APP_THEME } from '../../utils/theme';
@@ -6,6 +6,7 @@ import {
   conePolygon,
   DOG_BEAM_HALF_ANGLE,
   DOG_BEAM_RANGE,
+  gridWidth,
   wallSegments,
   type MazeGrid,
   type Point,
@@ -36,59 +37,57 @@ type Props = {
   cell: number;
   grid: MazeGrid;
   boardSide: number;
+  origin?: Point;
+  /** Начальное направление в радианах, т.к. Animated не публикует старое значение новым слушателям. */
+  direction?: number;
+  night?: boolean;
 };
 
-export default function DogBeam({ anim, rotate, opacity, cell, grid, boardSide }: Props) {
+function DogBeam({ anim, rotate, opacity, cell, grid, boardSide,
+  origin = { x: 0.5, y: 0.5 }, direction = 0, night = false }: Props) {
   const size = grid.size;
+  const columns = gridWidth(grid);
+  const boardWidth = columns * cell;
   const segments = useMemo(() => wallSegments(grid), [grid]);
 
-  const [view, setView] = useState<{ origin: Point; poly: Point[] }>(() => {
-    const origin: Point = { x: 0.5, y: 0.5 };
-    return { origin, poly: conePolygon(segments, origin, 0, DOG_BEAM_HALF_ANGLE, DOG_BEAM_RANGE, RAYS) };
-  });
+  const pose = useRef({ x: origin.x, y: origin.y, angle: direction });
+  const [view, setView] = useState<{ origin: Point; poly: Point[] }>(() => ({
+    origin, poly: conePolygon(segments, origin, direction, DOG_BEAM_HALF_ANGLE, DOG_BEAM_RANGE, RAYS),
+  }));
 
   useEffect(() => {
-    let ax = 0;
-    let ay = 0;
-    let rot = 0;
+    const p = pose.current;
     let last = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
-    const compute = () => {
-      const origin: Point = { x: ax / cell + DOG_BEAM_RANGE, y: ay / cell + DOG_BEAM_RANGE };
-      const base = (rot * Math.PI) / 180;
-      setView({ origin, poly: conePolygon(segments, origin, base, DOG_BEAM_HALF_ANGLE, DOG_BEAM_RANGE, RAYS) });
-    };
+    // ValueXY публикует x и y последовательно. Считаем конус только после
+    // обеих координат и поворота, чтобы луч на один кадр не прыгал за стену.
     const schedule = () => {
-      const wait = UPDATE_MS - (Date.now() - last);
-      if (wait <= 0) {
-        last = Date.now();
-        compute();
-        return;
-      }
       if (timer) return;
       timer = setTimeout(() => {
         timer = null;
         last = Date.now();
-        compute();
-      }, wait);
+        const from = { x: p.x, y: p.y };
+        setView({ origin: from, poly: conePolygon(segments, from, p.angle, DOG_BEAM_HALF_ANGLE, DOG_BEAM_RANGE, RAYS) });
+      }, Math.max(0, UPDATE_MS - (Date.now() - last)));
     };
 
-    const idX = anim.x.addListener(({ value }) => {
-      ax = value;
-      schedule();
-    });
-    const idY = anim.y.addListener(({ value }) => {
-      ay = value;
+    const position = anim.addListener(({ x, y }) => {
+      const nextX = x / cell + DOG_BEAM_RANGE;
+      const nextY = y / cell + DOG_BEAM_RANGE;
+      if (nextX === p.x && nextY === p.y) return;
+      p.x = nextX;
+      p.y = nextY;
       schedule();
     });
     const idR = rotate.addListener(({ value }) => {
-      rot = value;
+      const angle = value * Math.PI / 180;
+      if (p.angle === angle) return;
+      p.angle = angle;
       schedule();
     });
     return () => {
-      anim.x.removeListener(idX);
-      anim.y.removeListener(idY);
+      anim.removeListener(position);
       rotate.removeListener(idR);
       if (timer) clearTimeout(timer);
     };
@@ -101,9 +100,9 @@ export default function DogBeam({ anim, rotate, opacity, cell, grid, boardSide }
   return (
     <Animated.View
       pointerEvents="none"
-      style={{ position: 'absolute', left: 0, top: 0, width: boardSide, height: boardSide, opacity }}
+      style={{ position: 'absolute', left: 0, top: 0, width: boardWidth, height: boardSide, opacity }}
     >
-      <Svg width={boardSide} height={boardSide} viewBox={`0 0 ${size} ${size}`}>
+      <Svg width={boardWidth} height={boardSide} viewBox={`0 0 ${columns} ${size}`}>
         <Defs>
           <RadialGradient
             id="mazeDogBeam"
@@ -112,20 +111,22 @@ export default function DogBeam({ anim, rotate, opacity, cell, grid, boardSide }
             cy={view.origin.y}
             r={DOG_BEAM_RANGE}
           >
-            <Stop offset="0" stopColor={APP_THEME.mazeCurrentBg} stopOpacity={0.62} />
-            <Stop offset="0.72" stopColor={APP_THEME.mazeVowelBg} stopOpacity={0.2} />
+            <Stop offset="0" stopColor={night ? APP_THEME.brightGold : APP_THEME.mazeCurrentBg} stopOpacity={night ? 0.86 : 0.62} />
+            <Stop offset="0.72" stopColor={night ? APP_THEME.honey : APP_THEME.mazeVowelBg} stopOpacity={night ? 0.38 : 0.2} />
             <Stop offset="1" stopColor={APP_THEME.mazeVowelBg} stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Path
           d={path}
           fill="url(#mazeDogBeam)"
-          stroke={APP_THEME.mazeVowelBorder}
-          strokeWidth={Math.max(0.01, 0.02)}
-          strokeOpacity={0.28}
+          stroke={night ? APP_THEME.brightGold : APP_THEME.mazeVowelBorder}
+          strokeWidth={night ? 0.03 : 0.02}
+          strokeOpacity={night ? 0.56 : 0.28}
           strokeLinejoin="round"
         />
       </Svg>
     </Animated.View>
   );
 }
+
+export default memo(DogBeam);

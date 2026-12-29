@@ -2,9 +2,6 @@ import { playSound, type AudioKey } from './audioEngine';
 
 // ─────────────────────────────────────────────────────────
 // Тонкая обёртка над audioEngine: единая точка вызова эффектов.
-// Голосовых записей и TTS в «Лабиринтах» нет (решение владельца
-// 2026-12-04) - только музыка (musicPlayer) и эти лёгкие SFX.
-//
 // Имена 1:1 с ключами движка; громкости/варианты - в SOUND_PARAMS.
 // ─────────────────────────────────────────────────────────
 
@@ -21,6 +18,12 @@ const AUDIO_KEYS: Record<SoundName, AudioKey> = {
   chomp: 'chomp',
   magic: 'magic',
   step: 'step',
+  rustle: 'rustle',
+  snowStep: 'snowStep',
+  jump: 'jump',
+  bone: 'bone',
+  sniff: 'sniff',
+  dogAlert: 'dogAlert',
   // Новые SFX для улучшений лабиринта
   letter_vowel: 'letter_vowel',   // сбор гласной
   letter_consonant: 'letter_consonant', // сбор согласной

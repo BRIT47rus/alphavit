@@ -65,6 +65,9 @@ export const LETTER_BASE: Record<string, string> = {};
 export const LETTER_INK: Record<string, string> = {};
 export const LETTER_TINT: Record<string, string> = {};
 
+/** Фон для белой буквы на пройденных карточках. */
+export const LETTER_SOLID_DARK = LETTER_INK;
+
 ORDER.forEach((letter, i) => {
   const palette = VOWELS.has(letter) ? VOWEL_COLORS : CONSONANT_COLORS;
   const base = palette[i % palette.length]!;

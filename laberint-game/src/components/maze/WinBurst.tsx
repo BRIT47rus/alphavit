@@ -1,12 +1,13 @@
-﻿import React, { useEffect, useMemo } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import PlayIcon, { type PlayGlyph } from './PlayIcon';
 import { useReduceMotion } from '../../utils/motion';
 
-const EMOJIS = ['⭐', '✨', '🌟', '💫', '🎈', '⭐', '✨', '🌟'];
+const PRIZES: PlayGlyph[] = ['star', 'spark', 'heart', 'star', 'medal', 'star', 'spark', 'heart'];
 
 type Particle = {
   id: number;
-  emoji: string;
+  glyph: PlayGlyph;
   x: number;
   drift: number;
   delay: number;
@@ -18,9 +19,9 @@ export default function WinBurst() {
   const reduceMotion = useReduceMotion();
   const particles = useMemo<Particle[]>(() => {
     if (reduceMotion) return [];
-    return EMOJIS.map((emoji, i) => ({
+    return PRIZES.map((glyph, i) => ({
       id: i,
-      emoji,
+      glyph,
       x: 10 + (i * 10) + (i % 2 === 0 ? 4 : -2),
       drift: (i % 2 === 0 ? 1 : -1) * (8 + i * 2),
       delay: i * 80,
@@ -30,15 +31,15 @@ export default function WinBurst() {
   }, [reduceMotion]);
 
   useEffect(() => {
-    particles.forEach((p) => {
-      Animated.timing(p.anim, {
+    const flight = Animated.parallel(particles.map((p) => Animated.timing(p.anim, {
         toValue: 1,
         duration: 1600,
         delay: p.delay,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
-      }).start();
-    });
+    })));
+    flight.start();
+    return () => flight.stop();
   }, [particles]);
 
   if (particles.length === 0) return null;
@@ -46,14 +47,13 @@ export default function WinBurst() {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {particles.map((p) => (
-        <Animated.Text
+        <Animated.View
           key={p.id}
           style={[
             styles.p,
             {
               left: `${p.x}%`,
               bottom: '20%',
-              fontSize: p.size,
               opacity: p.anim.interpolate({ inputRange: [0, 0.15, 0.8, 1], outputRange: [0, 1, 1, 0] }),
               transform: [
                 { translateY: p.anim.interpolate({ inputRange: [0, 1], outputRange: [30, -220] }) },
@@ -63,8 +63,8 @@ export default function WinBurst() {
             },
           ]}
         >
-          {p.emoji}
-        </Animated.Text>
+          <PlayIcon kind={p.glyph} size={p.size} />
+        </Animated.View>
       ))}
     </View>
   );

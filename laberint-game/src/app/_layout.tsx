@@ -1,25 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { setMetrikaRoute } from '../utils/metrikaGame';
+import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import Head from 'expo-router/head';
 import { MusicProvider } from '../contexts/MusicContext';
-import { initAudio } from '../utils/audioEngine';
+import { warmRoundSounds, afterFirstAction, initAudio, loadEffectsSetting } from '../utils/audioEngine';
 import { loadMusicSettings, startMusic, stopMusic } from '../utils/musicPlayer';
-import { isUnlocked } from '../utils/accessGate';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
 
 // ─────────────────────────────────────────────────────────
 // Корневой layout «Лабиринтов». Много проще азбуки: нет платформенных
-// SDK (Яндекс/VK), рекламы, облачных сохранений и слоистой предзагрузки -
+// SDK Яндекс Игр/VK, облачных сохранений и слоистой предзагрузки -
 // бутстрап сводится к аудио-движку и настройке музыки.
 //
 // • Заставку держим до `booted` (нативную и статичный #boot-splash);
-// • музыка стартует после снятия сплэша - первый трек уже прогрет
-//   декодом в initAudio-очереди, заиграет с первого тапа пароля;
-// • гейт пароля: закрытые маршруты уводит на `/` сам useRequireUnlock
-//   в каждом экране - сюда не дублируем.
+// • звук включается только после первого действия игрока.
 // ─────────────────────────────────────────────────────────
 
 /**
@@ -31,6 +28,10 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [booted, setBooted] = useState(false);
+  const path = usePathname();
+  useEffect(() => {
+    if (booted) setMetrikaRoute(path);
+  }, [booted, path]);
 
   // Бутстрап: один AudioContext + настройка «музыка вкл/выкл» до первого
   // экрана (кнопка в шапке не мигает). Облачного бустрепа тут нет.
@@ -39,7 +40,7 @@ export default function RootLayout() {
 
     void (async () => {
       try {
-        await Promise.all([initAudio(), loadMusicSettings()]);
+        await Promise.all([initAudio(), loadMusicSettings(), loadEffectsSetting()]);
       } catch (e) {
         // Ошибка старта не должна оставить ребёнка на пустом экране.
         console.warn('[boot] audio init failed', e);
@@ -68,18 +69,19 @@ export default function RootLayout() {
     return () => clearTimeout(timer);
   }, [booted]);
 
-  // Музыка - после бутстрапа: на вебе контекст до первого тапа
-  // suspended, трек стартует сразу, как только audioEngine возобновит
-  // его по первому указателю (экран пароля - осознанное действие).
+  // Даже если браузер разрешает автовоспроизведение, ждём действия игрока.
   useEffect(() => {
-    if (booted) void startMusic();
+    if (booted) return afterFirstAction(() => {
+      void startMusic();
+      void warmRoundSounds();
+    });
   }, [booted]);
 
   return (
     <>
       {/* Заголовок вкладки для веба. Без Head-менеджера вкладка безымянная. */}
       <Head>
-        <title>{isUnlocked() ? 'Лабиринты — Буквоша' : 'Лабиринты'}</title>
+        <title>Лабиринты — Буквоша</title>
       </Head>
       <MusicProvider>
         {booted ? (
@@ -89,6 +91,8 @@ export default function RootLayout() {
             <Stack.Screen name="maze" />
             <Stack.Screen name="maze-run" />
             <Stack.Screen name="album" />
+            <Stack.Screen name="house" />
+            <Stack.Screen name="expedition" />
           </Stack>
         ) : null}
       </MusicProvider>

@@ -63,6 +63,11 @@ export function textShadowStyle(
 }
 
 // ─── ОБЩИЕ СТИЛИ КНОПОК ──────────────────────────────────
+export function shadowTint(color: string, { alpha }: { alpha: number }) {
+  const byte = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, '0');
+  return { boxShadow: [{ ...SIZES.shadowMd.boxShadow[0], color: /^#[a-fA-F0-9]{6}$/.test(color) ? color + byte : color }] };
+}
+
 export const BUTTON_STYLES = {
   // Основная кнопка (цветная)
   primary: {

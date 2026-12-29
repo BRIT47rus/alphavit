@@ -1,78 +1,35 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { APP_THEME } from '../utils/theme';
-import { textShadowStyle } from '../utils/sharedStyles';
+import Svg, { G, Text as Letter } from 'react-native-svg';
+import { APP_THEME as t } from '../utils/theme';
 
-// ─────────────────────────────────────────────────────────
-// Заголовок игры в фирменной манере меню Буквоша: каждая буква своим
-// акцентом темы + тёмная тень для читаемости на светлом градиенте
-// (тот же приём, что у заголовка «БУКВОША» в корневом меню).
-// ─────────────────────────────────────────────────────────
+import { brandLetters } from '../utils/brandTitle';
 
-const TITLE_LETTERS: { letter: string; color: string }[] = [
-  { letter: 'Л', color: APP_THEME.accentBlue },
-  { letter: 'А', color: APP_THEME.accentGreen },
-  { letter: 'Б', color: APP_THEME.accentOrange },
-  { letter: 'И', color: APP_THEME.accentViolet },
-  { letter: 'Р', color: APP_THEME.accentRose },
-  { letter: 'И', color: APP_THEME.accentPink },
-  { letter: 'Н', color: APP_THEME.accentCyan },
-  { letter: 'Т', color: APP_THEME.accentPeriwinkle },
-  { letter: 'Ы', color: APP_THEME.accentGold },
-];
-
-export default function BrandTitle({
-  size = 28,
-  showSlogan = true,
-}: {
-  /** Кегль заголовка (px). */
-  size?: number;
-  /** Показывать слоган «проведи котёнка к звезде». */
-  showSlogan?: boolean;
-}) {
+export default function BrandTitle({ size = 28, showSlogan = true }: { size?: number; showSlogan?: boolean }) {
   return (
     <View style={styles.block}>
-      <View
-        accessible
-        accessibilityRole="text"
-        accessibilityLabel="Лабиринты"
-        style={styles.row}
-      >
-        {TITLE_LETTERS.map(({ letter, color }, i) => (
-          <Text
-            key={`${letter}-${i}`}
-            style={[
-              styles.letter,
-              { fontSize: size, color },
-              textShadowStyle(0, 2, 4, APP_THEME.overlaySoft),
-            ]}
-          >
-            {letter}
-          </Text>
-        ))}
+      <View accessible accessibilityLabel="Лабиринты" accessibilityRole="text">
+        <Svg width={size * 7.6} height={size * 1.36} viewBox="0 0 760 136">
+          {[8, 3, 0].map((dy) => (
+            <G key={dy} transform={`translate(0 ${dy})`}>
+              {brandLetters.map(({ char, x, y, color, transform }, i) => {
+                return (
+                  <Letter key={i} x={x} y={y} textAnchor="middle" fontSize={100} fontWeight="900"
+                    fontFamily="Arial" transform={transform}
+                    strokeLinejoin="round" strokeWidth={dy === 8 ? 18 : dy ? 11 : 2}
+                    stroke={dy === 8 ? t.lagoonEdge : dy ? t.surface : color}
+                    fill={dy ? t.lagoonEdge : color}>{char}</Letter>
+                );
+              })}
+            </G>
+          ))}
+        </Svg>
       </View>
-      {showSlogan && (
-        <Text style={[styles.slogan, { fontSize: Math.max(11, Math.round(size * 0.42)) }]}>
-          проведи котёнка к звезде
-        </Text>
-      )}
+      {showSlogan && <Text style={[styles.slogan, { fontSize: Math.max(13, size * 0.42) }]}>Проведи котёнка к звезде</Text>}
     </View>
   );
 }
-
 const styles = StyleSheet.create({
-  block: {
-    alignItems: 'flex-start',
-  },
-  row: {
-    flexDirection: 'row',
-  },
-  letter: {
-    fontWeight: 'bold',
-  },
-  slogan: {
-    color: APP_THEME.sloganWarm,
-    fontWeight: 'bold',
-    marginTop: 1,
-  },
+  block: { alignItems: 'center' },
+  slogan: { color: t.lagoonEdge, fontWeight: '800' },
 });

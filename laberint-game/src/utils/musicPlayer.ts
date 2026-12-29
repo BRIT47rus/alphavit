@@ -5,20 +5,14 @@ import type {
   AudioContext,
   GainNode,
 } from 'react-native-audio-api';
-import { getAudioContext, initAudio, resolveAssetSource } from './audioEngine';
+import { roundPlaylist, type MusicScene } from './roundPlaylist';
+import { getAudioContext, initAudio, musicOutput, resolveAssetSource } from './audioEngine';
 
 // ─────────────────────────────────────────────────────────
 // Фоновая музыка - последовательный плейлист (assets/audio/music/).
 //
-// Порт musicPlayer корневого Буквоша (ru-азбука): та же механика -
-// бесшовный стык с заранее запланированным кроссфейдом, страховка onEnded,
-// кэш только текущего и следующего буферов (декодированный PCM - десятки
-// МБ на трек), предзагрузка «роликом».
-//
-// Отличия от корня: (1) треки те же 10 mp3 азбуки - «музыку можно взять
-// из проекта», решение владельца 2026-12-04; (2) нет ducking под речь -
-// речи в «Лабиринтах» нет вообще; (3) нет рекламной паузы - платформенных
-// SDK в игре пока нет, свёрнутую вкладку глушит audioEngine (suspend).
+// Треки из локальной библиотеки игры. В каждом мире своя подборка.
+// Общая шина audioEngine приглушает музыку во время речи и паузы.
 //
 // Ключ настройки свой: @laberint_music_enabled - не пересекается с
 // азбукой на том же домене game.bukwosha.ru.
@@ -66,6 +60,11 @@ type Voice = {
 
 let enabled = true;
 let currentIndex = 0;
+let order = MUSIC_TRACKS.map((_, i) => i);
+
+function nextTrack(index: number) {
+  return order[(order.indexOf(index) + 1) % order.length]!;
+}
 /** Последний запущенный голос (кроссфейд мог оставить жить предыдущий). */
 let head: Voice | null = null;
 const liveVoices = new Set<Voice>();
@@ -87,6 +86,57 @@ function log(...args: unknown[]): void {
 // ─── Master-gain канала ──────────────────────────────────
 
 let musicMaster: GainNode | null = null;
+let chaseVoice: Voice | null = null;
+let chaseRequest = 0;
+
+// Основной трек продолжает идти под погоней и возвращается с того же места
+// по игровым часам. Смена состояния во время загрузки отменяет переход.
+function blendChase(active: boolean) {
+  const ctx = getAudioContext();
+  if (!ctx || !musicMaster) return;
+  const gain = musicMaster.gain;
+  gain.cancelScheduledValues(ctx.currentTime);
+  gain.setTargetAtTime(active ? 0 : MUSIC_VOLUME, ctx.currentTime, active ? 0.1 : 0.2);
+}
+
+function endChase() {
+  chaseRequest++;
+  const previous = chaseVoice;
+  if (!previous) return;
+  chaseVoice = null;
+  blendChase(false);
+  const ctx = getAudioContext();
+  if (ctx) fadeOut(previous, ctx);
+}
+
+export async function playChase(active: boolean) {
+  if (!active) { endChase(); return; }
+  if (!enabled || chaseVoice) return;
+  const request = ++chaseRequest;
+  const index = currentIndex === 4 ? 3 : 4;
+  const buffer = await ensureLoaded(index);
+  const ctx = getAudioContext();
+  if (!buffer || !ctx || !enabled || request !== chaseRequest || currentIndex === index) return;
+  const source = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  source.buffer = buffer;
+  source.connect(gain);
+  gain.connect(musicOutput());
+  gain.gain.setValueAtTime(0, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(MUSIC_VOLUME, ctx.currentTime + 0.38);
+  source.onEnded = () => {
+    if (chaseVoice?.source === source) {
+      chaseVoice = null;
+      blendChase(false);
+    }
+    source.disconnect();
+    gain.disconnect();
+  };
+  // Сразу к ритмичной части, без тихого вступления.
+  source.start(ctx.currentTime, Math.min(8, buffer.duration * 0.2));
+  chaseVoice = { source, gain, index };
+  blendChase(true);
+}
 
 /**
  * Общий gain-узел музыкального канала. Громкость живёт только здесь
@@ -96,7 +146,7 @@ function getMusicMaster(ctx: AudioContext): GainNode {
   if (!musicMaster) {
     musicMaster = ctx.createGain();
     musicMaster.gain.value = MUSIC_VOLUME;
-    musicMaster.connect(ctx.destination);
+    musicMaster.connect(musicOutput());
   }
   return musicMaster;
 }
@@ -159,7 +209,7 @@ function ensureLoaded(index: number): Promise<AudioBuffer | null> {
       const ctx = getAudioContext();
       if (!ctx) return null;
       const buffer = await ctx.decodeAudioData(resolveAssetSource(MUSIC_TRACKS[index]!));
-      buffers.set(index, buffer);
+      if (index === currentIndex || index === nextTrack(currentIndex)) buffers.set(index, buffer);
       return buffer;
     } catch (e) {
       console.warn('[Music] не удалось декодировать трек', index, e);
@@ -174,7 +224,7 @@ function ensureLoaded(index: number): Promise<AudioBuffer | null> {
 
 /** Оставить в кэше только текущий и следующий буферы (память!). */
 function evictAround(index: number): void {
-  const keep = new Set([index, (index + 1) % MUSIC_TRACKS.length]);
+  const keep = new Set([index, nextTrack(index)]);
   for (const key of buffers.keys()) {
     if (!keep.has(key)) buffers.delete(key);
   }
@@ -234,6 +284,7 @@ function playVoice(index: number, buffer: AudioBuffer, token: number): void {
   // бы играть поверх нового (двоение). Троттлинг таймеров в скрытой вкладке
   // страхуется перестройкой на точный остаток.
   const scheduleSeam = (): void => {
+    if (token !== startToken) return;
     const ms = Math.max(0, (crossAt - ctx.currentTime) * 1000);
     nextTimer = setTimeout(() => {
       nextTimer = null;
@@ -246,7 +297,7 @@ function playVoice(index: number, buffer: AudioBuffer, token: number): void {
           return;
         }
       }
-      void advanceTo((index + 1) % MUSIC_TRACKS.length, token, voice);
+      void advanceTo(nextTrack(index), token, voice);
     }, ms);
   };
   if (nextTimer) clearTimeout(nextTimer);
@@ -257,7 +308,7 @@ function playVoice(index: number, buffer: AudioBuffer, token: number): void {
   preloadTimer = setTimeout(() => {
     preloadTimer = null;
     if (token !== startToken) return;
-    void ensureLoaded((index + 1) % MUSIC_TRACKS.length);
+    void ensureLoaded(nextTrack(index));
   }, PRELOAD_DELAY_MS);
 }
 
@@ -298,7 +349,7 @@ function onVoiceEnded(voice: Voice, token: number): void {
   if (head !== voice) return; // следующий уже играет - обычный кроссфейд
   head = null;
   if (token !== startToken || !enabled) return;
-  void advanceTo((voice.index + 1) % MUSIC_TRACKS.length, token, null);
+  void advanceTo(nextTrack(voice.index), token, null);
 }
 
 // ─── Публичное API ───────────────────────────────────────
@@ -339,6 +390,7 @@ export async function prewarmFirstTrack(): Promise<boolean> {
 
 /** Выключить музыку с плавным затуханием (кнопка, уход из приложения). */
 export function stopMusic(): void {
+  endChase();
   startToken++; // отложенные переходы/предзагрузки инвалидируются
   if (nextTimer) {
     clearTimeout(nextTimer);
@@ -350,19 +402,47 @@ export function stopMusic(): void {
   }
 
   const ctx = getAudioContext();
-  const voice = head;
   head = null;
-  if (!ctx || !voice) return;
-
-  // Затухание «из текущего значения» - без щелчка; стоп по часам контекста.
-  voice.gain.gain.cancelScheduledValues(ctx.currentTime);
-  voice.gain.gain.setTargetAtTime(0, ctx.currentTime, FADE_OUT_S / 3);
-  try {
-    voice.source.stop(ctx.currentTime + FADE_OUT_S * 1.5);
-  } catch {
-    // уже остановлен (дозвучал)
+  if (!ctx) return;
+  for (const voice of liveVoices) {
+    fadeOut(voice, ctx);
   }
   log('stopped');
+}
+
+function fadeOut(voice: Voice, ctx: AudioContext) {
+  try {
+    voice.gain.gain.cancelScheduledValues(ctx.currentTime);
+    voice.gain.gain.setTargetAtTime(0, ctx.currentTime, FADE_OUT_S / 3);
+    voice.source.stop(ctx.currentTime + FADE_OUT_S * 1.5);
+  } catch { /* Уже закончился. */ }
+}
+
+/** Начинаем переход только когда новый трек готов. При плохой сети
+ * остаётся старый трек, а запоздалый декод не возвращает звук после mute. */
+let roundRequest = 0;
+
+export async function playRoundMusic(scene: MusicScene, round: number): Promise<void> {
+  endChase();
+  const request = ++roundRequest;
+  const selection = roundPlaylist(scene, round, currentIndex);
+  const index = selection[0]!;
+  if (!enabled) {
+    order = selection;
+    currentIndex = index;
+    evictAround(index);
+    return;
+  }
+  const token = startToken;
+  const buffer = await ensureLoaded(index);
+  const ctx = getAudioContext();
+  if (request !== roundRequest || !enabled || token !== startToken || !buffer || !ctx) return;
+  order = selection;
+  if (head?.index === index) return;
+  const old = head;
+  buffers.set(index, buffer);
+  playVoice(index, buffer, ++startToken);
+  if (old) fadeOut(old, ctx);
 }
 
 /** Тумблер музыки (кнопка в шапке). Сохраняет выбор в AsyncStorage. */

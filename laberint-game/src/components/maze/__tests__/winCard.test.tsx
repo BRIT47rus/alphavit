@@ -4,8 +4,15 @@ import React from 'react';
 import { Animated } from 'react-native';
 import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { describe, expect, jest, test } from '@jest/globals';
+import { BadgeLabel } from '../../BadgeIcon';
 import WinCard from '../WinCard';
 import type { LevelInfo, StageInfo } from '../../../data/levels';
+
+// Карточке не требуется нативное хранилище настроек эффектов.
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn(async () => null),
+  setItem: jest.fn(async () => undefined),
+}));
 
 // Праздничные слои - сплошные Animated-циклы; в тесте они не нужны и
 // уронили бы окружение после размонтирования.
@@ -105,7 +112,8 @@ describe('WinCard', () => {
       (n) => (n.props as { accessibilityLabel?: string }).accessibilityLabel === 'Подробности прохождения',
     )[0]!;
     act(() => recordDetails.props.onPress());
-    expect(textsOf(record)).toContain('🎉 Новый рекорд скорости!');
+    expect(textsOf(record)).toContain('Новый рекорд скорости!');
+    expect(record.root.findAllByType(BadgeLabel).some(n => n.props.symbol === '🎉')).toBe(true);
     act(() => record.unmount());
   });
 
@@ -124,15 +132,45 @@ describe('WinCard', () => {
     act(() => tree.unmount());
   });
 
-  test('4★ показывает золотую звезду, а наклейка стадии - баннер', () => {
+  test('пикник можно прервать, пройти с подсказкой и вернуться к той же победе', () => {
+    const onNext = jest.fn();
+    const tree = render({ onNext });
+    const press = (label: string) => {
+      const node = tree.root.findAll(n => n.props.accessibilityLabel === label && !!n.props.onPress)[0]!;
+      act(() => node.props.onPress());
+    };
+    press('Поиграть со щенками');
+    press('К победе');
+    press('Поиграть со щенками');
+    press('Щенок Снежок, рыбка');
+    expect(textsOf(tree)).toContain('Вот такая игрушка!');
+    press('Щенок Пончик, косточка');
+    press('Щенок Снежок, рыбка');
+    press('Щенок Барон, подарок');
+    expect(textsOf(tree)).toContain('Все щенки рады!');
+    press('Снова поиграть со щенками');
+    expect(textsOf(tree)).toContain('Кому игрушку?');
+    press('К победе');
+    expect(onNext).not.toHaveBeenCalled();
+    press('Следующий уровень Б, слово Бабочка');
+    expect(onNext).toHaveBeenCalledTimes(1);
+    act(() => tree.unmount());
+  });
+
+  test('4★ показывает золотую звезду, а наклейка стадии открывает домик', () => {
+    const onHouse = jest.fn();
     const tree = render({
       summary: { stars: 4, starAnims: anims, seconds: 60, parSeconds: 90, catches: 0, hintUsed: false },
-      stageJustCompleted: stage,
+      stageJustCompleted: stage, onHouse,
     });
     const texts = textsOf(tree);
-    expect(texts).toContain('🌟 Золотая звезда - быстро и без поимок!');
+    expect(texts).toContain('Золотая звезда - быстро и без поимок!');
+    expect(tree.root.findAllByType(BadgeLabel).some(n => n.props.symbol === '🌟')).toBe(true);
     const flat = texts.join(' ').replace(/\s+/g, ' ');
     expect(flat).toContain('Стадия « Первые шаги » пройдена!');
+    const chest = tree.root.findAll(n => n.props.accessibilityLabel?.startsWith('Открыть сундук в домике'))[0]!;
+    act(() => chest.props.onPress());
+    expect(onHouse).toHaveBeenCalledTimes(1);
     act(() => tree.unmount());
   });
 });

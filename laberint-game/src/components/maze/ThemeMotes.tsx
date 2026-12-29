@@ -1,115 +1,47 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
-import type { MazeThemeId } from '../../utils/theme';
+import React, { memo, useEffect, useRef } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { APP_THEME as t, type MazeThemeId } from '../../utils/theme';
 
-// ─────────────────────────────────────────────────────────
-// Лёгкие частицы темы поверх поля: конфетные лепестки, листья леса,
-// звёзды космоса и искры замка. Чистый декор (pointerEvents="none"):
-// не мешает ведению котёнка. Зиму рисует отдельный Snowfall - у него
-// своя палитра и плотность.
-// ─────────────────────────────────────────────────────────
-
-const MOTE_EMOJI: Record<Exclude<MazeThemeId, 'winter'>, string> = {
-  candy: '🍬',
-  forest: '🍃',
-  space: '✨',
-  castle: '💫',
+const motif = {
+  candy: 'M1 4L6 7Q10 1 14 7L19 4V16L14 13Q10 19 6 13L1 16Z',
+  forest: 'M2 17Q-1 2 17 2Q19 19 4 18L13 7Z',
+  space: 'M10 0L12 8 20 10 12 12 10 20 8 12 0 10 8 8Z',
+  castle: 'M10 0L18 10 10 20 2 10Z',
 };
 
-const MOTES = [
-  { x: 0.08, size: 0.8, delay: 0, duration: 7200 },
-  { x: 0.24, size: 0.6, delay: 1400, duration: 8600 },
-  { x: 0.4, size: 0.9, delay: 500, duration: 7800 },
-  { x: 0.56, size: 0.55, delay: 2400, duration: 9200 },
-  { x: 0.71, size: 0.85, delay: 900, duration: 8200 },
-  { x: 0.86, size: 0.65, delay: 1900, duration: 8800 },
-] as const;
+type Props = { rainy?: boolean; theme: MazeThemeId; boardSide: number; boardWidth: number; reduceMotion: boolean };
 
-function Mote({
-  x,
-  size,
-  delay,
-  duration,
-  boardSide,
-  reduceMotion,
-  emoji,
-}: {
-  x: number;
-  size: number;
-  delay: number;
-  duration: number;
-  boardSide: number;
-  reduceMotion: boolean;
-  emoji: string;
-}) {
-  const t = useRef(new Animated.Value(0)).current;
+// Каждая частица на вебе движется в своём слое, без шести параллельных
+// обновлений React Native Animated на каждом кадре игры.
+function ThemeMotes({ rainy, theme, boardSide, boardWidth, reduceMotion }: Props) {
+  const box = useRef<View>(null);
   useEffect(() => {
-    if (reduceMotion) {
-      t.setValue(0.55);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(delay),
-        Animated.timing(t, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: true }),
-        Animated.timing(t, { toValue: 0, duration: 0, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [delay, duration, reduceMotion, t]);
-
-  return (
-    <Animated.Text
-      style={[
-        styles.mote,
-        {
-          left: x * boardSide,
-          fontSize: boardSide * 0.032 * size,
-          opacity: t.interpolate({ inputRange: [0, 0.12, 0.85, 1], outputRange: [0, 0.7, 0.7, 0] }),
-          transform: [
-            { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [-boardSide * 0.04, boardSide * 0.96] }) },
-            {
-              translateX: t.interpolate({
-                inputRange: [0, 0.25, 0.5, 0.75, 1],
-                outputRange: [0, 8, 0, -8, 0],
-              }),
-            },
-            { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) },
-          ],
-        },
-      ]}
-    >
-      {emoji}
-    </Animated.Text>
-  );
+    if (reduceMotion || theme === 'winter' || Platform.OS !== 'web') return;
+    const container = box.current as unknown as HTMLElement;
+    if (!container) return;
+    const motion = Array.from(container.children, (node, i) => node.animate?.(rainy ? [
+      { opacity: 0, transform: 'translate(0,-12px)' },
+      { opacity: 0.62, offset: .2 }, { opacity: .44, offset: .81 },
+      { opacity: 0, transform: `translate(-24px,${boardSide}px)` },
+    ] : [
+      { opacity: 0, transform: 'translate(0,-12px)' },
+      { opacity: 0.28, offset: 0.22, transform: `translate(11px,${boardSide * 0.22}px) rotate(45deg)` },
+      { opacity: 0.32, offset: 0.67, transform: `translate(-8px,${boardSide * 0.67}px) rotate(125deg)` },
+      { opacity: 0, transform: `translate(4px,${boardSide}px) rotate(225deg)` },
+    ], { duration: rainy ? 1250 + i * 91 : 8400 + i * 713, delay: -i * 1700, iterations: Infinity }));
+    return () => motion.forEach(animation => animation?.cancel());
+  }, [boardSide, theme, reduceMotion, rainy]);
+  if (reduceMotion || theme === 'winter' || Platform.OS !== 'web') return null;
+  const color = theme === 'space' ? t.accentCyan : theme === 'forest' ? t.accentGreen : theme === 'castle' ? t.honey : t.accentRose;
+  return <View pointerEvents="none" style={StyleSheet.absoluteFill} ref={box}>
+    {[0.08, 0.26, 0.47, 0.69, 0.88].map((x, i) => (
+      <View key={i} style={{ position: 'absolute', top: 0, left: x * boardWidth, opacity: 0 }}>
+        <Svg width={i % 2 ? 11 : 15} height={i % 2 ? 11 : 15} viewBox="0 0 20 20"> {rainy
+          ? <Path d="M12 1L8 16" stroke={t.surface} strokeWidth={3} strokeLinecap="round"/>
+          : <Path d={motif[theme]} fill={color}/>}</Svg>
+      </View>
+    ))}
+  </View>;
 }
-
-/** Частицы темы поверх доски (абсолютный слой на весь boardBox). */
-export default function ThemeMotes({
-  theme,
-  boardSide,
-  reduceMotion,
-}: {
-  theme: MazeThemeId;
-  boardSide: number;
-  reduceMotion: boolean;
-}) {
-  const motes = useMemo(() => MOTES, []);
-  if (theme === 'winter') return null;
-  const emoji = MOTE_EMOJI[theme];
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {motes.map((m, i) => (
-        <Mote key={i} {...m} boardSide={boardSide} reduceMotion={reduceMotion} emoji={emoji} />
-      ))}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  mote: {
-    position: 'absolute',
-    top: 0,
-  },
-});
+export default memo(ThemeMotes);

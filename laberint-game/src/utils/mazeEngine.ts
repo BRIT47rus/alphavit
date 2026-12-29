@@ -33,12 +33,16 @@ export type Dir = 'up' | 'down' | 'left' | 'right';
  * `hw[y][x]` - стена СНИЗУ от клетки (x,y); y: 0..size-2.
  */
 export type MazeGrid = {
+  /** Число столбцов, если поле уже квадрата. size — число строк и шаг индекса BFS. */
+  columns?: number;
   size: number;
   vw: boolean[][];
   hw: boolean[][];
 };
 
 /** Собранный уровень: сетка + буквы на верной дорожке. */
+export const gridWidth = (grid: MazeGrid) => grid.columns ?? grid.size;
+
 export type MazeDifficulty = 'easy' | 'medium';
 
 export type MazeLevel = MazeGrid & {
@@ -154,6 +158,29 @@ export function mazeSizeForWord(word: string, difficulty: MazeDifficulty = 'medi
   return n <= 3 ? 8 : n <= 5 ? 10 : 12;
 }
 
+// На небольшом экране часть пути скрыта за камерой. Цена ошибки —
+// число шагов из самой дальней боковой клетки обратно к верному пути.
+// Запускаем одну волну от всех его клеток сразу.
+export function longestReturn(grid: MazeGrid, path: Cell[]): number {
+  const distance = new Int16Array(grid.size * grid.size).fill(-1);
+  const queue = [...path];
+  for (const c of path) distance[c.y * grid.size + c.x] = 0;
+  let far = 0;
+  for (let i = 0; i < queue.length; i++) {
+    const c = queue[i]!;
+    for (const dir of ['left', 'up', 'right', 'down'] as const) {
+      if (!isOpen(grid, c, dir)) continue;
+      const n = neighbor(c, dir);
+      const idx = n.y * grid.size + n.x;
+      if (distance[idx] !== -1) continue;
+      far = distance[c.y * grid.size + c.x]! + 1;
+      distance[idx] = far;
+      queue.push(n);
+    }
+  }
+  return far;
+}
+
 /**
  * Уровень для буквы+слова. Сид тот же, что у печатного листа, - лабиринт
  * совпадает с листом на bukwosha.ru/pechat/labirinty/bukva-{slug}/.
@@ -161,11 +188,49 @@ export function mazeSizeForWord(word: string, difficulty: MazeDifficulty = 'medi
 export function buildLevel(
   letter: string,
   word: string,
-  options?: { difficulty?: MazeDifficulty },
+  options?: { difficulty?: MazeDifficulty; portrait?: boolean; phoneWide?: boolean; secret?: boolean },
 ): MazeLevel {
   const difficulty = options?.difficulty ?? 'medium';
   const size = mazeSizeForWord(word, difficulty);
-  const { vw, hw, path } = buildMaze(size, size, mulberry32(hashCode(`${letter}-${word}`)), difficulty === 'easy' ? 0.34 : 0.12);
+  // Формат фиксируется до конца раунда. Узкий лабиринт прокручивается
+  // преимущественно по вертикали. У печатной версии прежний сид и сетка.
+  const columns = options?.portrait
+    ? difficulty === 'easy' ? Math.min(5, size - 1) : size === 12 ? 7 : 6
+    : size;
+  const seed = hashCode(`${letter}-${word}${options?.secret ? '-bay' : ''}`);
+  const rate = difficulty === 'easy' ? 0.34 : 0.12;
+  let board = buildMaze(columns, size, mulberry32(seed), rate);
+  // Длинная змейка может удвоить путь у соседних коротких слов.
+  // В телефонном формате пробуем ещё несколько воспроизводимых вариантов.
+  if (options?.portrait) {
+    const limit = difficulty === 'easy' ? 13 : 30;
+    for (let i = 1; i <= 8 && board.path.length - 1 > limit; i++) {
+      const candidate = buildMaze(columns, size, mulberry32(seed + 997 * i), rate);
+      if (candidate.path.length < board.path.length) board = candidate;
+    }
+  }
+  if (options?.phoneWide && !options.portrait) {
+    // Квадратная сетка для старта телефона в альбомной ориентации.
+    // Десктоп и печатная версия по-прежнему строятся с исходным сидом.
+    const easy = difficulty === 'easy';
+    const penalty = (b: RawMaze) => {
+      const grid = { size, vw: b.vw, hw: b.hw };
+      const detour = longestReturn(grid, b.path);
+      const forks = b.path.filter(c => (['left', 'up', 'right', 'down'] as const)
+        .filter(d => isOpen(grid, c, d)).length >= 3).length;
+      return 4 * Math.max(0, b.path.length - 1 - (easy ? 14 : 30))
+        + 2 * Math.max(0, detour - (easy ? 7 : 14)) + Math.max(0, forks - (easy ? 8 : 13));
+    };
+    let best = penalty(board);
+    for (let i = 1; i <= 16 && best; i++) {
+      const next = buildMaze(columns, size, mulberry32(seed + 997 * i), easy ? rate : 0.18);
+      const cost = penalty(next);
+      if (cost < best) { board = next; best = cost; }
+    }
+  }
+  const { vw, hw } = board;
+  // В бухте кот идёт от дальнего берега обратно, по отдельной сетке.
+  const path = options?.secret ? [...board.path].reverse() : board.path;
   const n = word.length;
   /* Индексы клеток для букв: равномерно, не задевая старт (0) и финиш
      (последняя) - формула печатных листов, сохранена 1:1. */
@@ -174,10 +239,11 @@ export function buildLevel(
     .map((_, i) => path[1 + Math.round((i * (path.length - 3)) / (n - 1))] ?? path[1 + i]!);
   return {
     size,
+    ...(columns < size && { columns }),
     vw,
     hw,
-    start: { x: 0, y: 0 },
-    finish: { x: size - 1, y: size - 1 },
+    start: { ...path[0]! },
+    finish: { ...path[path.length - 1]! },
     letterCells,
     path,
   };
@@ -195,10 +261,10 @@ export function buildLevel(
 export function interiorWallsPath(size: number, vw: boolean[][], hw: boolean[][]): string {
   const lines: string[] = [];
   for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size - 1; x++) if (vw[y]![x]) lines.push(`M${x + 1} ${y}v1`);
+    for (let x = 0; x < vw[y]!.length; x++) if (vw[y]![x]) lines.push(`M${x + 1} ${y}v1`);
   }
   for (let y = 0; y < size - 1; y++) {
-    for (let x = 0; x < size; x++) if (hw[y]![x]) lines.push(`M${x} ${y + 1}h1`);
+    for (let x = 0; x < hw[y]!.length; x++) if (hw[y]![x]) lines.push(`M${x} ${y + 1}h1`);
   }
   return lines.join(' ');
 }
@@ -209,7 +275,8 @@ export function interiorWallsPath(size: number, vw: boolean[][], hw: boolean[][]
  * именно эту строку).
  */
 export function wallsPath(size: number, vw: boolean[][], hw: boolean[][]): string {
-  return `M0 0h${size} M0 ${size}h${size} M0 0v${size} M${size} 0v${size} ${interiorWallsPath(size, vw, hw)}`;
+  const width = vw[0]!.length + 1;
+  return `M0 0h${width} M0 ${size}h${width} M0 0v${size} M${width} 0v${size} ${interiorWallsPath(size, vw, hw)}`;
 }
 
 // ─── Буквы: гласные/согласные (раскраска фишек) ──────────
@@ -256,12 +323,12 @@ export function decorCells(
   const taken = new Set<string>([...level.path.map(cellKeyOf), ...level.letterCells.map(cellKeyOf)]);
   const candidates: Cell[] = [];
   for (let y = 0; y < level.size; y++) {
-    for (let x = 0; x < level.size; x++) {
+    for (let x = 0; x < gridWidth(level); x++) {
       if (!taken.has(`${x},${y}`)) candidates.push({ x, y });
     }
   }
   // Плотность: ~1 предмет на 8 клеток поля (8×8 → 8, 10×10 → 12, 12×12 → 18).
-  const count = Math.max(4, Math.round((level.size * level.size) / 8));
+  const count = Math.max(4, Math.round((gridWidth(level) * level.size) / 8));
   const rnd = mulberry32(hashCode(`${letter}-${word}-decor`));
   // Частичное тасование Фишера-Йетса: берём count случайных кандидатов.
   const picked: DecorCell[] = [];
@@ -296,7 +363,7 @@ export function isOpen(grid: MazeGrid, from: Cell, dir: Dir): boolean {
   const d = DELTA[dir];
   const nx = from.x + d.dx;
   const ny = from.y + d.dy;
-  if (nx < 0 || ny < 0 || nx >= grid.size || ny >= grid.size) return false;
+  if (nx < 0 || ny < 0 || nx >= gridWidth(grid) || ny >= grid.size) return false;
   if (dir === 'left') return !grid.vw[from.y]![from.x - 1];
   if (dir === 'right') return !grid.vw[from.y]![from.x];
   if (dir === 'up') return !grid.hw[from.y - 1]![from.x];
@@ -313,7 +380,7 @@ export function deadEnds(grid: MazeGrid): Cell[] {
   const dirs: Dir[] = ['up', 'down', 'left', 'right'];
   const out: Cell[] = [];
   for (let y = 0; y < grid.size; y++) {
-    for (let x = 0; x < grid.size; x++) {
+    for (let x = 0; x < gridWidth(grid); x++) {
       const c = { x, y };
       let open = 0;
       for (const dir of dirs) if (isOpen(grid, c, dir)) open += 1;
@@ -389,8 +456,11 @@ export const DOG_DISTRACT_MS = 3500;
 /** Длительность прыжка котёнка. */
 export const CAT_JUMP_MS = 220;
 
-/** Длина прыжка котёнка в клетках. */
-export const CAT_JUMP_DISTANCE = 1.15;
+/** Прыжок пересекает стену, но не границу. Приземляемся в центре соседней клетки. */
+export function jumpOptions(grid: MazeGrid, from: Cell) {
+  return STEP_ORDER.map(dir => ({ dir, to: neighbor(from, dir) }))
+    .filter(({ to }) => to.x >= 0 && to.y >= 0 && to.x < gridWidth(grid) && to.y < grid.size);
+}
 
 /** Множитель скорости погони к базовой скорости уровня (мс/клетку). */
 export const DOG_CHASE_SPEED_MULT = 1.75;
@@ -426,19 +496,20 @@ export function stepChaseStamina(
  */
 export function wallSegments(grid: MazeGrid): WallSegment[] {
   const { size, vw, hw } = grid;
+  const width = gridWidth(grid);
   const segs: WallSegment[] = [
-    { x1: 0, y1: 0, x2: size, y2: 0 },
-    { x1: 0, y1: size, x2: size, y2: size },
+    { x1: 0, y1: 0, x2: width, y2: 0 },
+    { x1: 0, y1: size, x2: width, y2: size },
     { x1: 0, y1: 0, x2: 0, y2: size },
-    { x1: size, y1: 0, x2: size, y2: size },
+    { x1: width, y1: 0, x2: width, y2: size },
   ];
   for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size - 1; x++) {
+    for (let x = 0; x < width - 1; x++) {
       if (vw[y]![x]) segs.push({ x1: x + 1, y1: y, x2: x + 1, y2: y + 1 });
     }
   }
   for (let y = 0; y < size - 1; y++) {
-    for (let x = 0; x < size; x++) {
+    for (let x = 0; x < gridWidth(grid); x++) {
       if (hw[y]![x]) segs.push({ x1: x, y1: y + 1, x2: x + 1, y2: y + 1 });
     }
   }
@@ -447,10 +518,10 @@ export function wallSegments(grid: MazeGrid): WallSegment[] {
 
 /** Самая дальняя (по манхэттену) клетка от точки - запасной спавн пёсика. */
 export function farthestCell(grid: MazeGrid, from: Cell): Cell {
-  let best: Cell = { x: grid.size - 1, y: grid.size - 1 };
+  let best: Cell = { x: gridWidth(grid) - 1, y: grid.size - 1 };
   let bestDist = -1;
   for (let y = 0; y < grid.size; y++) {
-    for (let x = 0; x < grid.size; x++) {
+    for (let x = 0; x < gridWidth(grid); x++) {
       const d = Math.abs(x - from.x) + Math.abs(y - from.y);
       if (d > bestDist) {
         bestDist = d;
@@ -470,7 +541,7 @@ export function farthestFreeCell(grid: MazeGrid, from: Cell, avoid: ReadonlySet<
   let best: Cell = from;
   let bestDist = -1;
   for (let y = 0; y < grid.size; y++) {
-    for (let x = 0; x < grid.size; x++) {
+    for (let x = 0; x < gridWidth(grid); x++) {
       if (avoid.has(`${x},${y}`)) continue;
       const d = dist[y * grid.size + x]!;
       if (Number.isFinite(d) && d > bestDist) {
@@ -703,7 +774,7 @@ export function conePolygon(
 /**
  * Видимая область вокруг точки (веер лучей от 0 до 2π) в координатах
  * клеток: каждый луч упирается в стену или в предел дальности.
- * Полигон для заливки света - `M origin L p0 L p1 … Z`.
+ * Полный круг замыкается по концам лучей: `M p0 L p1 … Z`.
  */
 export function visibilityPolygon(
   segments: readonly WallSegment[],
@@ -775,7 +846,7 @@ export function pickPatrolTarget(
   let fallback: Cell | null = null;
   let fallbackScore = -1;
   for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
+    for (let x = 0; x < gridWidth(grid); x++) {
       if (x === from.x && y === from.y) continue;
       const d = fromField[y * size + x]!;
       if (!Number.isFinite(d) || d < 3) continue;
@@ -811,7 +882,7 @@ export function pickPortalCells(
   const { size } = grid;
   const free: Cell[] = [];
   for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
+    for (let x = 0; x < gridWidth(grid); x++) {
       if (!avoid.has(`${x},${y}`)) free.push({ x, y });
     }
   }
@@ -843,7 +914,7 @@ export function pickLampCells(
   const { size } = grid;
   const pool: Cell[] = [];
   for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
+    for (let x = 0; x < gridWidth(grid); x++) {
       if (!avoid.has(`${x},${y}`)) pool.push({ x, y });
     }
   }
@@ -888,21 +959,21 @@ export function pickIceLanes(
   };
   for (let y = 0; y < size; y++) {
     let run: Cell[] = [];
-    for (let x = 0; x < size; x++) {
+    for (let x = 0; x < gridWidth(grid); x++) {
       if (avoid.has(`${x},${y}`)) {
         flush(run);
         run = [];
         continue;
       }
       run.push({ x, y });
-      if (x + 1 >= size || grid.vw[y]![x]) {
+      if (x + 1 >= gridWidth(grid) || grid.vw[y]![x]) {
         flush(run);
         run = [];
       }
     }
     flush(run);
   }
-  for (let x = 0; x < size; x++) {
+  for (let x = 0; x < gridWidth(grid); x++) {
     let run: Cell[] = [];
     for (let y = 0; y < size; y++) {
       if (avoid.has(`${x},${y}`)) {
@@ -952,7 +1023,7 @@ export function pickBoneTarget(
   let fallback: Cell | null = null;
   let fallbackScore = -1;
   for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
+    for (let x = 0; x < gridWidth(grid); x++) {
       const catD = catField[y * size + x]!;
       const dogD = dogField[y * size + x]!;
       if (!Number.isFinite(catD) || !Number.isFinite(dogD)) continue;
@@ -1002,27 +1073,35 @@ export function distField(grid: MazeGrid, from: Cell): number[] {
   return dist;
 }
 
-/**
- * Шаг «охотника»: соседняя клетка с минимальным расстоянием до цели.
- * Возвращает null, если пёсик уже стоит на цели. Клетки с равным
- * расстоянием выбираются случайно (погоня живее, чем по одному правилу).
- */
-export function chaseStep(grid: MazeGrid, from: Cell, target: Cell): Cell | null {
-  if (from.x === target.x && from.y === target.y) return null;
-  const field = distField(grid, target);
-  const dirs: Dir[] = ['up', 'down', 'left', 'right'];
-  let best: Cell | null = null;
-  let bestDist = Infinity;
-  for (const dir of dirs) {
+const STEP_ORDER: Dir[] = ['up', 'down', 'left', 'right'];
+
+function downhill(grid: MazeGrid, field: number[], from: Cell): Cell | null {
+  const d = field[from.y * grid.size + from.x]!;
+  if (!Number.isFinite(d) || d === 0) return null;
+  for (const dir of STEP_ORDER) {
     if (!isOpen(grid, from, dir)) continue;
     const to = neighbor(from, dir);
-    const d = field[to.y * grid.size + to.x]!;
-    if (d < bestDist) {
-      bestDist = d;
-      best = to;
-    }
+    if (field[to.y * grid.size + to.x] === d - 1) return to;
   }
-  if (best && Number.isFinite(bestDist)) return best;
-  // Замкнутый карман (не бывает в perfect maze, но страхуемся).
-  return from;
+  return null;
+}
+
+/** Проводник и следы используют один обход в ширину на весь путь. */
+export function guidePath(grid: MazeGrid, from: Cell, target: Cell): Cell[] {
+  const field = distField(grid, target);
+  const path = [from];
+  let at = from;
+  while (at.x !== target.x || at.y !== target.y) {
+    const next = downhill(grid, field, at);
+    if (!next) return [];
+    path.push(next);
+    at = next;
+  }
+  return path;
+}
+
+/** При равных путях сохраняем порядок направлений погони. */
+export function chaseStep(grid: MazeGrid, from: Cell, target: Cell): Cell | null {
+  if (from.x === target.x && from.y === target.y) return null;
+  return downhill(grid, distField(grid, target), from) ?? from;
 }

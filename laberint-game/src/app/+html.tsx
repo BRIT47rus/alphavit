@@ -1,86 +1,82 @@
+import { brandLetters } from '../utils/brandTitle';
 import { ScrollViewStyleReset } from 'expo-router/html';
 import { type PropsWithChildren } from 'react';
 import { APP_THEME } from '../utils/theme';
+import { YM_COUNTER_ID } from '../utils/metrikaConfig';
+import { RSY_HOST } from '../utils/rsyConfig';
 
-// ─────────────────────────────────────────────────────────
-// Корневой HTML веб-версии «Лабиринтов» (исполняется только в Node.js
-// на этапе сборки: здесь нельзя DOM, хуки и глобальный CSS).
-//
-// Отличия от корневой азбуки: игра живёт в подпапке /laberint домена
-// game.bukwosha.ru (baseUrl), закрыта паролем до релиза - third-party
-// SDK (Яндекс/РСЯ/Метрика) НЕ подключаются. Сплэш - CSS-only без картинок
-// (котёнок-эмодзи + название), чтобы не зависеть от путей ассетов
-// относительно baseUrl.
-// ─────────────────────────────────────────────────────────
+// Один загрузчик на документ. Явные hit в _layout учитывают и первую страницу.
+// Встраивание в чужой сайт, нативная сборка и локальный просмотр без запросов.
+const SERVICES = `
+(function (w, d) {
+  if (w.top !== w.self || w.location.protocol !== 'https:' ||
+      w.location.hostname !== '${RSY_HOST}' || w.__mazeServices) return;
+  w.__mazeServices = true;
+  function load(src) {
+    var tag = d.createElement('script');
+    tag.async = true;
+    tag.src = src;
+    d.head.appendChild(tag);
+  }
+  if (!w.ym) {
+    w.ym = function () { (w.ym.a = w.ym.a || []).push(arguments); };
+    w.ym.l = Date.now();
+    load('https://mc.yandex.ru/metrika/tag.js');
+  }
+  try {
+    w.ym(${YM_COUNTER_ID}, 'init', {
+      defer: true, clickmap: false, trackLinks: false, accurateTrackBounce: true, webvisor: false
+    });
+  } catch (e) { /* Сбой Метрики не мешает загрузке игры и баннеров. */ }
+  w.yaContextCb = w.yaContextCb || [];
+  w.__mazeLoadAds = function () {
+    if (w.__mazeAds || (w.Ya && w.Ya.Context && w.Ya.Context.AdvManager)) return;
+    w.__mazeAds = true;
+    load('https://yandex.ru/ads/system/context.js');
+  };
+})(window, document);
+`;
 
-/**
- * Статичный веб-лоадер (сплэш). Пока грузится бандл, ребёнок видит фон
- * приложения и котёнка на белой карточке - вместо белого экрана.
- * Разметка CSS-only: она есть в HTML до бандла, `_layout` добавляет
- * класс .hide, когда первый экран готов. Цвета - только из APP_THEME.
- */
+// Рисунок загружается параллельно с JS. Заголовок виден даже без сети.
+const splashLogo = '/laberint/maze-splash.webp';
+const t = APP_THEME;
 const SPLASH_CSS = `
   #boot-splash {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    background: linear-gradient(
-      180deg,
-      ${APP_THEME.backgroundGradient.colors[0]} 0%,
-      ${APP_THEME.backgroundGradient.colors[1]} 50%,
-      ${APP_THEME.backgroundGradient.colors[2]} 100%
-    );
-    transition: opacity .35s ease;
+    position: fixed; inset: 0; z-index: 9999; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background:
+      radial-gradient(ellipse 75% 23% at 15% 109%, ${t.accentGreen} 99%, transparent 100%),
+      radial-gradient(ellipse 85% 30% at 88% 110%, ${t.accentEmerald} 99%, transparent 100%),
+      radial-gradient(ellipse closest-side, ${t.parchment}, transparent),
+      linear-gradient(${t.accentCyan}, ${t.backgroundGradient.colors[1]} 66%, ${t.surfaceLight});
+    transition: opacity .32s ease;
   }
-  #boot-splash.hide {
-    opacity: 0;
-    pointer-events: none;
+  #boot-splash.hide { opacity: 0; pointer-events: none; }
+  #boot-splash::before, #boot-splash::after {
+    content: ''; position: absolute; width: 40vmin; height: 18vmin; opacity: .58;
+    background:
+      radial-gradient(ellipse 24% 39% at 26% 61%, ${t.surface} 98%, transparent),
+      radial-gradient(ellipse 26% 55% at 53% 55%, ${t.surface} 98%, transparent),
+      radial-gradient(ellipse 25% 35% at 75% 65%, ${t.surface} 98%, transparent);
   }
-  #boot-splash .boot-splash__badge {
-    width: clamp(150px, 22vh, 220px);
-    height: clamp(150px, 22vh, 220px);
-    border-radius: clamp(28px, 5vh, 44px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    background: ${APP_THEME.surface};
-    box-shadow: 0 10px 24px rgba(0, 0, 0, .18);
+  #boot-splash::before { left: -9vmin; top: 8%; }
+  #boot-splash::after { right: -12vmin; top: 38%; transform: scale(.8); }
+  #boot-splash > * { position: relative; z-index: 1; }
+  #boot-splash img { width: min(74vw,49vh,340px); height: min(74vw,49vh,340px); }
+  #boot-splash svg { width: min(88vw,74vh,492px); height: auto; margin-top: -1.6vmin; }
+  #boot-splash .boot-trail { display: flex; gap: .75em; margin: 3.2vmin 0 2vmin; font-size: clamp(8px,1.65vmin,13px); }
+  #boot-splash .boot-trail span {
+    width: 1em; height: 1em; background: ${t.lagoon};
+    clip-path: polygon(50% 0,65% 32%,100% 38%,74% 64%,80% 100%,50% 82%,20% 100%,26% 64%,0 38%,35% 32%);
+    animation: boot-step 1.4s ease-in-out infinite;
   }
-  #boot-splash .boot-splash__cat {
-    font-size: clamp(64px, 12vh, 96px);
-    line-height: 1;
-  }
-  #boot-splash .boot-splash__name {
-    font-size: clamp(20px, 3.4vh, 30px);
-    font-weight: 800;
-    color: ${APP_THEME.sloganWarm};
-  }
-  #boot-splash .boot-splash__dots {
-    display: flex;
-    gap: 10px;
-  }
-  #boot-splash .boot-splash__dots span {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: ${APP_THEME.accentPeriwinkle};
-    animation: boot-splash-dot 1.1s ease-in-out infinite;
-  }
-  #boot-splash .boot-splash__dots span:nth-child(2) { animation-delay: .15s; }
-  #boot-splash .boot-splash__dots span:nth-child(3) { animation-delay: .3s; }
-  @keyframes boot-splash-dot {
-    0%, 100% { transform: translateY(0); opacity: .45; }
-    50% { transform: translateY(-8px); opacity: 1; }
+  @keyframes boot-step {
+    0%, 60%, 100% { opacity: .55; }
+    30% { opacity: 1; transform: translateY(-.46em) scale(1.35); background: ${t.accentGold}; }
   }
   @media (prefers-reduced-motion: reduce) {
-    #boot-splash .boot-splash__dots span { animation: none; opacity: .8; }
+    #boot-splash .boot-trail span { animation: none; }
+    #boot-splash { transition: none; }
   }
 `;
 
@@ -89,6 +85,7 @@ export default function Root({ children }: PropsWithChildren) {
     <html lang="ru">
       <head>
         <meta charSet="utf-8" />
+        <link rel="preload" as="image" href={splashLogo} />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         {/*
           Ребёнок 2–7 лет жмёт постоянно: двойной тап не должен зумить
@@ -110,7 +107,7 @@ export default function Root({ children }: PropsWithChildren) {
           content="лабиринты для детей, буквы, азбука, слова, игра для детей, обучение чтению"
         />
 
-        {/* Игра до релиза закрыта паролем - из поиска её не должно быть видно */}
+        {/* Индексацию включаем отдельно при публикации. */}
         <meta name="robots" content="noindex, follow" />
 
         <meta property="og:title" content="Лабиринты — Буквоша" />
@@ -118,6 +115,11 @@ export default function Root({ children }: PropsWithChildren) {
           property="og:description"
           content="Проведи котёнка через лабиринт, собери буквы слова и дойди до звезды. Для детей 2–7 лет."
         />
+        <link rel="apple-touch-icon" sizes="180x180" href="/laberint/maze-touch.png" />
+        <meta property="og:image" content="https://game.bukwosha.ru/laberint/maze-cover.jpg" />
+        <meta property="og:image:width" content="1600" />
+        <meta property="og:image:height" content="900" />
+        <meta property="og:image:alt" content="Котёнок и щенок ищут золотую звезду в лабиринте" />
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://game.bukwosha.ru/laberint" />
         <meta property="og:locale" content="ru_RU" />
@@ -165,6 +167,7 @@ export default function Root({ children }: PropsWithChildren) {
 
         {/* Отключает прокрутку body - ScrollView ведёт себя как на native */}
         <ScrollViewStyleReset />
+        <script dangerouslySetInnerHTML={{ __html: SERVICES }} />
 
         {/* Статичный веб-лоадер: фон + котёнок, снимается из `_layout` */}
         <style dangerouslySetInnerHTML={{ __html: SPLASH_CSS }} />
@@ -176,14 +179,19 @@ export default function Root({ children }: PropsWithChildren) {
           Снимает его `_layout`, когда первый экран готов.
         */}
         <div id="boot-splash" aria-hidden="true">
-          <div className="boot-splash__badge">
-            <div className="boot-splash__cat">🐱</div>
-            <div className="boot-splash__name">Лабиринты</div>
-          </div>
-          <div className="boot-splash__dots">
-            <span />
-            <span />
-            <span />
+          <img src={splashLogo} width="512" height="512" alt="" />
+          <svg viewBox="0 0 760 136" fontFamily="Arial,sans-serif" fontSize="100" fontWeight="900" textAnchor="middle">
+            {[8, 3, 0].map(dy => (
+              <g key={dy} transform={`translate(0 ${dy})`} strokeLinejoin="round" strokeWidth={dy === 8 ? 18 : dy ? 11 : 2}>
+                {brandLetters.map(({ char, x, y, transform, color }) => (
+                  <text key={x} x={x} y={y} transform={transform} fill={dy ? t.lagoonEdge : color}
+                    stroke={dy === 8 ? t.lagoonEdge : dy ? t.surface : color}>{char}</text>
+                ))}
+              </g>
+            ))}
+          </svg>
+          <div className="boot-trail">
+            {[0, 1, 2, 3, 4].map(i => <span key={i} style={{ animationDelay: `${i * 120}ms` }} />)}
           </div>
         </div>
       </body>

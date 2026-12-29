@@ -23,6 +23,18 @@ export const APP_THEME = {
   },
 
   // ─── Базовые цвета ────────────────────────────────────
+  lagoon: '#096674',
+  lagoonEdge: '#084755',
+  softMint: '#D5F9DE',
+  parchment: '#FFFAE7',
+  biscuit: '#E8C084',
+  honey: '#FFCB39',
+  toffee: '#C56711',
+  brightGold: '#FFEB86',
+  cocoa: '#622F11',
+  shell: '#D9F0EE',
+  grass: '#245B34',
+  frosted: 'rgba(255,255,255,0.94)',
   surface: '#FFFFFF', // карточки, панели
   surfaceLight: '#FFF3C4', // светлые акценты (фишки букв, бейджи)
   surfaceMuted: '#EFE7D6', // нейтральные (пустые слоты)
@@ -70,6 +82,9 @@ export const APP_THEME = {
   shadowXlColor: 'rgba(0, 0, 0, 0.30)',
 
   // ─── Оверлеи, стекло, декор ───────────────────────────
+  scrimTransparent: 'rgba(0,0,0,0)',
+  overlayLight: 'rgba(0,0,0,0.27)',
+  overlayDeep: 'rgba(0,0,0,0.6)',
   overlaySoft: 'rgba(0, 0, 0, 0.35)', // затемнение позади модалок
   glassLight: 'rgba(255, 255, 255, 0.6)',
   hairline: 'rgba(0, 0, 0, 0.08)',
@@ -79,6 +94,15 @@ export const APP_THEME = {
   // Стены - зелёная «изгородь» (как на фирменном арте лабиринта
   // bukwosha): градиент переливания из семейства zaitsevSoft/accentGreen,
   // светлее к верхнему левому углу. Тёмный дубль-контур даёт объём.
+  boardMaterials: {
+    // Пол, тень пола, основание, кромка, свет, блик, орнамент.
+    meadow: ['#FFF2CA', '#EAC288', '#2C643A', '#439F38', '#8FDC3D', '#ECFF94', '#FFF1B9'],
+    forest: ['#E3F7D8', '#98C698', '#0E4E47', '#12806B', '#42BE74', '#B4FEAC', '#F8EB84'],
+    candy:  ['#FFF2EB', '#F3BAB5', '#B6366A', '#E85285', '#FF83B0', '#FFEEE6', '#FFFBD6'],
+    space:  ['#172051', '#060F32', '#3825A1', '#6054DB', '#5F9DFF', '#98FCFF', '#C9FEFF'],
+    castle: ['#FFF2DC', '#D6AF95', '#51297F', '#8051B4', '#B98FE6', '#F6D6FF', '#FFD450'],
+    winter: ['#EFFDFF', '#92CFE7', '#2664AD', '#438ED4', '#77CEFA', '#FFFFFF', '#F3FCFF'],
+  },
   mazeWallStops: ['#8FD96A', '#5EC97E', '#2E9A4F', '#1B6B3A'],
   mazeWallShadow: 'rgba(27, 107, 58, 0.22)',
   mazeWallHighlight: '#E8F7C8',
@@ -152,6 +176,12 @@ export const APP_THEME = {
   // Темнота поверх поля (маска с «дырами» света) и тёплое золото фонариков.
   // Полностью непрозрачная: без света не видно ни стен, ни букв.
   nightOverlay: '#0A102A',
+  moonSky: '#253065',
+  moonEdge: '#101B42',
+  moonMist: '#B3C9FC',
+  moonPool: '#79E9E0',
+  moonGlow: '#FFDF84',
+  moonWater: '#186584',
   nightLampGlow: 'rgba(255, 214, 120, 0.55)',
   nightTargetGlow: 'rgba(255, 220, 130, 0.85)',
   // ─── Зимний режим ────────────────────────────────────
@@ -270,3 +300,84 @@ export const CONFETTI_COLORS = [
   APP_THEME.accentPurple,
   APP_THEME.accentOrange,
 ] as const;
+
+/** Обложка, бумага и закладки альбома. */
+export const ALBUM_THEME = {
+  sky: ['#B9E6F7', '#DCF6E8', '#FFEAB7'],
+  cover: '#13897E',
+  binding: '#10625F',
+  ink: '#163F47',
+  mint: '#BEF3DA',
+  paper: '#FFF8E5',
+  edge: '#EDCC8A',
+  tape: '#FFDF84',
+  bronze: '#99612F',
+} as const;
+
+// Объёмные фигурки на поле. Тройки — блик, основной тон и собственная тень.
+export const FIGURE_COLORS = {
+  cat: ['#FFE395', '#FFAB39', '#E4651D'],
+  pearl: ['#FFFFFF', '#F6F4FF', '#95AFE2'],
+  smoke: ['#C6C9E9', '#737999', '#363655'],
+  cocoa: ['#F6C486', '#AF623B', '#622847'],
+  smokeStripe: '#464168',
+  cocoaStripe: '#672B26',
+  pearlStripe: '#899CD4',
+  dog: ['#FFD88A', '#E48737', '#AD461B'],
+  ear: ['#C57846', '#8A402A', '#572235'],
+  cream: ['#FFFFFF', '#FFF9E4', '#F3CAA1'],
+  ghost: ['#FFFFFF', '#BCFAFF', '#8C81EC'],
+  gold: ['#FFFEC0', '#FFD434', '#EE8216'],
+  cold: ['#FFFFFF', '#9CE4FF', '#5799EC'],
+  outline: '#703028',
+  stripe: '#C34C1A',
+  mouth: '#6E1837',
+  ink: '#211B32',
+  iris: '#21B4AC',
+  honey: '#FFAD46',
+  rose: '#FF7882',
+  ribbon: '#D92253',
+  plum: '#583AB3',
+  grape: '#9770FF',
+  teal: '#08888C',
+  blue: '#205ABA',
+} as const;
+
+/** Небо, дальние холмы, лужайка и деревянные ступеньки забега. */
+export const RUN_SCENE = {
+  sky: '#77C9FF',
+  haze: '#FFFEE8',
+  cloudShade: '#DBF3FF',
+  peak: '#96D9DB',
+  peakLight: '#C4F1ED',
+  meadow: '#ADE39B',
+  meadowLight: '#D5F5AD',
+  leaf: '#54BA7F',
+  grass: '#8DD94B',
+  grassEdge: '#349656',
+  wood: '#BA5E34',
+  woodFace: '#E7924C',
+  woodLight: '#FFDF8B',
+  darkWood: '#904029',
+} as const;
+
+/** Обои, шторы и ткань ковров в домике. */
+export const ROOM = {
+  walls: [
+    ['#91DCCE', '#EAF8CF', '#FF9562', '#D6514E'],
+    ['#FFBC94', '#FFF1B9', '#54C7B8', '#1B8E93'],
+    ['#C6B9FF', '#FFE7F8', '#F782BA', '#BD4A96'],
+    ['#3E469F', '#9386EA', '#57A9F5', '#3357B4'],
+  ],
+  rugs: [
+    ['#DD485B', '#FF9A89', '#A62954'],
+    ['#199F8E', '#84E6AB', '#156F72'],
+    ['#4E83E7', '#99DBFD', '#3643AB'],
+    ['#F88B32', '#FFE073', '#B55821'],
+  ],
+  gifts: ['#EA6A37', '#289971', '#DF598C', '#6072DF', '#A059C8'],
+  board: '#D48851',
+  timber: '#A75436',
+  plank: '#F6BD77',
+  shine: '#FFE5A6',
+} as const;

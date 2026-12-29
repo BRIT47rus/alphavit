@@ -1,5 +1,4 @@
-﻿import { getAudioContext, resolveAssetSource, isEngineFailed } from './audioEngine';
-import type { AudioBuffer, AudioBufferSourceNode } from 'react-native-audio-api';
+import { playSpeech, stopSpeech } from './audioEngine';
 
 // Letter pronunciations (Bukvosha voiceover) keyed by letter.
 const LETTER_AUDIO: Record<string, number> = {
@@ -30,6 +29,9 @@ const LETTER_AUDIO: Record<string, number> = {
   'Ч': require('../../assets/audio/bukvi/ch.mp3'),
   'Ш': require('../../assets/audio/bukvi/sha.mp3'),
   'Щ': require('../../assets/audio/bukvi/sh.mp3'),
+  'Ы': require('../../assets/audio/bukvi/iu.mp3'),
+  'Ь': require('../../assets/audio/bukvi/soft.mp3'),
+  'Ъ': require('../../assets/audio/bukvi/tvznak.mp3'),
   'Э': require('../../assets/audio/bukvi/eu.mp3'),
   'Ю': require('../../assets/audio/bukvi/yu.mp3'),
   'Я': require('../../assets/audio/bukvi/ya.mp3'),
@@ -62,7 +64,7 @@ const WORD_AUDIO: Record<string, number> = {
   kh: require('../../assets/audio/words/homyak.mp3'),
   ts: require('../../assets/audio/words/cyplenok.mp3'),
   ch: require('../../assets/audio/words/cherepaha.mp3'),
-  sh: require('../../assets/audio/words/sharik.mp3'),
+  sh: require('../../assets/audio/words/shariki.mp3'),
   shch: require('../../assets/audio/words/shenok.mp3'),
   eh: require('../../assets/audio/words/eskomo.mp3'),
   yu: require('../../assets/audio/words/yula.mp3'),
@@ -156,134 +158,167 @@ const RUN_SENTENCE_AUDIO: Record<string, number> = {
   'myshka-est-syr': require('../../assets/audio/run/sentences/myshka_est_syr.mp3'),
 };
 
-// ─── Слоги забега ─────────────────────────────────────────
+// ─── Слоги обоих режимов ─────────────────────────────────
 // Записи слогов из Буквоши (assets/audio/slogi/, набор слов забега).
 // Есть не у всех слогов: нет записи - экран играет звук буквы/SFX.
 // Ключ - слог строчными, как в корневой syllableAudio.ts.
-const RUN_SYLLABLE_AUDIO: Record<string, number> = {
+const SYLLABLE_AUDIO: Record<string, number> = {
+  'жук': WORD_AUDIO.zh!,
+  'ар': require('../../assets/audio/slogi/ar.mp3'),
   'ба': require('../../assets/audio/slogi/ba.mp3'),
   'бе': require('../../assets/audio/slogi/be.mp3'),
+  'боч': require('../../assets/audio/slogi/boch.mp3'),
+  'буз': require('../../assets/audio/slogi/buz.mp3'),
   'ва': require('../../assets/audio/slogi/va.mp3'),
   'во': require('../../assets/audio/slogi/vo.mp3'),
+  'гриб': require('../../assets/audio/slogi/grib.mp3'),
+  'гурт': require('../../assets/audio/slogi/gurt.mp3'),
   'де': require('../../assets/audio/slogi/de.mp3'),
   'до': require('../../assets/audio/slogi/do.mp3'),
   'дом': require('../../assets/audio/slogi/dom.mp3'),
+  'дюк': require('../../assets/audio/slogi/duk.mp3'),
+  'жик': require('../../assets/audio/slogi/jik.mp3'),
+  'за': require('../../assets/audio/slogi/za.mp3'),
+  'ин': require('../../assets/audio/slogi/in.mp3'),
+  'йо': require('../../assets/audio/slogi/yo.mp3'),
   'ка': require('../../assets/audio/slogi/ka.mp3'),
+  'ки': require('../../assets/audio/slogi/ki.mp3'),
   'ко': require('../../assets/audio/slogi/ko.mp3'),
   'кот': require('../../assets/audio/slogi/kot.mp3'),
   'ла': require('../../assets/audio/slogi/la.mp3'),
   'ле': require('../../assets/audio/slogi/le.mp3'),
+  'лев': require('../../assets/audio/slogi/lev.mp3'),
+  'лит': require('../../assets/audio/slogi/lit.mp3'),
   'ло': require('../../assets/audio/slogi/lo.mp3'),
   'ля': require('../../assets/audio/slogi/lya.mp3'),
+  'лё': require('../../assets/audio/slogi/lyo.mp3'),
   'ма': require('../../assets/audio/slogi/ma.mp3'),
   'мо': require('../../assets/audio/slogi/mo.mp3'),
+  'мыш': require('../../assets/audio/slogi/myish.mp3'),
+  'но': require('../../assets/audio/slogi/no.mp3'),
+  'нок': require('../../assets/audio/slogi/nok.mp3'),
+  'нот': require('../../assets/audio/slogi/not.mp3'),
+  'об': require('../../assets/audio/slogi/ob.mp3'),
   'па': require('../../assets/audio/slogi/pa.mp3'),
   'по': require('../../assets/audio/slogi/po.mp3'),
   'ра': require('../../assets/audio/slogi/ra.mp3'),
+  'ре': require('../../assets/audio/slogi/re.mp3'),
   'ри': require('../../assets/audio/slogi/ri.mp3'),
+  'ро': require('../../assets/audio/slogi/ro.mp3'),
+  'рог': require('../../assets/audio/slogi/rog.mp3'),
   'ры': require('../../assets/audio/slogi/ryu.mp3'),
   'со': require('../../assets/audio/slogi/so.mp3'),
+  'солн': require('../../assets/audio/slogi/soln.mp3'),
   'стул': require('../../assets/audio/slogi/stul.mp3'),
   'сыр': require('../../assets/audio/slogi/syr.mp3'),
   'та': require('../../assets/audio/slogi/ta.mp3'),
   'ти': require('../../assets/audio/slogi/ti.mp3'),
+  'тигр': require('../../assets/audio/slogi/tigr.mp3'),
+  'флаг': require('../../assets/audio/slogi/flag.mp3'),
+  'ха': require('../../assets/audio/slogi/ha.mp3'),
   'хлеб': require('../../assets/audio/slogi/hleb.mp3'),
+  'хо': require('../../assets/audio/slogi/kho.mp3'),
   'ца': require('../../assets/audio/slogi/ca.mp3'),
+  'це': require('../../assets/audio/slogi/cye.mp3'),
+  'цып': require('../../assets/audio/slogi/cyip.mp3'),
+  'че': require('../../assets/audio/slogi/che.mp3'),
+  'ша': require('../../assets/audio/slogi/sha.mp3'),
+  'ще': require('../../assets/audio/slogi/she.mp3'),
+  'эс': require('../../assets/audio/slogi/es.mp3'),
+  'яб': require('../../assets/audio/slogi/yab.mp3'),
+  'яц': require('../../assets/audio/slogi/yac.mp3'),
 };
 
+// Готовые записи из раздела «Гласный или согласный?» в реестре Буквоши.
+// Для букв без отдельной фонемы оставляем задание на название буквы.
+const SOUNDS: Record<string, number> = {
+  'А': require('../../assets/audio/zvuki/a.mp3'),
+  'О': require('../../assets/audio/zvuki/o.mp3'),
+  'У': require('../../assets/audio/zvuki/u.mp3'),
+  'Я': require('../../assets/audio/zvuki/ya.mp3'),
+  'Ё': require('../../assets/audio/zvuki/yo.mp3'),
+  'Ю': require('../../assets/audio/zvuki/yu.mp3'),
+  'Э': require('../../assets/audio/zvuki/eh.mp3'),
+  'Ы': require('../../assets/audio/zvuki/y.mp3'),
+  'Ж': require('../../assets/audio/zvuki/zh.mp3'),
+  'Й': require('../../assets/audio/zvuki/j.mp3'),
+  'Щ': require('../../assets/audio/zvuki/shch.mp3'),
+  'Г': require('../../assets/audio/zvuki/g.mp3'),
+  'К': require('../../assets/audio/zvuki/ka.mp3'),
+  'Л': require('../../assets/audio/zvuki/l.mp3'),
+  'М': require('../../assets/audio/zvuki/m.mp3'),
+  'Н': require('../../assets/audio/zvuki/n.mp3'),
+  'П': require('../../assets/audio/zvuki/pe.mp3'),
+  'Р': require('../../assets/audio/zvuki/r.mp3'),
+  'С': require('../../assets/audio/zvuki/s.mp3'),
+  'Т': require('../../assets/audio/zvuki/t.mp3'),
+  'Ф': require('../../assets/audio/zvuki/f.mp3'),
+  'Х': require('../../assets/audio/zvuki/kh.mp3'),
+  'Ц': require('../../assets/audio/zvuki/ts.mp3'),
+  'Ч': require('../../assets/audio/zvuki/ch.mp3'),
+  'Ш': require('../../assets/audio/zvuki/sh.mp3'),
+};
+
+export function hasPracticeClip(unit: string): boolean {
+  return unit.length === 1 ? LETTER_AUDIO[unit] !== undefined : SYLLABLE_AUDIO[unit.toLowerCase()] !== undefined;
+}
+
+export function playPracticeClip(unit: string) {
+  if (unit.length > 1) playSyllableVoice(unit);
+  else if (SOUNDS[unit] !== undefined) playSpeech([SOUNDS[unit]]);
+  else playHintVoice(unit);
+}
+
 /** Озвучить слог записью; нет записи - false (звук решает экран). */
-export function playSyllableVoice(syllable: string): boolean {
-  const source = RUN_SYLLABLE_AUDIO[syllable.toLowerCase()];
+export function playSyllableVoice(syllable: string, finalWordSlug?: string): boolean {
+  const source = SYLLABLE_AUDIO[syllable.toLowerCase()] ?? LETTER_AUDIO[syllable.toUpperCase()]
+    ?? (finalWordSlug ? WORD_AUDIO[finalWordSlug] : undefined);
   if (source === undefined) return false;
-  void playSource(source, 1);
+  playSpeech([source]);
   return true;
 }
 
-/** Прежнее имя для забега - тот же голос слога. */
-export const playRunSyllableVoice = playSyllableVoice;
+const PRAISE = [
+  PRAISE_AUDIO,
+  require('../../assets/audio/actions/otlichno.mp3'),
+  require('../../assets/audio/actions/zdorovo.mp3'),
+  require('../../assets/audio/actions/umniza.mp3'),
+];
 
-const bufferCache = new Map<number, AudioBuffer>();
-const inflight = new Map<number, Promise<AudioBuffer | null>>();
-let activeVoice: AudioBufferSourceNode | null = null;
-
-async function getBuffer(source: number): Promise<AudioBuffer | null> {
-  const cached = bufferCache.get(source);
-  if (cached) return cached;
-  const pending = inflight.get(source);
-  if (pending) return pending;
-  const p = (async () => {
-    const ctx = getAudioContext();
-    if (!ctx) return null;
-    try {
-      const buf = await ctx.decodeAudioData(resolveAssetSource(source));
-      bufferCache.set(source, buf);
-      return buf;
-    } catch {
-      return null;
-    } finally {
-      inflight.delete(source);
-    }
-  })();
-  inflight.set(source, p);
-  return p;
+export function playMission(slug: string): void {
+  playSpeech([require('../../assets/audio/actions/soberislovo.mp3'), WORD_AUDIO[slug]]);
 }
 
-function stopVoice() {
-  if (!activeVoice) return;
-  try { activeVoice.stop(); } catch {}
-  activeVoice = null;
+export function playHintVoice(letter: string): void {
+  playSpeech([require('../../assets/audio/actions/naidibukvu.mp3'), LETTER_AUDIO[letter.toUpperCase()]]);
 }
 
-async function playSource(source: number | undefined, volume = 1): Promise<void> {
-  if (!source || isEngineFailed()) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  const buffer = await getBuffer(source);
-  if (!buffer || !getAudioContext()) return;
-  try {
-    if (ctx.state === 'suspended') await ctx.resume();
-  } catch {}
-  stopVoice();
-  try {
-    const node = ctx.createBufferSource();
-    node.buffer = buffer;
-    const gain = ctx.createGain();
-    gain.gain.value = Math.max(0, Math.min(1, volume));
-    node.connect(gain);
-    gain.connect(ctx.destination);
-    activeVoice = node;
-    node.onEnded = () => {
-      if (activeVoice === node) activeVoice = null;
-      try { node.disconnect(); gain.disconnect(); } catch {}
-    };
-    node.start();
-  } catch {
-    // ignore playback errors
-  }
+export function playIncompleteVoice(): void {
+  playSpeech([require('../../assets/audio/actions/etoslovoeshenesobrano.mp3')]);
+}
+
+export function playVictoryVoice(slug: string, level: number): void {
+  playSpeech([PRAISE[(level - 1) % PRAISE.length], WORD_AUDIO[slug]], 0.38);
 }
 
 export function playLetterVoice(letter: string): void {
-  void playSource(LETTER_AUDIO[letter], 1);
+  playSpeech([LETTER_AUDIO[letter.toUpperCase()]]);
 }
 
 export function playWordVoice(slug: string): void {
-  void playSource(WORD_AUDIO[slug], 1);
-}
-
-export function playPraiseVoice(): void {
-  void playSource(PRAISE_AUDIO, 1);
+  playSpeech([WORD_AUDIO[slug]]);
 }
 
 /** Слово второго режима («Словарный лабиринт»); нет записи - тишина. */
 export function playRunWordVoice(word: string): void {
-  void playSource(RUN_WORD_AUDIO[word.toUpperCase()], 1);
+  playSpeech([RUN_WORD_AUDIO[word.toUpperCase()]]);
 }
 
 /** Предложение второго режима целиком; нет записи - тишина. */
-export function playRunSentenceVoice(id: string): void {
-  void playSource(RUN_SENTENCE_AUDIO[id], 1);
+export function playRunSentenceVoice(id: string, delay = 0): void {
+  playSpeech([RUN_SENTENCE_AUDIO[id]], delay);
 }
 
 export function stopVoicePlayback(): void {
-  stopVoice();
+  stopSpeech();
 }

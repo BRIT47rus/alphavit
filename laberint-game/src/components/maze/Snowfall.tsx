@@ -25,6 +25,7 @@ function Flake({
   delay,
   duration,
   boardSide,
+  boardWidth,
   reduceMotion,
 }: {
   x: number;
@@ -32,13 +33,14 @@ function Flake({
   delay: number;
   duration: number;
   boardSide: number;
+  boardWidth: number;
   reduceMotion: boolean;
 }) {
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (reduceMotion) {
       // «Уменьшить движение»: снежинки стоят на месте.
-      t.setValue(0.55);
+      t.setValue(0.12 + ((delay + 430) % 2060) / 2800);
       return;
     }
     const loop = Animated.loop(
@@ -62,7 +64,7 @@ function Flake({
       style={[
         styles.flake,
         {
-          left: x * boardSide,
+          left: x * boardWidth,
           fontSize: boardSide * 0.035 * size,
           opacity: t.interpolate({ inputRange: [0, 0.1, 0.85, 1], outputRange: [0, 0.9, 0.9, 0] }),
           transform: [
@@ -85,16 +87,18 @@ function Flake({
 /** Снегопад поверх доски (абсолютный слой на весь boardBox). */
 export default function Snowfall({
   boardSide,
+  boardWidth,
   reduceMotion,
 }: {
   boardSide: number;
+  boardWidth: number;
   reduceMotion: boolean;
 }) {
   const flakes = useMemo(() => FLAKES, []);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {flakes.map((f, i) => (
-        <Flake key={i} {...f} boardSide={boardSide} reduceMotion={reduceMotion} />
+        <Flake key={i} {...f} boardSide={boardSide} boardWidth={boardWidth} reduceMotion={reduceMotion} />
       ))}
     </View>
   );

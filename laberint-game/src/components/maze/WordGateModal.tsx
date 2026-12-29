@@ -1,5 +1,6 @@
+import { BadgeIcon, BadgeLabel } from '../BadgeIcon';
 import React from 'react';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { CARD_STYLES, SIZES, TEXT_STYLES } from '../../utils/sharedStyles';
 import { WORD_ART } from '../../data/wordImages';
@@ -20,6 +21,7 @@ export default function WordGateModal({
   voiceEnabled,
   onHear,
   onChoose,
+  onExit,
 }: {
   visible: boolean;
   /** Собранный уровень: слово и slug (верная картинка). */
@@ -31,10 +33,11 @@ export default function WordGateModal({
   voiceEnabled: boolean;
   onHear: () => void;
   onChoose: (option: LevelInfo) => void;
+  onExit?: () => void;
 }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => {}}>
-      <View style={styles.modalRoot}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onExit}>
+      <ScrollView style={styles.modalRoot} contentContainerStyle={styles.center}>
         <View style={[CARD_STYLES.base, styles.card]}>
           <Text style={styles.title}>Какое слово ты собрал?</Text>
           <Pressable
@@ -44,7 +47,7 @@ export default function WordGateModal({
             style={styles.wordBtn}
           >
             <Text style={styles.word}>{level.word.toUpperCase()}</Text>
-            <Text style={styles.speaker}>{voiceEnabled ? '🔊' : '🔇'}</Text>
+            <BadgeIcon symbol={voiceEnabled ? '🔊' : '🔇'} size={22} />
           </Pressable>
           <View style={styles.options}>
             {options.map((option) => {
@@ -72,16 +75,19 @@ export default function WordGateModal({
                       accessibilityIgnoresInvertColors
                     />
                   ) : (
-                    <Text style={styles.emoji}>{optionArt.emoji ?? '🌟'}</Text>
+                    <BadgeIcon symbol={optionArt.emoji ?? '🌟'} size={52} />
                   )}
                   <Text style={styles.optionWord}>{option.word}</Text>
                 </Pressable>
               );
             })}
           </View>
-          <Text style={styles.hint}>Послушай слово и выбери картинку</Text>
+          <Text style={styles.hint}>{voiceEnabled ? 'Послушай слово и выбери картинку' : 'Выбери картинку к слову'}</Text>
+          {onExit && <Pressable onPress={onExit} accessibilityRole="button" accessibilityLabel="Вернуться в меню" style={styles.wordBtn}>
+            <BadgeLabel symbol="🏠" style={styles.optionWord}>В меню</BadgeLabel>
+          </Pressable>}
         </View>
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
@@ -90,15 +96,18 @@ const styles = StyleSheet.create({
   modalRoot: {
     flex: 1,
     backgroundColor: APP_THEME.overlaySoft,
+  },
+  center: {
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: SIZES.paddingLg,
+    padding: SIZES.paddingSm,
   },
   card: {
     width: '100%',
     maxWidth: 440,
     alignItems: 'center',
-    padding: SIZES.paddingXl,
+    padding: SIZES.paddingSm,
     borderWidth: 3,
     borderColor: APP_THEME.accentGold,
     borderRadius: SIZES.radiusXl,
@@ -127,19 +136,16 @@ const styles = StyleSheet.create({
     color: APP_THEME.accentBlueDark,
     letterSpacing: 1,
   },
-  speaker: {
-    fontSize: 18,
-  },
   options: {
     flexDirection: 'row',
     gap: SIZES.paddingSm,
     marginTop: SIZES.paddingMd,
-    flexWrap: 'wrap',
+    alignSelf: 'stretch',
     justifyContent: 'center',
   },
   option: {
-    width: 112,
-    minHeight: 132,
+    width: '30%',
+    minHeight: 96,
     alignItems: 'center',
     justifyContent: 'center',
     padding: SIZES.paddingSm,
@@ -153,11 +159,8 @@ const styles = StyleSheet.create({
     opacity: 0.35,
   },
   img: {
-    width: 78,
-    height: 78,
-  },
-  emoji: {
-    fontSize: 58,
+    width: '100%',
+    height: 62,
   },
   optionWord: {
     marginTop: 4,

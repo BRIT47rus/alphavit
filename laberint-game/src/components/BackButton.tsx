@@ -34,7 +34,7 @@ export default function BackButton({ size, onPress, noBack, label }: Props) {
         onPress?.();
         if (noBack) return;
         // Прямой заход по ссылке/перезагрузка: истории нет - back() ничего
-        // не делает - уходим в меню (в этой игре первый экран после пароля).
+        // не делает - уходим в меню.
         if (router.canGoBack()) router.back();
         else router.replace('/menu');
       }}

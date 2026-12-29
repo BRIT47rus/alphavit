@@ -1,3 +1,5 @@
+import type { Landscape } from './gameArt';
+
 // ─────────────────────────────────────────────────────────
 // «Словарный лабиринт» - данные второго режима.
 //
@@ -50,6 +52,22 @@ export const RUN_SENTENCES: readonly RunSentence[] = [
   { id: 'olya-est-yabloko', text: 'ОЛЯ ЕСТ ЯБЛОКО', emoji: '👧🍎', words: ['ОЛЯ', 'ЕСТ', 'ЯБЛОКО'] },
   { id: 'myshka-est-syr', text: 'МЫШКА ЕСТ СЫР', emoji: '🐭🧀', words: ['МЫШКА', 'ЕСТ', 'СЫР'] },
 ] as const;
+
+// Смена декораций после каждой фразы. Новая петля знакомит с теми же
+// покрытиями на более длинных трассах, сохраняя id записей и прогресса.
+export const RUN_WORLDS = [
+  { scene: 'meadow', title: 'Цветочная долина', tip: 'Прыгай через ящики' },
+  { scene: 'forest', title: 'Грибная тропа', tip: 'Пружинка подбросит вверх' },
+  { scene: 'candy', title: 'Карамельная горка', tip: 'Перепрыгни липкую карамель' },
+  { scene: 'space', title: 'Лунная станция', tip: 'Здесь прыжок выше и дольше' },
+  { scene: 'castle', title: 'Королевская стена', tip: 'Прыгай на башенки' },
+  { scene: 'winter', title: 'Ледяное озеро', tip: 'На льду кот скользит' },
+] as const satisfies readonly { scene: Landscape; title: string; tip: string }[];
+
+export function runWorld(id: string) {
+  const index = Math.max(0, RUN_SENTENCES.findIndex((s) => s.id === id));
+  return RUN_WORLDS[index % RUN_WORLDS.length]!;
+}
 
 /** Уровень по id (чужой id - null). */
 export function runById(id: string | undefined): RunSentence | null {

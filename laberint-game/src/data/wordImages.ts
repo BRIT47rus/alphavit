@@ -1,14 +1,6 @@
 // ─────────────────────────────────────────────────────────
-// Арт слов уровней для ватермарки на фоне поля: картинка из азбуки
-// (assets/images/words - те же файлы, что на карточках букв), либо
-// эмодзи-фолбэк, если картинки у слова нет.
-//
-// Соответствие файлов сверено с src/data/alphabet.ts корневого проекта
-// (первые варианты букв): Жук → j1, Йогурт → yo1, Носорог → n2,
-// Улитка → u2, Черепаха → ch2, Шарики → sh2 (Шар), Солнце → solnce
-// (missingLetterPuzzles). Без картинки: Флаг 🚩, Хомяк 🐹, Щенок 🐶
-// (в азбуке это эмодзи-варианты без webp).
-// ─────────────────────────────────────────────────────────
+// Общая карта картинок для поля, карточек, альбома и заданий.
+// Все 30 иллюстраций хранятся локально по slug уровня.
 
 export type WordArt = {
   /** Картинка слова (bundled webp) - если есть. */
@@ -39,12 +31,12 @@ export const WORD_ART: Record<string, WordArt> = {
   s: { image: require('../../assets/words/s.webp') }, // Солнце
   t: { image: require('../../assets/words/t.webp') }, // Тигр
   u: { image: require('../../assets/words/u.webp') }, // Улитка
-  f: { emoji: '🚩' }, // Флаг - в азбуке без webp
-  kh: { emoji: '🐹' }, // Хомяк - в азбуке без webp
+  f: { image: require('../../assets/words/f.webp') }, // Флаг
+  kh: { image: require('../../assets/words/kh.webp') }, // Хомяк
   ts: { image: require('../../assets/words/ts.webp') }, // Цыплёнок
   ch: { image: require('../../assets/words/ch.webp') }, // Черепаха
   sh: { image: require('../../assets/words/sh.webp') }, // Шарики
-  shch: { emoji: '🐶' }, // Щенок - в азбуке без webp
+  shch: { image: require('../../assets/words/shch.webp') }, // Щенок
   eh: { image: require('../../assets/words/eh.webp') }, // Эскимо
   yu: { image: require('../../assets/words/yu.webp') }, // Юла
   ya: { image: require('../../assets/words/ya.webp') }, // Яблоко

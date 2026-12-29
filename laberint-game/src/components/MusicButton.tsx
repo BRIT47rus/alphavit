@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Animated, Easing, StyleSheet, TouchableOpacity } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
@@ -17,10 +18,6 @@ const MIN_TAP = 44;
 /**
  * Кнопка «Музыка вкл/выкл» - правый край шапки. Настройка отдельная от
  * эффектов и переживает перезапуск (AsyncStorage, см. musicPlayer).
- *
- * Порт кнопки корневой азбуки без картинки-иконки: включено - 🎵,
- * выключено - 🔇 (эмодзи-фолбэк там же является штатной веткой).
- * Выключенное состояние читается без текста: полупрозрачность и 🔇.
  */
 export default function MusicButton({ size: sizeProp }: Props) {
   const { enabled, setEnabled } = useMusic();
@@ -81,7 +78,10 @@ export default function MusicButton({ size: sizeProp }: Props) {
           },
         ]}
       >
-        <Text style={{ fontSize: size * 0.45, lineHeight: size * 0.5 }}>{enabled ? '🎵' : '🔇'}</Text>
+        <Svg width={size * 0.61} height={size * 0.61} viewBox="0 0 32 32">
+          <Path d="M10 7L28 3V23C28 29 16 31 16 25Q16 20 24 20V11L14 13V25C14 31 2 33 2 27Q2 21 10 22Z" fill={APP_THEME.accentIndigo} />
+          {!enabled && <Path d="M3 3L29 29" stroke={APP_THEME.danger} strokeWidth="4" strokeLinecap="round"/>}
+        </Svg>
       </TouchableOpacity>
     </Animated.View>
   );

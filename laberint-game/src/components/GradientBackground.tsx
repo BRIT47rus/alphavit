@@ -1,7 +1,10 @@
+import type { Weather } from '../utils/roundWeather';
+import Scenery from './maze/Scenery';
 import React, { useEffect, useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Animated, Easing, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
-import { BG_GRADIENT, DECOR_BUBBLE_COLORS } from '../utils/theme';
+import { Animated, Easing, Image, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { LANDSCAPES, type Landscape } from '../data/gameArt';
+import { APP_THEME, BG_GRADIENT, DECOR_BUBBLE_COLORS } from '../utils/theme';
 import { useReduceMotion } from '../utils/motion';
 
 type Props = {
@@ -11,6 +14,11 @@ type Props = {
   locations?: readonly number[];
   /** Включить плавающие пузырьки (по умолчанию - да) */
   animated?: boolean;
+  landscape?: Landscape;
+  night?: boolean;
+  weather?: Weather;
+  scenery?: boolean;
+  still?: boolean;
 };
 
 type Bubble = {
@@ -40,7 +48,10 @@ export default function GradientBackground({
   style,
   colors = BG_GRADIENT.colors,
   locations = BG_GRADIENT.locations,
-  animated = true,
+  landscape,
+  night,
+  scenery, still, weather,
+  animated = !landscape,
 }: Props) {
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
@@ -153,7 +164,9 @@ export default function GradientBackground({
       end={BG_GRADIENT.end}
       style={[styles.gradient, style]}
     >
-      {/* Плавающие полупрозрачные пузырьки */}
+      {landscape && <Image source={LANDSCAPES[landscape]} resizeMode="cover" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} accessible={false} />}
+      {night && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dusk]} />}
+      {landscape && scenery && <Scenery weather={weather} scene={landscape} still={reduceMotion || !!still} night={!!night} />}
       {shouldAnimate &&
         bubbles.map((b) => (
           <Animated.View
@@ -170,6 +183,7 @@ export default function GradientBackground({
 }
 
 const styles = StyleSheet.create({
+  dusk: { backgroundColor: APP_THEME.nightOverlay, opacity: 0.66 },
   gradient: {
     flex: 1,
     overflow: 'hidden',

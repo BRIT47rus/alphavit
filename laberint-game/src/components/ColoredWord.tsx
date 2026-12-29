@@ -1,0 +1,98 @@
+import { forwardRef } from 'react';
+import { Platform, Text, View, type StyleProp, type TextStyle } from 'react-native';
+
+import { APP_THEME } from '../utils/theme';
+import { textShadowStyle } from '../utils/sharedStyles';
+
+/**
+ * Слово/заголовок, раскрашенный по буквам цветом «Буквоши» - как «БУКВОША»
+ * в шапке меню и подписи карточек категорий. Порт ColoredWord корневой
+ * азбуки (без изменений логики).
+ *
+ * Паттерн «по одному <Text> на букву» - решение владельца 2026-11-09:
+ * вложенный <Text> с разными цветами на web рисуется нестабильно.
+ */
+const LETTER_COLORS = [
+  APP_THEME.accentBlue,
+  APP_THEME.accentGreen,
+  APP_THEME.accentOrange,
+  APP_THEME.accentViolet,
+  APP_THEME.accentRose,
+  APP_THEME.accentPink,
+  APP_THEME.accentCyan,
+];
+
+type ColoredWordProps = {
+  text: string;
+  style?: StyleProp<TextStyle>;
+  /** Тень под буквами - пастель нуждается в ней на светлом/пёстром фоне. */
+  withShadow?: boolean;
+  accessibilityRole?: 'text' | 'header';
+};
+
+const ColoredWord = forwardRef<View, ColoredWordProps>(function ColoredWord(
+  { text, style, withShadow = false, accessibilityRole = 'text' },
+  ref,
+) {
+  const shadow = withShadow ? [textShadowStyle(0, 1, 3, APP_THEME.overlayDeep)] : [];
+  let colorIndex = 0;
+  if (Platform.OS !== 'web') {
+    // Native: одна строка Text с вложенными цветными Text.
+    return (
+      <View
+        ref={ref}
+        accessible
+        accessibilityRole={accessibilityRole}
+        accessibilityLabel={text}
+        style={{ flexDirection: 'row', flexWrap: 'wrap' }}
+      >
+        <Text style={style}>
+          {Array.from(text).map((char, i) => {
+            if (/[a-zа-яё]/i.test(char)) {
+              const color = LETTER_COLORS[colorIndex % LETTER_COLORS.length];
+              colorIndex += 1;
+              return (
+                <Text key={`${i}-${char}`} style={[{ color }, ...shadow]}>
+                  {char}
+                </Text>
+              );
+            }
+            return (
+              <Text key={`${i}-${char}`} style={shadow}>
+                {char}
+              </Text>
+            );
+          })}
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <View
+      ref={ref}
+      accessible
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={text}
+      style={{ flexDirection: 'row', flexWrap: 'wrap' }}
+    >
+      {Array.from(text).map((char, i) => {
+        if (/[a-zа-яё]/i.test(char)) {
+          const color = LETTER_COLORS[colorIndex % LETTER_COLORS.length];
+          colorIndex += 1;
+          return (
+            <Text key={`${i}-${char}`} style={[style, { color }, ...shadow]}>
+              {char}
+            </Text>
+          );
+        }
+        return (
+          <Text key={`${i}-${char}`} style={[style, ...shadow]}>
+            {char}
+          </Text>
+        );
+      })}
+    </View>
+  );
+});
+
+export default ColoredWord;

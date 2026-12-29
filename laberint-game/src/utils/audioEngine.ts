@@ -1,7 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import { Asset } from 'expo-asset';
 import type {
   AudioBuffer,
+  GainNode,
   AudioBufferSourceNode,
   AudioContext,
 } from 'react-native-audio-api';
@@ -15,12 +17,8 @@ import type {
 // • на каждый playSound - новый source-узел (звуки свободно накладываются);
 // • любой сбой (нет модуля/нет Web Audio) тихо глотается: игра молчит,
 //   но работает;
-// • реклама/VK-мостов тут нет - причина паузы одна: свёрнутая вкладка.
-//
-// Громкости - из таблицы SOUND_PARAMS корневого проекта (замерялись по
-// ffprobe ebur128 для детского слуха, см. SOUNDS_AUDIT.md корня). Файлы
-// скопированы из assets/sounds азбуки без изменений.
-// ─────────────────────────────────────────────────────────
+// • вкладка и реклама независимо блокируют воспроизведение.
+// Эффекты смешиваются с речью, но не перекрывают её.
 
 type AudioSource = number | number[];
 
@@ -43,18 +41,18 @@ const SOUND_SOURCES = {
   ],
   // Пёсик появился на поле
   magic: require('../../assets/sounds/magic.mp3'),
-  // Шаги котёнка (каждый 3-й, как в змейке)
-  step: [
-    require('../../assets/sounds/step.mp3'),
-    require('../../assets/sounds/step2.mp3'),
-    require('../../assets/sounds/step3.mp3'),
-  ],
-  // Новые SFX для улучшений лабиринта
-  letter_vowel: require('../../assets/sounds/letter_vowel.mp3'),
-  letter_consonant: require('../../assets/sounds/letter_consonant.mp3'),
+  step: [require('../../assets/sounds/paw.mp3'), require('../../assets/sounds/paw2.mp3')],
+  rustle: [require('../../assets/sounds/step.mp3'), require('../../assets/sounds/step2.mp3')],
+  snowStep: require('../../assets/sounds/step3.mp3'),
+  jump: require('../../assets/sounds/jump.mp3'),
+  bone: require('../../assets/sounds/bone.mp3'),
+  sniff: require('../../assets/sounds/sniff.mp3'),
+  dogAlert: require('../../assets/sounds/alert.mp3'),
+  letter_vowel: require('../../assets/sounds/bubble.mp3'),
+  letter_consonant: require('../../assets/sounds/soft-tap.mp3'),
   secret_passage: require('../../assets/sounds/secret_passage.mp3'),
   powerup_slow: require('../../assets/sounds/powerup_slow.mp3'),
-  powerup_freeze: require('../../assets/sounds/powerup_freeze.mp3'),
+  powerup_freeze: require('../../assets/sounds/crystal.mp3'),
   // Мурр при поглаживании котика в меню.
   pet: require('../../assets/sounds/pet.mp3'),
   // Портал: короткий «вжух» переноса в другой конец лабиринта.
@@ -86,16 +84,16 @@ const SOUND_PARAMS: Record<
 > = {
   // Самый частый звук: тихий опорный клик.
   click: { volume: 0.437, rate: 1 },
-  // «Тёплое арпеджио» верного ответа (пароль принят, победа в раунде).
+  // «Тёплое арпеджио» верного ответа (победа в раунде).
   correct: { volume: 0.785, rate: 1 },
   // «Плюх / не туда»: пёсик догнал, звезда закрыта.
   wrong: { volume: 0.156, rate: 1 },
   // Звезда уровня.
   star: { volume: 0.63, rate: 1 },
   // Фанфары победы: один gain на группу (разброс < 2 dB).
-  win: { volume: 0.3, rate: 1 },
+  win: { volume: 0.21, rate: 1 },
   // Глухой удар о стену.
-  bonk: { volume: 0.71, rate: 1 },
+  bonk: { volume: 0.22, rate: 1 },
   // Буква собрана: два варианта, разброс > 2 dB - индивидуальные gain.
   chomp: [
     { volume: 0.44, rate: 1 },
@@ -103,18 +101,18 @@ const SOUND_PARAMS: Record<
   ],
   // Пёсик выбежал на поле.
   magic: { volume: 0.424, rate: 1 },
-  // Шаги: фоновый «шорк», не главный голос.
-  step: [
-    { volume: 0.149, rate: 1 },
-    { volume: 0.148, rate: 1 },
-    { volume: 0.115, rate: 1 },
-  ],
-  // Дополнительные SFX лабиринта: события уровня, не UI-клики.
-  letter_vowel: { volume: 0.44, rate: 1 },
-  letter_consonant: { volume: 0.44, rate: 1 },
-  secret_passage: { volume: 0.424, rate: 1 },
-  powerup_slow: { volume: 0.45, rate: 1 },
-  powerup_freeze: { volume: 0.45, rate: 1 },
+  step: [{ volume: 0.045, rate: 1 }, { volume: 0.29, rate: 1 }],
+  rustle: [{ volume: .054, rate: 1 }, { volume: .047, rate: 1 }],
+  snowStep: { volume: .048, rate: 1 },
+  jump: { volume: 0.14, rate: 1 },
+  bone: { volume: 0.66, rate: 1 },
+  sniff: { volume: 0.78, rate: 1 },
+  dogAlert: { volume: 0.18, rate: 1 },
+  letter_vowel: { volume: 0.11, rate: 1 },
+  letter_consonant: { volume: 0.21, rate: 1 },
+  secret_passage: { volume: 0.35, rate: 1 },
+  powerup_slow: { volume: 0.4, rate: 1 },
+  powerup_freeze: { volume: 0.19, rate: 1 },
   // Громкости - из SOUND_PARAMS корня (замеры ebur128).
   pet: { volume: 0.243, rate: 1 },
   whoosh: [
@@ -136,12 +134,30 @@ let webUnlockInstalled = false;
 let appStateInstalled = false;
 
 /** Причины паузы. Рекламы нет - остаётся свёрнутая вкладка. */
-export type AudioPauseReason = 'hidden';
+export type AudioPauseReason = 'hidden' | 'ad';
 const pauseReasons = new Set<AudioPauseReason>();
 
 // ─── Разблокировка веб-аудио первым жестом ───────────────
 
 let webGestureSeen = false;
+let startOnGesture: (() => void) | null = null;
+
+export function hasGameAction() { return webGestureSeen; }
+
+function registerAction() {
+  webGestureSeen = true;
+  if (startOnGesture) {
+    const start = startOnGesture;
+    startOnGesture = null;
+    start();
+  }
+}
+
+export function afterFirstAction(start: () => void) {
+  if (webGestureSeen) start();
+  else startOnGesture = start;
+  return () => { if (startOnGesture === start) startOnGesture = null; };
+}
 let webGestureWatchInstalled = false;
 
 const UNLOCK_EVENT_TYPES = ['pointerdown', 'touchstart', 'keydown', 'click'] as const;
@@ -150,9 +166,7 @@ function installEarlyGestureWatch() {
   if (webGestureWatchInstalled || Platform.OS !== 'web') return;
   if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
   webGestureWatchInstalled = true;
-  const mark = () => {
-    webGestureSeen = true;
-  };
+  const mark = registerAction;
   window.addEventListener('pointerdown', mark, { passive: true });
   window.addEventListener('touchstart', mark, { passive: true });
   window.addEventListener('keydown', mark);
@@ -261,9 +275,10 @@ export function initAudio(): Promise<void> {
 
       initialized = true;
       flushPendingSound();
-      // Фоновая предзагрузка всех SFX (файлы по ~17 КБ) - boot не ждёт.
-      void Promise.all((Object.keys(SOUND_SOURCES) as AudioKey[]).map((k) => getBuffersFor(k)))
-        .catch(() => {});
+      // До первого тапа нужен только щелчок. Остальные эффекты греем
+      // с первого действия. Если звук нужен раньше, playSound использует
+      // тот же кеш, в том числе ещё выполняющиеся запросы.
+      void getBuffersFor('click').catch(() => {});
     } catch (e) {
       failed = true;
       initialized = true;
@@ -272,6 +287,18 @@ export function initAudio(): Promise<void> {
   })();
 
   return initPromise;
+}
+
+let warming = false;
+export async function warmRoundSounds() {
+  if (warming || !effectsEnabled || !audioContext || failed) return;
+  warming = true;
+  const keys = Object.keys(SOUND_SOURCES) as AudioKey[];
+  while (keys.length && effectsEnabled) {
+    await Promise.all(keys.splice(0, 3).map(key => getBuffersFor(key).catch(() => [])));
+    if (keys.length) await new Promise(resolve => setTimeout(resolve, 55));
+  }
+  warming = false;
 }
 
 /** Декоды по ключу: in-flight промисы (мимо buffers - для ретрая). */
@@ -333,8 +360,6 @@ export function pauseAudio(reason: AudioPauseReason): void {
 export function resumeAudio(reason?: AudioPauseReason): Promise<void> {
   if (reason) {
     pauseReasons.delete(reason);
-  } else {
-    pauseReasons.clear();
   }
 
   if (pauseReasons.size > 0) return Promise.resolve();
@@ -366,8 +391,36 @@ export function resolveAssetSource(source: number): number | string {
   return resolveSource(source);
 }
 
-/** Остановить все эффекты (пауза вкладки, перезапуск раунда). */
+const EFFECTS_KEY = '@laberint_effects_enabled';
+let effectsEnabled = true;
+
+export function areEffectsEnabled() { return effectsEnabled; }
+
+export async function loadEffectsSetting() {
+  effectsEnabled = (await AsyncStorage.getItem(EFFECTS_KEY).catch(() => null)) !== '0';
+}
+
+export function setEffectsEnabled(on: boolean) {
+  effectsEnabled = on;
+  if (!on) stopEffects();
+  void AsyncStorage.setItem(EFFECTS_KEY, on ? '1' : '0').catch(() => {});
+}
+
+let soundEpoch = 0;
+const lastPlayed = new Map<AudioKey, number>();
+const cooldowns: Partial<Record<AudioKey, number>> = {
+  step: 160, snowStep: 470, rustle: 510, bonk: 720, star: 180, magic: 360, wrong: 420, dogAlert: 900, sniff: 450,
+};
+
 export function stopAllSounds(): void {
+  stopSpeech();
+  stopEffects();
+}
+
+function stopEffects() {
+  soundEpoch++;
+  lastPlayed.clear();
+  pendingSound = null;
   for (const source of [...activeSources]) {
     try {
       source.stop();
@@ -393,6 +446,8 @@ function getAssetBuffer(source: number): Promise<AudioBuffer | null> {
     if (!context) return null;
     try {
       const buffer = await context.decodeAudioData(resolveSource(source));
+      // Длинные стихи не должны навсегда занимать память на телефоне.
+      if (assetBuffers.size >= 24) assetBuffers.delete(assetBuffers.keys().next().value!);
       assetBuffers.set(source, buffer);
       return buffer;
     } catch {
@@ -405,42 +460,90 @@ function getAssetBuffer(source: number): Promise<AudioBuffer | null> {
   return decode;
 }
 
-/**
- * Проиграть произвольную запись (голос буквы/слова, стих) на общем
- * контексте: громкость 1, без SOUND_PARAMS - это не эффект. Тихо молчит,
- * если движок недоступен или звук на паузе.
- */
-export function playAsset(source: number, opts?: PlayOpts): void {
-  if (failed || pauseReasons.size > 0) return;
+// Все записи речи, включая стихи, идут через один канал. Последний запрос
+// отменяет предыдущую цепочку даже при медленном декодировании первого слова.
+let speechEpoch = 0;
+let narration: AudioBufferSourceNode | null = null;
+let musicBus: GainNode | null = null;
+let effectBus: GainNode | null = null;
+let speaking = false;
+let quiet = false;
+
+function balance() {
   if (!audioContext) return;
-  void getAssetBuffer(source)
-    .then((buffer) => {
-      if (!buffer || !audioContext) return;
-      try {
-        if (audioContext.state === 'suspended') void resumeAudio();
-        const node = audioContext.createBufferSource();
-        node.buffer = buffer;
-        node.playbackRate.value = clampRate(opts?.rate ?? 1);
-        const gain = audioContext.createGain();
-        gain.gain.value = Math.min(1, Math.max(0, opts?.volume ?? 1));
-        node.connect(gain);
-        gain.connect(audioContext.destination);
-        activeSources.add(node);
-        node.onEnded = () => {
-          activeSources.delete(node);
-          try {
-            node.disconnect();
-            gain.disconnect();
-          } catch {
-            // узел уже отключён
-          }
-        };
-        node.start(audioContext.currentTime);
-      } catch {
-        // playback error - игра работает без звука
-      }
-    })
-    .catch(() => {});
+  const now = audioContext.currentTime;
+  const ramp = (bus: GainNode | null, level: number) => {
+    if (!bus) return;
+    bus.gain.cancelScheduledValues(now);
+    bus.gain.setTargetAtTime(level, now, level < 1 ? 0.035 : 0.22);
+  };
+  ramp(musicBus, quiet ? 0.16 : speaking ? 0.28 : 1);
+  ramp(effectBus, speaking ? 0.42 : 1);
+}
+
+function bus(music: boolean): GainNode {
+  const ctx = audioContext!;
+  const node = ctx.createGain();
+  node.gain.value = music ? (quiet ? 0.16 : speaking ? 0.28 : 1) : speaking ? 0.42 : 1;
+  node.connect(ctx.destination);
+  return node;
+}
+
+export function musicOutput(): GainNode {
+  return musicBus ??= bus(true);
+}
+
+export function softenMusic(value: boolean): void {
+  quiet = value;
+  balance();
+}
+
+export function stopSpeech(): void {
+  speechEpoch++;
+  const previous = narration;
+  narration = null;
+  if (previous) {
+    try { previous.stop(); } catch { /* Уже закончилась. */ }
+  }
+  if (speaking) {
+    speaking = false;
+    balance();
+  }
+}
+
+export function playSpeech(sequence: readonly (number | undefined)[], delay = 0): void {
+  if (!audioContext || failed || pauseReasons.size || !sequence.some(Boolean)) return;
+  const ctx = audioContext;
+  stopSpeech();
+  const ticket = speechEpoch;
+  if (ctx.state === 'suspended') void resumeAudio();
+  const clips = sequence.filter((item): item is number => item !== undefined).map(getAssetBuffer);
+  async function next(i: number) {
+    if (ticket !== speechEpoch || pauseReasons.size) return;
+    if (i >= clips.length) {
+      stopSpeech();
+      return;
+    }
+    const buffer = await clips[i];
+    if (ticket !== speechEpoch || pauseReasons.size) return;
+    if (!buffer) { void next(i + 1); return; }
+    try {
+      const node = ctx.createBufferSource();
+      node.buffer = buffer;
+      node.connect(ctx.destination);
+      narration = node;
+      speaking = true;
+      balance();
+      node.onEnded = () => {
+        try { node.disconnect(); } catch { /* Контекст уже закрыт. */ }
+        if (narration !== node) return;
+        narration = null;
+        void next(i + 1);
+      };
+      node.start(ctx.currentTime + (i === 0 ? delay : 0.045));
+    } catch { stopSpeech(); }
+  }
+  void next(0);
 }
 
 /** Равнизу 0.5..2 звучит уже как артефакт - зажимаем. */
@@ -455,17 +558,23 @@ function clampRate(rate: number): number {
  * Первый тап до готовности движка запоминается и играется сразу после init.
  */
 export function playSound(key: AudioKey, opts?: PlayOpts): void {
-  if (failed) return;
-  if (pauseReasons.size > 0) return;
+  if (failed || pauseReasons.size > 0) return;
+  registerAction();
+  if (!effectsEnabled) return;
 
   if (!audioContext) {
     if (initPromise) pendingSound = { key, opts };
     return;
   }
 
+  const cooldown = cooldowns[key];
+  const now = Date.now();
+  if (cooldown && now - (lastPlayed.get(key) ?? 0) < cooldown) return;
+  if (cooldown) lastPlayed.set(key, now);
+  const epoch = soundEpoch;
   void getBuffersFor(key)
     .then((list) => {
-      if (list.length === 0) return;
+      if (epoch !== soundEpoch || pauseReasons.size || list.length === 0) return;
       const variantIdx = list.length === 1 ? 0 : Math.floor(Math.random() * list.length);
       startSource(key, list[variantIdx]!, variantIdx, opts);
     })
@@ -499,7 +608,7 @@ function startSource(
     gain.gain.value = Math.min(1, Math.max(0, volume));
 
     source.connect(gain);
-    gain.connect(audioContext.destination);
+    gain.connect(effectBus ??= bus(false));
 
     activeSources.add(source);
     source.onEnded = () => {

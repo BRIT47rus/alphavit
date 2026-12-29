@@ -1,5 +1,8 @@
+import { BadgeIcon, BadgeLabel, StarMeter } from '../components/BadgeIcon';
+import ContinueModal from '../components/ContinueModal';
+import { ymGameStart, ymGameWin } from '../utils/metrikaGame';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Image, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { haptic, setHapticsEnabled } from '../utils/haptics';
@@ -8,14 +11,13 @@ import { BigButton, SecondaryButton } from '../components/maze/MazeButtons';
 import BonusPickup from '../components/maze/BonusPickup';
 import CollectBurst from '../components/maze/CollectBurst';
 import Confetti from '../components/maze/Confetti';
-import PauseOverlay from '../components/maze/PauseOverlay';
 import MazeHud from '../components/maze/MazeHud';
-import { useRequireUnlock } from '../utils/accessGate';
 import { RUN_SENTENCES, runById, nextRun, type RunSentence } from '../data/wordMaze';
-import { catSkinById } from '../data/catSkins';
+import { LANDSCAPES } from '../data/gameArt';
+import RunControls, { newPadInput } from '../components/maze/RunControls';
+import type { CatSkinId } from '../data/catSkins';
 import {
   buildRunLevel,
-  catBox,
   catTouchesDog,
   cameraTarget,
   createRunner,
@@ -24,13 +26,17 @@ import {
   currentWordProgress,
   isRunVowel,
   isStomp,
-  overlaps,
+  reachesCoin,
+  reachesSyllable,
+  runPuzzle,
+  runHint,
   RUN_CAT_H,
   RUN_CAT_W,
   RUN_DOG_STUN_MS,
   RUN_FISH_MS,
   RUN_FREEZE_MS,
   RUN_INVULN_MS,
+  RUN_MAGNET_MS,
   RUN_ROWS,
   RUN_SPEED_BOOST_MULT,
   stepCamera,
@@ -43,11 +49,14 @@ import {
   type RunLevel,
   type RunnerState,
 } from '../utils/wordMazeEngine';
-import { GAME_ART } from '../data/gameArt';
+import AdventureSprite, { type CharacterState } from '../components/maze/AdventureSprite';
+import RunScene, { RunCoinView } from '../components/maze/RunScene';
+import PauseOverlay from '../components/maze/PauseOverlay';
 import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
-import { stopAllSounds } from '../utils/audioEngine';
-import { playRunSentenceVoice, playRunSyllableVoice, playRunWordVoice, stopVoicePlayback } from '../utils/voice';
+import { playRoundMusic } from '../utils/musicPlayer';
+import { softenMusic, stopAllSounds } from '../utils/audioEngine';
+import { playRunSentenceVoice, playSyllableVoice, playRunWordVoice, stopVoicePlayback } from '../utils/voice';
 import { markRunCompleted, saveRunStarBest, loadCatSkin } from '../utils/storage';
 import { useReduceMotion } from '../utils/motion';
 import { APP_THEME } from '../utils/theme';
@@ -73,7 +82,6 @@ type Phase = 'ready' | 'playing' | 'won' | 'lost';
 // Вибрация - общая настройка из utils/haptics (на вебе тихий no-op).
 
 export default function MazeRunScreen() {
-  const unlocked = useRequireUnlock();
   const router = useRouter();
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
@@ -90,18 +98,22 @@ export default function MazeRunScreen() {
   }, [vibrationEnabled]);
   const sentence: RunSentence = useMemo(() => runById(params.id) ?? RUN_SENTENCES[0]!, [params.id]);
   const level: RunLevel = useMemo(() => buildRunLevel(sentence, { dogs: dogEnabled }), [sentence, dogEnabled]);
+  const puzzle = useMemo(() => runPuzzle(level), [level]);
+  const [picked, setPicked] = useState('');
+  const answered = useRef(false);
+  const solved = picked === puzzle.answer;
 
   // ─── Геометрия ─────────────────────────────────────────
-  const topBarH = r.s(r.isSmall ? 40 : 46);
-  // Ряд предложения: чипы слов теперь КРУПНЫЕ (44 px, правило детских
-  // тапов - ребёнок тычет в слово, чтобы услышать его). Ряд выше старого
-  // на ~10 px - вычитаем его из поля честно, без подрезки доски.
+  const compact = r.height <= 400;
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+  const sideControls = (compact || (r.isMobilePhone && !portraitPhone)) && r.width >= 464;
+  const topBarH = Math.max(46, r.s(46));
   const sentenceRowH = 44 + SIZES.paddingXs * 2;
-  const boardW = Math.max(220, r.width - SIZES.paddingSm * 2);
-  const boardAvailH = Math.max(140, r.height - topBarH - sentenceRowH - SIZES.paddingMd * 3);
-  const visibleCols = r.isMobilePhone ? 11 : 14;
-  const cell = Math.max(20, Math.min(64, Math.floor(Math.min(boardW / visibleCols, boardAvailH / RUN_ROWS))));
-  const viewW = boardW;
+  const boardW = Math.min(1400, r.width - SIZES.paddingSm * 2 - (sideControls ? 124 : 0));
+  const boardAvailH = r.height - topBarH - sentenceRowH - (sideControls ? 8 : 80);
+  const visibleCols = portraitPhone ? 6.3 : sideControls ? 10 : 13;
+  const cell = Math.max(20, Math.min(100, Math.floor(Math.min(boardW / visibleCols, boardAvailH / RUN_ROWS))));
+  const viewW = Math.min(level.width * cell, boardW);
   const viewH = RUN_ROWS * cell;
   const viewCols = viewW / cell;
 
@@ -140,16 +152,25 @@ export default function MazeRunScreen() {
   const [freezeOn, setFreezeOn] = useState(false);
   const freezeUntilRef = useRef(0);
   const freezeOnRef = useRef(false);
+  const [magnetOn, setMagnetOn] = useState(false);
+  const magnetUntilRef = useRef(0);
+  const magnetOnRef = useRef(false);
   /** Искры/пыль: вспышка частиц в точке (сбор слога, приземление, бонус). */
   const [spark, setSpark] = useState<{ x: number; y: number; key: number; color: string } | null>(null);
   /** «Пружинка» кота: растяжение в прыжке, сплющивание при посадке. */
   const catStretch = useRef(new Animated.Value(1)).current;
   /** Аксессуар из гардероба (общий с классическим режимом выбор). */
-  const [skinEmoji, setSkinEmoji] = useState('');
-  /** Подсказка при простое: 👉/👈 к следующему слогу; 0 - спрятана. */
-  const [idleHint, setIdleHint] = useState<1 | -1 | 0>(0);
-  const idleHintRef = useRef<1 | -1 | 0>(0);
+  const [skin, setSkin] = useState<CatSkinId>('none');
+  const [catState, setCatState] = useState<CharacterState>('idle');
+  const catStateRef = useRef<CharacterState>('idle');
+  const [scared, setScared] = useState(false);
+  const scaredRef = useRef(false);
+  const [idleHint, setIdleHint] = useState('');
+  const idleHintRef = useRef('');
+  // Время игры идёт только пока активна физика. Пауза не сжигает бонусы.
+  const elapsedRef = useRef(0);
   const lastInputAtRef = useRef(0);
+  const continuedRef = useRef(false);
   /** Щенок-друг: освобождён ли, ещё ли с котом, и где он по x (клетки). */
   const [friendFreed, setFriendFreed] = useState(false);
   const friendFreedRef = useRef(false);
@@ -159,6 +180,7 @@ export default function MazeRunScreen() {
   const friendAnim = useRef(new Animated.Value(0)).current;
 
   const runnerRef = useRef<RunnerState>(createRunner(level));
+  const padRef = useRef(newPadInput());
   const inputRef = useRef({ left: false, right: false, jumpPressed: false, holdJump: false });
   const invulnRef = useRef(0);
   const cameraRef = useRef(0);
@@ -168,7 +190,6 @@ export default function MazeRunScreen() {
   const catAnim = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const catFacing = useRef(new Animated.Value(1)).current;
   const catOpacity = useRef(new Animated.Value(1)).current;
-  const catShadow = useRef(new Animated.Value(0)).current;
   const dogAnims = useRef([new Animated.ValueXY({ x: 0, y: 0 }), new Animated.ValueXY({ x: 0, y: 0 })]).current;
   const cameraAnim = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0)).current;
@@ -178,6 +199,19 @@ export default function MazeRunScreen() {
 
   const catPx = useCallback((s: RunnerState) => ({ x: (s.x - RUN_CAT_W / 2) * cell, y: (s.y - RUN_CAT_H / 2) * cell }), [cell]);
   const dogPx = useCallback((d: RunDog) => ({ x: (d.x - 0.55) * cell, y: (d.y - 0.55) * cell }), [cell]);
+
+  // Поворот экрана, в том числе на паузе: все позиции пересчитываются
+  // из клеток. Не сбрасываем раунд и не ждём очередного шага физики.
+  useEffect(() => {
+    padRef.current = newPadInput();
+    inputRef.current = { left: false, right: false, jumpPressed: false, holdJump: false };
+    const runner = runnerRef.current;
+    catAnim.setValue(catPx(runner));
+    dogsRef.current.forEach((dog, i) => dogAnims[i % dogAnims.length]!.setValue(dogPx(dog)));
+    friendAnim.setValue(friendXRef.current * cell);
+    cameraRef.current = cameraTarget(runner.x, viewCols, level.width);
+    cameraAnim.setValue(-cameraRef.current * cell);
+  }, [cameraAnim, catAnim, catPx, cell, dogAnims, dogPx, friendAnim, level, viewCols]);
 
   // ─── Сброс раунда ─────────────────────────────────────
   const resetRun = useCallback(
@@ -207,9 +241,17 @@ export default function MazeRunScreen() {
       setWordFlash(null);
       setRunStars(3);
       setRunPerfect(false);
-      idleHintRef.current = 0;
-      setIdleHint(0);
-      lastInputAtRef.current = Date.now();
+      answered.current = false;
+      setPicked('');
+      scaredRef.current = false;
+      setScared(false);
+      elapsedRef.current = 0;
+      lastInputAtRef.current = 0;
+      continuedRef.current = false;
+      catStateRef.current = 'idle';
+      setCatState('idle');
+      idleHintRef.current = '';
+      setIdleHint('');
       bonusTakenRef.current = {};
       setBonusTaken({});
       shieldRef.current = false;
@@ -220,6 +262,9 @@ export default function MazeRunScreen() {
       freezeUntilRef.current = 0;
       freezeOnRef.current = false;
       setFreezeOn(false);
+      magnetUntilRef.current = 0;
+      magnetOnRef.current = false;
+      setMagnetOn(false);
       setSpark(null);
       catStretch.setValue(1);
       flash.setValue(0);
@@ -286,6 +331,28 @@ export default function MazeRunScreen() {
   );
 
   // ─── Поимка / победа ─────────────────────────────────
+  const returnToWord = useCallback(() => {
+    invulnRef.current = RUN_INVULN_MS;
+    const respawn = createRunnerAt(level, checkpointRef.current);
+    runnerRef.current = respawn;
+    catAnim.setValue(catPx(respawn));
+    cameraRef.current = cameraTarget(respawn.x, viewCols, level.width);
+    cameraAnim.setValue(-cameraRef.current * cell);
+  }, [cameraAnim, catAnim, catPx, cell, level, viewCols]);
+
+  const continueRun = (bonus: boolean) => {
+    playSfx('click');
+    continuedRef.current = true;
+    heartsRef.current = 3;
+    setHearts(3);
+    returnToWord();
+    if (bonus) {
+      shieldRef.current = true;
+      setShieldOn(true);
+    }
+    setPhaseBoth('playing');
+  };
+
   const hurt = useCallback(() => {
     if (invulnRef.current > 0 || phaseRef.current !== 'playing') return;
     // Щит-пузырь принимает удар на себя - сердечко целое.
@@ -320,52 +387,54 @@ export default function MazeRunScreen() {
       setPhaseBoth('lost');
       return;
     }
-    invulnRef.current = RUN_INVULN_MS;
-    const respawn = createRunnerAt(level, checkpointRef.current);
-    runnerRef.current = respawn;
-    catAnim.setValue(catPx(respawn));
-    cameraRef.current = cameraTarget(respawn.x, viewCols, level.width);
-    cameraAnim.setValue(-cameraRef.current * cell);
-  }, [boardShake, cameraAnim, catAnim, catPx, cell, flash, level, reduceMotion, setPhaseBoth, viewCols]);
+    returnToWord();
+  }, [boardShake, flash, reduceMotion, returnToWord, setPhaseBoth]);
 
   const winRun = useCallback(() => {
     setPhaseBoth('won');
     playSfx('win');
     haptic('success');
-    const stars = heartsRef.current >= 3 ? 3 : heartsRef.current === 2 ? 2 : 1;
+    const stars = continuedRef.current ? 1 : heartsRef.current;
+    ymGameWin({ mode: 'run', level: level.id, stars });
     setRunStars(stars);
-    setRunPerfect(heartsRef.current >= 3 && coinsTakenRef.current.size >= level.coins.length);
+    setRunPerfect(stars === 3 && coinsTakenRef.current.size >= level.coins.length);
     void (async () => {
       await markRunCompleted(level.id);
       await saveRunStarBest(level.id, stars);
     })();
-    schedule(() => {
-      if (voiceEnabled) playRunSentenceVoice(level.id);
-    }, 700);
-  }, [level.coins.length, level.id, schedule, setPhaseBoth, voiceEnabled]);
+    if (voiceEnabled) playRunSentenceVoice(level.id, 0.55);
+  }, [level.coins.length, level.id, setPhaseBoth, voiceEnabled]);
 
   // ─── Кадр игры ────────────────────────────────────────
   const advance = useCallback(
     (dtMs: number) => {
       if (phaseRef.current !== 'playing') return;
+      elapsedRef.current += dtMs;
 
       if (invulnRef.current > 0) {
         invulnRef.current = Math.max(0, invulnRef.current - dtMs);
-        catOpacity.setValue(invulnRef.current > 0 && Math.floor(invulnRef.current / 120) % 2 === 0 ? 0.35 : 1);
+        catOpacity.setValue(!reduceMotion && invulnRef.current > 0 && Math.floor(invulnRef.current / 120) % 2 === 0 ? 0.35 : 1);
       } else {
         catOpacity.setValue(1);
       }
 
+      const pad = padRef.current;
       const input = {
-        left: inputRef.current.left,
-        right: inputRef.current.right,
-        jumpPressed: inputRef.current.jumpPressed,
-        holdJump: inputRef.current.holdJump,
+        left: inputRef.current.left || pad.left,
+        right: inputRef.current.right || pad.right || pad.leap,
+        jumpPressed: inputRef.current.jumpPressed || pad.jumpPressed,
+        holdJump: inputRef.current.holdJump || pad.jump || pad.leap,
       };
+      pad.jumpPressed = false;
       inputRef.current.jumpPressed = false;
       // Бонусы: рыбка - рывок, лёд - псы замирают. Время живёт в ref,
       // state переключаем только при изменении (не каждый кадр).
-      const now = Date.now();
+      const now = elapsedRef.current;
+      const magnet = now < magnetUntilRef.current;
+      if (magnet !== magnetOnRef.current) {
+        magnetOnRef.current = magnet;
+        setMagnetOn(magnet);
+      }
       const boosted = now < speedUntilRef.current;
       if (boosted !== speedOnRef.current) {
         speedOnRef.current = boosted;
@@ -378,7 +447,10 @@ export default function MazeRunScreen() {
       }
       const prev = runnerRef.current;
       let next = stepRunner(prev, input, dtMs, level, boosted ? RUN_SPEED_BOOST_MULT : 1);
-      if (prev.onGround && !next.onGround && next.vy < 0) squash(1.18);
+      if (prev.onGround && !next.onGround && next.vy < 0) {
+        squash(1.18);
+        playSfx('jump');
+      }
       if (!prev.onGround && next.onGround) {
         squash(0.82);
         sparkAt(next.x, next.y + 0.35, APP_THEME.runShadow);
@@ -393,7 +465,9 @@ export default function MazeRunScreen() {
             if (stunMs === 0) dogStateChanged = true;
             return { ...d, stunMs };
           }
-          return stepDog(d, dtMs);
+          const moved = stepDog(d, dtMs);
+          if (moved.dir !== d.dir) dogStateChanged = true;
+          return moved;
         });
         dogsRef.current.forEach((d, i) => dogAnims[i % dogAnims.length]!.setValue(dogPx(d)));
         if (dogStateChanged) setDogs(dogsRef.current.map((x) => ({ ...x })));
@@ -402,7 +476,7 @@ export default function MazeRunScreen() {
       // Столкновение с пёсиком: сверху - «испуг», сбоку - минус сердечко.
       // Щенок-друг один раз отпугивает пёсика вместо потери сердечка.
       for (const d of dogsRef.current) {
-        if (d.stunMs > 0 || !catTouchesDog(next, d)) continue;
+        if (frozen || invulnRef.current > 0 || d.stunMs > 0 || !catTouchesDog(next, d)) continue;
         if (isStomp(next, d)) {
           d.stunMs = RUN_DOG_STUN_MS;
           next = { ...next, vy: -7.5, y: Math.min(next.y, d.y - 0.2) };
@@ -447,18 +521,20 @@ export default function MazeRunScreen() {
       // Сбор слога (только текущий - как порядок букв в классическом режиме).
       const idx = collectedRef.current;
       const syl = level.syllables[idx];
-      if (syl && overlaps(catBox(next.x, next.y), { x: syl.x - 0.6, y: syl.y - 0.45, w: 1.2, h: 0.9 })) {
+      if (syl && reachesSyllable(next, syl)) {
         collectedRef.current = idx + 1;
         setCollected(idx + 1);
         // Слог озвучивается записью, если она есть (голос Буквоши),
         // иначе - характерный звук гласной/согласной.
         const vowel = [...syl.text].find((ch) => isRunVowel(ch));
-        const voiced = voiceEnabled && playRunSyllableVoice(syl.text);
-        if (!voiced) playSfx(vowel ? 'letter_vowel' : 'letter_consonant');
+        const word = level.words[syl.wordIndex]!;
+        const whole = syl.syllableIndex === word.syllables.length - 1;
+        if (!whole && !(voiceEnabled && playSyllableVoice(syl.text))) {
+          playSfx(vowel ? 'letter_vowel' : 'letter_consonant');
+        }
         haptic('light');
         sparkAt(syl.x, syl.y, APP_THEME.accentGold);
-        const word = level.words[syl.wordIndex]!;
-        if (syl.syllableIndex === word.syllables.length - 1) {
+        if (whole) {
           playSfx('correct');
           if (voiceEnabled) playRunWordVoice(word.text);
           flashWord(word.text);
@@ -481,8 +557,12 @@ export default function MazeRunScreen() {
         if (Math.abs(b.x - next.x) > 0.65 || Math.abs(b.y - next.y) > 0.7) continue;
         bonusTakenRef.current = { ...bonusTakenRef.current, [b.id]: true };
         setBonusTaken({ ...bonusTakenRef.current });
-        if (b.kind === 'fish') {
-          speedUntilRef.current = Date.now() + RUN_FISH_MS;
+        if (b.kind === 'magnet') {
+          magnetUntilRef.current = now + RUN_MAGNET_MS;
+          playSfx('magic');
+          sparkAt(b.x, b.y, APP_THEME.accentRose);
+        } else if (b.kind === 'fish') {
+          speedUntilRef.current = now + RUN_FISH_MS;
           playSfx('star');
           sparkAt(b.x, b.y, APP_THEME.accentBlue);
         } else if (b.kind === 'shield') {
@@ -491,7 +571,7 @@ export default function MazeRunScreen() {
           playSfx('magic');
           sparkAt(b.x, b.y, APP_THEME.accentGreen);
         } else {
-          freezeUntilRef.current = Date.now() + RUN_FREEZE_MS;
+          freezeUntilRef.current = now + RUN_FREEZE_MS;
           playSfx('powerup_freeze');
           sparkAt(b.x, b.y, APP_THEME.accentCyan);
         }
@@ -501,7 +581,7 @@ export default function MazeRunScreen() {
       // Монетки.
       for (const c of level.coins) {
         if (coinsTakenRef.current.has(c.id)) continue;
-        if (Math.abs(c.x - next.x) < 0.62 && Math.abs(c.y - next.y) < 0.7) {
+        if (reachesCoin(next, c, now < magnetUntilRef.current)) {
           coinsTakenRef.current = new Set(coinsTakenRef.current).add(c.id);
           setCoinsTaken(coinsTakenRef.current);
           const now = Date.now();
@@ -515,19 +595,27 @@ export default function MazeRunScreen() {
       runnerRef.current = next;
       catAnim.setValue(catPx(next));
       catFacing.setValue(next.facing);
-      catShadow.setValue(next.onGround ? 1 : 0.55);
+      const danger = !frozen && !shieldRef.current && invulnRef.current <= 0
+        && dogsRef.current.some((d) => d.stunMs === 0 && Math.abs(next.x - d.x) < 2.4 && next.y > d.y - 1);
+      if (danger !== scaredRef.current) {
+        scaredRef.current = danger;
+        setScared(danger);
+      }
+      const pose = !next.onGround ? 'jump' : Math.abs(next.vx) > 0.15 ? 'run' : 'idle';
+      if (pose !== catStateRef.current) {
+        catStateRef.current = pose;
+        setCatState(pose);
+      }
 
       // Камера: кот в левой трети экрана, у краёв мира - прижимается.
       const target = cameraTarget(next.x, viewCols, level.width);
       cameraRef.current = stepCamera(cameraRef.current, target, dtMs);
       cameraAnim.setValue(-cameraRef.current * cell);
 
-      // Подсказка при простое: 1.6 с без ввода - стрелка к следующему слогу.
       const hasInput = input.left || input.right || input.jumpPressed;
-      if (hasInput) lastInputAtRef.current = Date.now();
-      const targetSyl = level.syllables[collectedRef.current];
-      const idle = Date.now() - lastInputAtRef.current > 1600;
-      const hint: 1 | -1 | 0 = idle && targetSyl ? (targetSyl.x < next.x ? -1 : 1) : 0;
+      if (hasInput) lastInputAtRef.current = now;
+      const blocked = input.left !== input.right && next.vx === 0;
+      const hint = runHint(next, level.syllables[collectedRef.current], now - lastInputAtRef.current > 1600, blocked);
       if (hint !== idleHintRef.current) {
         idleHintRef.current = hint;
         setIdleHint(hint);
@@ -544,7 +632,6 @@ export default function MazeRunScreen() {
       catFacing,
       catOpacity,
       catPx,
-      catShadow,
       cell,
       dogAnims,
       dogPx,
@@ -552,6 +639,7 @@ export default function MazeRunScreen() {
       friendAnim,
       hurt,
       level,
+      reduceMotion,
       sparkAt,
       squash,
       viewCols,
@@ -604,10 +692,12 @@ export default function MazeRunScreen() {
    */
   const swipe = useMemo(() => {
     let jumped = false;
+    let tap = false;
 
     const apply = (dx: number, dy: number) => {
       const res = swipeInput(dx, dy, jumped);
       jumped = res.jumped;
+      if (Math.hypot(dx, dy) > 10) tap = false;
       const input = inputRef.current;
       input.left = res.left;
       input.right = res.right;
@@ -626,16 +716,30 @@ export default function MazeRunScreen() {
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => apply(0, 0),
+      onPanResponderGrant: () => {
+        tap = true;
+        apply(0, 0);
+      },
       onPanResponderMove: (_e, g) => apply(g.dx, g.dy),
-      onPanResponderRelease: release,
+      onPanResponderRelease: () => {
+        if (tap) inputRef.current.jumpPressed = true;
+        release();
+      },
       onPanResponderTerminate: release,
       onPanResponderTerminationRequest: () => false,
     });
   }, []);
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    inputRef.current = { left: false, right: false, jumpPressed: false, holdJump: false };
+    padRef.current = newPadInput();
+    if (phase !== 'playing' || paused) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') setPaused(true);
+    });
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return () => sub.remove();
+    const blur = () => setPaused(true);
+    window.addEventListener('blur', blur);
     const mapLeft = new Set(['arrowleft', 'a', 'ф']);
     const mapRight = new Set(['arrowright', 'd', 'в']);
     const mapJump = new Set([' ', 'arrowup', 'w', 'ц']);
@@ -664,10 +768,18 @@ export default function MazeRunScreen() {
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     return () => {
+      sub.remove();
+      window.removeEventListener('blur', blur);
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, []);
+  }, [paused, phase]);
+
+  useEffect(() => {
+    softenMusic(paused);
+    if (paused) stopAllSounds();
+    return () => softenMusic(false);
+  }, [paused]);
 
   // Уход с экрана - тишина.
   useEffect(() => {
@@ -681,37 +793,45 @@ export default function MazeRunScreen() {
   useEffect(() => {
     let alive = true;
     void loadCatSkin().then((id) => {
-      if (alive) setSkinEmoji(catSkinById(id).emoji);
+      if (alive) setSkin(id);
     });
     return () => {
       alive = false;
     };
   }, []);
 
-  if (!unlocked) return null;
 
   const doneWords = wordsDone(level, collected);
   const currentWord = currentWordIndex(level, collected);
   const currentProgress = currentWordProgress(level, collected);
   const allCollected = collected >= level.syllables.length;
   const nextSentence = nextRun(level.id);
-  const remaining = level.syllables.length - collected;
+  const menu = () => {
+    playSfx('click');
+    router.replace('/menu');
+  };
+  const still = reduceMotion || paused || phase !== 'playing';
   const wordFlashScale = wordPop.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
 
   const startRun = () => {
+    ymGameStart({ mode: 'run', level: level.id });
     playSfx('click');
     resetRun('playing');
+    void playRoundMusic(level.world.scene, RUN_SENTENCES.indexOf(sentence) + 1);
+    if (voiceEnabled) playRunSentenceVoice(level.id);
   };
 
   return (
-    <GradientBackground>
+    <GradientBackground landscape={level.world.scene}>
       <SafeAreaView style={styles.safe}>
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: APP_THEME.glassLight }]} />
         {/* Шапка - общая с классическим режимом (components/maze/MazeHud). */}
         <MazeHud
           height={topBarH}
           hearts={hearts}
-          badges={[...(shieldOn ? ['🫧'] : []), ...(speedOn ? ['🐟'] : []), ...(freezeOn ? ['❄️'] : [])]}
+          badges={[...(magnetOn ? ['🧲'] : []), ...(shieldOn ? ['🫧'] : []), ...(speedOn ? ['🐟'] : []), ...(freezeOn ? ['❄️'] : [])]}
           paused={paused}
+          canPause={phase === 'playing'}
           onPause={() => {
             playSfx('click');
             inputRef.current = { left: false, right: false, jumpPressed: false, holdJump: false };
@@ -719,9 +839,9 @@ export default function MazeRunScreen() {
           }}
           identity={
             <View style={styles.modeChip}>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.modeChipText}>
-                🏃 Слоги · {collected}/{level.syllables.length}
-              </Text>
+              {allCollected ? <View accessibilityLabel="К звезде!" accessibilityRole="text"><BadgeIcon symbol="⭐" size={18} /></View> : (
+                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.modeChipText}>{`${r.width > 370 ? 'Слоги  ' : ''}${collected}/${level.syllables.length}`}</Text>
+              )}
             </View>
           }
         />
@@ -741,30 +861,32 @@ export default function MazeRunScreen() {
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={`Слово ${w.text}: ${filled} из ${w.syllables.length} слогов. Нажми, чтобы услышать`}
-                // Чип маленький сам по себе - добираем тап-зону до ≥44 px
-                // (правило детских тапов) hitSlop-ом и minHeight.
-                hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
                 style={[
                   styles.wordChip,
+                  portraitPhone && styles.phoneChip,
                   done && styles.wordChipDone,
                   current && styles.wordChipCurrent,
                   !done && !current && styles.wordChipFuture,
                 ]}
               >
-                <Text style={[styles.wordChipText, done && styles.wordChipTextDone]}>{w.text}</Text>
+                <Text style={[styles.wordChipText, done && styles.wordChipTextDone, portraitPhone && { fontSize: 13 }]}>
+                  {w.syllables.map((syllable, si) => (
+                    <Text key={si} style={current && si === filled ? styles.activeSyllable : undefined}>
+                      {syllable}
+                    </Text>
+                  ))}
+                </Text>
                 <Text style={[styles.wordDots, done && styles.wordDotsDone]}>
-                  {w.syllables.map((_, si) => (si < filled ? '●' : '○')).join('')}
+                  {done ? '✓' : w.syllables.map((_, si) => (si < filled ? '●' : '○')).join('')}
                 </Text>
               </Pressable>
             );
           })}
-          {allCollected && phase === 'playing' && (
-            <Text style={styles.finishHint}>Беги к ⭐!</Text>
-          )}
         </View>
 
         {/* Поле */}
         <View style={styles.boardRow}>
+          {sideControls && phase === 'playing' && !paused && <RunControls side="left" input={padRef} />}
           <Animated.View
             style={{
               width: viewW,
@@ -776,7 +898,7 @@ export default function MazeRunScreen() {
           >
             <View
               {...swipe.panHandlers}
-              style={[styles.board, { width: viewW, height: viewH }]}
+              style={[styles.board, { width: viewW, height: viewH }, Platform.OS === 'web' && { touchAction: 'none' }]}
               accessibilityLabel={`Словарный лабиринт. Предложение ${level.sentence}. Собери слоги по порядку и добеги до звезды. Свайп вправо - бежать, вверх - прыжок.`}
             >
               <Animated.View
@@ -789,105 +911,18 @@ export default function MazeRunScreen() {
                   transform: [{ translateX: cameraAnim }],
                 }}
               >
-                {/* Дальний слой: солнце и облака едут медленнее мира -
-                    параллакс глубины (parallaxShift в движке). */}
-                <Animated.View
-                  pointerEvents="none"
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 0,
-                    width: level.width * cell,
-                    height: viewH,
-                    transform: [{ translateX: Animated.multiply(cameraAnim, -(1 - 0.3)) }],
-                  }}
-                >
-                  <Text style={{ position: 'absolute', left: 3 * cell, top: 0.2 * cell, fontSize: cell * 0.9 }}>🌞</Text>
-                  {Array.from({ length: Math.ceil(level.width / 7) }, (_, i) => (
-                    <Text
-                      key={`cloud-${i}`}
-                      style={{ position: 'absolute', left: (i * 7 + 2) * cell, top: 0.5 * cell, fontSize: cell * 0.8, opacity: 0.6 }}
-                    >
-                      ☁️
-                    </Text>
-                  ))}
-                </Animated.View>
-                {/* Ближний слой: кусты-изгородь - почти в мире, но чуть мягче. */}
-                <Animated.View
-                  pointerEvents="none"
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 0,
-                    width: level.width * cell,
-                    height: viewH,
-                    transform: [{ translateX: Animated.multiply(cameraAnim, -(1 - 0.75)) }],
-                  }}
-                >
-                  {Array.from({ length: Math.ceil(level.width / 5) }, (_, i) => (
-                    <Text
-                      key={`bush-${i}`}
-                      style={{
-                        position: 'absolute',
-                        left: (i * 5 + 3.4) * cell,
-                        top: (level.groundY - 1.1) * cell,
-                        fontSize: cell * 0.9,
-                        opacity: 0.35,
-                      }}
-                    >
-                      🌿
-                    </Text>
-                  ))}
-                </Animated.View>
-
-                {/* Земля */}
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: level.groundY * cell,
-                    width: level.width * cell,
-                    height: viewH - level.groundY * cell,
-                    backgroundColor: APP_THEME.runGround,
-                  }}
-                >
-                  <View style={{ height: Math.max(4, cell * 0.14), backgroundColor: APP_THEME.runGroundTop }} />
-                  <View style={{ flex: 1, marginTop: 'auto', height: Math.max(4, cell * 0.12), backgroundColor: APP_THEME.runGroundDark }} />
-                </View>
-
-                {/* Полки и ступеньки */}
-                {level.platforms
-                  .filter((p) => p.kind !== 'ground')
-                  .map((p) => (
-                    <View
-                      key={`${p.kind}-${p.x}-${p.y}`}
-                      style={{
-                        position: 'absolute',
-                        left: p.x * cell,
-                        top: p.y * cell,
-                        width: p.w * cell,
-                        height: p.h * cell,
-                        borderRadius: cell * 0.12,
-                        borderWidth: 2,
-                        backgroundColor: p.kind === 'ledge' ? APP_THEME.runPlatform : APP_THEME.runBlock,
-                        borderColor: p.kind === 'ledge' ? APP_THEME.runPlatformEdge : APP_THEME.runBlockEdge,
-                      }}
-                    />
-                  ))}
-
-                {/* Чекпойнты слов */}
+                <RunScene level={level} cell={cell} viewW={viewW} camera={cameraAnim} reduceMotion={reduceMotion} />
                 {level.checkpoints.map((cx, i) => (
                   <Text
-                    key={`cp-${i}`}
+                    key={i}
                     style={{
                       position: 'absolute',
-                      left: cx * cell,
-                      top: (level.groundY - 1.2) * cell,
-                      fontSize: cell * 0.55,
-                      opacity: i === 0 ? 0.45 : 0.7,
+                      left: (cx - 0.25) * cell,
+                      top: (level.groundY + 0.22) * cell,
+                      fontSize: cell * 0.46,
                     }}
                   >
-                    🚩
+                    {i < doneWords ? '✅' : '🚩'}
                   </Text>
                 ))}
 
@@ -917,21 +952,26 @@ export default function MazeRunScreen() {
                       width: Math.max(3, cell * 0.1),
                       height: cell * 1.6,
                       backgroundColor: allCollected ? APP_THEME.runFinish : APP_THEME.runFinishLocked,
-                      borderRadius: 2,
+                      borderRadius: SIZES.radiusRound,
                     }}
                   />
                 </View>
 
                 {/* Бонусы: рыбка / пузырь / лёд */}
                 {level.bonuses.map((b) =>
-                  bonusTaken[b.id] ? null : (
+                  bonusTaken[b.id] ? null : b.kind === 'magnet' ? (
+                    <View key={b.id} pointerEvents="none"
+                      style={[styles.magnet, { left: (b.x - 0.41) * cell, top: (b.y - 0.41) * cell, width: cell * 0.82, height: cell * 0.82 }]}>
+                      <Text style={{ fontSize: cell * 0.53 }}>🧲</Text>
+                    </View>
+                  ) : (
                     <BonusPickup
                       key={b.id}
                       x={b.x - 0.5}
                       y={b.y - 0.5}
                       cell={cell}
                       kind={b.kind}
-                      reduceMotion={reduceMotion}
+                      reduceMotion={still}
                     />
                   ),
                 )}
@@ -939,17 +979,9 @@ export default function MazeRunScreen() {
                 {/* Монетки */}
                 {level.coins.map((c) =>
                   coinsTaken.has(c.id) ? null : (
-                    <Text
-                      key={c.id}
-                      style={{
-                        position: 'absolute',
-                        left: (c.x - 0.28) * cell,
-                        top: (c.y - 0.28) * cell,
-                        fontSize: cell * 0.5,
-                      }}
-                    >
-                      ⭐
-                    </Text>
+                    <View key={c.id} style={{ position: 'absolute', left: (c.x - 0.27) * cell, top: (c.y - 0.27) * cell }}>
+                      <RunCoinView cell={cell} />
+                    </View>
                   ),
                 )}
 
@@ -957,20 +989,23 @@ export default function MazeRunScreen() {
                 {level.syllables.map((s, i) => {
                   if (i < collected) return null;
                   const current = i === collected;
+                  const chipW = Math.max(1.48, s.text.length * 0.33 + 0.32);
                   return (
                     <Animated.View
                       key={s.id}
                       style={{
                         position: 'absolute',
-                        left: (s.x - 0.7) * cell,
+                        left: (s.x - chipW / 2) * cell,
                         top: (s.y - 0.45) * cell,
-                        width: 1.4 * cell,
+                        width: chipW * cell,
                         height: 0.9 * cell,
-                        borderRadius: 0.45 * cell,
-                        borderWidth: current ? 3 : 2,
+                        borderRadius: SIZES.radiusRound,
+                        borderWidth: 2,
+                        borderBottomWidth: current ? 5 : 3,
+                        ...SIZES.shadowSm,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundColor: current ? APP_THEME.runCurrentBg : APP_THEME.runSyllableInertBg,
+                        backgroundColor: current ? APP_THEME.runCoin : APP_THEME.mazePaper,
                         borderColor: current ? APP_THEME.runCurrentBorder : APP_THEME.runSyllableBorder,
                         transform: [{ scale: current ? pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] }) : 1 }],
                       }}
@@ -979,9 +1014,9 @@ export default function MazeRunScreen() {
                         numberOfLines={1}
                         adjustsFontSizeToFit
                         style={{
-                          fontSize: cell * 0.4,
+                          fontSize: Math.max(13, cell * 0.4),
                           fontWeight: '800',
-                          color: current ? APP_THEME.runSyllableText : APP_THEME.runSyllableInertText,
+                          color: current ? APP_THEME.runSyllableText : APP_THEME.textPrimary,
                         }}
                       >
                         {s.text}
@@ -1010,9 +1045,8 @@ export default function MazeRunScreen() {
                       transform: dogAnims[i % dogAnims.length]!.getTranslateTransform(),
                     }}
                   >
-                    <Text style={{ fontSize: cell * 0.72, transform: [{ scaleX: d.dir === 1 ? -1 : 1 }] }}>
-                      {d.stunMs > 0 ? '😵' : '🐶'}
-                    </Text>
+                    <AdventureSprite kind="dog" size={cell} facing={d.dir} reduceMotion={still}
+                      state={freezeOn ? 'frozen' : d.stunMs > 0 ? 'rest' : 'walk'} />
                   </Animated.View>
                 ))}
 
@@ -1032,7 +1066,8 @@ export default function MazeRunScreen() {
                         transform: [{ translateX: friendAnim }],
                       }}
                     >
-                      <Text style={{ fontSize: cell * 0.6 }}>🐕</Text>
+                      <AdventureSprite kind="dog" size={cell * 0.72} reduceMotion={still} state="walk" />
+                      <Text style={{ position: 'absolute', top: -cell * 0.12, fontSize: cell * 0.32 }}>💚</Text>
                     </Animated.View>
                   ) : (
                     <View
@@ -1047,9 +1082,9 @@ export default function MazeRunScreen() {
                         justifyContent: 'center',
                       }}
                     >
-                      <Text style={{ fontSize: cell * 0.55 }}>🧺</Text>
-                      <Text style={{ position: 'absolute', top: -cell * 0.06, right: -cell * 0.02, fontSize: cell * 0.3 }}>🔒</Text>
-                      <Text style={{ position: 'absolute', bottom: -cell * 0.02, fontSize: cell * 0.3 }}>🐶</Text>
+                      <AdventureSprite kind="dog" size={cell * 0.8} reduceMotion={still} />
+                      <Text style={{ position: 'absolute', bottom: -cell * 0.03, fontSize: cell * 0.48 }}>🧺</Text>
+                      <Text style={{ position: 'absolute', top: -cell * 0.16, fontSize: cell * 0.32 }}>💚</Text>
                     </View>
                   )
                 )}
@@ -1067,46 +1102,21 @@ export default function MazeRunScreen() {
                     justifyContent: 'center',
                   }}
                 >
-                  <Animated.View
-                    style={{
-                      position: 'absolute',
-                      bottom: -cell * 0.06,
-                      width: cell * 0.55,
-                      height: cell * 0.12,
-                      borderRadius: cell * 0.06,
-                      backgroundColor: APP_THEME.runShadow,
-                      opacity: catShadow,
-                    }}
-                  />
-                  {/* Разворот и «пружинка» - только у картинки: аксессуар и
-                      подсказка не зеркалятся вместе с котом. */}
-                  <Animated.View
-                    style={{ transform: [{ scaleX: catFacing }, { scaleY: catStretch }] }}
-                  >
-                    <Image
-                      source={GAME_ART.cat}
-                      style={{ width: RUN_CAT_W * cell * 0.96, height: RUN_CAT_H * cell * 0.96 }}
-                      resizeMode="contain"
-                      accessibilityIgnoresInvertColors
-                    />
+                  <Animated.View style={{ transform: [{ scaleX: catFacing }, { scaleY: catStretch }] }}>
+                    <AdventureSprite kind="cat" skin={skin} size={cell * 1.08} state={catState} scared={scared} reduceMotion={still} />
                   </Animated.View>
-                  {skinEmoji ? (
-                    <Text
-                      style={{ position: 'absolute', top: -cell * 0.24, fontSize: cell * 0.4 }}
-                    >
-                      {skinEmoji}
-                    </Text>
-                  ) : null}
-                  {idleHint !== 0 && phase === 'playing' ? (
-                    <Text
-                      style={{ position: 'absolute', top: -cell * 0.34, fontSize: cell * 0.5 }}
-                    >
-                      {idleHint > 0 ? '👉' : '👈'}
+                  {idleHint && phase === 'playing' ? (
+                    <Text style={{ position: 'absolute', top: -cell * 0.86, fontSize: cell * 0.62 }}>
+                      {idleHint}
                     </Text>
                   ) : null}
                 </Animated.View>
               </Animated.View>
 
+              <View pointerEvents="none" style={styles.tally}>
+                <RunCoinView cell={36} />
+                <Text style={styles.tallyText}>{coinsTaken.size}/{level.coins.length}</Text>
+              </View>
               {/* Вспышка поимки */}
               <Animated.View
                 pointerEvents="none"
@@ -1122,79 +1132,52 @@ export default function MazeRunScreen() {
                     { opacity: wordPop, transform: [{ scale: wordFlashScale }] },
                   ]}
                 >
-                  <Text style={styles.wordFlashText}>✅ {wordFlash.word}</Text>
+                  <BadgeLabel symbol="✅" style={styles.wordFlashText}>{wordFlash.word}</BadgeLabel>
                 </Animated.View>
               )}
             </View>
           </Animated.View>
+          {sideControls && phase === 'playing' && !paused && <RunControls side="right" input={padRef} />}
         </View>
 
-        {/* Кнопки управления убраны: управление свайпами по полю
-            (вправо/влево - бег, длинный свайп вверх - прыжок; мышью -
-            с зажатой ЛКМ). Пауза живёт в шапке. */}
+        {phase === 'playing' && !sideControls && !paused && <RunControls input={padRef} />}
 
-        {/* Готовый старт - поверх всего экрана (на маленьком поле карточка не помещается) */}
         {phase === 'ready' && (
-          <View style={styles.overlayBox}>
-            <View style={[CARD_STYLES.base, styles.overlayCard]}>
-              <Text style={styles.overlayEmoji}>{sentence.emoji}</Text>
+          <ScrollView style={styles.overlayBox} contentContainerStyle={styles.center}>
+            <View style={[CARD_STYLES.base, styles.overlayCard, compact && styles.compactCard]}>
+              <View style={[styles.banner, compact && { height: 46 }]}>
+                <Image source={LANDSCAPES[level.world.scene]} resizeMode="cover" accessible={false}
+                  style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
+                <AdventureSprite kind="cat" skin={skin} size={compact ? 42 : 75} state="run" reduceMotion={reduceMotion} />
+                <Text style={styles.worldLabel}>{level.world.title}</Text>
+              </View>
               <Text style={styles.overlayTitle}>{sentence.text}</Text>
               <View style={styles.overlayWords}>
                 {level.words.map((w, wi) => (
-                  <View key={wi} style={styles.overlayWordChip}>
-                    <Text style={styles.overlayWordText}>{w.text}</Text>
-                    <Text style={styles.overlaySyllables}>{w.syllables.join('·')}</Text>
-                  </View>
+                  <Pressable key={wi} style={styles.overlayWordChip} accessibilityRole="button"
+                    accessibilityLabel={`Слово ${w.text}`} onPress={() => {
+                      playSfx('click');
+                      if (voiceEnabled) playRunWordVoice(w.text);
+                    }}>
+                    <Text style={styles.overlayWordText}>{w.syllables.join('·')}</Text>
+                  </Pressable>
                 ))}
               </View>
-              <View style={styles.overlayMissions}>
-                {[
-                  { icon: '👉', text: 'Свайп вправо' },
-                  { icon: '⬆️', text: 'Прыжок' },
-                  { icon: '🔤', text: 'Слоги по порядку' },
-                  { icon: '⭐', text: 'Доберись до звезды' },
-                  ...(level.dogs.length > 0 ? [{ icon: '🐶', text: 'Берегись пса' }] : []),
-                  ...(level.friend ? [{ icon: '🐕', text: 'Освободи щенка' }] : []),
-                ].map((m) => (
-                  <View key={m.text} style={styles.overlayMission}>
-                    <Text style={styles.overlayMissionIcon}>{m.icon}</Text>
-                    <Text style={styles.overlayMissionText}>{m.text}</Text>
-                  </View>
-                ))}
+              <Text style={styles.overlayHint}>Держи ↗ для бега с прыжками. {level.world.tip}!</Text>
+              {!compact && <BadgeLabel symbol="🧲" size={18} style={styles.overlayHint}>
+                Собери слоги и добеги до звезды!{level.friend ? ' Щенок защитит от пса.' : ''} Магнит притягивает монеты.
+              </BadgeLabel>}
+              {!r.isMobilePhone && <Text style={styles.overlaySubHint}>Бег ← →    •    Прыжок ↑ или пробел</Text>}
+              <View style={styles.actions}>
+                <SecondaryButton label="🏠 Меню" a11y="Вернуться в меню" onPress={menu} />
+                <BigButton label="▶ Погнали!" a11y="Начать забег" onPress={startRun} />
               </View>
-              <Text style={styles.overlayHint}>
-                Из слогов получатся слова, а из слов - предложение. Пёсика можно перепрыгнуть сверху.
-              </Text>
-              <Text style={styles.overlaySubHint}>
-                Мышкой: зажми ЛКМ и веди вправо/влево, резко вверх - прыжок. Клавиатура: ← → и пробел.
-              </Text>
-              <BigButton label="▶ Погнали!" a11y="Начать забег" onPress={startRun} />
             </View>
-          </View>
+          </ScrollView>
         )}
 
-        {/* Сердечки кончились */}
         {phase === 'lost' && (
-          <View style={styles.overlayBox}>
-            <View style={[CARD_STYLES.base, styles.overlayCard]}>
-              <Text style={styles.overlayEmoji}>🐶💤</Text>
-              <Text style={styles.overlayTitle}>Пёсик догнал!</Text>
-              <Text style={styles.overlayHint}>
-                Сердечки закончились, но слова уже собранные - на месте. Попробуем ещё раз?
-              </Text>
-              <BigButton label="↻ Попробовать снова" a11y="Попробовать снова" onPress={() => resetRun('playing')} />
-              <View style={styles.overlaySecondary}>
-                <SecondaryButton
-                  label="🏠 В меню"
-                  a11y="Вернуться в меню"
-                  onPress={() => {
-                    playSfx('click');
-                    router.replace('/menu');
-                  }}
-                />
-              </View>
-            </View>
-          </View>
+          <ContinueModal mode="run" onContinue={continueRun} onRestart={startRun} onExit={menu} />
         )}
 
         {/* Пауза для родителя */}
@@ -1203,8 +1186,8 @@ export default function MazeRunScreen() {
             mode="run"
             dog={level.dogs.length > 0}
             onResume={() => { playSfx('click'); setPaused(false); }}
-            onRestart={() => { playSfx('click'); setPaused(false); resetRun('playing'); }}
-            onMenu={() => { playSfx('click'); router.replace('/menu'); }}
+            onRestart={() => { setPaused(false); startRun(); }}
+            onMenu={menu}
           />
         )}
 
@@ -1212,76 +1195,81 @@ export default function MazeRunScreen() {
         <Modal
           visible={phase === 'won'}
           transparent
-          animationType="fade"
+          animationType={reduceMotion ? 'none' : 'fade'}
           onRequestClose={() => {
             /* Выбор «дальше/заново/меню» - только кнопками. */
           }}
         >
           <View style={styles.modalRoot}>
             <Confetti />
-            <View style={[CARD_STYLES.base, styles.winCard]}>
-              <Text style={styles.winEmoji}>🎉</Text>
-              <Text style={styles.winTitle}>Предложение собрано!</Text>
-              <Pressable
-                onPress={() => {
-                  playSfx('click');
-                  if (voiceEnabled) playRunSentenceVoice(level.id);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`Предложение ${level.sentence}. Нажми, чтобы услышать`}
-                style={styles.winSentenceCard}
-              >
-                <Text style={styles.winSentenceEmoji}>{sentence.emoji}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.winSentence}>{level.sentence}</Text>
-                  <Text style={styles.winSentenceHint}>нажми, чтобы услышать</Text>
-                </View>
-              </Pressable>
-              <View style={styles.winRating} accessibilityRole="text" accessibilityLabel={`Рейтинг: ${runStars} из 3${runPerfect ? ', золотая звезда за идеальный забег' : ''}`}>
-                {[0, 1, 2].map((i) => (
-                  <Text key={i} style={[styles.winStar, i >= runStars && styles.winStarOff]}>
-                    ⭐
-                  </Text>
-                ))}
-                <Text style={[styles.winStar, !runPerfect && styles.winStarOff]}>🌟</Text>
-              </View>
-              {runPerfect && <Text style={styles.winRemaining}>Идеальный забег: все ⭐ и все ❤️!</Text>}
-              <Text style={styles.winRemaining}>
-                {remaining > 0 ? `Осталось слогов: ${remaining}` : 'Все слоги собраны!'}
-              </Text>
-              <Text style={styles.winRemaining}>
-                ⭐ Монетки: {coinsTaken.size} из {level.coins.length}
-              </Text>
-              <BigButton
-                label={`▶ Дальше: ${nextSentence.emoji}`}
-                a11y={`Следующее предложение ${nextSentence.text}`}
-                onPress={() => {
-                  playSfx('click');
-                  router.replace({
-                    pathname: '/maze-run',
-                    // Вибрацию форвардим, как это делает классический лабиринт:
-                    // без неё «Дальше» молча включал вибрацию обратно.
-                    params: {
-                      id: nextSentence.id,
-                      dog: dogEnabled ? '1' : '0',
-                      voice: voiceEnabled ? '1' : '0',
-                      vibration: params.vibration ?? '1',
-                    },
-                  });
-                }}
-              />
-              <View style={styles.winSecondaryRow}>
-                <SecondaryButton label="🔁 Ещё раз" a11y="Пройти ещё раз" onPress={() => resetRun('playing')} />
-                <SecondaryButton
-                  label="🏠 Меню"
-                  a11y="Вернуться в меню"
+            <ScrollView style={styles.winScroll} contentContainerStyle={styles.center}>
+              <View style={[CARD_STYLES.base, styles.winCard, compact && styles.compactCard]}>
+                {!compact && <Text style={styles.winTitle}>{solved ? 'Отлично!' : 'Финиш!'}</Text>}
+                <Pressable
                   onPress={() => {
                     playSfx('click');
-                    router.replace('/menu');
+                    if (voiceEnabled) playRunSentenceVoice(level.id);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Предложение ${level.sentence}. Нажми, чтобы услышать`}
+                  style={[styles.winSentenceCard, compact && { padding: 4 }]}
+                >
+                  <BadgeIcon symbol={voiceEnabled ? '🔊' : '🏁'} size={29} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.winSentence, compact && { fontSize: 17 }]}>{solved ? level.sentence : puzzle.prompt}</Text>
+                    <Text style={styles.winSentenceHint}>{solved ? 'Верно! Фраза собрана' : picked ? 'Попробуй ещё раз' : 'Какое слово пропало?'}</Text>
+                  </View>
+                </Pressable>
+                <View style={styles.overlayWords}>
+                  {puzzle.choices.map((word) => (
+                    <Pressable key={word} disabled={solved} accessibilityRole="button"
+                      accessibilityLabel={`Выбрать слово ${word}`}
+                      onPress={() => {
+                        if (answered.current) return;
+                        answered.current = word === puzzle.answer;
+                        setPicked(word);
+                        playSfx(answered.current ? 'correct' : 'wrong');
+                        if (voiceEnabled) {
+                          if (answered.current) playRunSentenceVoice(level.id, 0.3);
+                          else playRunWordVoice(word);
+                        }
+                      }}
+                      style={[styles.overlayWordChip, portraitPhone && { paddingHorizontal: 4 },
+                        picked === word && (solved ? styles.wordChipDone : { borderColor: APP_THEME.accentOrange })]}>
+                      <Text style={[styles.overlayWordText, portraitPhone && { fontSize: 13 }]}>{word}{picked === word ? solved ? ' ✓' : ' ↻' : ''}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <View style={styles.winRating} accessibilityRole="text" accessibilityLabel={`Рейтинг: ${runStars} из 3${runPerfect ? ', золотая звезда за идеальный забег' : ''}`}>
+                  <StarMeter value={runStars} total={3} size={28} />
+                  {runPerfect && <BadgeIcon symbol="🌟" size={31} />}
+                  <BadgeLabel symbol="🪙" style={styles.winRemaining}>{coinsTaken.size}/{level.coins.length}</BadgeLabel>
+                </View>
+                {runPerfect && !compact && <Text style={styles.winRemaining}>Все монетки и сердечки!</Text>}
+                <BigButton
+                  label="▶ Дальше"
+                  a11y={`Следующее предложение ${nextSentence.text}`}
+                  onPress={() => {
+                    playSfx('click');
+                    router.replace({
+                      pathname: '/maze-run',
+                      // Вибрацию форвардим, как это делает классический лабиринт:
+                      // без неё «Дальше» молча включал вибрацию обратно.
+                      params: {
+                        id: nextSentence.id,
+                        dog: dogEnabled ? '1' : '0',
+                        voice: voiceEnabled ? '1' : '0',
+                        vibration: params.vibration ?? '1',
+                      },
+                    });
                   }}
                 />
+                <View style={styles.actions}>
+                  <SecondaryButton label="↻ Ещё раз" a11y="Пройти ещё раз" onPress={startRun} />
+                  <SecondaryButton label="🏠 Меню" a11y="Вернуться в меню" onPress={menu} />
+                </View>
               </View>
-            </View>
+            </ScrollView>
           </View>
         </Modal>
       </SafeAreaView>
@@ -1329,6 +1317,8 @@ const styles = StyleSheet.create({
     // Ряд sentenceBar выше на эти пиксели (boardAvailH их учитывает).
     minHeight: 44,
   },
+  phoneChip: { flexDirection: 'column', gap: 1, paddingHorizontal: 5, minWidth: 48 },
+  activeSyllable: { color: APP_THEME.mazeVowelText, textDecorationLine: 'underline' },
   wordChipDone: {
     backgroundColor: APP_THEME.runWordDoneBg,
     borderColor: APP_THEME.runWordDoneBg,
@@ -1344,7 +1334,7 @@ const styles = StyleSheet.create({
   wordChipText: {
     color: APP_THEME.textPrimary,
     fontWeight: '800',
-    fontSize: 13,
+    fontSize: 18,
   },
   wordChipTextDone: {
     color: APP_THEME.textOnColor,
@@ -1357,13 +1347,28 @@ const styles = StyleSheet.create({
   wordDotsDone: {
     color: APP_THEME.textOnColor,
   },
-  finishHint: {
-    color: APP_THEME.goldTextDark,
-    fontWeight: '800',
-    fontSize: 13,
+  banner: {
+    alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    height: 92, gap: SIZES.paddingSm, borderRadius: SIZES.radiusLg, overflow: 'hidden',
   },
+  worldLabel: {
+    color: APP_THEME.lagoonEdge, backgroundColor: APP_THEME.frosted, padding: SIZES.paddingSm,
+    borderRadius: SIZES.radiusMd, fontWeight: '900', fontSize: 15,
+  },
+  magnet: {
+    position: 'absolute', backgroundColor: APP_THEME.surface, borderRadius: SIZES.radiusRound,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: APP_THEME.accentRose, ...SIZES.shadowSm,
+  },
+  tally: {
+    position: 'absolute', top: 7, left: 7, flexDirection: 'row', alignItems: 'center',
+    backgroundColor: APP_THEME.frosted, padding: SIZES.paddingXs, paddingHorizontal: SIZES.paddingSm,
+    gap: SIZES.paddingXs, borderRadius: SIZES.radiusRound,
+  },
+  tallyText: { color: APP_THEME.cocoa, fontWeight: '900', fontSize: 13 },
   boardRow: {
     flex: 1,
+    flexDirection: 'row',
+    gap: SIZES.paddingSm,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: SIZES.paddingSm,
@@ -1379,9 +1384,9 @@ const styles = StyleSheet.create({
   },
   wordFlash: {
     position: 'absolute',
-    left: 12,
-    right: 12,
-    top: '38%',
+    alignSelf: 'center',
+    top: 8,
+    paddingHorizontal: SIZES.paddingLg,
     alignItems: 'center',
     backgroundColor: APP_THEME.surface,
     borderRadius: SIZES.radiusRound,
@@ -1396,27 +1401,25 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   overlayBox: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
+    ...StyleSheet.absoluteFill,
+    backgroundColor: APP_THEME.overlaySoft,
+  },
+  center: {
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: APP_THEME.overlaySoft,
     padding: SIZES.paddingSm,
   },
   overlayCard: {
     alignItems: 'center',
     width: '100%',
-    maxWidth: 360,
+    maxWidth: 420,
     padding: SIZES.paddingLg,
     borderWidth: 3,
     borderColor: APP_THEME.accentGold,
     borderRadius: SIZES.radiusXl,
     gap: SIZES.paddingSm,
   },
-  overlayEmoji: { fontSize: 40 },
   overlayTitle: {
     ...TEXT_STYLES.title,
     fontSize: 20,
@@ -1430,6 +1433,9 @@ const styles = StyleSheet.create({
   },
   overlayWordChip: {
     alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 44,
+    minHeight: 44,
     backgroundColor: APP_THEME.surfaceLight,
     borderRadius: SIZES.radiusMd,
     borderWidth: 2,
@@ -1442,41 +1448,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontSize: 14,
   },
-  overlaySyllables: {
-    color: APP_THEME.textSecondary,
-    fontSize: 11,
-    marginTop: 2,
-  },
   overlayHint: {
     color: APP_THEME.textSecondary,
     fontSize: 13,
     lineHeight: 19,
     textAlign: 'center',
-  },
-  overlayMissions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: SIZES.paddingXs,
-  },
-  overlayMission: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 4,
-    paddingHorizontal: SIZES.paddingSm,
-    borderRadius: SIZES.radiusRound,
-    backgroundColor: APP_THEME.surfaceLight,
-    borderWidth: 1,
-    borderColor: APP_THEME.borderWarm,
-  },
-  overlayMissionIcon: {
-    fontSize: 14,
-  },
-  overlayMissionText: {
-    color: APP_THEME.textPrimary,
-    fontWeight: '700',
-    fontSize: 12,
   },
   overlaySubHint: {
     color: APP_THEME.textMuted,
@@ -1484,29 +1460,32 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     textAlign: 'center',
   },
-  overlaySecondary: {
+  actions: {
     flexDirection: 'row',
     alignSelf: 'stretch',
-    marginTop: SIZES.paddingXs,
+    alignItems: 'center',
+    gap: SIZES.paddingSm,
   },
   modalRoot: {
     flex: 1,
     backgroundColor: APP_THEME.overlaySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SIZES.paddingLg,
   },
+  winScroll: { flex: 1 },
   winCard: {
     alignItems: 'center',
     width: '100%',
     maxWidth: 380,
-    padding: SIZES.paddingXl,
+    padding: SIZES.paddingMd,
     borderWidth: 3,
     borderColor: APP_THEME.accentGold,
     borderRadius: SIZES.radiusXl,
     gap: SIZES.paddingSm,
   },
-  winEmoji: { fontSize: 44 },
+  compactCard: {
+    maxWidth: 500,
+    gap: SIZES.paddingXs,
+    padding: SIZES.paddingSm,
+  },
   winTitle: {
     ...TEXT_STYLES.title,
     fontSize: 24,
@@ -1523,7 +1502,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: APP_THEME.accentGold,
   },
-  winSentenceEmoji: { fontSize: 38 },
   winSentence: {
     ...TEXT_STYLES.title,
     fontSize: 22,
@@ -1536,19 +1514,12 @@ const styles = StyleSheet.create({
   },
   winRating: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: SIZES.paddingXs,
   },
-  winStar: { fontSize: 28 },
-  winStarOff: { opacity: 0.25 },
   winRemaining: {
     color: APP_THEME.goldTextDark,
     fontWeight: '700',
     fontSize: 13,
-  },
-  winSecondaryRow: {
-    flexDirection: 'row',
-    gap: SIZES.paddingSm,
-    alignSelf: 'stretch',
-    marginTop: SIZES.paddingXs,
   },
 });

@@ -1,12 +1,16 @@
-// ─────────────────────────────────────────────────────────
-// Фирменные арты игры (из основного приложения Буквоша):
-//  - laberint-hero  - лабиринт-изгородь с золотой «А» (баннер);
-//  - cat            - мордочка кота-маскота (фишка игрока, лого).
-//
-// Кот остаётся фирменным артом: у ребёнка на всех экранах один и тот же
-// маскот, а не системный эмодзи, который на Windows, Android и iOS
-// выглядит по-разному. Пёсик на поле - эмодзи 🐶 (решение 2026-12-05).
-// ─────────────────────────────────────────────────────────
+import type { MazeThemeId } from '../utils/theme';
+
+export type Landscape = MazeThemeId | 'meadow';
+
+// Только выбранная иллюстрация монтируется в Image.
+export const LANDSCAPES: Record<Landscape, number> = {
+  meadow: require('../../assets/images/meadow.webp'),
+  forest: require('../../assets/images/forest.webp'),
+  candy: require('../../assets/images/candy.webp'),
+  space: require('../../assets/images/space.webp'),
+  castle: require('../../assets/images/castle.webp'),
+  winter: require('../../assets/images/winter.webp'),
+};
 
 export const GAME_ART = {
   hero: require('../../assets/images/laberint-hero.webp'),

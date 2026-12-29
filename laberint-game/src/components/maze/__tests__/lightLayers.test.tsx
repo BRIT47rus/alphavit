@@ -113,6 +113,28 @@ describe('DogBeam: конус не просвечивает сквозь сте�
 });
 
 describe('NightLayer: свет кота - только по коридорам', () => {
+  test('маска занимает всё прямоугольное поле и начинает светить из стартового угла', () => {
+    const field = {
+      size: 3, columns: 6,
+      vw: Array.from({ length: 3 }, () => Array(5).fill(false)),
+      hw: Array.from({ length: 2 }, () => Array(6).fill(false)),
+    };
+    const position = { current: { x: 5.5, y: 2.5 } };
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <NightLayer grid={field} boardSide={150} catPosition={position}
+          catAnim={new Animated.ValueXY({ x: 250, y: 100 })} litLamps={[]} />,
+      );
+    });
+    const mask = tree.root.findAll(node => node.props.id === 'nightMask')[0]!;
+    expect(mask.props.width).toBe(6);
+    expect(mask.props.height).toBe(3);
+    const points = pointsOf(findByFill(tree, 'url(#nightFlash)'));
+    expect(points[0]).toEqual({ x: 6, y: 2.5 });
+    act(() => tree.unmount());
+  });
+
   test('маска со световым полигоном, тёмный слой на месте', () => {
     const cell = 50;
     const catAnim = new Animated.ValueXY({ x: 0, y: 0 });
@@ -124,8 +146,13 @@ describe('NightLayer: свет кота - только по коридорам',
     });
     const d = findByFill(tree, 'url(#nightFlash)');
     const pts = pointsOf(d);
-    expect(pts[0]).toEqual({ x: 0.5, y: 0.5 });
-    expect(pts.length).toBe(97); // origin + 96 лучей
+    // Круг замыкается между концами лучей, без тёмного сектора на востоке.
+    expect(pts).toHaveLength(96);
+    expect(pts[0]).toEqual({ x: 1, y: 0.5 });
+    expect(pts[95]!.x).toBeCloseTo(1);
+    expect(pts[95]!.y).toBeLessThan(0.5);
+    expect(pts).not.toContainEqual({ x: 0.5, y: 0.5 });
+    expect(d.endsWith('Z')).toBe(true);
     // Все точки не далее радиуса; вправо луч не проходит сквозь стену x=1.
     for (const p of pts) {
       const dist = Math.hypot(p.x - 0.5, p.y - 0.5);
@@ -186,7 +213,8 @@ describe('NightLayer: свет кота - только по коридорам',
     });
     flush();
     const pts = pointsOf(findByFill(tree, 'url(#nightFlash)'));
-    expect(pts[0]).toEqual({ x: 1.5, y: 0.5 });
+    // После шага вправо восточный луч заканчивается через 2,4 клетки.
+    expect(pts[0]).toEqual({ x: 3.9, y: 0.5 });
     act(() => tree.unmount());
     jest.useRealTimers();
   });

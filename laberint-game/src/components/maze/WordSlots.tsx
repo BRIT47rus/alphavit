@@ -1,6 +1,8 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
-import { APP_THEME } from '../../utils/theme';
+import React, { memo, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { APP_THEME, FIGURE_COLORS } from '../../utils/theme';
+import { SparkleRing } from './CollectBurst';
 import { SIZES } from '../../utils/sharedStyles';
 import { useResponsive } from '../../utils/responsive';
 import { useReduceMotion } from '../../utils/motion';
@@ -26,6 +28,8 @@ type Props = {
  */
 export default function WordSlots({ word, collected, currentIdx = -1, slotSize: sizeProp }: Props) {
   const r = useResponsive();
+  // Одна подписка на системную настройку для всей строки.
+  const reduceMotion = useReduceMotion();
   const size = sizeProp ?? r.s(r.isSmall ? 24 : 30);
   // Слоги для чтения (МА-МА, МО-ЛО-КО): группа слотов с пробелом между
   // слогами - ребёнок видит, где кончается слог, ещё до полного слова.
@@ -46,10 +50,12 @@ export default function WordSlots({ word, collected, currentIdx = -1, slotSize: 
       {word.split('').map((ch, i) => (
         <View key={i} style={{ marginLeft: i > 0 && syllableStart.has(i) ? SIZES.paddingSm : 0 }}>
           <Slot
+            key={`${word}-${i}-${collected[i] ? 'got' : 'empty'}`}
             char={ch.toUpperCase()}
             filled={collected[i] ?? false}
             current={i === currentIdx && !collected[i]}
             size={size}
+            reduceMotion={reduceMotion}
           />
         </View>
       ))}
@@ -57,61 +63,51 @@ export default function WordSlots({ word, collected, currentIdx = -1, slotSize: 
   );
 }
 
-function Slot({
+const Slot = memo(function Slot({
   char,
   filled,
   current,
   size,
+  reduceMotion,
 }: {
   char: string;
   filled: boolean;
   current: boolean;
   size: number;
+  reduceMotion: boolean;
 }) {
-  const reduceMotion = useReduceMotion();
-  // Незаполненный слот должен быть виден сразу. Раньше `pop` стартовал
-  // с 0, и весь ряд «исчезал» до первой собранной буквы (scale 0).
-  const pop = useRef(new Animated.Value(1)).current;
-  const glow = useRef(new Animated.Value(0)).current;
+  const progress = useRef(new Animated.Value(0)).current;
+  const [settled, setSettled] = useState(!filled || reduceMotion);
   const warm = isVowel(char);
 
-  // Pop при заполнении слота.
+  // Буква читается с первого кадра. К концу полёта (520 мс) её слот
+  // подпрыгивает, а искры расходятся наружу. После этого удаляем SVG.
   useEffect(() => {
-    if (filled) {
-      pop.setValue(0);
-      Animated.spring(pop, {
-        toValue: 1,
-        speed: 26,
-        bounciness: 9,
-        useNativeDriver: true,
-      }).start();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- pop-анимация только в момент заполнения
-  }, [filled]);
+    if (reduceMotion || settled) return;
+    const arrival = Animated.timing(progress, {
+      toValue: 1, duration: 490, delay: 400,
+      easing: Easing.linear, useNativeDriver: true, isInteraction: false,
+    });
+    arrival.start(({ finished }) => { if (finished) setSettled(true); });
+    return () => arrival.stop();
+  }, [progress, reduceMotion, settled]);
 
-  // Золотой пульс текущего слота.
+  // Пустой и заполненный слоты разделены ключом. У каждой буквы
+  // в любой момент работает не более одного Animated.Value.
   useEffect(() => {
-    if (!current || reduceMotion) {
-      glow.setValue(0);
-      return;
-    }
+    if (!current || reduceMotion) return;
+    progress.setValue(0);
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(glow, { toValue: 1, duration: 480, useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 0, duration: 480, useNativeDriver: true }),
+        Animated.timing(progress, { toValue: 1, duration: 650, useNativeDriver: true, isInteraction: false }),
+        Animated.timing(progress, { toValue: 0, duration: 650, useNativeDriver: true, isInteraction: false }),
       ]),
     );
     loop.start();
     return () => loop.stop();
-  }, [current, glow, reduceMotion]);
+  }, [current, progress, reduceMotion]);
 
-  const bg = filled
-    ? warm
-      ? APP_THEME.mazeVowelBg
-      : APP_THEME.mazeConsonantBg
-    : current
-      ? APP_THEME.mazeCurrentBg
-      : APP_THEME.surface;
+  const face = current ? FIGURE_COLORS.gold : warm ? FIGURE_COLORS.cat : FIGURE_COLORS.cold;
   const border = filled
     ? warm
       ? APP_THEME.mazeVowelBorder
@@ -119,43 +115,43 @@ function Slot({
     : current
       ? APP_THEME.mazeCurrentBorder
       : APP_THEME.borderWarm;
-  const charColor = filled ? (warm ? APP_THEME.mazeVowelText : APP_THEME.mazeConsonantText) : APP_THEME.textMuted;
+  const charColor = warm ? APP_THEME.mazeVowelText : APP_THEME.mazeConsonantText;
+  const radius = filled && warm ? SIZES.radiusRound : SIZES.radiusSm / 2;
+  const arriving = !reduceMotion && !settled;
+  const scale = arriving
+    ? progress.interpolate({ inputRange: [0, 0.22, 0.5, 0.77, 1], outputRange: [1, 1.15, 0.97, 1.02, 1] })
+    : current && !reduceMotion
+      ? progress.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] })
+      : 1;
 
   return (
-    <Animated.View
-      style={[
-        styles.slot,
-        {
-          width: size,
-          height: size * 1.3,
-          borderRadius: filled && warm ? size / 2 : size * 0.22,
-          backgroundColor: bg,
-          borderColor: border,
-          transform: [{ scale: pop }],
-        },
-        current && {
-          opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 0.72] }),
-          transform: [
-            { scale: pop },
-            { scale: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) },
-          ],
-        },
-      ]}
-    >
-      {filled ? (
-        <Text
-          adjustsFontSizeToFit
-          numberOfLines={1}
-          style={[styles.char, { fontSize: size * 0.8, color: charColor }]}
-        >
-          {char}
-        </Text>
-      ) : (
-        <Text style={[styles.dash, { fontSize: size * 0.55 }]}>_</Text>
+    <View style={{ width: size, height: size * 1.3 }}>
+      <Animated.View style={[styles.slot, current && SIZES.glowStar, {
+        borderRadius: radius, borderColor: border, transform: [{ scale }],
+      }]}>
+        {(filled || current) && (
+          <LinearGradient colors={face} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />
+        )}
+        {filled ? (
+          <Text
+            adjustsFontSizeToFit numberOfLines={1}
+            style={[styles.char, { fontSize: size * 0.73, lineHeight: size, color: charColor }]}
+          >
+            {char}
+          </Text>
+        ) : current ? (
+          <Text style={[styles.char, { fontSize: size * 0.62, color: APP_THEME.mazeCurrentText }]}>✦</Text>
+        ) : (
+          <View style={styles.dash} />
+        )}
+      </Animated.View>
+      {arriving && (
+        <SparkleRing progress={progress} cx={size / 2} cy={size * 0.65}
+          diameter={size * 2.3} color={APP_THEME.accentGold} />
       )}
-    </Animated.View>
+    </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {
@@ -165,16 +161,21 @@ const styles = StyleSheet.create({
     gap: SIZES.paddingXs,
   },
   slot: {
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
+    borderBottomWidth: 3,
+    backgroundColor: APP_THEME.mazePaper,
     ...SIZES.shadowSm,
   },
   char: {
-    fontWeight: 'bold',
+    fontWeight: '900',
   },
   dash: {
-    color: APP_THEME.textMuted,
-    fontWeight: 'bold',
+    width: '52%',
+    height: 3,
+    borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.borderWarm,
   },
 });
