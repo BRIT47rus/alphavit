@@ -4,6 +4,7 @@ import { useVideoPlayer } from 'expo-video';
 import VideoWithPoster from '../components/video/VideoWithPoster';
 import { EVENT_POSTERS } from '../utils/videoPosters';
 import { FoundKey, LetterKey } from '../components/missingLetter/LetterKey';
+import StarGame from '../components/missingLetter/StarGame.web';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
@@ -40,7 +41,7 @@ import { playSfx, refreshSoundSettings, playWordSound, playRuWordSound, stopWord
 import { preloadForRoute } from '../utils/mediaPreloader';
 import { getRuTranslation, getRuTranslationDuration } from '../utils/ruWordAudio';
 import { APP_THEME } from '../utils/theme';
-import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES, SKY_KEY, SKY_LETTER, textShadowStyle } from '../utils/sharedStyles';
 
 import {
   View,
@@ -121,9 +122,49 @@ function shakeTranslate(value: Animated.Value): Animated.AnimatedInterpolation<n
   return translate;
 }
 
-export default function MissingLetterScreen() {
-  const router = useRouter();
+function usePuzzleLayout() {
   const r = useResponsive();
+  const portraitPhone = r.isMobilePhone && r.height > r.width;
+  const tabletViewport = r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
+  const tightGroup = portraitPhone || tabletViewport;
+  const subscriptionActive = useSubscriptionActive();
+  // Единый нижний слот. На телефоне в портрете и на планшете сохраняем зазор до баннера.
+  const desktopRsy = r.isWeb && !r.isMobilePhone && !tabletViewport && r.width >= 1400 && !isYandexPlatform();
+  const showAd = r.isWeb && !r.isMobilePhone && !tabletViewport && !desktopRsy;
+  const bannerHeight = showAd && !subscriptionActive ? 56 : 0;
+  const rsyShown = isRsySurfaceEnabled() && (tightGroup || desktopRsy);
+  const rsySize = adaptiveRsySize(r, portraitPhone);
+  const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
+  const banner = rsyShown ? (
+    <View style={[styles.rsyArea, { paddingTop: BANNER_SAFE_GAP }]}>
+      <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+    </View>
+  ) : showAd ? <AdBanner height={bannerHeight} /> : null;
+  return { r, portraitPhone, tightGroup, bannerHeight, rsyAreaH, banner };
+}
+
+export default function MissingLetterScreen() {
+  const page = usePuzzleLayout();
+  const lang = useLang();
+  if (page.r.isWeb && lang === 'ru') {
+    // У облаков есть запас за краем экрана. overflow: clip обрезает его
+    // без прокручиваемого контейнера, в том числе при фокусе на «Далее».
+    return (
+      <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, overflow: 'clip' }}>
+        <ScreenBackground preset="missingLetter" style={{ overflow: 'visible' }}>
+          <SafeAreaView style={styles.safeArea}>
+            <StarGame />
+            {page.banner}
+          </SafeAreaView>
+        </ScreenBackground>
+      </div>
+    );
+  }
+  return <ClassicPuzzle {...page}/>;
+}
+
+function ClassicPuzzle({ r, portraitPhone, tightGroup, bannerHeight, rsyAreaH, banner }: ReturnType<typeof usePuzzleLayout>) {
+  const router = useRouter();
   const reduceMotion = useReduceMotion();
 
   // Случайный порядок пузлов на каждую сессию: первая карточка не всегда КОТ.
@@ -531,18 +572,6 @@ export default function MissingLetterScreen() {
   // 'center') - прижим был СНАРУЖИ, контейнерный. Теперь шапка выше:
   // паддинг сверху/снизу + кнопка, иконки не касаются края.
   const isPhone = r.isSmall || r.isMobilePhone;
-  const portraitPhone = r.isMobilePhone && r.height > r.width;
-  // «Планшет» по геометрии окна (волна missing-letter-rsy, 2026-11-17): на
-  // нативе это deviceType === 'tablet', но на вебе deviceType всегда 'web',
-  // поэтому планшет считаем по окну: короткая сторона > 600 (телефоны
-  // 320–932 не проходят) и ширина < 1400 (десктоп не в скоупе волны).
-  const tabletViewport =
-    r.isTablet || (r.isWeb && Math.min(r.width, r.height) > 600 && r.width < 1400);
-  // Плотная группа «картинка → слово → варианты» (запрос владельца
-  // 2026-11-17): портрет телефона + планшеты в любой ориентации. Ландшафт
-  // телефона (isMobilePhone && isLandscape) и десктоп остаются как были -
-  // их раскладка под пружинку не попадает.
-  const tightGroup = portraitPhone || tabletViewport;
   const topBarPadTop = r.s(isPhone ? 6 : 10);
   const topBarBtnH = r.s(r.isSmall ? 44 : 52);
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
@@ -586,15 +615,6 @@ export default function MissingLetterScreen() {
   const headerIconSize = topBarBtnH;
   const headerIconEmoji = Math.round(headerIconSize * 0.45);
 
-  // Баннер Яндекс-рекламы - только на вебе (см. AdBanner / study.tsx).
-  // Планшеты исключены (волна missing-letter-rsy 2026-11-17): там снизу
-  // стоит заглушка РСЯ (rsyAreaH) - два баннера одному экрану не нужны,
-  // а setBannerVisible(true) от AdBanner включил бы ещё и стики-баннер.
-  const subscriptionActive = useSubscriptionActive();
-  // Десктоп ≥ 1400 вне Яндекс Игр (game.bukwosha.ru): РСЯ-полоса снизу вместо AdBanner.
-  const desktopRsy = r.isWeb && !r.isMobilePhone && !tabletViewport && r.width >= 1400 && !isYandexPlatform();
-  const bannerHeight =
-    r.isWeb && !r.isMobilePhone && !subscriptionActive && !tabletViewport && !desktopRsy ? 56 : 0;
 
   // ─── Карточка с картинкой: размер + рамка ────────────
   // Картинку увеличили примерно в 1.5–2 раза (было 60/100/130):
@@ -633,15 +653,6 @@ export default function MissingLetterScreen() {
   // занято всегда - раскладка не прыгает, когда после верного ответа
   // появляется зелёная кнопка.
   const nextRowH = r.s(56);
-  // ─── Заглушка РСЯ внизу (волна missing-letter-rsy, 2026-11-17) ──
-  // Те же вьюпорты, что и плотная группа (портрет телефона + планшеты).
-  // Место резервируется ВСЕГДА (даже «выключенной» рекламы): когда подключим
-  // реальный SDK, контент не прыгнет вниз на высоту баннера.
-  const rsyShown = isRsySurfaceEnabled() && (tightGroup || desktopRsy);
-  // Размер блока по вьюпорту: адаптивный слот - телефон 320×50/320×100,
-  // планшет/десктоп 728×90 → 970×90 на широких окнах (468×60 в узком окне).
-  const rsySize = adaptiveRsySize(r, portraitPhone);
-  const rsyAreaH = rsyShown ? BANNER_SAFE_GAP + rsySize.height : 0;
   // Ландшафт телефона: зазор между верхней панелью и карточкой (иначе рамка касается кнопок)
   const topGapPx = isPhone && !tightGroup && !shortPhone ? r.s(18) : 0;
   const emojiAreaH =
@@ -1694,6 +1705,7 @@ export default function MissingLetterScreen() {
                           borderRadius: optionRadius,
                           backgroundColor: en ? optColor : undefined,
                         },
+                        en && SKY_KEY,
                         en && isCorrect && styles.optionButtonCorrect,
                         // Праздник: статичное свечение угаданной (токен
                         // sparkGlow; анимация boxShadow в worklet на web даёт
@@ -1719,6 +1731,7 @@ export default function MissingLetterScreen() {
                         <Text
                           style={[
                             styles.optionText,
+                            SKY_LETTER,
                             { fontSize: optionFont },
                             isCorrect && styles.optionTextCorrect,
                           ]}
@@ -1766,20 +1779,7 @@ export default function MissingLetterScreen() {
         </View>
         </View>
 
-        {/* Заглушка РСЯ (волна missing-letter-rsy, 2026-11-17): портрет
-            телефона + планшеты. Полоса - sibling снизу, не overlay: контент
-            выше (contentGroup) занимает screenH − topBarH − rsyAreaH и на
-            баннер не наезжает. Место занято всегда - при подключении
-            реального SDK контент не прыгнет. */}
-        {rsyShown && (
-          <View style={[styles.rsyArea, { paddingTop: BANNER_SAFE_GAP }]}>
-            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
-          </View>
-        )}
-
-        {/* Рекламный баннер Яндекс Игр - только на вебе. На планшетах его
-            место заняла заглушка РСЯ (выше), чтобы не было двух баннеров. */}
-        {r.isWeb && !r.isMobilePhone && !tabletViewport && !desktopRsy && <AdBanner height={bannerHeight} />}
+        {banner}
 
         {/* Конфетти для серии и финальной модалки (задача 2, 9) - Skia-версия */}
         <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
