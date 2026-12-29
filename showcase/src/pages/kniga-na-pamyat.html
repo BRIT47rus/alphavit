@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Моя первая книга с Буквошей — семейный альбом в PDF</title>
+  <meta name="description" content="Соберите первую книгу ребёнка из его рисунков, знакомых букв, сказок и цветов из Сада слов. Впишите имя на обложке, полистайте страницы и скачайте PDF для печати.">
+  <link rel="canonical" href="https://bukvosha.example/kniga-na-pamyat/">
+  <!--HREFLANG-->
+  <meta name="theme-color" content="#a8d8ff">
+  <meta property="og:title" content="Моя первая книга с Буквошей">
+  <meta property="og:description" content="Соберите семейный альбом из первых слов, рисунков и любимых сказок ребёнка.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bukvosha.example/kniga-na-pamyat/">
+  <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
+  <meta property="og:image:alt" content="Котёнок Буквоша с буквой А">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Буквоша">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/memory-book.css">
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"WebApplication","name":"Моя первая книга с Буквошей","url":"https://bukvosha.example/kniga-na-pamyat/","applicationCategory":"EducationalApplication","operatingSystem":"Любой браузер","inLanguage":"ru","isAccessibleForFree":true,"isFamilyFriendly":true}
+  </script>
+</head>
+<body>
+  <!--HEADER-->
+  <main id="main">
+    <div class="page keepsake">
+      <nav class="crumbs" aria-label="Навигация по разделу">
+        <a href="/">Главная</a><span aria-hidden="true">›</span><a href="/kot/?shelf">Моя полка</a><span aria-hidden="true">›</span><span>Книга на память</span>
+      </nav>
+      <section class="page-panel keepsake__desk" aria-labelledby="book-heading">
+        <div class="keepsake__intro">
+          <h1 id="book-heading">Моя первая книга</h1>
+          <p id="book-summary">Здесь соберутся первые слова, рисунки и любимые сказки из этого профиля.</p>
+        </div>
+        <div class="keepsake__reader" hidden>
+          <canvas width="888" height="1260" id="book-page" role="img" aria-label="Обложка"></canvas>
+          <div class="keepsake__turns">
+            <button type="button" aria-label="Предыдущая страница" id="book-prev">←</button>
+            <span id="book-number" aria-live="polite"></span>
+            <button type="button" aria-label="Следующая страница" id="book-next">→</button>
+          </div>
+          <details class="keepsake__story" hidden>
+            <summary>Крупный текст</summary>
+            <p></p>
+          </details>
+        </div>
+        <form class="keepsake__editor" autocomplete="off" hidden>
+          <label for="book-name">Имя в сказке и на обложке <small>по желанию</small></label>
+          <input id="book-name" type="text" placeholder="Например, Саша" autocomplete="off" spellcheck="false" maxlength="24">
+          <fieldset id="book-colors">
+            <legend>Цвет обложки</legend>
+            <label><input type="radio" name="color" value="sky" checked><span>Небо</span></label>
+            <label><input type="radio" name="color" value="mint"><span>Мята</span></label>
+            <label><input type="radio" name="color" value="peach"><span>Персик</span></label>
+          </fieldset>
+          <fieldset id="book-art" hidden>
+            <legend>Рисунки для книги <small>до трёх</small></legend>
+            <div class="keepsake__pictures"></div>
+          </fieldset>
+          <div class="keepsake__actions">
+            <button class="btn" type="button" id="book-pdf">Скачать PDF</button>
+            <button class="btn btn--outline" type="button" id="book-print">Распечатать</button>
+          </div>
+          <small>Формат А5. Книга собирается на этом устройстве. Имя останется только в вашей копии.</small>
+        </form>
+        <p id="book-status" role="status"></p>
+        <noscript>Включите JavaScript, чтобы полистать и скачать книгу.</noscript>
+      </section>
+      <section class="section-card">
+        <h2>Как добавить страницы</h2>
+        <ul class="related-list">
+          <li><a href="/priklyucheniya/#slovo-mak"><b>Вырастить мак</b><span>Соберите слово в саду Пуши, и в книге расцветёт мак.</span></a></li>
+          <li><a href="/raskraski/bukva-b/#brush"><b>Нарисовать бабочку</b><span>Раскрасьте крылья и нажмите «Оживить!». Рисунок можно будет выбрать для книги.</span></a></li>
+          <li><a href="/skazki/"><b>Почитать вместе</b><span>Отметьте прочитанную сказку, чтобы добавить её на полку.</span></a></li>
+          <li><a href="/treker-bukv/"><b>Собрать буквы</b><span>Отметьте в трекере буквы, которые ребёнок уже узнаёт.</span></a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  <!--FOOTER-->
+  <script src="/js/main.js" defer></script>
+  <script type="module" src="/js/memory-book.js"></script>
+</body>
+</html>
