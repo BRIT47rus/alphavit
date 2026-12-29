@@ -95,8 +95,18 @@ const loader=new GLTFLoader();
 loader.register(parser=>({name:'metrics',beforeRoot(){parser.json.materials=parser.json.materials.map(()=>({}))}}));
 const {scene,animations}=await loader.parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.length),'');
 const mixer=new T.AnimationMixer(scene),paws=makePaws(scene);
-const names=['UpperArmL','UpperArmR','LowerArmL','LowerArmR','EarL','EarR'];
+const names=['UpperArmL','UpperArmR','LowerArmL','LowerArmR','EarL','EarR','Spine','Chest'];
 const joints=names.map(n=>scene.getObjectByName(n));
+for(const suffix of ['L','R']){
+  const wrist=scene.getObjectByName('Wrist'+suffix);
+  assert.equal(wrist.parent.name,'LowerArm'+suffix);
+  joints.push(wrist);
+  for(let i=1;i<=3;i++){
+    const toe=scene.getObjectByName('Toe'+i+suffix);
+    assert.equal(toe.parent,wrist);
+    joints.push(toe);
+  }
+}
 for(const clipName of ['Idle','Walk','Curl','Sleep','Stretch','Scratch','Wash']){
   mixer.stopAllAction();
   const clip=animations.find(a=>a.name===clipName);assert.ok(clip);
@@ -104,7 +114,9 @@ for(const clipName of ['Idle','Walk','Curl','Sleep','Stretch','Scratch','Wash'])
   for(let i=0;i<120;i++){
     mixer.update(1/30);
     const original=joints.map(n=>n.quaternion.clone());
-    paws.pose(1/30,i/30,clipName==='Idle',i/30,.05);
+    paws.pose(1/30,i/30,clipName==='Idle',i/30,.05,0,0,false,clipName==='Walk'?i/24:null);
+    if(clipName==='Walk'&&i===30)assert.ok(joints[6].quaternion.angleTo(original[6])>.01);
+    if(clipName==='Idle'&&i===53)assert.ok(joints[9].quaternion.angleTo(original[9])>.001);
     for(const n of joints)assert.ok(Math.abs(n.quaternion.length()-1)<1e-4);
     if(clipName==='Idle'&&i===80)assert.ok(joints[0].quaternion.angleTo(original[0])>.01);
     paws.restore();
@@ -112,4 +124,22 @@ for(const clipName of ['Idle','Walk','Curl','Sleep','Stretch','Scratch','Wash'])
   }
 }
 console.log('OK: paw movement and exact restoration across 7 kitten clips');
+// Extending the paws during a hug must change the contact point even without a toy.
+const hugAt=reach=>{
+  const result=new T.Vector3();
+  paws.pose(1/30,1,false,null,0,1,reach);
+  assert.ok(paws.contact(result));
+  paws.restore();
+  return result;
+};
+assert.ok(hugAt(0).distanceTo(hugAt(1))>.04);
+const face=scene.getObjectByName('CatMesh');
+const deltas=face.geometry.morphAttributes.position[face.morphTargetDictionary.Cheeks];
+assert.ok(deltas.count>0);
+let lateral=0,vertical=0;
+for(let i=0;i<deltas.count;i++){
+  lateral=Math.max(lateral,Math.abs(deltas.getX(i)));
+  vertical=Math.max(vertical,Math.abs(deltas.getY(i)));
+}
+assert.ok(lateral<.002&&vertical>.004&&vertical<.009);
 

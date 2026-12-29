@@ -741,7 +741,7 @@ export class Cat {
   /* ------------------------------------------------------------------ */
 
   /** Идёт к точке (x, z). Промис резолвится по прибытии (или false, если путь перебит). */
-  moveTo(x, z, { speed = 2.8, faceYaw } = {}) {
+  moveTo(x, z, { speed = 2.8, faceYaw, autonomous = false } = {}) {
     if (this._eat) return Promise.resolve(false);
     if (this._move?.follow) {
       this._move = null;
@@ -760,7 +760,7 @@ export class Cat {
     }
 
     this.state = 'walk';
-    this._move = { x, z, speed, faceYaw: Number.isFinite(faceYaw) ? faceYaw : null };
+    this._move = { x, z, speed, autonomous, faceYaw: Number.isFinite(faceYaw) ? faceYaw : null };
     return new Promise((resolve) => {
       this._moveResolve = resolve;
     });
@@ -1049,8 +1049,9 @@ export class Cat {
       const pleased = happy && !eating;
       const worried = this._sad && !pleased && !eating && !this.sleeping;
       const bite = eatWeight * (.5 - .5 * Math.cos(6 * Math.PI * eatenT / (this._eat?.duration || 1)));
-      blend('Smile', pleased ? 1 : worried || this.sleeping ? 0 : .12);
-      blend('Cheeks', pleased ? .95 : eating ? .68 - .36 * bite : 0);
+      blend('Smile', pleased ? .86 : worried || this.sleeping ? 0 : .12, 8);
+      // Let the mouth lead. Keep the cheeks still during blinks.
+      blend('Cheeks', pleased ? .38 : eating ? .48 - .21 * bite : 0, 5);
       blend('Concern', worried ? 1 : 0);
       blend('Chew', Math.max(bite,yawn), 32);
     }
@@ -1264,7 +1265,10 @@ export class Cat {
       14,
       safeDt,
     );
-    this.softPaws?.pose(safeDt,t,resting&&!this.habit&&!this.sleeping&&!this._sad,this.playTime,twitch,this.hug||0,this.reach||0);
+    const walkPhase = walking && this._activeAction
+      ? this._activeAction.time / this._activeAction.getClip().duration : null;
+    this.softPaws?.pose(safeDt,t,resting&&!this.habit&&!this.sleeping&&!this._sad,
+      this.playTime,twitch,this.hug||0,this.reach||0,happy&&!eating&&!walking,walkPhase,jumpK);
     this.trackFace(safeDt,resting);
     this.motion.rotation.x = damp(this.motion.rotation.x, 0.07 * eatWeight + .272*(this.reach||0), 13, safeDt);
 
