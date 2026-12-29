@@ -1,10 +1,20 @@
 # Иллюстрации «Буквоши»
 
+## Небо на сайте
+
+В `showcase/src/assets/decor/` лежат месяц с ореолом `sky-moon.svg`, дальние звёзды `sky-stars.svg` и облако `bg-cloud-1.webp`. Месяц и звёзды повторяют рисунок из `src/components/SkyDecor.tsx`. Мерцающие искры рисуются в CSS.
+
 ## Словарные слова
 
 На витрине логотип котёнка со словарём находится в `showcase/src/assets/games/slovarnye-slova.webp` (512×512). Шесть скриншотов веб-игры в `showcase/src/assets/screens/slovarnye-slova/` (1200×750) показывают выбор класса, знакомство и четыре задания.
 
 `GradeDeck.tsx` использует игрушки из `assets/images/room-toys/`. В `VocabScene.tsx` холмы, ёлки и цветы нарисованы в SVG, а облака и котята взяты из `assets/images/background/` и `assets/images/mascot-game/`. Для слова игра ищет иллюстрацию через `getBuildWordImage`. Пока она загружается или если её нет, виден котёнок или игрушка. В диктанте до проверки показывается печатная машинка. Новых файлов изображений нет.
+
+## Общая модель и движения
+
+На карте в «Приключениях» Пуша машет лапкой один раз. В `showcase/src/assets/adventure/pusha-wave.webp` 40 кадров, при уменьшенном движении используется исходный `pusha.webp`. Для рендера в архиве версии 4 есть `greeting.py`.
+
+Основная пара — `catroom3d/blender/kitten.blend` и `catroom3d/assets/models/kitten.glb`. В ней смягчены ключи Smile и Cheeks. Из неё собраны анимации чтения, приветствия и объятия в `catroom3d/assets/reader/{book,cuddle,frame00}.webp`, шаг и стойка на карте в `showcase/src/assets/adventure/{walk,idle00}.webp`. Исходные варианты cat_rigged и cat_expressive сохранены отдельно.
 
 ## Игровые предметы островов
 
