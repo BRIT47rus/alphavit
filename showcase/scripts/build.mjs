@@ -2223,6 +2223,10 @@ const lastmodFor = (page) => {
     rel = gen ? gen.file : null;
   }
   const files = [rel, ...(page.gameSources ?? [])];
+  if (spelling.index[page.url] || spelling.pages.includes(page)) {
+    files.push('showcase/scripts/word-pages.mjs', 'src/data/vocabWords.ts', 'showcase/src/scripts/word-practice.js');
+    if (spelling.index[page.url]) files.push('showcase/src/scripts/word-sets.js');
+  }
   if (page.url.startsWith('/pechat/propisi/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/scripts/propisi-art.mjs', 'showcase/src/data/propisi.mjs');
   if (page.url.startsWith('/pechat/labirinty/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/src/data/letterMazes.mjs');
   if (page.url.startsWith('/raskraski/bukva-')) files.push('showcase/scripts/raskraski-pages.mjs', 'showcase/scripts/picture-games.mjs', 'showcase/scripts/picture-search.mjs', 'showcase/scripts/letter-paint.mjs', 'showcase/src/data/picture-words.json');
