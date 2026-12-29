@@ -21,6 +21,19 @@ export const GAME_GRID_MIN_H = 56;
 export const GAME_GRID_SLACK = 4;
 export const MOBILE_MAX_COLS = 3;
 
+/** В ленте телефона помещается целое число игр. Поля каждой плитки
+ * входят в шаг, поэтому стрелка листает ровно на одну видимую страницу. */
+export function phoneGameTile(area: { w: number; h: number }, landscape: boolean, margin: number) {
+  const gap = 2 * margin;
+  if (landscape) {
+    const columns = Math.max(2, Math.round(area.w / 285));
+    return { w: area.w / columns - gap, h: area.h - gap };
+  }
+  const rows = Math.max(2, Math.round(area.h / 160));
+  const h = area.h / rows - gap;
+  return { w: Math.min(area.w - gap, Math.round(h * 2), 340), h };
+}
+
 export type GridPick = {
   cols: number;
   buttonW: number;

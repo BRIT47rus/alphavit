@@ -7,6 +7,8 @@ import { SIZES } from '../utils/sharedStyles';
 type Props = {
   /** x - горизонтальная прокрутка (ландшафт), y - вертикальная (портрет). */
   axis: 'x' | 'y';
+  pageByScreen?: boolean;
+  reduceMotion?: boolean;
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
   children: React.ReactNode;
@@ -23,7 +25,7 @@ const EDGE_EPS = 2;
  * Стрелки видны только там, где есть что прокручивать: слева/справа в ландшафте,
  * сверху/снизу в портрете.
  */
-export default function MenuScroller({ axis, style, contentContainerStyle, children }: Props) {
+export default function MenuScroller({ axis, style, contentContainerStyle, children, pageByScreen, reduceMotion }: Props) {
   const ref = useRef<ScrollView>(null);
   const [pos, setPos] = useState(0);
   const [viewLen, setViewLen] = useState(0);
@@ -43,8 +45,9 @@ export default function MenuScroller({ axis, style, contentContainerStyle, child
   );
 
   const go = (dir: -1 | 1) => {
-    const target = Math.max(0, Math.min(maxPos, pos + dir * viewLen * STEP_RATIO));
-    ref.current?.scrollTo(horizontal ? { x: target, animated: true } : { y: target, animated: true });
+    const step = pageByScreen ? viewLen : viewLen * STEP_RATIO;
+    const target = Math.max(0, Math.min(maxPos, pos + dir * step));
+    ref.current?.scrollTo(horizontal ? { x: target, animated: !reduceMotion } : { y: target, animated: !reduceMotion });
   };
 
   const arrow = (dir: -1 | 1) => {
@@ -62,7 +65,9 @@ export default function MenuScroller({ axis, style, contentContainerStyle, child
         accessibilityLabel={label}
         activeOpacity={0.8}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-        style={[styles.arrow, pos_]}
+        style={[styles.arrow, pos_, pageByScreen && !horizontal && [
+          styles.arrowSide, dir < 0 ? { top: ARROW_SIZE } : { bottom: ARROW_SIZE },
+        ]]}
       >
         <Text style={styles.arrowText}>{glyph}</Text>
       </TouchableOpacity>
@@ -110,4 +115,5 @@ const styles = StyleSheet.create({
   arrowRight: { right: 2, top: '50%', marginTop: -ARROW_SIZE / 2 },
   arrowTop: { top: 2, left: '50%', marginLeft: -ARROW_SIZE / 2 },
   arrowBottom: { bottom: 2, left: '50%', marginLeft: -ARROW_SIZE / 2 },
+  arrowSide: { left: 'auto', right: 2, marginLeft: 0 },
 });

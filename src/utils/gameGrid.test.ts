@@ -1,4 +1,4 @@
-import { pickColumns, isEvenRows, MOBILE_MAX_COLS } from './gameGrid';
+import { pickColumns, isEvenRows, MOBILE_MAX_COLS, phoneGameTile } from './gameGrid';
 
 // Площадь сетки игр, восстановлена из замера «до» (2026-11-16): 844×390 → плитки
 // 162×98 при 4 колонках и 2 рядах ⇒ ~684×216; 568×320 → плитка 116 в один ряд ⇒
@@ -6,6 +6,30 @@ import { pickColumns, isEvenRows, MOBILE_MAX_COLS } from './gameGrid';
 const PHONE_WIDE = { w: 684, h: 216, margin: 4 };
 const PHONE_LOW = { w: 540, h: 126, margin: 3 };
 const DESKTOP = { w: 1200, h: 452, margin: 4 };
+
+describe('Лента веб-игр на телефоне после вычета шапки и баннера', () => {
+  const margin = 6;
+  it.each([
+    [304, 401, 3],
+    [359, 501, 3],
+    [374, 678, 4],
+  ])('портрет %d×%d вмещает %d целых карточки', (w, h, count) => {
+    const tile = phoneGameTile({ w, h }, false, margin);
+    expect((tile.h + margin * 2) * count).toBeCloseTo(h);
+    expect(tile.w + margin * 2).toBeLessThanOrEqual(w);
+    expect(tile.h).toBeGreaterThanOrEqual(120);
+  });
+
+  it.each([
+    [552, 250, 2],
+    [651, 305, 2],
+    [828, 320, 3],
+  ])('ландшафт %d×%d заполняют %d игры', (w, h, count) => {
+    const tile = phoneGameTile({ w, h }, true, margin);
+    expect((tile.w + margin * 2) * count).toBeCloseTo(w);
+    expect(tile.h + margin * 2).toBe(h);
+  });
+});
 
 describe('pickColumns (сетка игр категории)', () => {
   it('5 игр на телефоне 844×390 → 3+2 (не 4+1)', () => {

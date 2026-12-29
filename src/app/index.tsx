@@ -61,11 +61,11 @@ import { useResponsive, isPhoneRole } from '../utils/responsive';
 import MenuScroller from '../components/MenuScroller';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import { RSY_PHONE_ID } from '../utils/rsyConfig';
-import { pickColumns } from '../utils/gameGrid';
+import { phoneGameTile, pickColumns } from '../utils/gameGrid';
 import { addStars, getStars, updateStreak, getBestScores, BestScores } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
 import { setThemeMode, useThemeMode } from '../utils/themeMode';
-import { SIZES, SCREEN_STYLES, textShadowStyle } from '../utils/sharedStyles';
+import { SIZES, SCREEN_STYLES, SKY_HEADING, SKY_LETTER, textShadowStyle } from '../utils/sharedStyles';
 import { getDailyGiftStatus } from '../utils/dailyGift';
 import { useReduceMotion } from '../utils/motion';
 import { setStreakPhase } from '../utils/streakGate';
@@ -74,6 +74,7 @@ import { useIdlePulse, useIdleBreathScale } from '../hooks/useIdlePulse';
 import MenuMascot from '../components/menu/MenuMascot';
 import MenuSnow, { isSnowSeason } from '../components/menu/MenuSnow';
 import Reanimated, {
+  cubicBezier,
   useSharedValue,
   useAnimatedStyle,
   withTiming,
@@ -159,6 +160,19 @@ const MENU_CATS: MenuCat[] = [
 const WEB_SCALE_BASE = 1200;
 const WEB_SCALE_MIN = 0.9;
 const WEB_SCALE_MAX = 1.4;
+
+// Короткая волна в начале цикла. Остальное время надпись неподвижна.
+const LOGO_WAVE = {
+  animationName: {
+    from: { transform: [{ translateY: '0%' }] },
+    '2%': { transform: [{ translateY: '-12%' }] },
+    '4%': { transform: [{ translateY: '0%' }] },
+    to: { transform: [{ translateY: '0%' }] },
+  },
+  animationTimingFunction: cubicBezier(0.77, 0, 0.175, 1),
+  animationDuration: 10000,
+  animationIterationCount: 'infinite',
+} as const;
 
 // ─── Idle-«дыхание» меню (унифицированная пульсация, 2026-11-10) ────────
 // Триггеры + параметры breathe-анимаций живут в hooks/useIdlePulse
@@ -363,7 +377,7 @@ export default function HomeScreen() {
   // ребёнок замер дольше всех триггеров; любое касание его убирает.
   const { active: mascotIdle, reset: resetMascotIdle } = useIdlePulse({
     triggerMs: MASCOT_IDLE_TRIGGER_MS,
-    enabled: screenFocused, // фокус-гейт: маскот не выступает под стеком
+    enabled: !r.isWeb && screenFocused, // На вебе котёнок перекрывал угол последней карточки.
   });
   const markInteraction = useCallback(() => {
     resetMenuIdle();
@@ -386,6 +400,7 @@ export default function HomeScreen() {
   useEffect(() => {
     if (prevLangRef.current === lang) return;
     prevLangRef.current = lang;
+    if (Platform.OS === 'web') lastGameCategoryRef.current = null;
     setView('categories');
     setActiveCategory('');
     setGearMenu(null);
@@ -446,6 +461,8 @@ export default function HomeScreen() {
   // компактием правой группы кнопок шапки (блок B) и раскладками уровней
   // (categorySizing/gamesSizing ниже используют тот же предикат).
   const phoneRole = isPhoneRole(r.width, r.height, r.isTablet);
+  const webPhone = r.isWeb && phoneRole;
+  const phoneLandscape = phoneRole && r.width > r.height;
   // Телефон (портрет и ландшафт): кнопки шапки убраны в окно шестерни (HeaderSheet),
   // верхний правый угол свободен - карточки категорий и игр получают место.
   const headerCompact = phoneRole;
@@ -456,7 +473,7 @@ export default function HomeScreen() {
   // Размеры кнопок уровня «игры» считаются не константами, а по измеренной
   // площади сетки (см. gamesSizing ниже), поэтому кнопки растягиваются.
 
-  const buttonMargin = r.isWeb ? Math.round(10 * webScale) : r.isSmall ? 3 : 4;
+  const buttonMargin = webPhone ? 6 : r.isWeb ? Math.round(10 * webScale) : r.isSmall ? 3 : 4;
 
   const buttonBorderRadius = r.isWeb ? Math.round(24 * webScale) : r.s(18);
 
@@ -465,7 +482,8 @@ export default function HomeScreen() {
   const buttonTextSize = r.isWeb ? Math.round(20 * webScale) : r.s(r.isSmall ? 12 : 14);
 
   // Шапка
-  const headerEmojiSize = r.isWeb ? Math.round(56 * webScale) : r.s(r.isSmall ? 28 : 36);
+  const headerEmojiSize = webPhone ? (phoneLandscape ? 36 : 44)
+    : r.isWeb ? Math.round(56 * webScale) : r.s(r.isSmall ? 28 : 36);
 
   const titleSize = headerCompact
     ? r.isWeb ? Math.round(20 * webScale) : r.s(15)
@@ -507,10 +525,10 @@ export default function HomeScreen() {
   // не менялась (handleAdReward, родительский гейт, MusicButton toggle).
   const videoControlSize = r.isWeb ? Math.round(52 * webScale) : r.s(52);
 
-  const parentControlSize = r.isWeb ? Math.round(40 * webScale) : r.s(40);
+  const parentControlSize = webPhone ? 44 : r.isWeb ? Math.round(40 * webScale) : r.s(40);
 
   const menuMaxWidth = r.isWeb
-    ? Math.min(r.width - 60, 1300)
+    ? webPhone ? r.width - 2 * SIZES.paddingSm : Math.min(r.width - 60, 1300)
     : r.isTabletPortrait
       ? 600
       : r.isTablet
@@ -678,7 +696,8 @@ export default function HomeScreen() {
     r.width > r.height &&
     catArea.h > 0 &&
     catArea.h < 180;
-  const categoryPadY = shortPhoneLandscape ? 12 : CATEGORY_CAT_ROOM;
+  const categoryPadX = webPhone ? SIZES.paddingSm : CATEGORY_CAT_ROOM;
+  const categoryPadY = webPhone ? SIZES.paddingSm : shortPhoneLandscape ? 12 : CATEGORY_CAT_ROOM;
   // Измеряется синхронно DOM/measure-замером (как сетка игр): onLayout у
   // categoriesFill оказался ненадёжным на вебе (не всегда доставляется -
   // 2026-11-11, разбор в отчёте), а размеры нужны к первому кадру. transform
@@ -867,7 +886,9 @@ export default function HomeScreen() {
       // Возврат из игры: если игра была открыта с уровня «игры» - показать
       // сетку той же категории, иначе (трофеи/родители/старт) - категории.
       const fromCategory = lastGameCategoryRef.current;
-      lastGameCategoryRef.current = null;
+      // На вебе смена screenFocused обновляет markInteraction и повторно запускает
+      // эффект. Храним выбор до явного выхода из категории или смены языка.
+      if (Platform.OS !== 'web') lastGameCategoryRef.current = null;
       measureGamesArea(); // окно могло сместиться, пока игра была открыта
       measureCategoriesArea();
       markInteraction(); // дыхание заново после возврата в меню
@@ -988,6 +1009,7 @@ export default function HomeScreen() {
     speakMenuVoice(CATEGORY_VOICE_KEY[pathCategory.label] ?? pathCategory.label);
     measureGamesArea(); // размеры сетки - на первый же кадр анимации
     measureCategoriesArea(); // раскладка категорий после возврата тоже живая
+    if (Platform.OS === 'web') lastGameCategoryRef.current = pathCategory.label;
     setActiveCategory(pathCategory.label);
     setView('games');
     if (reduceMotion) {
@@ -1001,6 +1023,7 @@ export default function HomeScreen() {
   };
 
   const handleBackToCategories = () => {
+    if (Platform.OS === 'web') lastGameCategoryRef.current = null;
     // «Назад к категориям» во время запланированного перехода - отменяем его
     cancelPendingNavigation();
     measureGamesArea();
@@ -1220,6 +1243,17 @@ export default function HomeScreen() {
   };
 
   const streakRewardTotal = streakModal.doubled ? streakModal.reward * 2 : streakModal.reward;
+  const collectReward = (
+    <FlowButton
+      title={streakModal.doubled ? 'Забрать!' : `Забрать +${streakModal.reward} ⭐`}
+      onPress={closeStreakModal}
+      disabled={streakModal.doubling}
+      reduceMotion={reduceMotion}
+      accessibilityLabel={streakModal.doubled ? 'Забрать награду' : `Забрать ${streakModal.reward} звёзд`}
+      style={webPhone ? styles.phoneCollect : styles.modalButton}
+      textStyle={{ fontSize: webPhone ? 18 : r.s(17) }}
+    />
+  );
 
   // «Логопедия и игры с буквами» (2026-12-22, web-only RU): карточка категории
   // заняла место «Тренажёра», а сам «Тренажёр» переехал последним в «Учимся».
@@ -1272,13 +1306,24 @@ export default function HomeScreen() {
     }
     const count = menuEntries.length;
     const { w, h } = catArea;
+    // Для четырёх разделов используем равные гибкие ряды 2×2 в обеих
+    // ориентациях. В низком окне с системными панелями оставляем один ряд.
+    if (webPhone && count === 4) {
+      if (!phoneLandscape || !h || h >= 212) return null;
+      return {
+        cols: 4,
+        buttonW: (w - categoryPadX * 2 - CATEGORY_GAP * 3) / 4,
+        buttonH: h - categoryPadY * 2,
+        labelSize: 17,
+      };
+    }
     if (!count || w <= 0 || h <= 0) {
       return null; // до первого замера - fallback
     }
 
     // categoriesFill несёт внешние паддинги уровня (горизонталь/вертикаль) -
     // вычитаем их из измеренного размера, чтобы bw/bh были размерами карточек.
-    const availW = w - CATEGORY_CAT_ROOM * 2;
+    const availW = w - categoryPadX * 2;
     const availH = h - categoryPadY * 2;
 
     type Sizing = { cols: number; bw: number; bh: number; score: number; ok: boolean };
@@ -1353,7 +1398,7 @@ export default function HomeScreen() {
         ),
       ),
     };
-  }, [menuEntries, catArea, r, categoryPadY]);
+  }, [menuEntries, catArea, r, categoryPadX, categoryPadY, webPhone, phoneLandscape]);
 
   // Строки уровня «категории»: телефонная роль - число колонок из categorySizing;
   // до первого замера и на планшете/десктопе - по две (2×2), на очень узком
@@ -1404,17 +1449,12 @@ export default function HomeScreen() {
     return { buttonW: pick.buttonW, buttonH: pick.buttonH, fits: pick.fits };
   }, [activeCategoryGames, gamesArea, buttonMargin, phoneRole, r]);
 
-  // Прокрутка игр на телефоне (запрос владельца 2026-12-16: игр в категории
-  // стало много, плитки сплющивались). Если сетка даёт плитки меньше
-  // детского размера (GAME_TILE_PHONE_MIN_W/H), не сжимаем, а прокручиваем:
-  // ландшафт - горизонтальная лента колонок по две плитки, портрет -
-  // вертикальная сетка. Плитки ограничены сверху (не гигантские).
-  // Планшет/десктоп - как раньше. phoneRole - общий предикат (responsive.ts).
-  const phoneLandscape = phoneRole && r.width > r.height;
   // На телефоне игры всегда в прокручиваемой ленте (как «Учимся»): плитки крупные,
   // стрелки показывают, куда листать.
   const gamesScrollMode = phoneRole && gamesArea.w > 0 && gamesArea.h > 0;
-  const gamesScrollTile = phoneLandscape
+  const gamesScrollTile = webPhone && gamesScrollMode
+    ? phoneGameTile(gamesArea, phoneLandscape, buttonMargin)
+    : phoneLandscape
     ? (() => {
         // одна строка на всю высоту области: плитка крупная, ширина по пропорции
         const h = Math.min(GAME_TILE_PHONE_MAX_H, Math.max(GAME_TILE_PHONE_MIN_H, gamesArea.h - buttonMargin * 2 - 4));
@@ -1483,14 +1523,14 @@ export default function HomeScreen() {
             width: parentControlSize,
             height: parentControlSize,
             borderRadius: parentControlSize / 2,
-            opacity: 0.7,
+            opacity: webPhone ? 1 : 0.7,
           },
         ]}
         onPress={() => (headerCompact ? setHeaderSheetOpen(true) : openGearMenu())}
         reduceMotion={reduceMotion}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         accessibilityLabel="Меню: трофеи и настройки для родителей"
-        accessibilityState={{ expanded: gearMenu !== null }}
+        accessibilityState={{ expanded: headerCompact ? headerSheetOpen : gearMenu !== null }}
       >
         {UI_ICONS_AVAILABLE.settings ? (
           <Image
@@ -1510,6 +1550,66 @@ export default function HomeScreen() {
         )}
       </PressButton>
     </View>
+  );
+
+  const rewardBody = (
+    <>
+      {!webPhone && <Text style={[styles.modalEmoji, { fontSize: r.s(64) }]}>🎁</Text>}
+      <View style={[styles.rewardIntro, webPhone && { paddingHorizontal: 36 }]}>
+        <Text style={[styles.modalTitle, { fontSize: webPhone ? (r.width < 350 ? 17 : 19) : r.s(24) }]}>С возвращением!</Text>
+        <Text style={[styles.modalStreak, { fontSize: webPhone ? 15 : r.s(16) }]}>
+          {streakModal.streak} {declOfDays(streakModal.streak)} подряд!
+        </Text>
+      </View>
+      <View style={[styles.modalReward, webPhone && styles.rewardChip]}>
+        {webPhone && <Text style={{ fontSize: 30 }}>🎁</Text>}
+        <Text style={[styles.modalRewardText, { fontSize: webPhone ? 24 : r.s(28) },
+          webPhone && { color: APP_THEME.textPrimary }]}>+{streakRewardTotal} ⭐</Text>
+        {streakModal.doubled && (
+          <Text style={[styles.modalDoubledBadge, { fontSize: r.s(14) }]}>×2</Text>
+        )}
+      </View>
+
+      {webPhone && collectReward}
+      {!streakModal.doubled && !subscriptionActive && (
+        <TouchableOpacity
+          style={[styles.modalDoubleButton, webPhone && styles.phoneDouble, streakModal.doubling && { opacity: 0.7 }]}
+          onPress={handleDoubleStreakReward}
+          disabled={streakModal.doubling}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Посмотреть видео и удвоить награду"
+        >
+          {streakModal.doubling ? (
+            <ActivityIndicator color={webPhone ? APP_THEME.accentBlueDark : APP_THEME.white} />
+          ) : (
+            <>
+              {UI_ICONS_AVAILABLE.ad ? (
+                <Image
+                  source={pickPrimary(UI_ICONS.ad)}
+                  style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: SIZES.radiusSm,
+                    marginRight: 8,
+                  }}
+                  contentFit="cover"
+                  transition={200}
+                  priority="high"
+                />
+              ) : (
+                <Text style={styles.modalDoubleEmoji}>🎬</Text>
+              )}
+              <Text style={[styles.modalDoubleText, webPhone && styles.phoneDoubleText]}>
+                {webPhone ? 'Удвоить за видео' : `Посмотреть - получить +${streakModal.reward * 2} ⭐`}
+              </Text>
+            </>
+          )}
+        </TouchableOpacity>
+      )}
+
+      {!webPhone && collectReward}
+    </>
   );
 
   return (
@@ -1556,7 +1656,11 @@ export default function HomeScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
-            {
+            webPhone ? {
+              paddingHorizontal: SIZES.paddingSm,
+              paddingTop: 6,
+              paddingBottom: phoneRsy ? 0 : 6,
+            } : {
               paddingHorizontal: r.padding,
               paddingVertical: r.padding / 2,
             },
@@ -1578,6 +1682,7 @@ export default function HomeScreen() {
               // «категории → игры» и обратно (замер прыжка - в отчёте волны).
               // Десктопу (≥ 1024) место не нужно: там «Назад» - в gamesHeader.
               r.width < 1024 && { paddingLeft: backBtnReserve },
+              webPhone && phoneLandscape && { paddingRight: backBtnReserve },
             ]}
           >
             {/* Телефон, главная (категории): шестерёнка слева в резерве под
@@ -1591,7 +1696,8 @@ export default function HomeScreen() {
             {/* Левая часть шапки: логотип + название. flexShrink 0 - блок не
                 сжимается правой группой; при нехватке ширины переносится
                 flexWrap'ом целиком (не обрезается). */}
-            <View style={[styles.headerLeft, headerCompact && { flex: 1, flexShrink: 1, minWidth: 0 }]}>
+            <View style={[styles.headerLeft, headerCompact && { flex: 1, flexShrink: 1, minWidth: 0 },
+              webPhone && phoneLandscape && { justifyContent: 'center' }]}>
               {/* Логотип приложения (PNG-исходник - рисуется на градиенте).
                   Тап - на сайт Буквоша */}
               <TouchableOpacity
@@ -1616,7 +1722,7 @@ export default function HomeScreen() {
                   accessibilityIgnoresInvertColors
                 />
               </TouchableOpacity>
-              <View style={{ marginRight: headerGapSmall, flexShrink: 1 }}>
+              <View style={[{ marginRight: headerGapSmall, flexShrink: 1 }, r.isWeb && styles.brandPanel]}>
                 {/* «Буквоша» - по букве своим цветом; контейнер читается
                     VoiceOver'ом целиком (accessibilityLabel «Буквоша»), а не по буквам */}
                 <View
@@ -1625,27 +1731,37 @@ export default function HomeScreen() {
                   accessibilityLabel="Буквоша"
                   style={{ flexDirection: 'row' }}
                 >
-                  {TITLE_LETTERS.map(({ letter, color }) => (
+                  {TITLE_LETTERS.map(({ letter, color }, i) => r.isWeb ? (
+                    <Reanimated.Text
+                      key={letter}
+                      style={[
+                        SKY_HEADING,
+                        { fontSize: titleSize, color },
+                        screenFocused && !reduceMotion && {
+                          ...LOGO_WAVE,
+                          animationDelay: 1100 + i * 95,
+                        },
+                      ]}
+                    >
+                      {letter}
+                    </Reanimated.Text>
+                  ) : (
                     <Text
                       key={letter}
                       style={[
                         styles.title,
-                        { fontSize: titleSize, color },
                         textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
+                        { fontSize: titleSize, color },
                       ]}
                     >
                       {letter}
                     </Text>
                   ))}
                 </View>
-                {/* Слоган - тёплый токен sloganWarm (см. styles.subtitle).
-                    numberOfLines 1 + tail: на очень узком экране (320-портрет,
-                    под гейтом поворота) слоган не выталкивает шапку за край,
-                    а обрезается многоточием; на 568+ места достаточно -
-                    не сокращается */}
                 <Text
-                  style={[styles.subtitle, { fontSize: subtitleSize }]}
-                  numberOfLines={1}
+                  style={[styles.subtitle, SKY_HEADING, r.isWeb && themeMode === 'night' && { color: APP_THEME.sloganWarm },
+                    { fontSize: subtitleSize }, r.isWeb && headerCompact && { fontSize: 12, textAlign: 'center' }]}
+                  numberOfLines={r.isWeb && headerCompact ? 2 : 1}
                   ellipsizeMode="tail"
                 >
                   От буквы к слову - играя!
@@ -1678,7 +1794,7 @@ export default function HomeScreen() {
                   },
                 ]}
               >
-                <Text style={[styles.starsText, { fontSize: starsBadgeTextSize }]}>⭐ {stars}</Text>
+                <Text style={[styles.starsText, SKY_LETTER, r.isWeb && themeMode === 'night' && { color: APP_THEME.goldTextDark }, { fontSize: starsBadgeTextSize }]}>⭐ {stars}</Text>
               </Animated.View>
 
               {/* Глобус - переход на сайт Буквоша (только главный экран) */}
@@ -1848,7 +1964,7 @@ export default function HomeScreen() {
                 collapsable={false}
                 style={[
                   styles.categoriesFill,
-                  { paddingVertical: categoryPadY },
+                  { paddingHorizontal: categoryPadX, paddingVertical: categoryPadY },
                   categorySizing && { justifyContent: 'center' },
                 ]}
                 onLayout={onCatAreaLayout}
@@ -1913,7 +2029,11 @@ export default function HomeScreen() {
                           width={singleFlexCard ? singleFlexW : categorySizing?.buttonW}
                           height={singleFlexCard ? singleFlexH : categorySizing?.buttonH}
                           labelSize={
-                            categorySizing
+                            webPhone && !categorySizing
+                              ? entry.label.length > 16
+                                ? (phoneLandscape ? 16 : r.width < 360 ? 13 : 14)
+                                : (phoneLandscape ? 20 : 18)
+                              : categorySizing
                               ? Math.round(
                                   categorySizing.labelSize *
                                     (entry.label.length > 16 ? 0.68 : 1),
@@ -1925,6 +2045,7 @@ export default function HomeScreen() {
                                 : undefined
                           }
                           isWeb={r.isWeb}
+                          phoneCard={webPhone}
                           isSmall={r.isSmall}
                           isTablet={r.isTablet}
                           webScale={webScale}
@@ -1937,7 +2058,7 @@ export default function HomeScreen() {
                           }
                           idleCycleMs={MENU_BREATH_CYCLE_MS}
                           idleMaxScale={categoryBreathMax}
-                          attachedCat={MENU_CATS[rowIndex * categoryPerRow + entryIndex]}
+                          attachedCat={webPhone ? undefined : MENU_CATS[rowIndex * categoryPerRow + entryIndex]}
                         />
                       );
                       // Обёртка первой карточки - для позиционирования подсказки 👇.
@@ -1980,7 +2101,8 @@ export default function HomeScreen() {
                 { pointerEvents: view === 'games' ? 'auto' : 'none' },
               ]}
             >
-              <View style={styles.gamesWrap} accessibilityLabel={`${activeCategory}, игры`}>
+              <View style={[styles.gamesWrap, webPhone && { paddingHorizontal: 0, paddingVertical: 0 }]}
+                accessibilityLabel={`${activeCategory}, игры`}>
                 {/* Десктоп (≥ 1024): шапка с «Назад» и заголовком категории - как была.
                     Телефон/планшет (< 1024): шапки нет (решение владельца 2026-11-10) -
                     «Назад» уехало к строке логотипа (см. absolute BackButton в шапке),
@@ -2013,20 +2135,24 @@ export default function HomeScreen() {
                       /* Телефон в ландшафте: одна строка плиток с горизонтальной прокруткой
                          (крупные плитки, не сжимаем до нечитаемых) */
                       <MenuScroller
-                        key={activeCategory}
+                        key={`x-${activeCategory}`}
                         axis="x"
+                        pageByScreen={webPhone}
+                        reduceMotion={reduceMotion}
                         style={{ width: '100%', height: gamesArea.h }}
-                        contentContainerStyle={styles.gamesScrollRow}
+                        contentContainerStyle={[styles.gamesScrollRow, webPhone && { paddingHorizontal: 0 }]}
                       >
                         {activeCategoryGames.map(renderGameButton)}
                       </MenuScroller>
                     ) : (
                       /* Телефон в портрете: одна колонка плиток с вертикальной прокруткой */
                       <MenuScroller
-                        key={activeCategory}
+                        key={`y-${activeCategory}`}
                         axis="y"
+                        pageByScreen={webPhone}
+                        reduceMotion={reduceMotion}
                         style={{ width: '100%', height: gamesArea.h }}
-                        contentContainerStyle={styles.gamesScrollGrid}
+                        contentContainerStyle={[styles.gamesScrollGrid, webPhone && { paddingVertical: 0 }]}
                       >
                         {activeCategoryGames.map(renderGameButton)}
                       </MenuScroller>
@@ -2048,6 +2174,7 @@ export default function HomeScreen() {
         {headerCompact && (
           <HeaderSheet
             visible={headerSheetOpen}
+            reduceMotion={reduceMotion}
             title="Настройки"
             onClose={() => setHeaderSheetOpen(false)}
             footer={
@@ -2253,7 +2380,7 @@ export default function HomeScreen() {
             мгновенно. Позы - картинки владельца (assets/images/mascot/),
             «приходит посмотреть, что случилось»: кольца-привет + быстрая
             проходка поз → медленное дыхание. Молча. Над РСЯ-полосой/баннером. */}
-        {mascotIdle && (
+        {!r.isWeb && mascotIdle && (
           <MenuMascot
             key="menu-mascot"
             visible
@@ -2267,7 +2394,7 @@ export default function HomeScreen() {
         {/* Трофеи на телефоне - модалкой (как шестерёнка в портрете - HeaderSheet) */}
         <Modal
           visible={trophiesOpen}
-          animationType="fade"
+          animationType={r.isWeb && reduceMotion ? 'none' : 'fade'}
           onRequestClose={() => setTrophiesOpen(false)}
           statusBarTranslucent
         >
@@ -2287,77 +2414,31 @@ export default function HomeScreen() {
         <Modal
           visible={streakModal.visible}
           transparent
-          animationType="fade"
-          onRequestClose={closeStreakModal}
+          animationType={r.isWeb && reduceMotion ? 'none' : 'fade'}
+          onRequestClose={streakModal.doubling ? undefined : closeStreakModal}
         >
           <View style={styles.modalOverlay}>
-            <Animated.View style={[styles.modalCard, { transform: [{ scale: streakScale }] }]}>
-              <Text style={[styles.modalEmoji, { fontSize: r.s(64) }]}>🎁</Text>
-              <Text style={[styles.modalTitle, { fontSize: r.s(24) }]}>С возвращением!</Text>
-              <Text style={[styles.modalStreak, { fontSize: r.s(16) }]}>
-                {streakModal.streak} {declOfDays(streakModal.streak)} подряд!
-              </Text>
-
-              <View style={styles.modalReward}>
-                <Text style={[styles.modalRewardText, { fontSize: r.s(28) }]}>+{streakRewardTotal} ⭐</Text>
-                {streakModal.doubled && (
-                  <Text style={[styles.modalDoubledBadge, { fontSize: r.s(14) }]}>×2</Text>
-                )}
-              </View>
-
-              {!streakModal.doubled && !subscriptionActive && (
+            <Animated.View style={[
+              styles.modalCard,
+              webPhone && styles.phoneReward,
+              !(r.isWeb && reduceMotion) && { transform: [{ scale: streakScale }] },
+            ]}>
+              {webPhone && (
                 <TouchableOpacity
-                  style={[styles.modalDoubleButton, streakModal.doubling && { opacity: 0.7 }]}
-                  onPress={handleDoubleStreakReward}
-                  disabled={streakModal.doubling}
-                  activeOpacity={0.85}
                   accessibilityRole="button"
-                  accessibilityLabel="Посмотреть видео и удвоить награду"
+                  accessibilityLabel="Закрыть награду"
+                  disabled={streakModal.doubling}
+                  onPress={closeStreakModal}
+                  style={styles.rewardClose}
                 >
-                  {streakModal.doubling ? (
-                    <ActivityIndicator color={APP_THEME.white} />
-                  ) : (
-                    <>
-                      {UI_ICONS_AVAILABLE.ad ? (
-                        <Image
-                          source={pickPrimary(UI_ICONS.ad)}
-                          style={{
-                            width: 24,
-                            height: 24,
-                            borderRadius: SIZES.radiusSm,
-                            marginRight: 8,
-                          }}
-                          contentFit="cover"
-                          transition={200}
-                          priority="high"
-                        />
-                      ) : (
-                        <Text style={styles.modalDoubleEmoji}>🎬</Text>
-                      )}
-                      <Text style={styles.modalDoubleText}>
-                        Посмотреть - получить +{streakModal.reward * 2} ⭐
-                      </Text>
-                    </>
-                  )}
+                  <Text style={{ fontSize: 21, color: APP_THEME.textPrimary }}>✕</Text>
                 </TouchableOpacity>
               )}
-
-              {/* CTA - пилюля с переливающимся градиентом букв «БУКВОШИ»
-                  (стиль сайта bukwosha.ru, 2026-12-09); состояния - внутри
-                  FlowButton (hover/нажатие/disabled) */}
-              <FlowButton
-                title={streakModal.doubled ? 'Забрать!' : `Забрать +${streakModal.reward} ⭐`}
-                onPress={closeStreakModal}
-                disabled={streakModal.doubling}
-                reduceMotion={reduceMotion}
-                accessibilityLabel={
-                  streakModal.doubled
-                    ? 'Забрать награду'
-                    : `Забрать ${streakModal.reward} звёзд`
-                }
-                style={styles.modalButton}
-                textStyle={{ fontSize: r.s(17) }}
-              />
+              {webPhone ? (
+                <ScrollView style={styles.rewardScroll} contentContainerStyle={styles.rewardContent}>
+                  {rewardBody}
+                </ScrollView>
+              ) : rewardBody}
             </Animated.View>
           </View>
         </Modal>
@@ -2433,6 +2514,13 @@ const styles = StyleSheet.create({
   title: {
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
+  },
+  brandPanel: {
+    backgroundColor: APP_THEME.glassSolid,
+    borderRadius: SIZES.radiusLg,
+    paddingHorizontal: SIZES.paddingMd,
+    paddingVertical: SIZES.paddingXs,
+    alignItems: 'center',
   },
   hintHand: {
     lineHeight: 44,
@@ -2556,6 +2644,31 @@ const styles = StyleSheet.create({
     ...SIZES.shadowXl,
   },
   modalEmoji: { fontSize: 64, marginBottom: 6 },
+  phoneReward: {
+    paddingHorizontal: SIZES.paddingMd,
+    paddingVertical: SIZES.paddingMd,
+    maxHeight: '94%',
+    maxWidth: 380,
+  },
+  rewardScroll: { width: '100%', flexGrow: 0 },
+  rewardContent: { alignItems: 'center' },
+  rewardIntro: { alignItems: 'center' },
+  rewardClose: {
+    position: 'absolute', top: SIZES.paddingSm, left: SIZES.paddingSm, zIndex: 1,
+    width: 44, height: 44, borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.surfaceLight, alignItems: 'center', justifyContent: 'center',
+  },
+  rewardChip: {
+    borderRadius: SIZES.radiusRound, gap: SIZES.paddingSm,
+    paddingVertical: SIZES.paddingXs, paddingHorizontal: SIZES.paddingMd, marginBottom: SIZES.paddingSm,
+  },
+  phoneCollect: { width: '96%', marginVertical: SIZES.paddingSm },
+  phoneDouble: {
+    width: '96%', marginBottom: SIZES.paddingXs, minHeight: 46,
+    paddingVertical: SIZES.paddingXs, borderRadius: SIZES.radiusRound, borderWidth: 2,
+    borderColor: APP_THEME.accentBlueDark, backgroundColor: APP_THEME.surface,
+  },
+  phoneDoubleText: { color: APP_THEME.accentBlueDark, fontSize: 16 },
   modalTitle: {
     fontSize: 24,
     fontWeight: 'bold',

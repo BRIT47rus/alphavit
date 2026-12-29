@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { cardFor, zones } from '../../../catroom3d/src/post';
@@ -25,6 +25,7 @@ type Props = {
 export function GiftPreview({ game, games, delivered, locked, loading, reduceMotion, onChange, onClose, onPlay }: Props) {
   const { height, width } = useWindowDimensions();
   const compact = height < 490;
+  const sideBySide = Platform.OS === 'web' && compact && width >= 520;
   const size = Math.max(70, Math.min(width - 144, compact ? 94 : height < 630 ? 146 : 204));
   const index = games.findIndex(entry => entry.id === game.id);
   const id = game.route.slice(1);
@@ -64,7 +65,7 @@ export function GiftPreview({ game, games, delivered, locked, loading, reduceMot
     <Modal transparent animationType={reduceMotion ? 'none' : 'fade'} onRequestClose={close}>
       <View style={s.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessible={false} />
-        <View style={s.card} accessibilityViewIsModal>
+        <View style={[s.card, sideBySide && { maxWidth: 620 }]} accessibilityViewIsModal>
           <View style={s.row}>
             <Pressable accessibilityRole="button" accessibilityLabel="Послушать задание" onPress={listen} style={button}>
               <Text style={s.icon}>🔊</Text>
@@ -74,8 +75,8 @@ export function GiftPreview({ game, games, delivered, locked, loading, reduceMot
               <Text style={s.icon}>×</Text>
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={s.body} showsVerticalScrollIndicator={false}>
-            <LinearGradient colors={[T.surfaceLight, T.surface]} style={[s.stage, { height: size + 12 }]}>
+          <ScrollView contentContainerStyle={[s.body, sideBySide && s.columns]} showsVerticalScrollIndicator={false}>
+            <LinearGradient colors={[T.surfaceLight, T.surface]} style={[s.stage, { height: size + 12 }, sideBySide && { width: '46%' }]}>
               <Pressable accessibilityRole="button" accessibilityLabel="Предыдущий подарок" onPress={() => turn(-1)} style={button}>
                 <Text style={s.arrow}>‹</Text>
               </Pressable>
@@ -94,9 +95,11 @@ export function GiftPreview({ game, games, delivered, locked, loading, reduceMot
                 <Text style={s.arrow}>›</Text>
               </Pressable>
             </LinearGradient>
-            <Text style={s.location}>{owned ? '✓ У котёнка' : 'Для котёнка'} · {zones[gift.zone]}</Text>
-            <Text style={[s.title, compact && { fontSize: 20 }]}>{gift.name}</Text>
-            <Text style={s.task}>{gift.task}</Text>
+            <View style={sideBySide && { flex: 1 }}>
+              <Text style={s.location}>{owned ? '✓ У котёнка' : 'Для котёнка'} · {zones[gift.zone]}</Text>
+              <Text style={[s.title, compact && { fontSize: 20 }]}>{gift.name}</Text>
+              <Text style={s.task}>{gift.task}</Text>
+            </View>
           </ScrollView>
           <Pressable accessibilityRole="button" disabled={loading} onPress={() => { stop(); onPlay(); }}
             style={({ pressed }) => [s.play, { opacity: pressed || loading ? 0.8 : 1 }]}>
@@ -119,6 +122,7 @@ const s = StyleSheet.create({
   card: { width: '100%', maxWidth: 414, maxHeight: '100%', borderRadius: SIZES.radiusXl, backgroundColor: T.surface,
     padding: 10, ...SIZES.shadowXl },
   body: { alignItems: 'center', paddingBottom: 12 },
+  columns: { flexDirection: 'row', gap: SIZES.paddingSm },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 },
   button: { width: 44, height: 44, backgroundColor: T.surface, borderRadius: SIZES.radiusRound,
     justifyContent: 'center', alignItems: 'center' },
@@ -135,6 +139,6 @@ const s = StyleSheet.create({
   task: { color: T.textSecondary, fontSize: 17, textAlign: 'center', fontWeight: '600', paddingHorizontal: 6 },
   play: { minHeight: 50, borderRadius: SIZES.radiusMd, backgroundColor: T.accentBlueDark, justifyContent: 'center',
     paddingHorizontal: 8, paddingVertical: 6 },
-  playText: { color: T.white, textAlign: 'center', fontWeight: '800', fontSize: 18 },
+  playText: { color: T.surface, textAlign: 'center', fontWeight: '800', fontSize: 18 },
   visit: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

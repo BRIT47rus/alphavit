@@ -15,11 +15,12 @@ import Reanimated, {
   cancelAnimation,
   Easing,
 } from 'react-native-reanimated';
-import { View, Text, Pressable, StyleSheet, Animated } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, Text, Pressable, StyleSheet, Animated, Platform } from 'react-native';
+import { MenuCardCaption } from './MenuCardCaption';
 import { Image } from 'expo-image';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES, textShadowStyle, shadowTint } from '../../utils/sharedStyles';
+import { useThemeMode } from '../../utils/themeMode';
+import { SIZES, shadowTint } from '../../utils/sharedStyles';
 import { playSfx } from '../../utils/sounds';
 import { useIdleBreathScale } from '../../hooks/useIdlePulse';
 import { ROOM_TOYS } from '../../data/roomToys';
@@ -72,6 +73,7 @@ export function GameButton({
   // пружинит с лёгким перелётом за 1 - характер как у «пружинки» котика
   // в лабиринте. Было: равномерный scale 0.94 без отскока.
   const press = useSharedValue(0); // 0 = покой, 1 = нажата
+  const night = useThemeMode() === 'night' && Platform.OS === 'web';
 
   // Ховер (стиль сайта, 2026-12-09): карточка приподнимается translateY(-2px),
   // как .game-card:hover на bukwosha.ru. Ховер-события - Pressable, web;
@@ -201,7 +203,7 @@ export function GameButton({
             },
             // Цветная тень «в цвет карточки» (2026-12-07): мягче и теплее
             // чёрной shadowMd - карточки меню становятся «сладкими».
-            shadowTint(game.color),
+            Platform.OS === 'web' ? SIZES.shadowTile : shadowTint(game.color),
           ]}
           onPress={handlePress}
           onPressIn={handlePressIn}
@@ -297,39 +299,14 @@ export function GameButton({
                   </Reanimated.View>
                 </View>
               )}
-              {/* Скрим под подписью: затемнение к низу - текст читается на любой картинке */}
-              <LinearGradient
-                pointerEvents="none"
-                colors={[APP_THEME.scrimTransparent, APP_THEME.overlayLight]}
-                locations={[0, 1]}
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: Math.round(height * 0.45),
-                  borderBottomLeftRadius: borderRadius,
-                  borderBottomRightRadius: borderRadius,
-                }}
+              <MenuCardCaption
+                kind="game"
+                night={night}
+                text={game.title}
+                fontSize={textSize}
+                height={height}
+                borderRadius={borderRadius}
               />
-              {/* Подпись поверх картинки */}
-              <Text
-                style={[
-                  styles.buttonText,
-                  textShadowStyle(0, 1, 3, APP_THEME.overlayDeep),
-                  {
-                    // Подпись слева внизу, отступы не трогаем (крупный шрифт ребёнку)
-                    position: 'absolute',
-                    left: SIZES.paddingSm,
-                    right: SIZES.paddingSm,
-                    bottom: Math.round(height * 0.06),
-                    fontSize: textSize,
-                    textAlign: 'left',
-                  },
-                ]}
-              >
-                {game.title}
-              </Text>
             </>
           ) : (
             <>
@@ -430,7 +407,7 @@ export function GameButton({
               aria-hidden
               style={[
                 StyleSheet.absoluteFill,
-                { borderRadius, borderWidth: 3, borderColor: game.color },
+                { borderRadius, borderWidth: 3, borderColor: night ? APP_THEME.menuNight.rim : Platform.OS === 'web' ? APP_THEME.white : game.color },
               ]}
             />
           ) : null}

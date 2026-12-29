@@ -1,11 +1,12 @@
 import React from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_THEME } from '../utils/theme';
 import { SIZES } from '../utils/sharedStyles';
 
 type SheetProps = {
   visible: boolean;
+  reduceMotion?: boolean;
   title: string;
   onClose: () => void;
   children: React.ReactNode;
@@ -17,22 +18,26 @@ type SheetProps = {
  * Полноэкранное окно шапки меню (телефон в портрете): шестерня открывает список
  * кнопок шапки вместо их показа в строке. Отступы - от safe-area и от краёв вьюпорта.
  */
-export default function HeaderSheet({ visible, title, onClose, children, footer }: SheetProps) {
+export default function HeaderSheet({ visible, title, onClose, children, footer, reduceMotion }: SheetProps) {
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const web = Platform.OS === 'web';
+  const columns = web && width > height && width - insets.left - insets.right >= 550;
+  const pad = web ? (columns ? SIZES.paddingSm : SIZES.paddingMd) : SIZES.paddingLg;
   return (
-    <Modal visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} animationType={web && reduceMotion ? 'none' : 'fade'} onRequestClose={onClose} statusBarTranslucent>
       <View
         style={[
           styles.root,
           {
-            paddingTop: insets.top + SIZES.paddingLg,
-            paddingBottom: insets.bottom + SIZES.paddingLg,
-            paddingLeft: insets.left + SIZES.paddingLg,
-            paddingRight: insets.right + SIZES.paddingLg,
+            paddingTop: insets.top + pad,
+            paddingBottom: insets.bottom + pad,
+            paddingLeft: insets.left + pad,
+            paddingRight: insets.right + pad,
           },
         ]}
       >
-        <View style={styles.head}>
+        <View style={[styles.head, web && { marginBottom: SIZES.paddingSm }]}>
           {/* Крестик слева: правый верхний угол на мобильном клиенте ВК занят
               системными кнопками платформы (свернуть/закрыть), и кнопка
               закрытия не должна с ними перекрываться. */}
@@ -50,14 +55,17 @@ export default function HeaderSheet({ visible, title, onClose, children, footer 
             {title}
           </Text>
         </View>
-        <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-          {children}
-          {footer ? <View style={styles.footer}>{footer}</View> : null}
+        <ScrollView contentContainerStyle={[styles.list, columns && styles.columns]} showsVerticalScrollIndicator={web}>
+          <SheetLayout.Provider value={columns ? 'columns' : web ? 'list' : 'default'}>{children}</SheetLayout.Provider>
+          {footer ? <View style={[styles.footer, web && styles.phoneFooter]}>{footer}</View> : null}
         </ScrollView>
       </View>
     </Modal>
   );
 }
+
+// SheetRow также используется в выпадающем меню на десктопе.
+const SheetLayout = React.createContext<'default' | 'list' | 'columns'>('default');
 
 type RowProps = {
   icon: React.ReactNode;
@@ -69,26 +77,42 @@ type RowProps = {
 
 /** Строка окна - вся белая полоса это кнопка: иконка, подпись, справа - подсказка/состояние. */
 export function SheetRow({ icon, label, right, onPress, disabled }: RowProps) {
+  const layout = React.useContext(SheetLayout);
+  const phone = layout !== 'default';
   const content = (
     <>
       <View style={styles.rowIcon}>{icon}</View>
-      <Text style={[styles.rowLabel, disabled && styles.rowLabelDisabled]} numberOfLines={2}>
+      <Text style={[styles.rowLabel, phone && styles.phoneLabel, disabled && styles.rowLabelDisabled]} numberOfLines={phone ? undefined : 2}>
         {label}
       </Text>
-      {right}
     </>
   );
+  const rowStyle = [styles.row, phone && styles.phoneRow, layout === 'columns' && styles.columnRow, disabled && styles.rowDisabled];
+  // Переключатель РУ/EN содержит собственные кнопки. На вебе нажатие
+  // на язык не должно заодно нажимать на строку «Версия алфавита».
+  if (phone && right) {
+    return (
+      <View style={rowStyle}>
+        <TouchableOpacity style={styles.rowAction} onPress={onPress} disabled={disabled}
+          accessibilityRole="button" accessibilityLabel={label}>
+          {content}
+        </TouchableOpacity>
+        {right}
+      </View>
+    );
+  }
   return (
     <TouchableOpacity
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.7}
-      style={[styles.row, disabled && styles.rowDisabled]}
+      style={rowStyle}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
     >
       {content}
+      {right}
     </TouchableOpacity>
   );
 }
@@ -126,6 +150,17 @@ const styles = StyleSheet.create({
   list: {
     gap: SIZES.paddingSm,
   },
+  columns: { flexDirection: 'row', flexWrap: 'wrap' },
+  columnRow: { flexGrow: 1, flexBasis: '48%' },
+  rowAction: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: SIZES.paddingSm },
+  phoneRow: {
+    minHeight: 52,
+    paddingHorizontal: SIZES.paddingSm,
+    paddingVertical: SIZES.paddingXs,
+    gap: SIZES.paddingSm,
+  },
+  phoneLabel: { fontSize: 16, fontWeight: '800' },
+  phoneFooter: { width: '100%', paddingTop: SIZES.paddingSm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

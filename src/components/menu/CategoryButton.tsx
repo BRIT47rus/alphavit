@@ -3,10 +3,12 @@
 // (styles.categoryButtonWrap/categoryButton/categoryFallbackLabel/giftBadge).
 import React, { useCallback, useState } from 'react';
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
-import { View, Text, Pressable, StyleSheet, Animated } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, Text, Pressable, StyleSheet, Animated, Platform } from 'react-native';
+import { MenuCardCaption } from './MenuCardCaption';
 import { Image } from 'expo-image';
 import { APP_THEME } from '../../utils/theme';
+import { CATEGORY_ICONS } from '../../utils/categoryIcons';
+import { useThemeMode } from '../../utils/themeMode';
 import { IS_RUSTORE_BUILD } from '../../config/platform';
 import ColoredWord from '../ColoredWord';
 import { SIZES, shadowTint } from '../../utils/sharedStyles';
@@ -30,6 +32,7 @@ export function CategoryButton({
   attachedCat,
   onPress,
   isWeb,
+  phoneCard,
   isSmall,
   isTablet,
   webScale,
@@ -50,6 +53,7 @@ export function CategoryButton({
   attachedCat?: MenuCat;
   onPress: () => void;
   isWeb: boolean;
+  phoneCard?: boolean;
   isSmall: boolean;
   isTablet: boolean;
   webScale: number;
@@ -124,6 +128,7 @@ export function CategoryButton({
     }
   }, [reduceMotion, press]);
 
+  const night = useThemeMode() === 'night' && Platform.OS === 'web';
   const emojiSize = isWeb
     ? Math.round(72 * webScale)
     : Math.round((isSmall ? 44 : isTablet ? 64 : 54) * rsScale);
@@ -174,7 +179,9 @@ export function CategoryButton({
             { overflow: 'hidden' },
             // Цветная тень в цвет рамки категории (2026-12-07) - вместо
             // чёрной shadowMd: карточки меню «сластятся» без тяжести.
-            shadowTint(category.borderColor, { alpha: 0.3 }),
+            Platform.OS === 'web'
+              ? { ...SIZES.shadowTile, borderColor: night ? APP_THEME.menuNight.rim : APP_THEME.white }
+              : shadowTint(category.borderColor, { alpha: 0.3 }),
           ]}
           onPress={() => {
             setPulse((p) => p + 1);
@@ -214,37 +221,26 @@ export function CategoryButton({
                   backgroundColor: APP_THEME.surfaceMuted,
                 }}
                 contentFit="cover"
-                transition={reduceMotion ? 0 : 200}
+                // На широкой плитке сохраняем в кадре мордочки котят.
+                contentPosition={phoneCard ? {
+                  left: '50%',
+                  top: category.logo === CATEGORY_ICONS.play ? '26%' : category.logo === CATEGORY_ICONS.read ? '38%' : '50%',
+                } : undefined}
+                transition={reduceMotion || phoneCard ? 0 : 200}
                 priority="high"
               />
-              {/* Скрим под подписью: затемнение к низу - текст читается на любой картинке */}
-              <LinearGradient
-                pointerEvents="none"
-                colors={[APP_THEME.scrimTransparent, APP_THEME.overlayDeep]}
-                locations={[0, 1]}
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: '45%',
-                  borderBottomLeftRadius: SIZES.radiusXl,
-                  borderBottomRightRadius: SIZES.radiusXl,
-                }}
+              <MenuCardCaption
+                kind="category"
+                phoneCard={phoneCard}
+                night={night}
+                text={phoneCard ? category.label.replace(' с ', ' с\u00a0') : category.label}
+                fontSize={Math.max(category.label.length > 16 ? 12 : 14, labelSize)}
               />
               {giftCount != null && (
                 <View pointerEvents="none" style={styles.giftCounter}>
                   <Text style={styles.counterText}>🎁 {giftCount}/{category.gameIds.length}</Text>
                 </View>
               )}
-              <View pointerEvents="none" style={styles.caption}>
-                <Text style={{
-                  fontSize: Math.max(category.label.length > 16 ? 12 : 14, labelSize),
-                  fontWeight: '900',
-                  color: APP_THEME.white,
-                  textAlign: 'left',
-                }}>{category.label}</Text>
-              </View>
             </>
           ) : (
             // Паддинг - только у фолбэка БЕЗ логотипа: сама карточка без
@@ -342,7 +338,6 @@ export function CategoryButton({
 
 // Стили, использовавшиеся только CategoryButton (перенесены с index.tsx без изменений)
 const styles = StyleSheet.create({
-  caption: { position: 'absolute', left: 9, right: 7, bottom: 12 },
   giftCounter: {
     position: 'absolute', top: 8, right: 8, paddingVertical: 3, paddingHorizontal: 7,
     borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.surface, ...SIZES.shadowSm,
