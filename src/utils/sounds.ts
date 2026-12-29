@@ -339,12 +339,15 @@ export function stopRhymeSound(): void {
  * Вибрации нет. rate 1: растяжка mp3 невозможна, «медленные» чтения
  * (долгий тап, 💡) остаются на TTS.
  */
-export async function playSyllableSound(syllable: string): Promise<boolean> {
+export async function playSyllableSound(
+  syllable: string,
+  hold?: { source: number; prepare: import('./audioEngine').PrepareSyllable },
+): Promise<boolean> {
   if (!soundLoaded) await loadSoundSettings();
   if (!soundEnabledCache) return false;
   checkVoiceGesture('syllable', syllable);
-  const source = getSyllableAudio(syllable);
-  if (source !== undefined) return playSyllableAsset(source);
+  const source = hold?.source ?? getSyllableAudio(syllable);
+  if (source !== undefined) return playSyllableAsset(source, hold?.prepare);
   const syl = syllable.toLowerCase();
   // Одинарная гласная: играет имя БУКВЫ (для гласных имя = звук);
   // в EN-режиме набор гласных латинский (AEIOU, как в en-game).

@@ -831,6 +831,10 @@ const wordChannel = makeChannel('word');
 const actionChannel = makeChannel('action');
 const rhymeChannel = makeChannel('rhyme');
 const syllableChannel = makeChannel('syllable');
+let syllableRequest = 0;
+export type PrepareSyllable = (
+  context: AudioContext, node: AudioBufferSourceNode, buffer: AudioBuffer, gain: GainNode,
+) => number;
 const verseChannel = makeChannel('verse');
 const sentenceChannel = makeChannel('sentence');
 const verseZaitsevChannel = makeChannel('verseZaitsev');
@@ -908,6 +912,7 @@ export function stopRhymeSources(): void {
 
 /** Остановить играющий слог (уход с экрана, новый тап). */
 export function stopSyllableSources(): void {
+  syllableRequest++;
   stopChannel(syllableChannel);
 }
 
@@ -931,12 +936,59 @@ export function stopVerseZaitsevSources(): void {
   stopChannel(verseZaitsevChannel);
 }
 
+function connectVoice(
+  context: AudioContext, channel: AssetChannel, node: AudioBufferSourceNode, gain: GainNode,
+) {
+  node.connect(gain);
+  gain.connect(context.destination);
+
+  channel.current = node;
+  channel.gain = gain;
+  // В activeSources - чтобы stopAllSounds (реклама, свёрнутая вкладка,
+  // уход с экрана) глушил запись вместе с эффектами.
+  activeSources.add(node);
+  node.onEnded = () => {
+    activeSources.delete(node);
+    if (channel.current === node) {
+      channel.current = null;
+      channel.gain = null;
+    }
+    try {
+      node.disconnect();
+      gain.disconnect();
+    } catch {
+      // узел уже отключён
+    }
+  };
+}
+
+/** Удержание слога закончилось. За 50 мс плавно переходим к окончанию
+ * той же записи. Оба узла учитываются при сворачивании и рекламе. */
+export function releaseSyllable(node: AudioBufferSourceNode, offset: number): void {
+  const context = audioContext;
+  const gain = syllableChannel.gain;
+  if (!context || !gain || syllableChannel.current !== node || !node.buffer || pauseReasons.size) return;
+  const tail = context.createBufferSource();
+  tail.buffer = node.buffer;
+  const fadeIn = context.createGain();
+  const now = context.currentTime;
+  const end = now + .05;
+  fadeIn.gain.setValueAtTime(0, now);
+  fadeIn.gain.linearRampToValueAtTime(1, end);
+  connectVoice(context, syllableChannel, tail, fadeIn);
+  tail.start(now, offset);
+  gain.gain.setValueAtTime(1, now);
+  gain.gain.linearRampToValueAtTime(0, end);
+  node.stop(end);
+}
+
 /**
  * Сыграть asset-модуль на канале. true - файл сыграл (или уже играет),
  * false - файла не удалось декодировать / движок недоступен / пауза -
  * вызывающий код делает TTS fallback.
  */
-async function playAssetOn(channel: AssetChannel, source: number): Promise<boolean> {
+async function playAssetOn(channel: AssetChannel, source: number, prepare?: PrepareSyllable): Promise<boolean> {
+  const request = channel === syllableChannel && Platform.OS === 'web' ? ++syllableRequest : null;
   if (failed) return false;
   if (pauseReasons.size > 0) return false; // реклама / вкладка в фоне
 
@@ -955,6 +1007,8 @@ async function playAssetOn(channel: AssetChannel, source: number): Promise<boole
       cacheVoiceBuffer(channel, source, buffer);
     }
     if (pauseReasons.size > 0) return false; // пауза пришла во время декодирования
+    // Уход, отмена жеста или следующий слог могли опередить декодирование.
+    if (request !== null && request !== syllableRequest) return false;
 
     if (context.state === 'suspended') {
       void resumeAudio();
@@ -963,30 +1017,11 @@ async function playAssetOn(channel: AssetChannel, source: number): Promise<boole
     stopChannel(channel);
 
     const node = context.createBufferSource();
-    node.buffer = buffer;
     const gain = context.createGain();
     gain.gain.value = 1;
-    node.connect(gain);
-    gain.connect(context.destination);
-
-    channel.current = node;
-    channel.gain = gain;
-    // В activeSources - чтобы stopAllSounds (реклама, свёрнутая вкладка,
-    // уход с экрана) глушил запись вместе с эффектами.
-    activeSources.add(node);
-    node.onEnded = () => {
-      activeSources.delete(node);
-      if (channel.current === node) {
-        channel.current = null;
-        channel.gain = null;
-      }
-      try {
-        node.disconnect();
-        gain.disconnect();
-      } catch {
-        // узел уже отключён
-      }
-    };
+    node.buffer = buffer;
+    const offset = prepare?.(context, node, buffer, gain) ?? 0;
+    connectVoice(context, channel, node, gain);
     // TEMP-DEBUG (live-прогон двойной озвучки, удалить перед коммитом):
     // лог фактических запусков голосовых буферов в окно для CDP-пробы
     if (typeof globalThis !== 'undefined') {
@@ -994,7 +1029,7 @@ async function playAssetOn(channel: AssetChannel, source: number): Promise<boole
       g.__voiceLog = (g.__voiceLog as unknown[]) ?? [];
       (g.__voiceLog as unknown[]).push({ t: Date.now(), ch: channel.label, src: String(source).slice(0, 60) });
     }
-    node.start(context.currentTime);
+    node.start(context.currentTime, offset);
     return true;
   } catch (e) {
     console.warn(`[audio] failed to play ${channel.label}`, e);
@@ -1097,8 +1132,8 @@ export async function playRhymeAsset(source: number): Promise<boolean> {
 }
 
 /** Сыграть asset-модуль слога (slogi/, отдельный канал - не обрывает букву/слово). */
-export async function playSyllableAsset(source: number): Promise<boolean> {
-  return playAssetOn(syllableChannel, source);
+export async function playSyllableAsset(source: number, prepare?: PrepareSyllable): Promise<boolean> {
+  return playAssetOn(syllableChannel, source, prepare);
 }
 
 /** Сыграть asset-модуль стиха слова (styhi_words/, отдельный канал). */

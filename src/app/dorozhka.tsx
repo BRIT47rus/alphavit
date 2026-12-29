@@ -5,7 +5,8 @@
  *  • ряд: круг согласной → дорога с пунктирной осью → круг гласной;
  *  • ВЕДЁМ котёнка перетаскиванием - ЛКМ мышью или пальцем (PanResponder);
  *    короткое нажатие на дорогу/гласную - котёнок пробежит сам;
- *  • протяжный согласный во время движения - луп из начала записи слога
+ *  • веб: дорожки и удержание согласной до гласной в components/dorozhka;
+ *  • нативно: протяжный согласный во время движения - луп из начала записи слога
  *    (utils/humAudio); на финише слог играет записью, пилюля в центре
  *    дороги остаётся для повтора, круг гласной заливается, котёнок улыбается;
  *  • цвета - палитра букв приложения (LETTER_COLORS / DEEP_LETTER_COLORS).
@@ -34,6 +35,7 @@ import {
 
 import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
+import TrackGame from '../components/dorozhka/TrackGame.web';
 import FlowButton from '../components/common/FlowButton';
 import MusicButton from '../components/MusicButton';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
@@ -447,15 +449,18 @@ export default function DorozhkaScreen() {
   );
 
   const handleFinish = useCallback(
-    (vowel: string, center: { x: number; y: number }) => {
+    (vowel: string, center?: { x: number; y: number }) => {
       const c = consonantRef.current;
       const syllable = c + vowel;
       if (mergedRef.current.includes(syllable)) return;
 
-      void playSyllableSound(syllable).then((played) => {
-        if (!played && __DEV__) console.warn(`[dorozhka] нет mp3 слога: ${syllable}`);
-      });
-      setSkiaBurst((b) => ({ tick: b.tick + 1, x: center.x, y: center.y }));
+      // Веб-дорожка сама отпускает согласную в гласную на том же источнике.
+      if (center) {
+        void playSyllableSound(syllable).then((played) => {
+          if (!played && __DEV__) console.warn(`[dorozhka] нет mp3 слога: ${syllable}`);
+        });
+        setSkiaBurst((b) => ({ tick: b.tick + 1, x: center.x, y: center.y }));
+      }
       announce(`${syllable}! Молодец!`);
       void incrementBestScore('dorozhkaSyllables', 1);
 
@@ -479,8 +484,8 @@ export default function DorozhkaScreen() {
   const handleRunEnd = useCallback(() => setRunningVowel(null), []);
 
   const pickConsonant = useCallback(
-    (letter: string) => {
-      if (runningVowel || letter === consonantRef.current) return;
+    (letter: string, restart = false) => {
+      if (runningVowel || (!restart && letter === consonantRef.current)) return;
       playSfx('click');
       pendingTimeoutsRef.current.forEach(clearTimeout);
       pendingTimeoutsRef.current = [];
@@ -542,6 +547,26 @@ export default function DorozhkaScreen() {
     r.isWeb && !r.isMobilePhone && !subscriptionActive && !tabletViewport && !desktopRsy ? 56 : 0;
   const rsyShown = isRsySurfaceEnabled() && (tightGroup || desktopRsy);
   const rsySize = adaptiveRsySize(r, portraitPhone);
+  const banner = rsyShown ? (
+    <View style={[styles.rsyArea, { paddingTop: BANNER_SAFE_GAP }]}>
+      <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+    </View>
+  ) : r.isWeb && !r.isMobilePhone && !tabletViewport && !desktopRsy ? <AdBanner height={bannerHeight} /> : null;
+
+  if (r.isWeb) {
+    return (
+      <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, overflow: 'clip' }}>
+        <ScreenBackground preset="dorozhka" style={{ overflow: 'visible' }}>
+          <SafeAreaView style={SCREEN_STYLES.safeArea}>
+            <Stack.Screen options={{ title: 'Тянем дорожку' }} />
+            <TrackGame consonant={consonant} vowels={chunk} syllables={allSyllables} merged={merged}
+              onFinish={handleFinish} onPick={pickConsonant} done={showDone} still={reduceMotion} />
+            {banner}
+          </SafeAreaView>
+        </ScreenBackground>
+      </div>
+    );
+  }
 
   const renderGroupRow = (group: DorozhkaGroup) => (
     <View key={group.title} style={styles.groupRow}>
@@ -691,14 +716,7 @@ export default function DorozhkaScreen() {
             : DOROZHKA_GROUPS.map(renderGroupRow)}
         </View>
 
-        {/* РСЯ-заглушка (портрет телефона + планшеты) */}
-        {rsyShown && (
-          <View style={[styles.rsyArea, { paddingTop: BANNER_SAFE_GAP }]}>
-            <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
-          </View>
-        )}
-        {/* Баннер Яндекс Игр - только веб, кроме планшетов (там РСЯ-полоса) */}
-        {r.isWeb && !r.isMobilePhone && !tabletViewport && !desktopRsy && <AdBanner height={bannerHeight} />}
+        {banner}
 
         <Text style={styles.srLive} aria-live="polite">
           {liveMsg.n > 0 ? `${liveMsg.n}:${liveMsg.text}` : ''}
