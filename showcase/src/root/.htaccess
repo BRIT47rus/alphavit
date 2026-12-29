@@ -3,3 +3,15 @@
 # Если на сервере уже есть свой .htaccess с кэшем/редиректами — перенесите
 # эту строку в него, а не заменяйте файл целиком.
 ErrorDocument 404 /404.html
+<IfModule mod_mime.c>
+  AddType model/gltf-binary .glb
+</IfModule>
+
+# Только статические файлы. Браузеры без gzip получают исходные байты.
+<IfModule mod_deflate.c>
+  <IfModule mod_filter.c>
+    <FilesMatch "\.(css|js|glb)$">
+      AddOutputFilterByType DEFLATE text/css text/javascript application/javascript model/gltf-binary
+    </FilesMatch>
+  </IfModule>
+</IfModule>

@@ -47,6 +47,18 @@
   }
 
   /* Слайдеры: стрелки и точки */
+  var lazySliders = doc.querySelector('[data-lazy-sliders]');
+  var sliderObserver = lazySliders && 'IntersectionObserver' in window
+    ? new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) revealSlider(entry.target);
+        });
+      }, { rootMargin: '400px 0px' })
+    : null;
+  function revealSlider(slider) {
+    if (sliderObserver) sliderObserver.unobserve(slider);
+    slider.classList.add('is-near');
+  }
   Array.prototype.forEach.call(doc.querySelectorAll('.slider'), function (s) {
     var track = s.querySelector('.slider__track');
     var dots = s.querySelectorAll('.slider__dots span');
@@ -67,7 +79,14 @@
     }, { passive: true });
     if (prev) prev.addEventListener('click', function () { track.scrollBy({ left: -step(), behavior: 'smooth' }); });
     if (next) next.addEventListener('click', function () { track.scrollBy({ left: step(), behavior: 'smooth' }); });
-    update();
+    if (lazySliders && lazySliders.contains(s)) {
+      if (prev) prev.disabled = true;
+      if (next) next.disabled = n < 2;
+      if (sliderObserver) {
+        sliderObserver.observe(s);
+        s.addEventListener('focusin', function () { revealSlider(s); }, { once: true });
+      } else revealSlider(s);
+    } else update();
   });
 
   /* Модалка «Цифры» */
@@ -126,7 +145,7 @@
   var COLORS = ['б', 'у', 'к', 'в', 'о', 'ш', 'а'];
   var MAX_ACCENT_LEN = 28;
   Array.prototype.forEach.call(document.querySelectorAll('strong'), function (el) {
-    if (el.closest('.tale-text')) return;
+    if (el.closest('.tale-text, .letter-case, [data-lesson-summary]')) return;
     if (el.children.length) return;
     var text = el.textContent;
     if (!text.trim() || text.length > MAX_ACCENT_LEN) return;
