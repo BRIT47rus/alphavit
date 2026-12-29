@@ -20,6 +20,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { skazkiPages } from './skazki-pages.mjs';
+import { spellingPages } from './word-pages.mjs';
 import { readingAssets } from '../src/scripts/reading-plan.js';
 import { dorogiPages } from './dorogi-pages.mjs';
 import { igryPages } from './igry-pages.mjs';
@@ -172,6 +173,8 @@ const ASSET_SOURCES = {
   '/js/kalendar.js': 'scripts/kalendar.js',
   '/js/primery.js': 'scripts/primery.js',
   '/js/trenazher-scheta.js': 'scripts/trenazher-scheta.js',
+  '/js/word-practice.js': 'scripts/word-practice.js',
+  '/css/word-practice.css': 'styles/word-practice.css',
   '/js/diktant.js': 'scripts/diktant.js',
   '/js/search.js': 'scripts/search.js',
   '/js/podbor.js': 'scripts/podbor.js',
@@ -357,6 +360,8 @@ const PAGES = [
   { file: 'poleznoe/slova-iz-3-i-4-bukv.html', dist: 'poleznoe/slova-iz-3-i-4-bukv/index.html', url: '/poleznoe/slova-iz-3-i-4-bukv/' },
   { file: 'poleznoe/igry-bez-reklamy-dlya-detey.html', dist: 'poleznoe/igry-bez-reklamy-dlya-detey/index.html', url: '/poleznoe/igry-bez-reklamy-dlya-detey/' },
   { file: 'poleznoe/razvivashki-dlya-rebenka-1-5-goda.html', dist: 'poleznoe/razvivashki-dlya-rebenka-1-5-goda/index.html', url: '/poleznoe/razvivashki-dlya-rebenka-1-5-goda/' },
+  { file: 'poleznoe/slovarnye-slova-1-2-klass.html', dist: 'poleznoe/slovarnye-slova-1-2-klass/index.html', url: '/poleznoe/slovarnye-slova-1-2-klass/' },
+  { file: 'poleznoe/slovarnye-slova-3-4-klass.html', dist: 'poleznoe/slovarnye-slova-3-4-klass/index.html', url: '/poleznoe/slovarnye-slova-3-4-klass/' },
   { file: 'poleznoe/slovarnye-slova-kak-uchit.html', dist: 'poleznoe/slovarnye-slova-kak-uchit/index.html', url: '/poleznoe/slovarnye-slova-kak-uchit/' },
   { file: 'poleznoe/kak-zapomnit-slovarnye-slova.html', dist: 'poleznoe/kak-zapomnit-slovarnye-slova/index.html', url: '/poleznoe/kak-zapomnit-slovarnye-slova/' },
   /* Сказки по возрастам (2026-12-01): статья ведётся со своей категории
@@ -495,6 +500,11 @@ const PAGES = [
 ];
 
 /* Раздел «Сказки»: страницы генерируются из src/data/skazki.mjs; с главной и из шапки не ссылаются. */
+const spelling = spellingPages(URL_PLACEHOLDER,
+  read(path.join(SHOWCASE, '..', 'src/data/vocabWords.ts')),
+  read(path.join(SHOWCASE, '..', 'src/utils/vocabAudio.ts')));
+PAGES.push(...spelling.pages);
+
 const SKAZKI_PAGES = skazkiPages(URL_PLACEHOLDER);
 PAGES.push(...SKAZKI_PAGES.filter((p) => p.lang !== 'en').map((p) => ({ url: p.url, dist: p.dist, html: p.html })));
 
@@ -1324,6 +1334,8 @@ const HUB_STAMPS = {
 
 for (const page of PAGES) {
   let html = page.html ?? read(path.join(SRC, 'pages', page.file));
+  const practice = spelling.index[page.url];
+  if (practice) html = html.replace('<!--WORD_DATA-->', practice.data).replace('<!--WORD_LINKS-->', practice.links);
   const original = html;
   html = withLogoGames(page.url, html, URL_PLACEHOLDER);
   if (html !== original) page.gameSources = logoGameSources(page.url);
@@ -2051,6 +2063,10 @@ if (fs.existsSync(path.join(SRC, 'assets'))) {
 /* Озвучка слогов/слов тренажёра (2026-12-08): записи из игры «Буквоша»
    (assets/audio/slogi/, копия набора - showcase/src/assets/audio/slogi).
    Отдельный путь /audio/, не /img/ - это звук, а не картинки. */
+// Для диктантов в статьях берём только записи выбранных слов из игры.
+for (const file of spelling.files) {
+  copy(path.join(SHOWCASE, '..', 'assets', 'audio', 'vocab', file + '.mp3'), path.join(DIST, 'audio', 'vocab', file + '.mp3'));
+}
 if (fs.existsSync(path.join(SRC, 'assets', 'audio'))) {
   copy(path.join(SRC, 'assets', 'audio'), path.join(DIST, 'audio'));
 }

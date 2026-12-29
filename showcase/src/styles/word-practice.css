@@ -1,0 +1,120 @@
+.word-practice {
+  text-align: center;
+  margin-block: var(--space-md);
+  container-type: inline-size;
+}
+.wp-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.wp-row + .wp-row { margin-top: 10px; }
+.word-practice button, .word-practice input {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 800;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 2px solid var(--accent-blue);
+}
+.word-practice button {
+  cursor: pointer;
+  border-bottom-width: 4px;
+  touch-action: manipulation;
+}
+.word-practice button:disabled { opacity: .48; cursor: default; }
+.word-practice button:enabled:active { transform: translateY(2px); }
+.word-practice button:is([aria-pressed=true], .wp-main) {
+  background: var(--accent-yellow);
+  color: var(--on-warm);
+  border-color: var(--accent-orange);
+}
+.word-practice input { width: min(100%, 22rem); font-size: 1.25rem; text-align: center; }
+.wp-panel {
+  background: var(--bg-page);
+  border: 2px solid var(--accent-gold);
+  border-radius: var(--radius-lg);
+  margin-top: 16px;
+  padding: 20px 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 12px;
+}
+.wp-dots { display: flex; gap: 6px; }
+.wp-dots span { width: 24px; height: 7px; background: var(--bg-grad-mid); border-radius: var(--radius-round); }
+.wp-dots .wp-done { background: var(--accent-blue-dark); }
+.wp-count, .wp-note { color: var(--accent-blue-dark); font-weight: 800; }
+.wp-note:empty { display: none; }
+.wp-word {
+  font-size: clamp(20px, 8cqi, 42px);
+  font-weight: 900;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.wp-word mark { color: var(--accent-red-dark); background: var(--bg-card); border-radius: var(--radius-sm); }
+.wp-panel .wp-row > button { font-size: 1.2rem; }
+.word-practice :focus-visible { outline: 3px solid var(--accent-purple-dark); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .word-practice button:enabled:active { transform: none; }
+}
+
+.wp-printing {
+  margin-top: 20px;
+  padding: 18px 10px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-section-alt);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.wp-printing select {
+  max-width: 100%;
+  min-height: 46px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 2px solid var(--accent-blue);
+  border-radius: var(--radius-sm);
+  padding: 6px;
+}
+.wp-printing small { max-width: 34em; }
+.wp-printing, #practice, #topics { scroll-margin-top: 80px; }
+.wp-examples { font-size: 1.25rem; }
+.wp-examples strong { color: var(--accent-red-dark); }
+.wp-paper { display: none; }
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  html:has(.wp-print), body.wp-print {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body.wp-print > :not(.wp-paper), body.wp-print::before, body.wp-print::after { display: none !important; }
+  body.wp-print .wp-paper { display: block; font: 12pt/1.3 Arial, sans-serif; color: black; }
+  .wp-sheet { break-inside: avoid; }
+  .wp-sheet + .wp-sheet { break-before: page; }
+  .wp-banner { display: flex; align-items: center; gap: 4mm; font-size: 16pt; }
+  .wp-banner img { width: 14mm; height: 14mm; }
+  .wp-banner span { margin-left: auto; font-size: 12pt; }
+  .wp-sheet p { font: inherit; margin: 4mm 0; color: inherit; }
+  .wp-sheet table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+  .wp-sheet th, .wp-sheet td { padding: 1.5mm; border: 0.3mm solid gray; text-align: left; }
+  .wp-sheet th:last-child { width: 45%; }
+  .wp-sheet td { height: 16mm; font-size: 15pt; white-space: nowrap; }
+  .wp-sheet table:has(tbody tr:nth-child(6):last-child) td { height: 23mm; }
+  .wp-sheet .wp-long td { font-size: 11pt; }
+  .wp-sheet td strong { text-decoration: underline; text-underline-offset: 1mm; }
+  .wp-sheet .wp-gap { display: inline-block; border-bottom: 0.4mm solid black; width: 1em; margin-inline: 0.3mm; }
+  .wp-line { border-bottom: 0.25mm solid gray; height: 10mm; }
+  .wp-sheet small { display: block; margin-top: 4mm; font-size: 10pt; }
+}

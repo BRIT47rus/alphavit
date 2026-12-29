@@ -33,7 +33,7 @@ const previous=Array.from(document.querySelectorAll('details[name="igry-cats"]:n
 const cards=games.map(([id,title,category,min],i)=>{
   const old=previous[i], cover=old?.querySelector('img')?.getAttribute('src');
   const item=cardFor(id);
-  const img=item?'/img/game-menu/'+id+'.webp':cover||'/img/games/study.webp';
+  const img=id==='slovarnye-slova-beta'?'/img/games/slovarnye-slova.webp':item?'/img/game-menu/'+id+'.webp':cover||'/img/games/study.webp';
   const tile=document.createElement('article');
   tile.className='pet-tile';
   tile.dataset.cat=category;tile.dataset.game=id;
