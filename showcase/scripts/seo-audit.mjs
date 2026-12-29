@@ -34,7 +34,17 @@ export function checkPage(url, html) {
     throw new Error('Page is not canonical/indexable: ' + url);
 }
 
-function checkTag(html, url) {
+export function checkTag(html, url) {
+  // The personal book holds a child's name and drawings. No analytics, ads or third-party pixels.
+  if (new URL(url, site).pathname === '/kniga-na-pamyat/') {
+    if (/mc\.yandex\.|top-fwz1\.mail\.ru|yandex\.ru\/ads\/|(?:\bym\s*\(|_tmr\.push)/i.test(html))
+      throw new Error('Tracking code on the personal book page');
+    for (const [, src] of html.matchAll(/<(?:script|img|iframe)\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']/gi)) {
+      if (new URL(src, site).origin !== site.origin)
+        throw new Error('Third-party resource on the personal book page: ' + src);
+    }
+    return;
+  }
   if (!YM_COUNTER_ID) return;
   if (html.split('ym(' + YM_COUNTER_ID + ', "init"').length !== 2 ||
       html.split('https://mc.yandex.ru/metrika/tag.js').length !== 2 ||
