@@ -11,6 +11,7 @@
  */
 import React, { useCallback, useEffect, lazy, useMemo, useRef } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { WordArt } from './VocabScene';
 import WordWithTricky from './WordWithTricky';
 import SkiaSuspense from './SkiaSuspense';
 import { useSkiaLoaded } from './skiaLoad';
@@ -19,11 +20,9 @@ import { hasUserGesture } from '../../utils/firstGesture';
 import { useReduceMotion } from '../../utils/motion';
 import { useResponsive } from '../../utils/responsive';
 import { SIZES } from '../../utils/sharedStyles';
-import { Speech } from '../../utils/speech';
+import { speakVocabWord, stopVocabVoice } from '../../utils/vocabVoice';
 import { APP_THEME } from '../../utils/theme';
 import { capitalizeWord, type VocabWord } from '../../data/vocabWords';
-
-const SPEECH_OPTS = { language: 'ru-RU', pitch: 1.05, rate: 0.9 } as const;
 
 // Skia-компоненты грузятся лениво (документация Skia): модуль @shopify/react-native-skia
 // обязан оцениваться ПОСЛЕ загрузки CanvasKit на вебе, иначе глобальный `Skia`
@@ -103,35 +102,21 @@ export default function VocabIntroCard({
     };
   }, [appear, badgeScale, association, breathe, reduceMotion]);
 
-  const speakIntro = useCallback(() => {
-    Speech.stop();
-    const parts = [`Слово ${word.word}`];
-    if (association) parts.push(association.phrase);
-    Speech.speak(parts.join('. '), SPEECH_OPTS);
+  const speakIntro = useCallback((delay = 0) => {
+    speakVocabWord(word.word, { hint: association?.phrase, delay });
   }, [association, word.word]);
 
-  // Автоозвучка при открытии карточки: только после жеста и с задержкой,
-  // чтобы не задвоиться со звуком тапа (правило 16 - гейт у источника).
-  const spokeRef = useRef(false);
   useEffect(() => {
-    if (!hasUserGesture() || spokeRef.current) return;
-    spokeRef.current = true;
-    const id = setTimeout(speakIntro, 350);
-    return () => clearTimeout(id);
+    if (!hasUserGesture()) return;
+    speakIntro(350);
+    return stopVocabVoice;
   }, [speakIntro]);
 
-  // Уход с экрана/закрытие: голос не дочитывает карточку поверх задания.
-  useEffect(
-    () => () => {
-      Speech.stop();
-    },
-    [],
-  );
-
   const isPhone = r.isSmall || r.isMobilePhone;
+  const shallow = r.height < 440;
   const wordFontSize = Math.max(
-    26,
-    Math.min(r.s(46), Math.floor((r.width - r.padding * 2 - SIZES.paddingMd * 2) / Math.max(4, word.word.length) / 0.62)),
+    18,
+    Math.min(shallow ? 28 : r.s(46), Math.floor((r.width - r.padding * 2 - SIZES.paddingMd * 2) / Math.max(4, word.word.length) / 0.62)),
   );
 
   return (
@@ -145,7 +130,8 @@ export default function VocabIntroCard({
             styles.card,
             {
               borderRadius: SIZES.radiusXl,
-              padding: SIZES.paddingMd,
+              padding: shallow ? SIZES.paddingSm : SIZES.paddingMd,
+              gap: shallow ? 4 : SIZES.paddingSm,
               opacity: appear,
               overflow: 'hidden',
               transform: [
@@ -160,19 +146,20 @@ export default function VocabIntroCard({
           ]}
         >
           {/* Живой фон на Skia: мягкие пузыри (готовность CanvasKit - see skiaLoad). */}
-          {skiaReady === true && (
+          {!reduceMotion && skiaReady === true && (
             <View style={styles.skiaLayer} pointerEvents="none">
               <SkiaSuspense>
                 <SkiaCardBubbles />
               </SkiaSuspense>
             </View>
           )}
-          <View style={styles.chipRow}>
+          {!shallow && <View style={styles.chipRow}>
             <View style={styles.chip}>
-              <Text style={[styles.chipText, { fontSize: r.s(13) }]}>🖼 Знакомство</Text>
+              <Text style={[styles.chipText, { fontSize: r.s(13) }]}>Знакомство</Text>
             </View>
-          </View>
+          </View>}
 
+          {r.height > 480 && <WordArt word={word.word} size={isPhone ? 74 : 120} />}
           <View style={styles.wordBlock}>
             <WordWithTricky
               word={capitalizeWord(word.word)}
@@ -236,11 +223,11 @@ export default function VocabIntroCard({
               )}
 
               <TouchableOpacity
-                onPress={speakIntro}
+                onPress={() => speakIntro()}
                 activeOpacity={0.85}
                 accessibilityRole="button"
                 accessibilityLabel="Послушать ассоциацию"
-                style={[styles.phraseCard, { borderRadius: SIZES.radiusLg, padding: SIZES.paddingSm }]}
+                style={[styles.phraseCard, { borderRadius: SIZES.radiusLg, padding: SIZES.paddingSm, minHeight: 44 }]}
               >
                 <Text style={styles.phraseIcon}>🔊</Text>
                 <Text style={[styles.phraseText, { fontSize: r.s(isPhone ? 14 : 16) }]}>
@@ -283,10 +270,6 @@ export default function VocabIntroCard({
             </View>
           )}
 
-          {/* Пока CanvasKit грузится - дружелюбная подсказка (лёгкий RN-фолбэк
-              уже на месте; Skia-бейдж заменит его бесшовно). */}
-          {skiaReady === null && <MagicHint reduceMotion={reduceMotion} />}
-
           <TouchableOpacity
             onPress={onClose}
             activeOpacity={0.85}
@@ -302,81 +285,21 @@ export default function VocabIntroCard({
   );
 }
 
-// ─── Дружелюбная подсказка, пока CanvasKit не догрузился ──
-
-function MagicHint({ reduceMotion }: { reduceMotion: boolean }) {
-  const progress = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduceMotion) return;
-    const loop = Animated.loop(
-      Animated.timing(progress, {
-        toValue: 1,
-        duration: 900,
-        easing: Easing.inOut(Easing.ease),
-        useNativeDriver: true,
-      }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [progress, reduceMotion]);
-  const dotCache = useMemo(() => new Map<number, Animated.AnimatedInterpolation<number>>(), [progress]);
-  const dot = (phase: number) => {
-    let value = dotCache.get(phase);
-    if (!value) {
-      value = progress.interpolate({
-        inputRange: [phase, phase + 0.33, phase + 0.66, 1],
-        outputRange: [0, -4, 0, 0],
-        extrapolate: 'clamp',
-      });
-      dotCache.set(phase, value);
-    }
-    return value;
-  };
-
-  return (
-    <View style={styles.magicHint}>
-      <Text style={styles.magicHintText}>✨ Загружаем волшебную графику</Text>
-      <Animated.Text style={[styles.magicDot, { transform: [{ translateY: dot(0) }] }]}>.</Animated.Text>
-      <Animated.Text style={[styles.magicDot, { transform: [{ translateY: dot(0.34) }] }]}>.</Animated.Text>
-      <Animated.Text style={[styles.magicDot, { transform: [{ translateY: dot(0.67) }] }]}>.</Animated.Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  magicHint: {
-    alignSelf: 'stretch',
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    gap: SIZES.paddingXs,
-  },
-  magicHintText: {
-    color: APP_THEME.textSecondary,
-    fontWeight: '600',
-  },
-  magicDot: {
-    fontSize: 14,
-    color: APP_THEME.accentGold,
-  },
   overlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: APP_THEME.overlayLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SIZES.paddingMd,
+    flex: 1,
   },
   scroll: {
     flexGrow: 1,
     justifyContent: 'center',
-    width: '100%',
-    maxWidth: 560,
+    alignItems: 'center',
+    padding: SIZES.paddingMd,
   },
   card: {
+    width: '100%',
+    maxWidth: 560,
+    borderBottomWidth: 7,
+    borderColor: APP_THEME.vocab.shadow,
     alignItems: 'center',
     backgroundColor: APP_THEME.surface,
     gap: SIZES.paddingSm,
@@ -485,6 +408,8 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   playButton: {
+    borderBottomWidth: 5,
+    borderColor: APP_THEME.vocab.grades[2].edge,
     alignSelf: 'stretch',
     alignItems: 'center',
     justifyContent: 'center',

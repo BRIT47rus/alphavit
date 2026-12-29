@@ -7,6 +7,19 @@
 import { Platform } from 'react-native';
 
 const LIGHT_THEME = {
+  vocab: {
+    sky: ['#87D9FF', '#CEF2FF', '#FFF6D0'] as const,
+    title: '#204672', blue: '#2266AE', shadow: '#6DB7D8',
+    meadow: '#ADE395', hill: '#8DD6B8', grass: '#6DC69C', leaf: '#40A68B',
+    pine: '#329583', cloud: '#F6FDFF',
+    well: '#DFEDF6', toyShadow: 'rgba(25,54,102,0.16)',
+    grades: {
+      1: { sky: '#BCFDE5', base: '#57DEC3', edge: '#249F93', ink: '#106C65' },
+      2: { sky: '#FFF3A9', base: '#FFCA4E', edge: '#E49028', ink: '#90480F' },
+      3: { sky: '#FFDAD4', base: '#FF9183', edge: '#DB6159', ink: '#A5343E' },
+      4: { sky: '#E6D7FF', base: '#B299FF', edge: '#8461D1', ink: '#623AA0' },
+    },
+  },
   // ─── Общий градиент фона ──────────────────────────────
   backgroundGradient: {
     colors: ['#A8D8FF', '#E8F4FF', '#FFF3C4'] as const,

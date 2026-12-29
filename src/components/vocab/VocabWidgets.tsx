@@ -14,7 +14,10 @@ export function SrsBadge({ label, urgent, delay }: { label: string; urgent: bool
   const reduceMotion = useReduceMotion();
   const scale = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion) {
+      scale.setValue(1);
+      return;
+    }
     const spring = Animated.spring(scale, {
       toValue: 1,
       delay,
@@ -42,7 +45,10 @@ export function PopStar({ index, filled }: { index: number; filled: boolean }) {
   const reduceMotion = useReduceMotion();
   const scale = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion) {
+      scale.setValue(1);
+      return;
+    }
     const spring = Animated.spring(scale, {
       toValue: 1,
       delay: 220 + index * 190,
@@ -70,7 +76,10 @@ export function PulsingDot({ style }: { style: object }) {
   const reduceMotion = useReduceMotion();
   const scale = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion) {
+      scale.setValue(1);
+      return;
+    }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(scale, { toValue: 1.35, duration: 700, useNativeDriver: true }),
@@ -100,6 +109,7 @@ export function FeedbackBlock({
   useEffect(() => {
     if (reduceMotion) {
       appear.setValue(1);
+      shake.setValue(0);
       return;
     }
     const entrance = Animated.timing(appear, {

@@ -24,22 +24,25 @@ import { petReward } from '../utils/petRewards';
  * Данные - data/vocabWords.ts (разметка `+` перед опасной буквой), чистая
  * логика - utils/vocabGame.ts, хранение - utils/vocabStorage.ts.
  *
- * Звук: TTS идёт через обёртку Speech (уважает тумблер «Включить озвучку»),
+ * Слова читает vocabVoice, инструкции и сказки идут через Speech,
  * SFX - через playSfx. Автозапуск задания возможен только после тапа:
  * экран монтируется prefetch-ом меню, поэтому озвучка живёт в эффекте раунда,
  * а не на монтировании.
  */
 import React, { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Motion, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { Animated, Easing, Modal, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
-import ColoredWord from '../components/ColoredWord';
+import { GradeDeck, DeckTitle } from '../components/vocab/GradeDeck';
+import { Sky, Sparkles, WordArt } from '../components/vocab/VocabScene';
+import { useThemeMode } from '../utils/themeMode';
 import PressableScale from '../components/common/PressableScale';
 import SideAdBanners from '../components/ads/SideAdBanners';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { VOCAB_STYLES as styles } from '../components/vocab/vocabStyles';
-import { SrsBadge, PopStar, PulsingDot, FeedbackBlock, AnimatedStatsBar } from '../components/vocab/VocabWidgets';
+import { SrsBadge, PopStar, PulsingDot, FeedbackBlock } from '../components/vocab/VocabWidgets';
 import ScreenBackground from '../components/ScreenBackground';
 import WordWithTricky from '../components/vocab/WordWithTricky';
 import VocabIntroCard from '../components/vocab/VocabIntroCard';
@@ -67,6 +70,7 @@ import { bottomRsyLayout, BANNER_SAFE_GAP, sideBannersFit } from '../utils/rsyLa
 import { SIZES } from '../utils/sharedStyles';
 import { playSfx } from '../utils/sounds';
 import { Speech } from '../utils/speech';
+import { speakVocabWord, stopVocabVoice } from '../utils/vocabVoice';
 import { useSubscriptionActive } from '../utils/subscription';
 import { addStars } from '../utils/storage';
 import { APP_THEME } from '../utils/theme';
@@ -130,15 +134,7 @@ const MODE_ICONS: Record<VocabMode, string> = {
   dictation: '🎧',
 };
 
-/** Цвет карточки класса (токены темы: hex в экранах запрещены правилами). */
-const GRADE_ACCENTS: Record<VocabGrade, string> = {
-  1: APP_THEME.accentBlue,
-  2: APP_THEME.accentGreen,
-  3: APP_THEME.accentOrange,
-  4: APP_THEME.accentViolet,
-};
-
-type ViewName = 'home' | 'builder' | 'play' | 'result' | 'wins' | 'story';
+type ViewName = 'families' | 'home' | 'builder' | 'play' | 'result' | 'wins' | 'story';
 type GradeFilter = 'all' | VocabGrade | 'custom';
 
 type RoundItem = {
@@ -189,22 +185,6 @@ function buildRound(
 /** Карточка-знакомство нужна: слово новое (ни одной чистой игры) и не повтор ошибки. */
 function needsIntro(item: RoundItem | undefined, progress: VocabProgress): boolean {
   return !!item && !item.retry && cleanModesFor(progress, item.word.id).length === 0;
-}
-
-function taskSpeech(item: RoundItem): string {
-  const word = item.word.word;
-  switch (item.mode) {
-    case 'insert':
-      return `Вставь пропущенную букву. Слово ${word}.`;
-    case 'corrector':
-      return `Найди правильное написание слова ${word}.`;
-    case 'assemble':
-      return `Собери слово ${word}.`;
-    case 'dictation':
-      return `Слушай и напиши слово. ${word}.`;
-    default:
-      return word;
-  }
 }
 
 function normalizeCustomInput(value: string): string {
@@ -259,7 +239,6 @@ export default function SlovarnyeSlovaScreen() {
   const [answered, setAnswered] = useState(false);
   const answeredRef = useRef(false);
   const [lastCorrect, setLastCorrect] = useState<boolean | null>(null);
-  const [selectedAnswer, setSelectedAnswer] = useState('');
   const [typed, setTyped] = useState('');
   const [built, setBuilt] = useState<AssembleTile[]>([]);
   const [earnedStars, setEarnedStars] = useState(0);
@@ -306,7 +285,7 @@ export default function SlovarnyeSlovaScreen() {
   // Уход с экрана: голос не должен дочитывать задание в меню.
   useEffect(
     () => () => {
-      Speech.stop();
+      stopVocabVoice();
     },
     [],
   );
@@ -330,10 +309,13 @@ export default function SlovarnyeSlovaScreen() {
   const totalWords = allWords.length;
   const masteredTotal = countMastered(allWords, progress);
 
+  const low = r.height < 440 && r.width >= 530;
+  const night = useThemeMode() === 'night';
   const paddingH = r.padding;
+  const deckWidth = Math.min(904, Math.floor(r.width - 2 * paddingH));
   const contentW = Math.min(r.width, r.contentMaxWidth, 760) - paddingH * 2;
   const gradeGap = r.s(10);
-  const gradeCardW = Math.floor((contentW - gradeGap) / 2);
+  const gradeCardW = Math.floor((Math.min(760, r.width - 2 * paddingH) - gradeGap) / 2);
   const isPhone = r.isSmall || r.isMobilePhone;
 
   // ─── Реклама (открытая бета, 2026-12-04) ────────────────
@@ -345,7 +327,7 @@ export default function SlovarnyeSlovaScreen() {
   // Боковые колонны - в пустых полях окна (контент не сдвигается);
   // contentW - фактическая центральная колонка, шире реального контента
   // не бывает, значит зазор считается консервативно.
-  const vocabSideContentWidth = Math.min(760, r.width - 2 * paddingH);
+  const vocabSideContentWidth = view === 'home' ? deckWidth : Math.min(760, r.width - 2 * paddingH);
   // Три рекламные поверхности на одном экране - перебор: если по бокам влезают
   // вертикальные 240×600, нижнюю полосу не показываем (на телефоне боковых нет).
   const sidesFit = sideBannersFit(r.width, r.height, vocabSideContentWidth);
@@ -355,7 +337,7 @@ export default function SlovarnyeSlovaScreen() {
   // ─── Звук ─────────────────────────────────────────────
 
   const speak = useCallback((text: string) => {
-    Speech.stop();
+    stopVocabVoice();
     Speech.speak(text, SPEECH_OPTS);
   }, []);
 
@@ -366,22 +348,20 @@ export default function SlovarnyeSlovaScreen() {
   useEffect(() => {
     if (view !== 'play' || !currentItem || answered || introWord) return;
     if (!hasUserGesture()) return;
-    const id = schedule(() => {
-      Speech.speak(taskSpeech(currentItem), SPEECH_OPTS);
-    }, TASK_VOICE_DELAY_MS);
-    return () => clearTimeout(id);
-  }, [view, currentItem, answered, introWord, schedule]);
+    speakVocabWord(currentItem.word.word, { mode: currentItem.mode, delay: TASK_VOICE_DELAY_MS });
+    return stopVocabVoice;
+  }, [view, currentItem, answered, introWord]);
 
   const closeIntro = useCallback(() => {
     void playSfx('click');
-    Speech.stop();
+    stopVocabVoice();
     setIntroWord(null);
   }, []);
 
   // ─── Переходы между экранами ──────────────────────────
 
   const handleBackPress = useCallback(() => {
-    Speech.stop();
+    stopVocabVoice();
     if (view === 'play') {
       showKidAlert('Выйти из раунда?', 'Раунд не будет засчитан.', [
         { text: 'Продолжить', cancel: true },
@@ -401,14 +381,14 @@ export default function SlovarnyeSlovaScreen() {
     if (view === 'story') {
       // Из сказки - назад к итогам раунда (или на главную, если сказка оттуда).
       clearAll();
-      Speech.stop();
+      stopVocabVoice();
       setView(storyReturnTo);
       return;
     }
     if (view !== 'home') {
       // Отложенные фразы (похвала раунда и т.п.) не должны звучать в меню.
       clearAll();
-      Speech.stop();
+      stopVocabVoice();
       setView('home');
       return;
     }
@@ -422,7 +402,6 @@ export default function SlovarnyeSlovaScreen() {
     answeredRef.current = false;
     setAnswered(false);
     setLastCorrect(null);
-    setSelectedAnswer('');
     setTyped('');
     setBuilt([]);
   }, []);
@@ -452,7 +431,7 @@ export default function SlovarnyeSlovaScreen() {
       clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = null;
     }
-    Speech.stop();
+    stopVocabVoice();
     const next = indexRef.current + 1;
     if (next >= itemsRef.current.length) {
       setIntroWord(null);
@@ -462,7 +441,6 @@ export default function SlovarnyeSlovaScreen() {
     indexRef.current = next;
     setIndex(next);
     setLastCorrect(null);
-    setSelectedAnswer('');
     setTyped('');
     setBuilt([]);
     // Карточка-знакомство для следующего нового слова (если нужно).
@@ -471,13 +449,12 @@ export default function SlovarnyeSlovaScreen() {
   }, [finishRound]);
 
   const handleAnswer = useCallback(
-    (correct: boolean, answerLabel = '') => {
+    (correct: boolean) => {
       if (answeredRef.current) return;
       answeredRef.current = true;
       setAnswered(true);
-      setSelectedAnswer(answerLabel);
       setLastCorrect(correct);
-      Speech.stop();
+      stopVocabVoice();
 
       const item = itemsRef.current[indexRef.current];
       if (correct) {
@@ -527,7 +504,7 @@ export default function SlovarnyeSlovaScreen() {
     (pool: VocabWord[]) => {
       const roundItems = buildRound(pool, progressRef.current, srsRef.current, ROUND_SIZE);
       if (roundItems.length === 0) return;
-      Speech.stop();
+      stopVocabVoice();
       clearAll();
       poolRef.current = pool;
       itemsRef.current = roundItems;
@@ -701,7 +678,8 @@ export default function SlovarnyeSlovaScreen() {
     [familyGroups, reduceMotion],
   );
   useEffect(() => {
-    if (reduceMotion || familyEntrance.length === 0) return;
+    if (view !== 'families' || reduceMotion || familyEntrance.length === 0) return;
+    familyEntrance.forEach(value => value.setValue(0));
     const stagger = Animated.stagger(
       90,
       familyEntrance.map((value) =>
@@ -715,12 +693,12 @@ export default function SlovarnyeSlovaScreen() {
     );
     stagger.start();
     return () => stagger.stop();
-  }, [familyEntrance, reduceMotion]);
+  }, [familyEntrance, reduceMotion, view]);
 
   // «Дыхание» эмодзи на карточке повторения.
   const reviewBreath = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    if (reduceMotion || dueCount === 0) return;
+    if (view !== 'home' || reduceMotion || dueCount === 0) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(reviewBreath, { toValue: 1.12, duration: 900, useNativeDriver: true }),
@@ -729,7 +707,7 @@ export default function SlovarnyeSlovaScreen() {
     );
     loop.start();
     return () => loop.stop();
-  }, [dueCount, reduceMotion, reviewBreath]);
+  }, [dueCount, reduceMotion, reviewBreath, view]);
 
   /** Уникальные слова текущего раунда (для итогового списка). */
   const roundWords = useMemo(() => {
@@ -754,22 +732,24 @@ export default function SlovarnyeSlovaScreen() {
     const newStory = buildRoundStory(roundWords);
     if (!newStory) return;
     void playSfx('click');
+    clearAll();
+    stopVocabVoice();
     setStoryReturnTo('result');
     setStory(newStory);
     setView('story');
     // Открытие сказки - действие по кнопке (жест есть): озвучиваем после входа.
     if (hasUserGesture()) {
       schedule(() => {
-        Speech.stop();
+        stopVocabVoice();
         Speech.speak(storyToSpeech(newStory), SPEECH_OPTS);
       }, 420);
     }
-  }, [roundWords, schedule]);
+  }, [clearAll, roundWords, schedule]);
 
   // ─── Рендер шапки ─────────────────────────────────────
 
   const topTitle =
-    view === 'builder'
+    view === 'families' ? 'Семьи слов' : view === 'builder'
       ? 'Моя подборка'
       : view === 'wins'
         ? 'Мои успехи'
@@ -777,6 +757,11 @@ export default function SlovarnyeSlovaScreen() {
           ? '📖 Сказка раунда'
           : 'Словарные слова';
 
+  const openSection = (section: 'families' | 'wins' | 'builder') => {
+    void playSfx('click');
+    stopVocabVoice();
+    setView(section);
+  };
   const topBar = (
     <View
       style={[
@@ -788,13 +773,23 @@ export default function SlovarnyeSlovaScreen() {
       ]}
     >
       <BackButton noBack onPress={handleBackPress} />
-      <Text
-        numberOfLines={1}
-        style={[styles.topTitle, { fontSize: r.s(isPhone ? 16 : 20), marginLeft: r.s(10) }]}
-      >
-        📖 {topTitle}
-      </Text>
+      {view === 'home' && !low ? (
+        <View style={[styles.betaBadge, { borderRadius: SIZES.radiusRound, marginLeft: 8 }]}>
+          <Text style={styles.betaBadgeText}>бета</Text>
+        </View>
+      ) : (
+        <Text numberOfLines={1} style={[styles.topTitle, { fontSize: r.s(isPhone ? 16 : 20), marginLeft: r.s(10) }]}>
+          {topTitle}
+        </Text>
+      )}
       <View style={styles.topSpacer} />
+      {view === 'home' && (
+        <TouchableOpacity onPress={() => speak(
+          'Словарные слова. Выбери класс, семью слов или свою подборку. Перед новым словом покажем карточку-подсказку. Слово считается выученным, когда пройдено две разные игры без ошибок.',
+        )} accessibilityRole="button" accessibilityLabel="Как играть" style={styles.rulesButton}>
+          <Text style={styles.rulesButtonText}>🔊 Как играть</Text>
+        </TouchableOpacity>
+      )}
       <MusicButton hideOnPhone />
     </View>
   );
@@ -802,72 +797,9 @@ export default function SlovarnyeSlovaScreen() {
   // ─── Главный экран ────────────────────────────────────
 
   const renderHome = () => (
-    <ScrollView
-      contentContainerStyle={[
-        styles.page,
-        { paddingHorizontal: paddingH, paddingBottom: r.s(28) },
-      ]}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.pageInner}>
-        <View style={styles.heroCard}>
-          <Text style={styles.heroEmoji}>📖</Text>
-          <ColoredWord text="Словарные слова" style={[styles.heroTitle, { fontSize: r.s(isPhone ? 22 : 28) }]} withShadow />
-          {/* Плашка «бета»: вход по коду снят (решение владельца 2026-12-04),
-              статус игры остаётся честным - игра дорабатывается. */}
-          <View style={[styles.betaBadge, { borderRadius: SIZES.radiusRound, marginTop: SIZES.paddingXs }]}>
-            <Text style={styles.betaBadgeText}>бета-версия</Text>
-          </View>
-          <Text style={[styles.heroText, { fontSize: r.s(isPhone ? 13 : 15) }]}>
-            Запоминай трудные буквы и собирай звёзды. Выбери класс или свою подборку.
-          </Text>
-          <TouchableOpacity
-            onPress={() =>
-              speak(
-                'Словарные слова. Выбери класс, семью слов или свою подборку. Перед новым словом покажем карточку-подсказку. Слово считается выученным, когда пройдено две разные игры без ошибок.',
-              )
-            }
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Как играть"
-            style={[
-              styles.rulesButton,
-              { minHeight: r.s(46), borderRadius: SIZES.radiusRound },
-            ]}
-          >
-            <Text style={[styles.rulesButtonText, { fontSize: r.s(15) }]}>🔊 Как играть</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.statsCard}>
-          <View style={styles.statsTop}>
-            <Text style={[styles.statsLabel, { fontSize: r.s(14) }]}>Выучено слов</Text>
-            <Text style={[styles.statsValue, { fontSize: r.s(18) }]}>
-              {masteredTotal} из {totalWords}
-            </Text>
-          </View>
-          <View style={styles.progressTrack} accessibilityRole="progressbar">
-            <AnimatedStatsBar
-              pct={totalWords > 0 ? Math.round((masteredTotal / totalWords) * 100) : 0}
-              trackStyle={styles.progressTrack}
-              fillStyle={styles.progressFill}
-              reduceMotion={reduceMotion}
-            />
-          </View>
-          <TouchableOpacity
-            onPress={() => {
-              void playSfx('click');
-              setView('wins');
-            }}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Мои успехи"
-            style={[styles.winsLink, { minHeight: r.s(44), borderRadius: SIZES.radiusMd }]}
-          >
-            <Text style={[styles.winsLinkText, { fontSize: r.s(15) }]}>🏆 Мои успехи</Text>
-          </TouchableOpacity>
-        </View>
-
+    <ScrollView contentContainerStyle={[styles.page, { justifyContent: 'center', paddingBottom: r.height < 600 ? 6 : 20, paddingTop: 6 }]}>
+      <View style={{ width: deckWidth }}>
+        <DeckTitle width={deckWidth} />
         {dueCount > 0 && (
           <PressableScale
             onPress={() => {
@@ -894,53 +826,16 @@ export default function SlovarnyeSlovaScreen() {
           </PressableScale>
         )}
 
-        <Text style={[styles.sectionTitle, { fontSize: r.s(isPhone ? 16 : 18) }]}>Классы</Text>
-        <View style={[styles.gradeGrid, { gap: gradeGap }]}>
-          {VOCAB_GRADES.map((grade) => {
-            const words = VOCAB_BY_GRADE[grade];
-            const done = countMastered(words, progress);
-            const pct = words.length > 0 ? Math.round((done / words.length) * 100) : 0;
-            return (
-              <PressableScale
-                key={grade}
-                onPress={() => {
-                  void playSfx('click');
-                  startRound(words);
-                }}
-                accessibilityLabel={`${grade} класс: выучено ${done} из ${words.length}. Играть`}
-                style={[
-                  styles.gradeCard,
-                  {
-                    width: gradeCardW,
-                    borderRadius: SIZES.radiusLg,
-                    borderTopColor: GRADE_ACCENTS[grade],
-                  },
-                ]}
-              >
-                <Text style={[styles.gradeTitle, { fontSize: r.s(isPhone ? 16 : 18) }]}>
-                  {grade} класс
-                </Text>
-                <Text style={[styles.gradeCount, { fontSize: r.s(13) }]}>
-                  {done} / {words.length} слов
-                </Text>
-                <View style={styles.gradeTrack}>
-                  <View
-                    style={[styles.gradeFill, { width: `${pct}%`, backgroundColor: GRADE_ACCENTS[grade] }]}
-                  />
-                </View>
-                <Text
-                  style={[
-                    styles.gradePlay,
-                    { fontSize: r.s(14), color: GRADE_ACCENTS[grade] },
-                  ]}
-                >
-                  Играть ▶
-                </Text>
-              </PressableScale>
-            );
-          })}
-        </View>
+        <GradeDeck width={deckWidth} progress={progress} done={masteredTotal} total={totalWords}
+          selection={selectionWords} onFamilies={() => openSection('families')} onEdit={() => openSection('builder')}
+          onWins={() => openSection('wins')} onStart={(words) => { void playSfx('click'); startRound(words); }} />
+      </View>
+    </ScrollView>
+  );
 
+  const renderFamilies = () => (
+    <ScrollView contentContainerStyle={[styles.page, { paddingHorizontal: paddingH, paddingBottom: 24 }]}>
+      <View style={styles.pageInner}>
         {familyGroups.length > 0 && (
           <>
             <Text style={[styles.sectionTitle, { fontSize: r.s(isPhone ? 16 : 18) }]}>
@@ -997,48 +892,6 @@ export default function SlovarnyeSlovaScreen() {
           </>
         )}
 
-        <Text style={[styles.sectionTitle, { fontSize: r.s(isPhone ? 16 : 18) }]}>Свои слова</Text>
-        <TouchableOpacity
-          onPress={() => {
-            void playSfx('click');
-            if (selectionWords.length > 0) startRound(selectionWords);
-            else setView('builder');
-          }}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel={
-            selectionWords.length > 0
-              ? `Моя подборка: ${selectionWords.length} слов. Играть`
-              : 'Моя подборка: выбрать слова'
-          }
-          style={[styles.selectionCard, { borderRadius: SIZES.radiusLg }]}
-        >
-          <View style={styles.selectionTextWrap}>
-            <Text style={[styles.selectionTitle, { fontSize: r.s(isPhone ? 16 : 18) }]}>
-              ⭐ Моя подборка
-            </Text>
-            <Text style={[styles.selectionText, { fontSize: r.s(13) }]}>
-              {selectionWords.length > 0
-                ? `${selectionWords.length} слов выбрано - можно играть`
-                : customWords.length > 0
-                  ? `У тебя ${customWords.length} своих слов. Отметь их в подборке.`
-                  : 'Выбери слова сам или добавь свои'}
-            </Text>
-          </View>
-          <Text style={styles.selectionArrow}>{selectionWords.length > 0 ? '▶' : '›'}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => {
-            void playSfx('click');
-            setView('builder');
-          }}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel="Изменить подборку"
-          style={[styles.builderLink, { minHeight: r.s(46), borderRadius: SIZES.radiusMd }]}
-        >
-          <Text style={[styles.builderLinkText, { fontSize: r.s(15) }]}>✏️ Изменить подборку</Text>
-        </TouchableOpacity>
       </View>
     </ScrollView>
   );
@@ -1080,7 +933,7 @@ export default function SlovarnyeSlovaScreen() {
           style={[
             styles.searchInput,
             {
-              minHeight: r.s(48),
+              minHeight: Math.max(44, r.s(48)),
               borderRadius: SIZES.radiusMd,
               fontSize: r.s(16),
               paddingHorizontal: r.s(14),
@@ -1100,14 +953,15 @@ export default function SlovarnyeSlovaScreen() {
                 }}
                 activeOpacity={0.8}
                 accessibilityRole="button"
+                accessibilityLabel={f.label}
                 accessibilityState={{ selected: active }}
                 style={[
                   styles.filterChip,
                   {
-                    minHeight: r.s(40),
+                    minHeight: Math.max(44, r.s(40)),
                     borderRadius: SIZES.radiusRound,
-                    backgroundColor: active ? APP_THEME.accentBlue : APP_THEME.surface,
-                    borderColor: active ? APP_THEME.accentBlue : APP_THEME.borderWarm,
+                    backgroundColor: active ? APP_THEME.vocab.blue : APP_THEME.surface,
+                    borderColor: active ? APP_THEME.vocab.blue : APP_THEME.borderWarm,
                   },
                 ]}
               >
@@ -1223,7 +1077,7 @@ export default function SlovarnyeSlovaScreen() {
                   style={[
                     styles.wordRow,
                     {
-                      minHeight: r.s(48),
+                      minHeight: Math.max(44, r.s(48)),
                       borderRadius: SIZES.radiusMd,
                       borderColor: isSelected ? APP_THEME.accentBlue : APP_THEME.borderWarm,
                       backgroundColor: isSelected ? APP_THEME.surfaceLight : APP_THEME.surface,
@@ -1307,11 +1161,10 @@ export default function SlovarnyeSlovaScreen() {
         <View style={styles.optionsGrid}>
           {item.letterOptions.map((option) => {
             const isCorrectOption = option === item.correctLetter;
-            const isChosen = option === selectedAnswer;
             return (
               <TouchableOpacity
                 key={option}
-                onPress={() => handleAnswer(isCorrectOption, option)}
+                onPress={() => handleAnswer(isCorrectOption)}
                 disabled={answered}
                 activeOpacity={0.85}
                 accessibilityRole="button"
@@ -1319,11 +1172,10 @@ export default function SlovarnyeSlovaScreen() {
                 style={[
                   styles.optionButton,
                   {
-                    minHeight: r.s(64),
+                    minHeight: low ? 48 : r.s(64),
+                    width: low ? '23%' : '48%',
                     borderRadius: SIZES.radiusLg,
                   },
-                  answered && isCorrectOption && styles.optionCorrect,
-                  answered && isChosen && !isCorrectOption && styles.optionWrong,
                 ]}
               >
                 <Text style={[styles.optionText, { fontSize: r.s(28) }]}>{option}</Text>
@@ -1342,14 +1194,13 @@ export default function SlovarnyeSlovaScreen() {
       Math.min(r.s(24), Math.floor((Math.min(contentW, 560) - r.s(32)) / (maxLen * 0.62))),
     );
     return (
-      <View style={styles.variantsColumn}>
+      <View style={[styles.variantsColumn, low && { flexDirection: 'row' }]}>
         {item.variants.map((variant) => {
           const isCorrectVariant = variant === item.word.word;
-          const isChosen = variant === selectedAnswer;
           return (
             <TouchableOpacity
               key={variant}
-              onPress={() => handleAnswer(isCorrectVariant, variant)}
+              onPress={() => handleAnswer(isCorrectVariant)}
               disabled={answered}
               activeOpacity={0.85}
               accessibilityRole="button"
@@ -1357,11 +1208,10 @@ export default function SlovarnyeSlovaScreen() {
               style={[
                 styles.variantButton,
                 {
-                  minHeight: r.s(56),
+                  minHeight: low ? 48 : r.s(56),
+                  flex: low ? 1 : undefined,
                   borderRadius: SIZES.radiusLg,
                 },
-                answered && isCorrectVariant && styles.optionCorrect,
-                answered && isChosen && !isCorrectVariant && styles.optionWrong,
               ]}
             >
               <Text style={[styles.variantText, { fontSize }]}>{variant}</Text>
@@ -1376,7 +1226,7 @@ export default function SlovarnyeSlovaScreen() {
     const puzzle = item.puzzle;
     if (!puzzle) return null;
     const usedIds = new Set(built.map((tile) => tile.id));
-    const remaining = puzzle.tiles.filter((tile) => !usedIds.has(tile.id));
+
     const answer = built.map((tile) => tile.text).join('');
     return (
       <>
@@ -1387,8 +1237,8 @@ export default function SlovarnyeSlovaScreen() {
             </Text>
           ) : (
             built.map((tile, i) => (
+              <Motion.View key={tile.id} entering={reduceMotion ? undefined : FadeInDown.duration(145)}>
               <TouchableOpacity
-                key={`${tile.id}-${i}`}
                 onPress={() => {
                   if (answered) return;
                   void playSfx('click');
@@ -1400,27 +1250,29 @@ export default function SlovarnyeSlovaScreen() {
                 style={[
                   styles.answerChip,
                   {
-                    minHeight: r.s(44),
+                    minHeight: Math.max(44, r.s(44)),
                     borderRadius: SIZES.radiusMd,
                   },
                 ]}
               >
                 <Text style={[styles.answerChipText, { fontSize: r.s(20) }]}>{tile.text}</Text>
               </TouchableOpacity>
+              </Motion.View>
             ))
           )}
         </View>
 
         <View style={styles.tilesRow}>
-          {remaining.map((tile) => (
+          {puzzle.tiles.map((tile) => (
             <TouchableOpacity
               key={tile.id}
+              accessibilityElementsHidden={usedIds.has(tile.id)}
               onPress={() => {
                 if (answered) return;
                 void playSfx('click');
                 setBuilt((prev) => [...prev, tile]);
               }}
-              disabled={answered}
+              disabled={answered || usedIds.has(tile.id)}
               activeOpacity={0.85}
               accessibilityRole="button"
               accessibilityLabel={`Кусочек ${tile.text}`}
@@ -1429,6 +1281,7 @@ export default function SlovarnyeSlovaScreen() {
                 {
                   minHeight: r.s(54),
                   minWidth: r.s(54),
+                  opacity: usedIds.has(tile.id) ? 0.18 : 1,
                   borderRadius: SIZES.radiusMd,
                 },
               ]}
@@ -1461,7 +1314,7 @@ export default function SlovarnyeSlovaScreen() {
             <Text style={[styles.secondaryButtonText, { fontSize: r.s(16) }]}>↺ Сброс</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={() => handleAnswer(isAnswerCorrect(answer, item.word.word), answer)}
+            onPress={() => handleAnswer(isAnswerCorrect(answer, item.word.word))}
             disabled={answered || built.length !== puzzle.tiles.length}
             activeOpacity={0.85}
             accessibilityRole="button"
@@ -1485,7 +1338,7 @@ export default function SlovarnyeSlovaScreen() {
   const renderDictation = (item: RoundItem) => (
     <>
       <TouchableOpacity
-        onPress={() => speak(`Слово ${item.word.word}.`)}
+        onPress={() => speakVocabWord(item.word.word)}
         activeOpacity={0.85}
         accessibilityRole="button"
         accessibilityLabel="Послушать слово ещё раз"
@@ -1509,7 +1362,7 @@ export default function SlovarnyeSlovaScreen() {
         returnKeyType="done"
         onSubmitEditing={() => {
           if (!answered && typed.trim().length > 0) {
-            handleAnswer(isAnswerCorrect(typed, item.word.word), typed);
+            handleAnswer(isAnswerCorrect(typed, item.word.word));
           }
         }}
         accessibilityLabel="Напиши слово"
@@ -1524,7 +1377,7 @@ export default function SlovarnyeSlovaScreen() {
         ]}
       />
       <TouchableOpacity
-        onPress={() => handleAnswer(isAnswerCorrect(typed, item.word.word), typed)}
+        onPress={() => handleAnswer(isAnswerCorrect(typed, item.word.word))}
         disabled={answered || typed.trim().length === 0}
         activeOpacity={0.85}
         accessibilityRole="button"
@@ -1553,64 +1406,74 @@ export default function SlovarnyeSlovaScreen() {
           styles.page,
           { paddingHorizontal: paddingH, paddingBottom: r.s(24) },
         ]}
+        key={index + (answered ? '-feedback' : '-task')}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.pageInner}>
+        <View style={[styles.pageInner, { maxWidth: 620 }]}>
           <View style={styles.roundHeader}>
             <Text style={[styles.roundCount, { fontSize: r.s(14) }]}>
               Задание {index + 1} из {items.length}
             </Text>
-            {mistakes > 0 && (
+            {mistakes > 0 && r.width >= 500 && (
               <Text style={[styles.roundMistakes, { fontSize: r.s(13) }]}>Ошибки: {mistakes}</Text>
             )}
-          </View>
-          <View style={styles.dotsRow}>
-            {items.map((item, i) => {
-              const dotStyle = [
-                styles.dot,
-                i < index && styles.dotDone,
-                i === index && styles.dotCurrent,
-                item.retry && styles.dotRetry,
-              ];
-              return i === index ? (
-                <PulsingDot key={`${item.word.id}-${i}`} style={dotStyle} />
-              ) : (
-                <View key={`${item.word.id}-${i}`} style={dotStyle} />
-              );
-            })}
-          </View>
-
-          <View style={styles.taskCard}>
-            <View style={styles.modeChip}>
-              <Text style={[styles.modeChipText, { fontSize: r.s(13) }]}>{modeLabel}</Text>
+            <View style={styles.dotsRow}>
+              {items.map((item, i) => {
+                const dotStyle = [
+                  styles.dot,
+                  i < index && styles.dotDone,
+                  i === index && styles.dotCurrent,
+                  item.retry && styles.dotRetry,
+                ];
+                return i === index ? (
+                  <PulsingDot key={`${item.word.id}-${i}`} style={dotStyle} />
+                ) : (
+                  <View key={`${item.word.id}-${i}`} style={dotStyle} />
+                );
+              })}
             </View>
-            <Text style={[styles.taskHint, { fontSize: r.s(isPhone ? 15 : 18) }]}>{hint}</Text>
+          </View>
+          <View style={[styles.taskCard, low && { padding: 6, marginTop: 4 }]}>
+            {!answered && (
+              <>
+                {r.height > 500 && (
+                  <WordArt word={currentItem.mode === 'dictation' ? undefined : currentItem.word.word}
+                    mode={currentItem.mode} size={isPhone ? 64 : 102} />
+                )}
+                <View style={low ? { flexDirection: 'row', alignItems: 'center', gap: 12 } : { alignItems: 'center' }}>
+                  {!low && <View style={styles.modeChip}>
+                    <Text style={[styles.modeChipText, { fontSize: r.s(13) }]}>{modeLabel}</Text>
+                  </View>}
+                  <Text style={[styles.taskHint, { fontSize: r.s(isPhone ? 15 : 18) }]}>{hint}</Text>
 
-            {/* Ребёнок не читает: задание всегда можно послушать ещё раз. */}
-            <TouchableOpacity
-              onPress={() => speak(taskSpeech(currentItem))}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Послушать задание ещё раз"
-              style={[
-                styles.speakAgainButton,
-                { minHeight: r.s(44), borderRadius: SIZES.radiusRound, marginBottom: SIZES.paddingMd },
-              ]}
-            >
-              <Text style={[styles.speakAgainText, { fontSize: r.s(14) }]}>🔊 Повторить</Text>
-            </TouchableOpacity>
-
-            {currentItem.mode === 'insert' && renderInsert(currentItem)}
-            {currentItem.mode === 'corrector' && renderCorrector(currentItem)}
-            {currentItem.mode === 'assemble' && renderAssemble(currentItem)}
-            {currentItem.mode === 'dictation' && renderDictation(currentItem)}
-
+                  {/* Ребёнок не читает: задание всегда можно послушать ещё раз. */}
+                  <TouchableOpacity
+                    onPress={() => speakVocabWord(currentItem.word.word, { mode: currentItem.mode })}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Послушать задание ещё раз"
+                    style={[
+                      styles.speakAgainButton,
+                      { minHeight: Math.max(44, r.s(44)), borderRadius: SIZES.radiusRound, marginBottom: low ? 4 : SIZES.paddingMd },
+                    ]}
+                  >
+                    <Text style={[styles.speakAgainText, { fontSize: r.s(14) }]}>🔊 Повторить</Text>
+                  </TouchableOpacity>
+                </View>
+                {currentItem.mode === 'insert' && renderInsert(currentItem)}
+                {currentItem.mode === 'corrector' && renderCorrector(currentItem)}
+                {currentItem.mode === 'assemble' && renderAssemble(currentItem)}
+                {currentItem.mode === 'dictation' && renderDictation(currentItem)}
+              </>
+            )}
             {answered && (
               <FeedbackBlock
                 correct={!!lastCorrect}
                 style={[styles.feedback, lastCorrect ? styles.feedbackOk : styles.feedbackBad]}
               >
+                {lastCorrect && <Sparkles />}
+                {!low && <WordArt word={currentItem.word.word} won={!!lastCorrect} size={isPhone ? 80 : 112} />}
                 <Text style={[styles.feedbackTitle, { fontSize: r.s(18) }]}>
                   {lastCorrect ? 'Верно! ✅' : 'Почти! 💛'}
                 </Text>
@@ -1637,7 +1500,7 @@ export default function SlovarnyeSlovaScreen() {
                   accessibilityLabel="Дальше"
                   style={[
                     styles.nextButton,
-                    { minHeight: r.s(48), borderRadius: SIZES.radiusMd },
+                    { minHeight: Math.max(44, r.s(48)), borderRadius: SIZES.radiusMd },
                   ]}
                 >
                   <Text style={[styles.nextButtonText, { fontSize: r.s(17) }]}>Дальше ▶</Text>
@@ -1664,18 +1527,20 @@ export default function SlovarnyeSlovaScreen() {
         <View
           style={[
             styles.resultCard,
+            low && { padding: SIZES.paddingSm, marginTop: 4, gap: 4 },
             { borderRadius: SIZES.radiusXl, overflow: 'hidden' },
           ]}
         >
           {/* Конфетти на Skia - за содержимым карточки. */}
-          {skiaReady === true && (
+          {!reduceMotion && skiaReady === true && (
             <View style={styles.skiaLayer} pointerEvents="none">
               <SkiaSuspense>
                 <SkiaResultBurst />
               </SkiaSuspense>
             </View>
           )}
-          <Text style={styles.resultEmoji}>{earnedStars === 3 ? '🏆' : '🎉'}</Text>
+          <Sparkles />
+          {!low && <WordArt won size={isPhone ? 90 : 140} />}
           <Text style={[styles.resultTitle, { fontSize: r.s(isPhone ? 24 : 30) }]}>
             Молодец!
           </Text>
@@ -1692,6 +1557,53 @@ export default function SlovarnyeSlovaScreen() {
           <Text style={[styles.resultProgress, { fontSize: r.s(14) }]}>
             Выучено {masteredTotal} из {totalWords} слов
           </Text>
+
+          <TouchableOpacity
+            onPress={() => {
+              void playSfx('click');
+              startRound(poolRef.current);
+            }}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Ещё раунд"
+            style={[
+              styles.primaryButton,
+              { minHeight: r.s(56), borderRadius: SIZES.radiusLg },
+            ]}
+          >
+            <Text style={[styles.primaryButtonText, { fontSize: r.s(18) }]}>Ещё раунд ▶</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={openStory}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Сказка раунда"
+            style={[
+              styles.primaryButton,
+              { minHeight: r.s(54), borderRadius: SIZES.radiusLg, backgroundColor: APP_THEME.accentSky, borderColor: APP_THEME.vocab.shadow },
+            ]}
+          >
+            <Text style={[styles.primaryButtonText, { fontSize: r.s(17), color: APP_THEME.textDark }]}>
+              📖 Сказка раунда ▶
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => {
+              void playSfx('click');
+              clearAll();
+              stopVocabVoice();
+              setView('home');
+            }}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="К словам"
+            style={[
+              styles.secondaryButton,
+              { minHeight: r.s(50), borderRadius: SIZES.radiusMd, alignSelf: 'stretch' },
+            ]}
+          >
+            <Text style={[styles.secondaryButtonText, { fontSize: r.s(16) }]}>К словам</Text>
+          </TouchableOpacity>
 
           {roundWords.length > 0 && (
             <View style={styles.roundSummary}>
@@ -1713,53 +1625,6 @@ export default function SlovarnyeSlovaScreen() {
               </Text>
             </View>
           )}
-
-          <TouchableOpacity
-            onPress={openStory}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel="Сказка раунда"
-            style={[
-              styles.primaryButton,
-              { minHeight: r.s(54), borderRadius: SIZES.radiusLg, backgroundColor: APP_THEME.accentSky },
-            ]}
-          >
-            <Text style={[styles.primaryButtonText, { fontSize: r.s(17), color: APP_THEME.textDark }]}>
-              📖 Сказка раунда ▶
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => {
-              void playSfx('click');
-              startRound(poolRef.current);
-            }}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel="Ещё раунд"
-            style={[
-              styles.primaryButton,
-              { minHeight: r.s(56), borderRadius: SIZES.radiusLg },
-            ]}
-          >
-            <Text style={[styles.primaryButtonText, { fontSize: r.s(18) }]}>Ещё раунд ▶</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => {
-              void playSfx('click');
-              clearAll();
-              Speech.stop();
-              setView('home');
-            }}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel="К словам"
-            style={[
-              styles.secondaryButton,
-              { minHeight: r.s(50), borderRadius: SIZES.radiusMd, alignSelf: 'stretch' },
-            ]}
-          >
-            <Text style={[styles.secondaryButtonText, { fontSize: r.s(16) }]}>К словам</Text>
-          </TouchableOpacity>
         </View>
       </View>
     </ScrollView>
@@ -1958,7 +1823,7 @@ export default function SlovarnyeSlovaScreen() {
               accessibilityLabel="Отмена"
               style={[
                 styles.secondaryButton,
-                { minHeight: r.s(48), borderRadius: SIZES.radiusMd, flex: 1 },
+                { minHeight: Math.max(44, r.s(48)), borderRadius: SIZES.radiusMd, flex: 1 },
               ]}
             >
               <Text style={[styles.secondaryButtonText, { fontSize: r.s(15) }]}>Отмена</Text>
@@ -1972,7 +1837,7 @@ export default function SlovarnyeSlovaScreen() {
               style={[
                 styles.checkButton,
                 {
-                  minHeight: r.s(48),
+                  minHeight: Math.max(44, r.s(48)),
                   borderRadius: SIZES.radiusMd,
                   flex: 1,
                   opacity: customWord.length < 2 || customTricky.length === 0 ? 0.5 : 1,
@@ -1990,7 +1855,9 @@ export default function SlovarnyeSlovaScreen() {
   // ─── Сборка экрана ────────────────────────────────────
 
   return (
-    <ScreenBackground preset="slovarnyeSlova">
+    <ScreenBackground preset="slovarnyeSlova" animated={false} decor={false}
+      colors={night ? undefined : APP_THEME.vocab.sky}>
+      <Sky night={night} width={r.width} height={r.height} />
       <SafeAreaView style={styles.safeArea}>
         {topBar}
         <View style={styles.contentArea}>
@@ -2000,10 +1867,12 @@ export default function SlovarnyeSlovaScreen() {
             </View>
           ) : view === 'home' ? (
             renderHome()
+          ) : view === 'families' ? (
+            renderFamilies()
           ) : view === 'builder' ? (
             renderBuilder()
           ) : view === 'play' ? (
-            renderPlay()
+            introWord ? <VocabIntroCard key={introWord.id} word={introWord} onClose={closeIntro} /> : renderPlay()
           ) : view === 'result' ? (
             renderResult()
           ) : view === 'story' && story ? (
@@ -2012,12 +1881,6 @@ export default function SlovarnyeSlovaScreen() {
             </SkiaSuspense>
           ) : (
             renderWins()
-          )}
-          {/* Карточка-знакомство поверх задания (только в раунде).
-              key - по id слова: каждое слово открывается заново,
-              анимации проигрываются с нуля. */}
-          {view === 'play' && introWord && (
-            <VocabIntroCard key={introWord.id} word={introWord} onClose={closeIntro} />
           )}
         </View>
 

@@ -65,84 +65,24 @@ export const VOCAB_STYLES = StyleSheet.create({
   },
 
   // Главный экран
-  heroCard: {
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusXl,
-    paddingVertical: SIZES.paddingLg,
-    paddingHorizontal: SIZES.paddingMd,
-    marginTop: SIZES.paddingSm,
-    ...SIZES.shadowMd,
-  },
-  heroEmoji: {
-    fontSize: 44,
-  },
-  heroTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-    textAlign: 'center',
-    marginTop: SIZES.paddingXs,
-  },
-  heroText: {
-    color: APP_THEME.textSecondary,
-    textAlign: 'center',
-    marginTop: SIZES.paddingXs,
-    lineHeight: 20,
-  },
   rulesButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: APP_THEME.accentSky,
+    minHeight: 44,
+    backgroundColor: APP_THEME.white,
     paddingHorizontal: SIZES.paddingLg,
-    marginTop: SIZES.paddingMd,
+    marginRight: SIZES.paddingSm,
+    borderRadius: SIZES.radiusRound,
+    borderBottomWidth: 3,
+    borderColor: APP_THEME.vocab.well,
+    ...SIZES.shadowSm,
   },
   rulesButtonText: {
     fontWeight: 'bold',
     color: APP_THEME.textDark,
   },
-  statsCard: {
-    backgroundColor: APP_THEME.surface,
-    borderRadius: SIZES.radiusLg,
-    padding: SIZES.paddingMd,
-    marginTop: SIZES.paddingMd,
-    ...SIZES.shadowSm,
-  },
-  statsTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  statsLabel: {
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-  },
-  statsValue: {
-    fontWeight: 'bold',
-    color: APP_THEME.greenTextDark,
-  },
-  progressTrack: {
-    width: '100%',
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: APP_THEME.surfaceMuted,
-    overflow: 'hidden',
-    marginTop: SIZES.paddingSm,
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: APP_THEME.accentGreen,
-  },
-  winsLink: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: APP_THEME.surfaceLight,
-    marginTop: SIZES.paddingMd,
-  },
-  winsLinkText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
   reviewCard: {
+    marginBottom: SIZES.paddingMd,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: APP_THEME.surface,
@@ -178,6 +118,7 @@ export const VOCAB_STYLES = StyleSheet.create({
     borderWidth: 2,
     borderColor: APP_THEME.borderWarm,
     ...SIZES.shadowSm,
+    borderBottomWidth: 5,
   },
   familyEmoji: {
     fontSize: 26,
@@ -216,81 +157,11 @@ export const VOCAB_STYLES = StyleSheet.create({
     marginTop: SIZES.paddingLg,
     marginBottom: SIZES.paddingSm,
   },
-  gradeGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    width: '100%',
-  },
-  gradeCard: {
-    backgroundColor: APP_THEME.surface,
-    padding: SIZES.paddingMd,
-    borderTopWidth: 4,
-    borderTopColor: APP_THEME.accentBlue,
-    ...SIZES.shadowSm,
-  },
-  gradeTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  gradeCount: {
-    fontWeight: '600',
-    color: APP_THEME.textSecondary,
-    marginTop: 2,
-  },
-  gradeTrack: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: APP_THEME.surfaceMuted,
-    overflow: 'hidden',
-    marginTop: SIZES.paddingSm,
-  },
-  gradeFill: {
-    height: '100%',
-    backgroundColor: APP_THEME.accentBlue,
-  },
-  gradePlay: {
-    fontWeight: 'bold',
-    color: APP_THEME.accentBlueDark,
-    marginTop: SIZES.paddingSm,
-  },
-  selectionCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: APP_THEME.surface,
-    padding: SIZES.paddingMd,
-    ...SIZES.shadowSm,
-  },
-  selectionTextWrap: {
-    flex: 1,
-    paddingRight: SIZES.paddingSm,
-  },
-  selectionTitle: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-  selectionText: {
-    color: APP_THEME.textSecondary,
-    marginTop: 2,
-    lineHeight: 18,
-  },
   selectionArrow: {
     fontSize: 22,
     fontWeight: 'bold',
     color: APP_THEME.accentBlue,
   },
-  builderLink: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: APP_THEME.borderWarm,
-    backgroundColor: APP_THEME.glassLight,
-    marginTop: SIZES.paddingSm,
-  },
-  builderLinkText: {
-    fontWeight: 'bold',
-    color: APP_THEME.textPrimary,
-  },
-
   // Конструктор
   builderTitle: {
     fontWeight: 'bold',
@@ -439,6 +310,8 @@ export const VOCAB_STYLES = StyleSheet.create({
 
   // Раунд
   roundHeader: {
+    flexWrap: 'wrap',
+    gap: SIZES.paddingSm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -453,16 +326,19 @@ export const VOCAB_STYLES = StyleSheet.create({
     color: APP_THEME.redTextDark,
   },
   dotsRow: {
+    flexShrink: 1,
+    justifyContent: 'flex-end',
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    marginTop: SIZES.paddingSm,
   },
   dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: APP_THEME.surfaceMuted,
+    width: 16,
+    height: 16,
+    borderRadius: SIZES.radiusRound,
+    borderWidth: 2,
+    borderColor: APP_THEME.white,
+    backgroundColor: APP_THEME.vocab.shadow,
   },
   dotDone: {
     backgroundColor: APP_THEME.accentGreen,
@@ -482,6 +358,8 @@ export const VOCAB_STYLES = StyleSheet.create({
     marginTop: SIZES.paddingMd,
     alignItems: 'center',
     ...SIZES.shadowMd,
+    borderBottomWidth: 7,
+    borderColor: APP_THEME.vocab.shadow,
   },
   modeChip: {
     backgroundColor: APP_THEME.surfaceLight,
@@ -540,18 +418,11 @@ export const VOCAB_STYLES = StyleSheet.create({
     borderWidth: 3,
     borderColor: APP_THEME.borderWarm,
     ...SIZES.shadowSm,
+    borderBottomWidth: 5,
   },
   optionText: {
     fontWeight: 'bold',
     color: APP_THEME.textPrimary,
-  },
-  optionCorrect: {
-    backgroundColor: APP_THEME.successBg,
-    borderColor: APP_THEME.success,
-  },
-  optionWrong: {
-    backgroundColor: APP_THEME.surfaceMuted,
-    borderColor: APP_THEME.danger,
   },
   variantsColumn: {
     width: '100%',
@@ -566,6 +437,7 @@ export const VOCAB_STYLES = StyleSheet.create({
     borderColor: APP_THEME.borderWarm,
     paddingHorizontal: SIZES.paddingSm,
     ...SIZES.shadowSm,
+    borderBottomWidth: 5,
   },
   variantText: {
     fontWeight: 'bold',
@@ -596,6 +468,7 @@ export const VOCAB_STYLES = StyleSheet.create({
     backgroundColor: APP_THEME.surface,
     borderWidth: 2,
     borderColor: APP_THEME.accentBlue,
+    borderBottomWidth: 5,
   },
   answerChipText: {
     fontWeight: 'bold',
@@ -616,6 +489,7 @@ export const VOCAB_STYLES = StyleSheet.create({
     borderWidth: 3,
     borderColor: APP_THEME.accentPurple,
     ...SIZES.shadowSm,
+    borderBottomWidth: 5,
   },
   tileText: {
     fontWeight: 'bold',
@@ -647,6 +521,8 @@ export const VOCAB_STYLES = StyleSheet.create({
     backgroundColor: APP_THEME.accentGreen,
     paddingHorizontal: SIZES.paddingSm,
     ...SIZES.shadowSm,
+    borderBottomWidth: 5,
+    borderColor: APP_THEME.vocab.grades[1].edge,
   },
   checkButtonText: {
     fontWeight: 'bold',
@@ -658,6 +534,8 @@ export const VOCAB_STYLES = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: APP_THEME.accentSky,
     marginBottom: SIZES.paddingSm,
+    borderBottomWidth: 5,
+    borderColor: APP_THEME.vocab.shadow,
   },
   listenButtonText: {
     fontWeight: 'bold',
@@ -683,12 +561,14 @@ export const VOCAB_STYLES = StyleSheet.create({
   speakAgainButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: APP_THEME.surfaceLight,
+    backgroundColor: APP_THEME.vocab.well,
     paddingHorizontal: SIZES.paddingMd,
+    borderBottomWidth: 5,
+    borderColor: APP_THEME.vocab.shadow,
   },
   speakAgainText: {
     fontWeight: 'bold',
-    color: APP_THEME.goldTextDark,
+    color: APP_THEME.vocab.title,
   },
   feedbackOk: {
     backgroundColor: APP_THEME.successBg,
@@ -705,6 +585,8 @@ export const VOCAB_STYLES = StyleSheet.create({
     color: APP_THEME.textPrimary,
   },
   feedbackWordRow: {
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: SIZES.paddingXs,
@@ -723,6 +605,8 @@ export const VOCAB_STYLES = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: APP_THEME.accentGold,
     marginTop: SIZES.paddingSm,
+    borderBottomWidth: 5,
+    borderColor: APP_THEME.vocab.grades[2].edge,
   },
   nextButtonText: {
     fontWeight: 'bold',
@@ -738,9 +622,8 @@ export const VOCAB_STYLES = StyleSheet.create({
     marginTop: SIZES.paddingLg,
     gap: SIZES.paddingSm,
     ...SIZES.shadowMd,
-  },
-  resultEmoji: {
-    fontSize: 64,
+    borderBottomWidth: 7,
+    borderColor: APP_THEME.vocab.shadow,
   },
   resultTitle: {
     fontWeight: 'bold',
@@ -792,6 +675,8 @@ export const VOCAB_STYLES = StyleSheet.create({
     backgroundColor: APP_THEME.accentGold,
     paddingHorizontal: SIZES.paddingMd,
     ...SIZES.shadowMd,
+    borderBottomWidth: 5,
+    borderColor: APP_THEME.vocab.grades[2].edge,
   },
   primaryButtonText: {
     fontWeight: 'bold',

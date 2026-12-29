@@ -234,6 +234,11 @@ let appStateInstalled = false;
 export type AudioPauseReason = 'ad' | 'hidden';
 const pauseReasons = new Set<AudioPauseReason>();
 
+/** Учитывать паузу и перед переходом с записи на системную речь. */
+export function isAudioPaused(): boolean {
+  return pauseReasons.size > 0;
+}
+
 /**
  * На вебе браузеры не дают создать/запустить AudioContext до жеста.
  * Вешаем одноразовые слушатели: первый тап/клавиша возобновляет контекст.
