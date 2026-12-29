@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import type { VoiceChannelName, WarmAssetSource } from '../utils/audioEngine';
 import { LETTER_AUDIO, WORD_AUDIO } from '../utils/letterAudio';
 import { LETTER_AUDIO_EN, WORD_AUDIO_EN } from '../utils/letterAudioEn';
@@ -7,6 +8,7 @@ import { ACTION_AUDIO } from '../utils/actionAudio';
 import type { Lang } from '../i18n/language';
 
 import { LETTER_VARIANTS } from './alphabet';
+import { WEB_STUDY_VARIANTS } from './studyVariants';
 import { LETTER_VARIANTS as LETTER_VARIANTS_EN } from './alphabetEn';
 import { LETTER_WORDS } from './bubbles';
 import { LETTER_WORDS as LETTER_WORDS_EN } from './bubblesEn';
@@ -113,9 +115,10 @@ export function defaultStudyImageModules(lang: Lang): WarmAssetSource[] {
   return [...set];
 }
 
-/** Все варианты слов study (RU 85 / EN 130) - Tier 2 маршрута study. */
+/** Прогреваем записи всех примеров, включая дополнительные слова веб-азбуки. */
 export function studyWordSources(lang: Lang): WarmAssetSource[] {
-  const map = lang === 'en' ? LETTER_VARIANTS_EN : LETTER_VARIANTS;
+  const ru = Platform.OS === 'web' ? WEB_STUDY_VARIANTS : LETTER_VARIANTS;
+  const map = lang === 'en' ? LETTER_VARIANTS_EN : ru;
   return wordSources(Object.values(map).flatMap((variants) => variants.map((v) => v.word)));
 }
 

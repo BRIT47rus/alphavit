@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated as RNAnimated } from 'react-native';
+import { Animated as RNAnimated, Platform } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 import { useVideoPlayer } from 'expo-video';
 import { VIDEO_MAP } from '../data/alphabet';
@@ -38,15 +38,35 @@ export function useVideoFlip(reduceMotion: boolean) {
 
   useEffect(() => {
     if (!cellPlayer) return;
-    const t = setTimeout(() => {
+    const playCurrent = () => {
+      if (Platform.OS === 'web' && playingLetter !== pendingVideoRef.current) return;
       try {
         cellPlayer.loop = true;
         if (cellSource) cellPlayer.play();
         else cellPlayer.pause();
       } catch {}
-    }, 100);
+    };
+    // В браузере не запускаем play() на ещё не загруженном видео. Смена
+    // буквы в этот момент прерывает Promise браузера при размонтировании.
+    if (Platform.OS === 'web' && cellSource && cellPlayer.status !== 'readyToPlay') {
+      const start = () => {
+        clearTimeout(fallback);
+        sub.remove();
+        playCurrent();
+      };
+      const sub = cellPlayer.addListener('statusChange', ({ status }) => {
+        if (status === 'readyToPlay') start();
+      });
+      // На телефоне при экономии трафика загрузка может ждать вызова play().
+      const fallback = setTimeout(start, 1600);
+      return () => {
+        clearTimeout(fallback);
+        sub.remove();
+      };
+    }
+    const t = setTimeout(playCurrent, 100);
     return () => clearTimeout(t);
-  }, [cellPlayer, cellSource]);
+  }, [cellPlayer, cellSource, playingLetter]);
 
   useEffect(() => {
     if (!cellPlayer) return;
@@ -69,12 +89,17 @@ export function useVideoFlip(reduceMotion: boolean) {
 
   const flipBack = useCallback(
     (letter: string) => {
+      const target = pendingVideoRef.current;
       RNAnimated.timing(flipValues[letter], {
         toValue: 0,
         duration: reduceMotion ? 0 : 400,
         easing: Easing.inOut(Easing.ease),
         useNativeDriver: true,
-      }).start(() => setPlayingLetter(pendingVideoRef.current));
+      }).start(({ finished }) => {
+        // Пока переворачивалась предыдущая плитка, ребёнок мог выбрать ещё одну.
+        if (Platform.OS === 'web' && (!finished || pendingVideoRef.current !== target)) return;
+        setPlayingLetter(pendingVideoRef.current);
+      });
     },
     [flipValues, reduceMotion],
   );

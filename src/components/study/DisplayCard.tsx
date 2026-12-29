@@ -1,5 +1,5 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 // expo-image: плейсхолдер вместо «дыры» при загрузке картинок слов
 import { Image } from 'expo-image';
 import SkiaErrorBoundary from '../skia/SkiaErrorBoundary';
@@ -12,7 +12,7 @@ import { hexToRgba } from '../../utils/studyColors';
 import PemuchkaButton from '../PemuchkaButton';
 
 export type DisplayCardHandle = {
-  flash: () => void;
+  flash?: () => void;
   cycle: (onSwitch: () => void, onDone: () => void) => void;
 };
 
@@ -27,7 +27,7 @@ export type DisplayCardSizes = {
   dotGap: number;
 };
 
-type Props = {
+export type DisplayCardProps = {
   activeLetter: string | null;
   activeColor: string;
   /** Цвет большой буквы - глубокая палитра «буква как текст» (контраст 6.1-10.9:1). */
@@ -42,9 +42,10 @@ type Props = {
   sizes: DisplayCardSizes;
   onLayout: (layout: BoxLayout) => void;
   onPress: () => void;
+  onPrevious?: () => void;
 };
 
-const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
+const DisplayCard = forwardRef<DisplayCardHandle, DisplayCardProps>(function DisplayCard(
   {
     activeLetter,
     activeColor,
@@ -344,7 +345,9 @@ const DisplayCard = forwardRef<DisplayCardHandle, Props>(function DisplayCard(
   );
 });
 
-export default DisplayCard;
+export default Platform.OS === 'web'
+  ? (require('./CloudCard.web') as typeof import('./CloudCard.web')).default
+  : DisplayCard;
 
 const styles = StyleSheet.create({
   displayColumn: {

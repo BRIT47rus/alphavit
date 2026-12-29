@@ -1,12 +1,14 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { type VideoPlayer } from 'expo-video';
+import { Image } from 'expo-image';
 // постер вместо чёрного прямоугольника, пока буквенное mp4 грузится
 import VideoWithPoster from '../video/VideoWithPoster';
 import SkiaErrorBoundary from '../skia/SkiaErrorBoundary';
 import { posterForLetter } from '../../utils/videoPosters';
 import { APP_THEME } from '../../utils/theme';
-import { SIZES } from '../../utils/sharedStyles';
+import { SIZES, SKY_KEY, SKY_LETTER } from '../../utils/sharedStyles';
+import TileShine from '../TileShine';
 import type { BoxLayout, SparkState } from './types';
 
 type Props = {
@@ -163,7 +165,8 @@ function LetterCell({
     Animated.spring(press, { toValue: 1, friction: 4, tension: 150, useNativeDriver: true }).start();
   }, [press]);
 
-  const finalBg = isStudied ? darkColor : baseColor;
+  // В веб-версии изученную букву отмечает звезда, цвет клавиши остаётся прежним.
+  const finalBg = isStudied && !SKY_LETTER ? darkColor : baseColor;
   const scale = useMemo(
     () => Animated.multiply(Animated.multiply(entrance, press), activeScale),
     [entrance, press, activeScale],
@@ -260,6 +263,7 @@ function LetterCell({
               pointerEvents="none"
               style={[
                 styles.flipFace,
+                SKY_KEY,
                 {
                   width: size,
                   height: h,
@@ -270,6 +274,7 @@ function LetterCell({
                 isActive && styles.letterButtonActive,
               ]}
             >
+              <TileShine />
               {LivingLetter ? (
                 <SkiaErrorBoundary fallback={<Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>}>
                   <LivingLetter letter={letter} width={size} height={h} font={font} reduceMotion={reduceMotion} />
@@ -292,7 +297,7 @@ function LetterCell({
                 },
               ]}
             >
-              {showVideo && (
+              {showVideo ? (
                 <VideoWithPoster
                   player={player}
                   poster={posterForLetter(letter)}
@@ -300,7 +305,9 @@ function LetterCell({
                   contentFit="cover"
                   accessibilityLabel={`Буква ${letter}`}
                 />
-              )}
+              ) : SKY_LETTER && isActive ? (
+                <Image source={posterForLetter(letter)} style={StyleSheet.absoluteFill} contentFit="cover" />
+              ) : null}
             </Animated.View>
 
             <Pressable
@@ -331,6 +338,7 @@ function LetterCell({
             aria-selected={isActive}
             style={[
               styles.letterButton,
+              SKY_KEY,
               {
                 width: size,
                 height: h,
@@ -340,6 +348,7 @@ function LetterCell({
               isActive && styles.letterButtonActive,
             ]}
           >
+            <TileShine />
             {LivingLetter ? (
               <SkiaErrorBoundary fallback={<Text style={[styles.letterText, { fontSize: font }, isStudied && styles.letterTextStudied]}>{letter}</Text>}>
                 <LivingLetter letter={letter} width={size} height={h} font={font} reduceMotion={reduceMotion} />
@@ -405,10 +414,11 @@ const styles = StyleSheet.create({
   letterText: {
     fontWeight: 'bold',
     color: APP_THEME.textOnAccent,
+    ...SKY_LETTER,
   },
-  // Изученная буква - белая на затемнённой подложке DARK_LETTER_COLORS (3.3–7.1:1)
+  // Только на нативной тёмной подложке нужна белая надпись.
   letterTextStudied: {
-    color: APP_THEME.white,
+    color: SKY_LETTER?.color ?? APP_THEME.white,
   },
   flipFace: {
     position: 'absolute',

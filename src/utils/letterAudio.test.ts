@@ -2,9 +2,9 @@ import { LETTER_AUDIO, LETTER_DURATIONS_MS, WORD_AUDIO, WORD_DURATIONS_MS, getWo
 
 /** Карты записей: длительности слов покрывают ровно те же ключи, что WORD_AUDIO. */
 describe('letterAudio - карты', () => {
-  it('WORD_DURATIONS_MS - те же ключи, что и WORD_AUDIO (208 прежних + 171 волна логопедии 2026-12-23 = 394)', () => {
+  it('WORD_DURATIONS_MS - те же ключи, что и WORD_AUDIO', () => {
     expect(Object.keys(WORD_DURATIONS_MS).sort()).toEqual(Object.keys(WORD_AUDIO).sort());
-    expect(Object.keys(WORD_AUDIO)).toHaveLength(394);
+    expect(Object.keys(WORD_AUDIO)).toHaveLength(395);
   });
 
   it('волна 2026-12-23 (логопедия) - новые, готовые и переиспользованные слова на месте', () => {

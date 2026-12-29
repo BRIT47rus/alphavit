@@ -147,6 +147,7 @@ export const WORD_AUDIO: Record<string, number> = {
   щётка: require('../../assets/audio/bukvi/words/shetka.mp3'),
   подъезд: require('../../assets/audio/bukvi/words/podezd.mp3'),
   въезд: require('../../assets/audio/bukvi/words/vezd.mp3'),
+  объявление: require('../../assets/audio/bukvi/words/obyavlenie.mp3'),
   сыр: require('../../assets/audio/bukvi/words/syr.mp3'),
   мышь: require('../../assets/audio/bukvi/words/mysh.mp3'),
   лось: require('../../assets/audio/bukvi/words/los.mp3'),
@@ -653,6 +654,7 @@ export const WORD_DURATIONS_MS: Record<string, number> = {
   щётка: 850, // shetka.mp3 0.836
   подъезд: 850, // podezd.mp3 0.836
   въезд: 950, // vezd.mp3 0.914
+  объявление: 1100, // obyavlenie.mp3 1.064
   сыр: 800, // syr.mp3 0.758
   мышь: 800, // mysh.mp3 0.758
   лось: 800, // los.mp3 0.758

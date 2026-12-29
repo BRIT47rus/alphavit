@@ -68,7 +68,7 @@ export function useStudyGrid(r: Responsive, alphabet: AlphabetData) {
   // Компактная шапка телефона: горизонтальные отступы контента меньше -
   // ряд «фильтр + действия» должен уместиться в 568 px (не ниже 8 px,
   // здесь 12 = SIZES.paddingMd).
-  const paddingH = compactHeaderRow ? SIZES.paddingMd : r.padding;
+  const paddingH = compactHeaderRow || (r.isWeb && r.isMobilePhone) ? SIZES.paddingMd : r.padding;
   // Низкий экран (телефон в landscape, маленькое окно браузера или iframe):
   // на 360 px высоты шапка, отступы и баннер съедают почти всё, и на сетку
   // остаётся ~90 px - ячейки превращаются в точки (замер 568×320: 6 px при
@@ -132,7 +132,7 @@ export function useStudyGrid(r: Responsive, alphabet: AlphabetData) {
     ? r.s(6) + MIN_TAP + r.s(4) + filterBarH + r.s(6)
     : Math.max(baseTopBarH, filterBarH + r.s(6), topBarActionsH, topBarRowH + r.s(6));
   // Отдельный блок кнопок под топбаром - только когда действия НЕ в топбаре.
-  const headerBlockH = compactHeaderRow ? 0 : controlsH + headerPadBottom;
+  const headerBlockH = compactHeaderRow || (r.isWeb && portraitPhone) ? 0 : controlsH + headerPadBottom;
 
   // Телефонная компактная шапка: зазор сетки 6 px (веб обычно 10) - ширина
   // решает размер клетки; тап-зона добирается hitSlop'ом, а воздух вокруг
@@ -141,7 +141,7 @@ export function useStudyGrid(r: Responsive, alphabet: AlphabetData) {
 
   // Телефон: карточка шире (0.2 → 0.24 ширины контента) - волна 2026-11-16:
   // буква/эмодзи/слово в карточке крупнее, сетке остаётся приоритет по высоте.
-  const cardRatio = paginateGrid ? 0.24 : r.isWeb ? 0.3 : 0.25;
+  const cardRatio = r.isWeb ? 0.3 : paginateGrid ? 0.24 : 0.25;
   const gridRatio = 1 - cardRatio;
   const gapBetweenCols = compactHeaderRow ? 8 : r.s(14);
   const rightColW = (contentW - paddingH * 2) * gridRatio - gapBetweenCols;

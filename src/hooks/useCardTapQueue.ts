@@ -1,12 +1,12 @@
 import { useCallback, useRef, useState, type RefObject } from 'react';
-import { alphabetFor } from '../data/alphabetByLang';
-import { useLang } from '../i18n/language';
+import type { AlphabetData } from '../data/alphabetByLang';
 import { playSfx } from '../utils/sounds';
 import type { DisplayCardHandle } from '../components/study/DisplayCard';
 import type { Schedule } from '../utils/studyHelpers';
 
 type Params = {
   schedule: Schedule;
+  variantsByLetter: AlphabetData['LETTER_VARIANTS'];
   cardRef: RefObject<DisplayCardHandle | null>;
   activeLetterRef: { current: string | null };
   hideWelcome: () => void;
@@ -22,17 +22,16 @@ type Params = {
  * двойной колбэк), поэтому отложенный переход стартует по страховочному
  * таймеру цикла (700 мс), когда анимации уже успокоились, - не сразу в onDone.
  */
-export function useCardTapQueue({ schedule, cardRef, activeLetterRef, hideWelcome, onCycleDone }: Params) {
-  const lang = useLang();
+export function useCardTapQueue({ schedule, variantsByLetter, cardRef, activeLetterRef, hideWelcome, onCycleDone }: Params) {
   // DisplayCard.cycle не идемпотентен: второй вызов во время анимации
   // перезапускает те же Animated.Value, оба колбэка срабатывают и слово
   // озвучивается дважды. Гард живёт здесь, компонент не трогаем.
   const cardBusyRef = useRef(false);
-  const pendingVariantTapRef = useRef(false);
+  const pendingVariantTapRef = useRef<1 | -1 | null>(null);
   const [variantIndices, setVariantIndices] = useState<Record<string, number>>({});
   const variantIndicesRef = useRef<Record<string, number>>({});
   const variantCycleIdRef = useRef(0);
-  const variantCycleRef = useRef<() => void>(() => {});
+  const variantCycleRef = useRef<(direction: 1 | -1) => void>(() => {});
 
   const setVariantIdx = useCallback((letter: string, idx: number) => {
     variantIndicesRef.current = { ...variantIndicesRef.current, [letter]: idx };
@@ -40,7 +39,7 @@ export function useCardTapQueue({ schedule, cardRef, activeLetterRef, hideWelcom
   }, []);
 
   const cancelQueuedTap = useCallback(() => {
-    pendingVariantTapRef.current = false;
+    pendingVariantTapRef.current = null;
   }, []);
 
   const getVariantIdx = useCallback(
@@ -48,31 +47,31 @@ export function useCardTapQueue({ schedule, cardRef, activeLetterRef, hideWelcom
     [],
   );
 
-  const handleVariantPress = useCallback(() => {
+  const handleVariantPress = useCallback((direction: 1 | -1 = 1) => {
     hideWelcome();
     const letter = activeLetterRef.current;
     if (!letter) return;
-    const variants = alphabetFor(lang).LETTER_VARIANTS[letter] ?? [];
+    const variants = variantsByLetter[letter] ?? [];
     if (variants.length <= 1) return;
     if (cardBusyRef.current) {
       // Очередь макс 1: повторный тап только ставит флаг
-      pendingVariantTapRef.current = true;
+      pendingVariantTapRef.current = direction;
       return;
     }
-    variantCycleRef.current();
-  }, [hideWelcome, activeLetterRef]);
+    variantCycleRef.current(direction);
+  }, [hideWelcome, activeLetterRef, variantsByLetter]);
 
   // Выполняет один цикл смены варианта (busy-проверки уже пройдены).
   // Держится в ref: onDone → отложенный тап → новый цикл образует цикл
   // в зависимостях useCallback.
-  variantCycleRef.current = () => {
+  variantCycleRef.current = (direction) => {
     const letter = activeLetterRef.current;
     if (!letter) return;
-    const variants = alphabetFor(lang).LETTER_VARIANTS[letter] ?? [];
+    const variants = variantsByLetter[letter] ?? [];
     if (variants.length <= 1) return;
 
     playSfx('click');
-    const next = ((variantIndicesRef.current[letter] ?? 0) + 1) % variants.length;
+    const next = ((variantIndicesRef.current[letter] ?? 0) + direction + variants.length) % variants.length;
     const cycleId = ++variantCycleIdRef.current;
 
     cardBusyRef.current = true;
@@ -85,8 +84,9 @@ export function useCardTapQueue({ schedule, cardRef, activeLetterRef, hideWelcom
       if (variantCycleIdRef.current !== cycleId) return;
       cardBusyRef.current = false;
       if (pendingVariantTapRef.current && !cardBusyRef.current) {
-        pendingVariantTapRef.current = false;
-        variantCycleRef.current();
+        const queued = pendingVariantTapRef.current;
+        pendingVariantTapRef.current = null;
+        variantCycleRef.current(queued);
       }
     }, 700);
 

@@ -27,6 +27,7 @@ import { useCardTapQueue } from '../hooks/useCardTapQueue';
 import { useSparkNotes } from '../hooks/useSparkNotes';
 import { MIN_TAP, reportMissingVoice } from '../utils/studyHelpers';
 import { useAlphabet } from '../data/alphabetByLang';
+import { WEB_STUDY_VARIANTS } from '../data/studyVariants';
 import LetterCell from '../components/study/LetterCell';
 import DisplayCard, { type DisplayCardHandle } from '../components/study/DisplayCard';
 import FilterBar, { type FilterKey } from '../components/study/FilterBar';
@@ -39,10 +40,6 @@ import { styles } from '../components/study/studyStyles';
 import { useWelcomeVideo } from '../hooks/useWelcomeVideo';
 import { useLetterHint } from '../hooks/useLetterHint';
 import { useSkiaLoaded } from '../components/vocab/skiaLoad';
-
-/** Сколько миллисекунд буква «живёт» (анимация-ассоциация) перед привычным
- *  переворотом с видео - решение владельца 2026-11-30. */
-const LIVING_MS = 2000;
 
 import Animated, {
   Easing,
@@ -57,8 +54,11 @@ import {
   Text,
   TouchableOpacity,
   View,
+  type ViewStyle,
 } from 'react-native';
 
+/** Сколько миллисекунд буква «живёт» перед переворотом с видео. */
+const LIVING_MS = 2000;
 const HINT_LETTER_DELAY = 600;
 
 type PagerArrowProps = {
@@ -105,6 +105,7 @@ export default function StudyScreen() {
   const { schedule } = useTimers();
   const alphabet = useAlphabet();
   const lang = useLang();
+  const variantsByLetter = r.isWeb && lang === 'ru' ? WEB_STUDY_VARIANTS : alphabet.LETTER_VARIANTS;
 
   const {
     filterType,
@@ -169,7 +170,7 @@ export default function StudyScreen() {
     showLetterWord,
     showVariantWord,
     cancelPending: cancelPendingWordSpeak,
-  } = useLetterSpeech(schedule);
+  } = useLetterSpeech(schedule, variantsByLetter);
 
   const {
     isPendingVideo,
@@ -224,13 +225,17 @@ export default function StudyScreen() {
     cancelQueuedTap,
   } = useCardTapQueue({
     schedule,
+    variantsByLetter,
     cardRef,
     activeLetterRef,
     hideWelcome,
     onCycleDone: (letter, next) => {
+      if (r.isWeb) stopLetterSound();
       showVariantWord(letter, next);
-      bgGlow.value = 0.7; // мгновенная установка
-      bgGlow.value = withTiming(1, { duration: 400 }); // плавный переход 0.7→1
+      if (!r.isWeb) {
+        bgGlow.value = 0.7;
+        bgGlow.value = withTiming(1, { duration: 400 });
+      }
     },
   });
 
@@ -271,10 +276,10 @@ export default function StudyScreen() {
 
   const presentLetter = useCallback(
     (letter: string, variantIdx: number) => {
-      updateBgGlow(letter);
+      if (!r.isWeb) updateBgGlow(letter);
       showLetterWord(letter, variantIdx);
     },
-    [updateBgGlow, showLetterWord],
+    [r.isWeb, updateBgGlow, showLetterWord],
   );
 
   // ─── ЗВЕЗДА И ПРОГРЕСС ────────────────────────────────
@@ -324,7 +329,7 @@ export default function StudyScreen() {
       // P2-2: отложенный тап по карточке не должен «переехать» на новую букву
       cancelQueuedTap();
       presentLetter(letter, getVariantIdx(letter));
-      cardRef.current?.flash();
+      cardRef.current?.flash?.();
       fireSparks();
 
       const nextStudied = markStudied(letter);
@@ -372,6 +377,8 @@ export default function StudyScreen() {
       hideWelcome,
       reduceMotion,
       skiaReady,
+      alphabet.ALPHABET.length,
+      alphabet.VIDEO_MAP,
     ],
   );
 
@@ -411,10 +418,10 @@ export default function StudyScreen() {
         setActiveLetter(null);
       }
     },
-    [changeFilter, hideWelcome, cancelPendingWordSpeak],
+    [changeFilter, hideWelcome, cancelPendingWordSpeak, vowelSet],
   );
 
-  const activeVariants = activeLetter ? alphabet.LETTER_VARIANTS[activeLetter] ?? [] : [];
+  const activeVariants = activeLetter ? variantsByLetter[activeLetter] ?? [] : [];
   const activeVariantIdx = activeLetter ? variantIndices[activeLetter] ?? 0 : 0;
   const activeLetterColor = activeLetter ? LETTER_COLORS[activeLetter] : APP_THEME.accentBlue;
   // Большая буква карточки (2026-12-07): глубокая палитра «буква как текст»
@@ -425,7 +432,8 @@ export default function StudyScreen() {
     : APP_THEME.textPrimary;
 
   return (
-    <ScreenBackground preset="study">
+    // При смене ориентации фокус на букве не должен прокручивать фон за краем экрана.
+    <ScreenBackground preset="study" style={r.isWeb ? { overflow: 'clip' as ViewStyle['overflow'] } : undefined}>
       <Animated.View
         pointerEvents="none"
         style={[
@@ -617,7 +625,7 @@ export default function StudyScreen() {
               больше не может «уехать» под кнопки.
               Компактная шапка телефона: блок не рендерится - действия уже
               в топбаре (выше), вся высота отдаётся сетке. */}
-          {!compactHeaderRow && (
+          {!compactHeaderRow && !(r.isWeb && portraitPhone) && (
             <View
               style={[
                 styles.headerBlock,
@@ -664,6 +672,7 @@ export default function StudyScreen() {
               style={[
                 styles.content,
                 portraitPhone && { flexDirection: 'column' },
+                r.isWeb && portraitPhone && { rowGap: SIZES.paddingMd },
                 {
                   maxWidth: contentMaxW,
                   paddingHorizontal: paddingH,
@@ -695,7 +704,8 @@ export default function StudyScreen() {
                   skiaReady={skiaReady === true}
                   sizes={{ ...cardSizes, flex: 1, marginRight: 0 }}
                   onLayout={handleCardLayout}
-                  onPress={handleVariantPress}
+                  onPress={() => handleVariantPress()}
+                  onPrevious={() => handleVariantPress(-1)}
                 />
               </View>
 
