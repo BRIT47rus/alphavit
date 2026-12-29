@@ -1,11 +1,16 @@
 import {makeWalk} from './walk.js';
 import {readingPet,prizeIcon,readerPrizes,readingKey,readingRank} from './reader-pet.js';
 import {meet,greeting} from './pet-memory.js';
+import {welcomeSteps,takeStep,curtainGone} from './arrival.js';
 import {buildAtlas} from './atlas.js';
 import {createPost} from './mailroom.js';
+import {newParcelWaiting,rememberParcels} from './site-post.js';
 import {buildPlaces,rooms} from './places.js';
 import {parcel} from './book.js';
-import {metOnMap} from './map-friends.js';
+import {metOnMap,adventureKey} from './map-friends.js';
+import {gardenKeepsakes,newGardenMoment,putOnShelf,shelfTitles,sproutUrl} from './garden-keepsakes.js';
+import {windowGuests} from './window-guests.js';
+import {gardenCorner} from './garden-corner.js';
 import {createLife} from './life.js';
 import {createGarden,makeToy} from './garden.js';
 import {read,write,suffix,award,progress as book,gifts as prizes,currentProfile,profile} from './book.js';
@@ -770,8 +775,21 @@ function updateFlights(dt) {
 /* ------------------------------------------------------------------ */
 
 const bubble = { visible: false, timer: 0, duration: 1.6 };
+let discovery;
+
+function clearDiscovery(){
+  discovery?.classList.remove('is-discovery');
+  discovery=null;
+}
+
+function pointOut(button,point){
+  discovery=byId(button);
+  discovery.classList.add('is-discovery');
+  if(point&&!reduced.matches)spawnSparkles(point,7);
+}
 
 function showBubble(text, duration = 1600) {
+  clearDiscovery();
   catBubble.textContent = text;
   catBubble.classList.add('is-visible');
   bubble.visible = true;
@@ -781,6 +799,7 @@ function showBubble(text, duration = 1600) {
 }
 
 function hideBubble() {
+  clearDiscovery();
   bubble.visible = false;
   bubble.timer = 0;
   catBubble.classList.remove('is-visible');
@@ -912,6 +931,7 @@ function scheduleLayoutHud() {
 }
 
 function markInteracted(keepWalk=false) {
+  stopWelcome();
   if(keepWalk!==true)walk?.cancel();
   places?.stop(cat);habitClock=0;if(cat)cat.habit=null;
   quietTime=0;bringing=false;
@@ -931,9 +951,19 @@ function setDockBusy(on) {
 /*  Действия: покормить, погладить, подозвать, нарядить, звук          */
 /* ------------------------------------------------------------------ */
 
+let hatRequest;
+function loadGardenHat() {
+  // Пока панама закрыта или лежит в шкафу, она не нужна для первого кадра.
+  hatRequest ??= cat.loadAccessoryModel('daisy', 'assets/models/daisy.glb').catch(error => {
+    hatRequest = null;
+    console.warn(error);
+  });
+}
+
 function setEquipped(slot, itemId) {
   state.equipped[slot] = itemId;
   cat.equipItem(slot, itemId);
+  if (itemId === 'daisy') loadGardenHat();
   saveState();
   if(itemId)remember("Наряд · "+ACCESSORY_ITEMS[itemId].label);
   renderDressButtons();
@@ -1235,7 +1265,8 @@ function runAction(kind){
   else if(kind==='picture')showAlbum('art');
   else if(kind==='shelf')showAlbum('shelf');
   else if(kind==='pusha')location.assign('/priklyucheniya/');
-  else if(kind?.startsWith('story:'))location.assign(kind.slice(6)+'#read');
+  else if(kind==='wordOwl'||kind==='wordFlower')showAlbum('shelf');
+  else if(kind?.startsWith('story:'))location.assign(kind.slice(6)===sproutUrl?sproutUrl:kind.slice(6)+'#read');
   else if(kind?.startsWith('say:'))sayLetter(kind.slice(4));
   else if (kind === 'fly') catchFly();
   else if(kind==='roll') roll();
@@ -1480,13 +1511,14 @@ function earn(id) {
 
 let life,quietTime=0,greeted=false,bringing=false,tab='all',walkIndex=0;
 const panel=()=>byId('collection');
-const buttons=[['all','Все'],['wear','Наряды'],['play','Игрушки'],['home','Комната'],['garden','Сад'],['weather','Погода'],['album','Память']];
+const buttons=[['all','Все'],['wear','Наряды'],['play','Игрушки'],['home','Комната'],['garden','Двор'],['weather','Погода'],['album','Память']];
 const extras=[['cap','🧢','Кепка'],['crown','👑','Корона'],['bow','🎀','Бантик'],['daisy','🌼','Панама садовника']];
 function wardrobe(next='all'){
   if(busy||catching)return;
   stopToyPlay();tab=next;renderCollection();
   starsPill.classList.remove('has-gift');
   if(!panel().open)panel().showModal();
+  world.setPaused(true);
   panel().scrollTop=0;
 }
 function tile(parent,label,desc,action,on=false){
@@ -1524,7 +1556,7 @@ function renderCollection(){
   }
   if(tab==='album'){
     tile(list,'📷 Сфотографировать','Оставить в альбоме',()=>{
-      const ok=remember((outdoors?'В саду':'Дома')+' · '+(ACCESSORY_ITEMS[state.equipped.head]?.label||'Буквоша'),true);
+      const ok=remember((outdoors?'Во дворе':'Дома')+' · '+(ACCESSORY_ITEMS[state.equipped.head]?.label||'Буквоша'),true);
       if(ok)wardrobe('album');else showToast('Не хватает места для фото');
     });
     for(const entry of read('memories',[])){
@@ -1541,11 +1573,11 @@ function renderCollection(){
   }
   if(tab==='weather'){
     for(const [id,title] of [['auto','📅 Календарь'],['spring','🌸 Весна'],['summer','☀ Лето'],['autumn','🍁 Осень'],['winter','❄ Зима']]){
-      tile(list,title,'Время года',()=>{life.choose('season',id);life.choose('weather','auto');panel().close();if(!outdoors)switchPlace(true)},(life.prefs.season||'auto')===id);
+      tile(list,title,'Время года',()=>{life.choose('season',id);life.choose('weather','auto');panel().close()},(life.prefs.season||'auto')===id);
     }
     for(const [key,value,label] of [['time','auto','🕒 По часам'],['weather','auto','🍂 По сезону'],['time','day','☀️ День'],['time','night','🌙 Ночь'],['weather','clear','🌤 Ясно'],['weather','rain','🌧 Дождь'],['weather','snow','❄️ Снег']]){
-      tile(list,label,key==='time'?'Время суток':'В саду',()=>{
-        life.choose(key,value);panel().close();if(key==='weather'&&!outdoors)switchPlace(true);
+      tile(list,label,key==='time'?'Время суток':outdoors?'Во дворе':'За окном',()=>{
+        life.choose(key,value);panel().close();
       },(life.prefs[key]||'auto')===value);
     }
     return;
@@ -1568,6 +1600,7 @@ function renderCollection(){
     }
   }
   if(tab==='all'||tab==='wear'){
+    if (read('watered', false)) loadGardenHat();
     if(tab==='wear'){
       for(const [id,title] of [['Wash','🫧 Умыться'],['Scratch','🐾 Почесать ушко'],['Stretch','☀ Потянуться']])
         tile(list,title,'Попробовать',()=>{panel().close();markInteracted();cat.cancelWalk();cat.gesture(id)});
@@ -1639,8 +1672,32 @@ function celebrateLetters(){
   const fresh=letters.filter(x=>!known.includes(x));
   if(!fresh.length)return false;
   write('metLetters',letters);const text='Новая буква · '+fresh.at(-1);
-  remember(text);cat.celebrate(.92);showBubble(text+' ⭐',3100);
-  spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()),5);return true;
+  remember(text);showBubble(text+' ⭐',3100);
+  if(!reduced.matches){cat.celebrate(.92);spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()),5)}
+  return true;
+}
+let guests,gardenMoment='',gardenChanged=false;
+function syncGarden(){
+  const items=gardenKeepsakes();
+  guests.sync(items);
+  gardenMoment=newGardenMoment(items);
+}
+function celebrateGarden(){
+  const text=gardenMoment;
+  if(!text||outdoors||area!=='hall'||currentProfile()!==profile)return false;
+  gardenMoment='';gardenChanged=false;
+  const {count,book,owl}=gardenKeepsakes();
+  const before=read('gardenMoments');
+  write('gardenMoments',{count,book,owl});
+  remember(text);showBubble(text,3400);
+  const parcel=owl&&mail.pending&&newParcelWaiting();
+  pointOut(parcel?'postButton':'albumBtn',guests.atWindow());
+  if(!owl&&count>0&&Math.min(2,count)>(before.count||0))guests.landFlower();
+  if(parcel)rememberParcels();
+  if(!reduced.matches){
+    cat.faceYaw(.68);cat.celebrate(.72);
+  }
+  return true;
 }
 function celebrateReading(){
   const rank=readingRank(read(readingKey));
@@ -1654,33 +1711,64 @@ function celebrateReading(){
   }
   return true;
 }
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let steps=[],welcome,interrupted=false;
+function stopWelcome(){
+  interrupted=true;
+  if(steps.length){
+    steps.length=0;
+    if(cat?._move?.autonomous)cat.cancelWalk();
+  }
+  clearDiscovery();
+}
+function welcomeHome(){
+  if(!greeted){
+    greeted=true;
+    if(currentProfile()!==profile)return;
+    welcome=greeting(read(readingKey));
+    meet();
+    if(interrupted||hasInteracted||outdoors||area!=='hall')return;
+    steps=welcomeSteps({search:location.search,familiar:welcome.familiar,
+      garden:!!gardenMoment,parcel:mail.pending&&newParcelWaiting(),reduced:reduced.matches});
+  }
+  if(!steps.length||bubble.visible||cat.state!=='idle')return;
+  if(currentProfile()!==profile||outdoors||area!=='hall')return stopWelcome();
+  const action=takeStep(steps,cat,walk,reduced.matches);
+  if(!action)return;
+  if(action==='notice'){
+    if(celebrateGarden())return;
+    if(mail.pending&&newParcelWaiting()){
+      showBubble('Тебе посылка! 📬',3400);
+      pointOut('postButton',places.details.letterBox.getWorldPosition(new THREE.Vector3()));
+      rememberParcels();
+      if(!reduced.matches){cat.faceYaw(.68);cat.celebrate(.72)}
+      return;
+    }
+    if(celebrateReading()||celebrateLetters())return;
+  }
+  const hug=action==='hug';
+  showBubble(hug||welcome.far||welcome.stroked?welcome.hello:welcome.recall||welcome.hello,hug?1500:3200);
+  if(!reduced.matches){
+    if(welcome.familiar){
+      cat.celebrate(.65);
+      spawnHearts(cat.getHeadWorldPosition(new THREE.Vector3()),4);
+      if(welcome.pose==='cuddle')atlas?.magic.love();
+    }else cat.celebrate(.57);
+  }
+}
 function companion(dt,t){
   life.update(dt,t,outdoors);
-  byId('sleepBtn').textContent=cat.sleeping||cat.bedtime?'☀ Встать':'🌙 Спать';
+  const sleep=byId('sleepBtn'),label=cat.sleeping||cat.bedtime?'☀ Встать':'🌙 Спать';
+  if(sleep.textContent!==label)sleep.textContent=label;
   if(walk?.protects){
     audio.atmosphere(dt,cat.state==='walk',outdoors,life.weather,life.night);
     return
   }
   habits(dt);
-  if(places.riding||cat.habit||!loaderHidden||busy||catching||cat.bedtime||cat.sleeping||toy.isPlaying||chasing>0||document.hidden)return;
+  if(places.riding||cat.habit||!roomVisible||busy||catching||cat.bedtime||cat.sleeping||toy.isPlaying||chasing>0||document.hidden)return;
   if(document.querySelector('dialog[open]'))return;
-  if(!greeted){
-    greeted=true;
-    const hello=greeting(read(readingKey));
-    meet();
-    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(!hasInteracted&&!outdoors&&area==='hall'&&!still)cat.moveTo(.76,1.17,{speed:2.55,faceYaw:.68});
-    if(!hasInteracted&&!celebrateReading()&&!celebrateLetters()){
-      const text=hello.far||hello.stroked?hello.hello:hello.recall||hello.hello;
-      showBubble(mail?.pending?'Письмо для тебя! 📬':text,3200);
-      if(!still){
-        if(hello.pose==='cuddle'){
-          atlas?.magic.love();
-          spawnHearts(cat.getHeadWorldPosition(new THREE.Vector3()),4);
-        }else cat.celebrate(.57);
-      }
-    }
-  }
+  if(!greeted||steps.length){welcomeHome();return}
+  if(gardenChanged&&gardenMoment&&!bubble.visible&&cat.state==='idle')celebrateGarden();
   if(bringing){
     const p=cat.group.position;
     rolling.ball.position.set(p.x+.49*Math.sin(cat.group.rotation.y),.72,p.z+.49*Math.cos(cat.group.rotation.y));
@@ -1754,11 +1842,11 @@ function switchPlace(next,key='hall'){
   document.body.classList.toggle('outside',next);
   hideBubble();
   byId('albumBtn').textContent=next?'🌳 Буквы':'📚 Полка';
-  byId('exit').textContent=next?'🏠 Домой':'🌳 В сад';
+  byId('exit').textContent=next?'🏠 Домой':'🌳 Во двор';
   byId('hunt').hidden=!next;
   byId('sleepBtn').hidden=next;
   byId('wardrobe').textContent=next?'🌷 Уход':'👕 Шкаф';
-  document.querySelector('.brand__title').textContent=next?'Сад котёнка':key==='hall'?'Комната котёнка':rooms[key][1];
+  document.querySelector('.brand__title').textContent=next?'Двор котёнка':key==='hall'?'Комната котёнка':rooms[key][1];
   cat.moveTo(0,.35,{speed:3,faceYaw:ROOM_LAYOUT.catFacingYaw});
   world.resetCamera(false);
   if(next)showBubble('Лови бабочку! 🦋');
@@ -1816,7 +1904,7 @@ function schoolGifts(list){
     const el=document.createElement(open?'button':'a');
     el.innerHTML='<span>'+icon+'</span><strong>'+label+'</strong>';
     const caption=document.createElement('small');
-    caption.textContent=open?(active?'✓ Убрать':slot?'Надеть':outsideItems.includes(id)?'В сад':'Выбрать'):task+' · '+Math.min(stats[field],goal)+'/'+goal+' →';
+    caption.textContent=open?(active?'✓ Убрать':slot?'Надеть':outsideItems.includes(id)?'Во двор':'Выбрать'):task+' · '+Math.min(stats[field],goal)+'/'+goal+' →';
     el.append(caption);
     if(!open){
       el.href=url.startsWith('/')&&!location.pathname.startsWith('/kot/')?'https://bukwosha.ru'+url:url;
@@ -1868,11 +1956,11 @@ function showAlbum(type){
     const corner=document.createElement('div'),perks=document.createElement('section');
     corner.className='bk-corner';
     const welcome=greeting(plan);
-    const pet=readingPet(welcome.pose);
+    const pet=readingPet(gardenMoment?'wave':welcome.pose);
     const speech=document.createElement('p');
     speech.className='bk-memory';
     speech.setAttribute('role','status');
-    speech.textContent=welcome.far?welcome.hello:welcome.recall||welcome.hello;
+    speech.textContent=gardenMoment||(welcome.far?welcome.hello:welcome.recall||welcome.hello);
     pet.addEventListener('click',()=>speech.textContent=welcome.reply);
     if(!document.hidden)meet();
     corner.append(pet,perks);
@@ -1888,6 +1976,11 @@ function showAlbum(type){
     const lesson=add(plan.active?'Продолжить занятие':'Читать вместе',()=>location.assign('/skazki/moya-kniga/'));
     perks.append(document.createElement('br'),lesson);
     body.append(speech,corner);
+    body.append(gardenCorner({
+      onFlower:()=>{syncGarden();pet.react('cuddle');speech.textContent='Как уютно у окна!'},
+      weather:()=>{dialog.close();wardrobe('weather')},
+      post:()=>{dialog.close();mail.open('garden-quest')}
+    }));
     const trip=add('Приключения Буквоши',()=>location.assign('/priklyucheniya/'));
     if(metOnMap('hare')){
       const photo=new Image(110,88);
@@ -1895,10 +1988,11 @@ function showAlbum(type){
       trip.prepend(photo);
     }
     window.BukwoshaJourney?.shelf(add);
+    nav('Книга на память','/kniga-na-pamyat/');
     const books=document.createElement('div');books.className='album-books';body.append(books);
     const buttons=new Map();
-    for(const [url,name] of Object.entries(read('shelf'))){
-      if(!/^\/skazki\/[\w/-]+\/$/.test(url))continue;
+    for(const [url,name] of shelfTitles()){
+      if(url===sproutUrl)continue;
       const b=add(name,()=>location.assign(url+'#read'));books.append(b);buttons.set(url,b);
     }
     if(buttons.size)fetch('/js/tales.json').then(r=>r.json()).then(tales=>{
@@ -1979,6 +2073,9 @@ function openParcel(items){
 }
 function homeSetup(){
   places=buildPlaces(room,yard);
+  window.addEventListener('pointerdown',stopWelcome,true);
+  window.addEventListener('keydown',stopWelcome,true);
+  reduced.addEventListener?.('change',()=>{if(reduced.matches&&steps.length&&cat._move?.autonomous)cat.cancelWalk()});
   byId('doors').onclick=roomMenu;byId('doIt').onclick=activity;
   canvas.addEventListener('pointermove',e=>{
     if(e.buttons||e.pointerType==='touch')return;
@@ -1991,7 +2088,7 @@ function homeSetup(){
 }
 function habits(dt){
   audio.atmosphere(dt,cat.state==='walk',outdoors,life.weather,life.night);
-  if(document.querySelector('dialog[open]')||!loaderHidden||busy||cat.sleeping||cat.bedtime||places.riding||cat.state!=='idle'||toy.isPlaying||cat.habit||document.hidden)return;
+  if(!roomVisible||steps.length||bubble.visible||busy||cat.sleeping||cat.bedtime||places.riding||cat.state!=='idle'||toy.isPlaying||cat.habit||document.hidden||document.querySelector('dialog[open]'))return;
   habitClock+=dt;
   if(habitClock>8){
     habitClock=0;
@@ -2007,14 +2104,30 @@ function initWorlds(){
   window.addEventListener('storage',e=>{if(e.key==='bukwosha_family'||e.key===null)checkFamily()});
   window.addEventListener('pageshow',checkFamily);
   yard=createGarden(world.scene,room.group);
+  putOnShelf();
+  guests=windowGuests(room,yard.inside);
+  syncGarden();
+  function refreshGarden(){
+    if(currentProfile()!==profile)return checkFamily();
+    syncGarden();
+    gardenChanged=!!gardenMoment;
+    if(byId('album').open&&byId('albumContent').querySelector('.garden-corner'))showAlbum('shelf');
+  }
+  window.addEventListener('storage',e=>{
+    if(e.key===adventureKey+suffix||e.key==='gardenWindow'+suffix)refreshGarden();
+  });
+  window.addEventListener('pageshow',e=>{if(e.persisted)refreshGarden()});
   life=createLife(world,room,yard);
   homeSetup();
   window.addEventListener('pet:parcel',e=>openParcel(e.detail));
   arrange();
   byId('sleepBtn').onclick=restKitten;
   byId('wardrobe').onclick=()=>wardrobe(outdoors?'garden':'wear');
-  cat.loadAccessoryModel('daisy','assets/models/daisy.glb').catch(console.warn);
-  window.addEventListener('focus',()=>{if(!busy&&!cat.sleeping)celebrateLetters()});
+  if (state.equipped.head === 'daisy') loadGardenHat();
+  window.addEventListener('focus',()=>{
+    if(roomVisible&&greeted&&!steps.length&&!bubble.visible&&!busy&&!cat.sleeping&&cat.state==='idle'
+      &&!mail?.active&&!atlas?.occupied&&!walk?.protects&&currentProfile()===profile&&!document.querySelector('dialog[open]'))celebrateLetters();
+  });
   rolling=makeToy(world.scene);
   toy.original=[...toy.lureGroup.children];
   toy.star=new THREE.Group();
@@ -2092,6 +2205,7 @@ function initWorlds(){
   window.addEventListener('focus',()=>{if(byId('collection').open)renderCollection();});
 }
 function updateWorlds(dt,t){
+  if(roomVisible&&!outdoors&&area==='hall'&&!document.querySelector('dialog[open]'))guests.update(dt,t);
   if(outdoors)yard.update(t);
   if(!walk?.frozen)rolling.update(dt);
   if(chasing>0){
@@ -2114,6 +2228,7 @@ function updateWorlds(dt,t){
 
 function wireHud() {
   initWorlds();
+  panel().addEventListener('close', () => world.setPaused(panel().open));
   starsPill.onclick = () => {
     wardrobe();
   };
@@ -2174,7 +2289,7 @@ function wireLayout() {
 /* ------------------------------------------------------------------ */
 
 let loaderHidden = false;
-let startupVisualsReady = false;
+let roomVisible = false;
 
 function hideLoader() {
   if (loaderHidden) return;
@@ -2182,15 +2297,10 @@ function hideLoader() {
   window.dispatchEvent(new Event('kitten:ready'));
   loaderEl.querySelector('button')?.remove();
   loaderEl.classList.add('is-hidden');
+  curtainGone(loaderEl).then(()=>{roomVisible=true});
   const q=new URLSearchParams(location.search);
   if(q.has('mail')&&mail)mail.open(q.get('mail'));
   else atlas?.boot(q);
-}
-
-function settleStartupVisuals() {
-  if (startupVisualsReady) return;
-  startupVisualsReady = true;
-  hideLoader();
 }
 
 /**
@@ -2199,16 +2309,15 @@ function settleStartupVisuals() {
  * котёнком; модель, догрузившаяся позже, всё равно аккуратно встанет на его место.
  */
 function autoLoadCatModel() {
-  if (!cat) {
-    settleStartupVisuals();
-    return;
-  }
   let settled = false;
   const finish = () => {
     if (settled) return;
     settled = true;
-    settleStartupVisuals();
+    // Не компилируем материалы временного котёнка под заставкой.
+    // Убираем её только после первого отрисованного кадра.
+    world.start(frame, hideLoader);
   };
+  if (!cat) return finish();
   const timer = window.setTimeout(finish, CAT_MODEL_WAIT_MS);
   cat.loadModel(CAT_MODEL_URL)
     .catch((error) => {
@@ -2221,7 +2330,6 @@ function autoLoadCatModel() {
 }
 
 function frame(dt, time) {
-  if (byId("collection").open) return;
   if(atlas?.trip.active){
     atlas.tick(dt,time,false);cat.update(dt);updateParticles(dt);
     if(bubble.visible){bubble.timer+=dt;if(bubble.timer>=bubble.duration)hideBubble();else positionBubble()}
@@ -2240,6 +2348,7 @@ function frame(dt, time) {
     toy.update(dt);
     updateToyPlay(dt);
   }
+  if(!roomVisible||steps.length)cat.idleTime=0;
   cat.update(dt);
   places.tick(dt,time,cat,outdoors);
   walk?.update(dt,time);
@@ -2256,8 +2365,6 @@ function frame(dt, time) {
     if (bubble.timer >= bubble.duration) hideBubble();
     else positionBubble();
   }
-
-  if (!loaderHidden && startupVisualsReady) hideLoader();
 }
 
 function showBootError(error) {
@@ -2269,6 +2376,10 @@ function showBootError(error) {
   if (text) text.textContent = 'Не удалось запустить 3D-комнату. Обновите страницу или включите WebGL.';
   const dots = loaderEl.querySelector('.loader__dots');
   if (dots) dots.style.display = 'none';
+  loaderEl.classList.add('garden-fallback');
+  loaderEl.append(readingPet('wave'),gardenCorner());
+  const retry=document.createElement('button');
+  retry.textContent='Повторить запуск 3D';retry.onclick=()=>location.reload();loaderEl.append(retry);
 }
 
 function init() {
@@ -2314,10 +2425,7 @@ function init() {
   wireLayout();
   layoutHud();
 
-  world.start(frame);
   window.__bukwoshaCatRoomBooted = true;
-  // Сцена уже крутится под сплэшем; loader снимется, когда модель кота загрузится
-  // (или по таймауту — тогда стартуем с процедурным котёнком).
   autoLoadCatModel();
 }
 

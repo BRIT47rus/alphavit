@@ -56,6 +56,6 @@ export function greeting(plan={},memory=read(memoryKey),now=new Date()){
   else if(stage>=3)hello='Привет, друг!';
   else if(gap===1&&stroked)hello='Мур-р! Погладишь?';
   const pose=!familiar?'wave':far||stage>=3||stroked?'cuddle':stage>=1?'wave':'read';
-  return {hello,pose,stage,recall,stroked,far,
+  return {hello,pose,stage,recall,stroked,far,familiar,
     reply:['Мур-р!','Спасибо за ласку!','Мне с тобой уютно!','Мур-р, мой друг!'][stage]};
 }

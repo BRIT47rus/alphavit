@@ -5,16 +5,24 @@ export const gold=0xffbb39,red=0xe95054,rose=0xff96a9,ink=0x343055,blue=0x5184da
 const sides=[-1,1],{sin,cos,PI}=Math;
 export {group,box,ball,cyl,ring,star,eyes,paw,letter};
 export function friend(kind){
-  const root=new T.Group(),body=group(root),head=group(body,0,.91,0),arms=[],ears=[];
+  const root=new T.Group(),hips=group(root),body=group(hips),head=group(body,0,.91,0),arms=[],ears=[],feet=[];
+  const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const bunny=kind==='hare',owl=kind==='owl',pup=kind==='pup',ice=kind==='penguin',nut=kind==='squirrel';
   const base={hare:white,owl:plum,pup:0xe9a052,penguin:ink,squirrel:0xee7334}[kind];
   const trim={hare:rose,owl:0x735394,pup:0x975037,penguin:blue,squirrel:wood}[kind];
   ball(body,base,0,.48,0,.386,.455,.338);ball(body,ivory,0,.449,.156,.316,.376,.235);
   ball(head,base,0,.085,0,.492,.452,.404);
   for(const s of sides){
-    const arm=group(body,s*.334,.688,0);arms.push(arm);
-    ball(arm,base,0,-.139,0,.122,.212,.12);
-    ball(body,ice||owl?gold:base,s*.208,.122,.112,.166,.119,.212);
+    const shoulder=group(body,s*.334,.688,0);
+    const elbow=group(shoulder,0,-.156,0),wrist=group(elbow,0,-.124,0);
+    arms.push({shoulder,elbow,wrist});
+    ball(shoulder,base,0,-.071,0,.105,.15,.105);
+    ball(elbow,base,0,-.054,0,.097,.132,.093);
+    ball(wrist,base,0,0,0,.112,.11,.105);
+    if(bunny||pup||nut)ball(wrist,rose,0,-.018,.09,.056,.046,.023);
+    const foot=group(hips,s*.208,.122,.112);
+    feet.push(foot);
+    ball(foot,ice||owl?gold:base,0,0,0,.166,.119,.212);
     if(bunny||pup||nut||owl){
       const ear=group(head,s*(pup?.417:.237),.394,0);ears.push(ear);
       if(owl||nut)cyl(ear,trim,0,.078,0,.155,.295,.018);
@@ -30,21 +38,48 @@ export function friend(kind){
     if(owl)ring(head,gold,s*.192,.098,.403,.166,.021);
   }
   if(owl)box(head,gold,0,.121,.4,.077,.03,.03);
-  eyes(head,.186,.103,.394,.071);
+  const gaze=group(head,0,.103,.394);
+  eyes(gaze,.186,0,0,.071);
+  const tail=group(body,0,.438,-.346);
+  if(pup)ball(tail,trim,.34,.06,0,.31,.088,.09).rotation.z=.22;
   if(!owl&&!ice)ball(head,ivory,0,-.067,.364,.194,.127,.099);
   ball(head,owl||ice?gold:bunny?rose:ink,0,-.016,.466,.079,.053,.044);
   if(nut)for(let i=0;i<8;i++){
     const a=i*.305;
-    ball(body,i<6?base:ivory,.18+.455*sin(a),.438+i*.123,-.346-.24*sin(a),.152+i*.017);
+    ball(tail,i<6?base:ivory,.18+.455*sin(a),i*.123,-.24*sin(a),.152+i*.017);
   }
   if(ice){cyl(head,red,0,.502,0,.336,.289,.115);ball(head,white,0,.685,0,.103);cyl(head,white,0,.389,0,.392,.094)}
   ring(body,ice?red:bunny?jade:gold,0,.627,0,.35,.048).rotation.x=PI/2;
   star(body,0,.553,.407,.106,gold);
+  const pace={hare:1,pup:1.19,owl:.63,penguin:.78,squirrel:1.28}[kind]??1;
   return {root,pose(t,wave=0){
-    head.rotation.z=.112*sin(t*1.98);head.rotation.y=.205*cos(t*1.48);
-    body.position.y=.014*sin(t*3)+wave*.183*Math.abs(sin(t*6));
-    arms.forEach((a,i)=>{a.rotation.x=-.38-.12*cos(i+t*2);a.rotation.z=sides[i]*(.23+(i?wave*(1.98+.46*sin(t*9)):.11))});
-    ears.forEach((a,i)=>a.rotation.z=sides[i]*(pup?2.994+.154*cos(t*2+i):.215+.086*sin(t*2.7+i)))
+    if(reduce?.matches){t=0;wave=0}
+    t*=pace;
+    const blink=Math.max(0,1-Math.abs(t%3.73-2.69)/.122);
+    gaze.scale.y=1-.94*blink;
+    gaze.position.x=.009*sin(t*1.48+.38);
+    tail.rotation.z=(nut ? .113 : .52)*sin(t*(nut ? 3.14 : 9.33)-.41);
+    const lift=(owl ? .26 : ice ? .43 : 1)*wave*sin(t*5.4)**2;
+    const bend=wave*cos(t*5.4)**8;
+    hips.position.y=.165*lift;
+    body.scale.y=1+.016*sin(t*3)-.066*bend+.029*lift;
+    body.rotation.z=.043*sin(t*2.12)-.07*wave+(ice ? .134*sin(4*t) : 0);
+    body.rotation.y=.082*sin(t*1.48-.35);
+    head.rotation.z=(owl ? .23 : .10)*sin(t*1.98-.26)+.06*wave;
+    head.rotation.y=.15*cos(t*1.48);
+    head.rotation.x=.075*wave*sin(t*5.4-.5);
+    arms.forEach(({shoulder,elbow,wrist},i)=>{
+      const side=sides[i],hello=i?wave:0;
+      shoulder.rotation.x=-.24-.08*cos(i+t*2);
+      shoulder.rotation.z=side*(.32+hello*(1.31+.14*sin(t*9))+.21*lift);
+      elbow.rotation.x=-.38-.09*cos(i+t*2-.45);
+      elbow.rotation.z=side*(.08+hello*(.69+.38*sin(t*9-.52)));
+      wrist.rotation.z=side*hello*.35*sin(t*9-1);
+      wrist.rotation.x=.18+hello*.39;
+      feet[i].rotation.x=lift*(.24+side*.12);
+      feet[i].rotation.z=side*.19*lift;
+    });
+    ears.forEach((a,i)=>a.rotation.z=sides[i]*(pup?2.994+.154*cos(t*2+i):.215+.086*sin(t*2.7+i)+.105*wave*sin(t*5.4-.81-i*.22)))
   }}
 }
 export function outfit(kind){

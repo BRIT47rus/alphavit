@@ -61,9 +61,53 @@ export function ambience(ctx){
      renderer.setRenderTarget(rt);renderer.render(world.scene,camera);
    }finally{renderer.setRenderTarget(lastRT);hide.forEach(obj=>obj.visible=true)}
  }
+ // Draw precipitation on the existing pane. The 3D particles live outdoors.
+ function precipitation(t,rain){
+   if(rain){
+     const shade=paint.createLinearGradient(0,0,0,254);
+     shade.addColorStop(0,life.night?'rgba(26,35,79,.75)':'slategray');
+     shade.addColorStop(.33,life.night?'rgba(42,49,98,.38)':'lightsteelblue');
+     shade.addColorStop(1,'rgba(40,70,122,.24)');
+     paint.fillStyle=shade;
+     paint.beginPath();paint.moveTo(0,0);paint.lineTo(320,0);paint.lineTo(320,254);paint.lineTo(0,254);paint.fill();
+     paint.fillStyle=life.night?'rgba(79,92,151,.84)':'rgba(115,142,176,.85)';
+     for(let i=0;i<8;i++){
+       paint.beginPath();paint.ellipse(i*52-20+11*sin(t*.4),5+9*cos(i*4),48,41,0,0,2*PI);paint.fill();
+     }
+   }else{
+     paint.fillStyle=life.night?'lightsteelblue':'aliceblue';
+     for(let i=0;i<5;i++){
+       paint.beginPath();paint.ellipse(i*86,266+16*sin(i*5),98,48,0,0,2*PI);paint.fill();
+     }
+   }
+   for(let layer=0;layer<2;layer++){
+     paint.beginPath();
+     for(let i=0;i<26;i++){
+       const y=(i*167+layer*89+t*(rain?151+layer*85:26+layer*15))%288-18;
+       const x=(i*79+layer*135+67)%369-18+(rain?-y*.18:12*sin(t+i));
+       if(rain){
+         const length=11+layer*7;
+         paint.moveTo(x,y);paint.lineTo(x-length*.18,y+length);
+       }else{
+         const radius=2.3+layer*1.6;
+         paint.moveTo(x+radius,y);paint.arc(x,y,radius,0,2*PI);
+       }
+     }
+     if(rain){
+       paint.lineCap='round';paint.lineWidth=2+layer;
+       paint.strokeStyle=layer?'aliceblue':life.night?'steelblue':'rgba(48,93,154,.58)';paint.stroke();
+     }else{
+       paint.lineWidth=1.6;paint.strokeStyle='rgba(78,128,183,.5)';paint.stroke();
+       paint.fillStyle=layer?'white':'rgba(241,250,255,.77)';paint.fill();
+     }
+   }
+ }
+ let lastWeather,lastNight,lastReduced;
  function windowView(t){
    paint.clearRect(0,0,320,254);
-   if(life.night){
+   if(life.weather==='rain'||life.weather==='snow'){
+     precipitation(t,life.weather==='rain');
+   }else if(life.night){
      const u=(t/6)%1;
      const x=346-u*391,y=27+114*u;
      const g=paint.createLinearGradient(x,y,x+72,y-24);
@@ -134,7 +178,11 @@ export function ambience(ctx){
    sunny.position.set(-.23+1.48*cos(slow*.87),0,-.248+1.131*sin(slow*1.14));
    if(out)return;
    clock-=dt;
-   if(clock<=0){windowView(slow);clock=gentle.matches?6:.117}
+   if(clock<=0||lastWeather!==life.weather||lastNight!==life.night||lastReduced!==gentle.matches){
+     windowView(slow);
+     lastWeather=life.weather;lastNight=life.night;lastReduced=gentle.matches;
+     clock=gentle.matches?Infinity:life.weather==='rain'?.08:.117;
+   }
    light.visible=room.sun.visible&&!gentle.matches;
    if(light.visible){
      for(let i=0;i<dots.length;i+=3){

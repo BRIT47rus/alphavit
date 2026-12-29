@@ -1,8 +1,8 @@
 import {echoes} from './passport.js';
 import * as T from 'three';
 import {read,write,profile,currentProfile} from './book.js';
-import {gameCount,cards,cardFor,sections,zones,playUrl} from './post.js';
-import {deliveries,unopened,openMail} from './mailstore.js';
+import {gameCount,cards,sections,zones} from './post.js';
+import {cardFor,playUrl,deliveries,unopened,openMail,gardenCard} from './site-post.js';
 import {createToy,giftBox,makePreviews,makeEffects} from './toymaker.js';
 
 const by=id=>document.getElementById(id);
@@ -39,7 +39,9 @@ export function createPost({world,cat,audio,places,shadow,stage,canStart,travel,
   function stock(){
     if(roomNow()!=='attic')return;
     const ids=read('petPostSeen',[]);
-    const shown=Array.isArray(ids)?ids.filter(id=>owned.has(id)).slice(-items.length):[];
+    const opened=Array.isArray(ids)?ids.filter(id=>owned.has(id)&&id!==gardenCard.id):[];
+    if(owned.has(gardenCard.id)&&!pending.has(gardenCard.id))opened.push(gardenCard.id);
+    const shown=opened.slice(-items.length);
     items.forEach((stamp,i)=>{
       const card=cardFor(shown[i]);
       places.gems[i].visible=!card;
@@ -79,7 +81,7 @@ export function createPost({world,cat,audio,places,shadow,stage,canStart,travel,
     stock();
     const zone=roomNow(),id=presents[zone];
     const c=cardFor(id);
-    display(owned.has(id)&&c?.zone===zone?c:null)
+    display(owned.has(id)&&!pending.has(id)&&c?.zone===zone?c:null)
   }
   function open(id,section){
     if(!canStart())return;
@@ -117,7 +119,7 @@ export function createPost({world,cat,audio,places,shadow,stage,canStart,travel,
       const idx=i-1;
       const b=button(txt,()=>{
         tab=idx;
-        const next=idx===-1?cardFor([...pending].at(-1))||cards.find(c=>owned.has(c.id)):cards.find(c=>c.section===idx);
+        const next=idx===-1?cardFor([...pending].at(-1)??[...owned].at(-1)):cards.find(c=>c.section===idx);
         choose(next||chosen);
         by('mailTabs').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
       });

@@ -18,8 +18,11 @@
       }
     }
   </script>
+  <link rel="modulepreload" href="./vendor/three.core.js">
   <link rel="modulepreload" href="./vendor/three.module.js">
+  <link rel="modulepreload" href="./vendor/addons/loaders/GLTFLoader.js">
   <link rel="modulepreload" href="./src/main.js">
+  <link rel="preload" as="fetch" href="./assets/models/kitten.glb" crossorigin="anonymous">
   <link rel="stylesheet" href="./src/voyage.css">
   <link rel="stylesheet" href="./src/mail.css">
   <link rel="stylesheet" href="./src/reader-pet.css">
@@ -128,7 +131,7 @@
         <button id="toAtlas" aria-haspopup="dialog">✨ Мир</button>
         <button id="doors">🚪 Комнаты</button>
         <button id="doIt" hidden></button>
-        <button id="exit">🌳 В сад</button>
+        <button id="exit">🌳 Во двор</button>
         <button id="hunt" hidden>🦋 Лови</button>
         <button id="albumBtn">📚 Полка</button>
         <button id="wardrobe">👕 Шкаф</button>

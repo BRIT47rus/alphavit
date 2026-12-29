@@ -41,7 +41,8 @@ export function furnish({areas,group,ball,box,mesh,bear,garden,sand,plot}){
     mint=0x83ddbc,blue=0x5495d7,peach=0xffad74,pink=0xf992a2,wood=0xb46a48;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   // The wall postbox stays in the hall. Only an unopened parcel makes the letter fly.
-  const post=group(hall,-3.78,1.96,2.13);
+  // Leave the three book positions clear, including the cover nearest the clock.
+  const post=group(hall,-3.78,1.88,-.65);
   post.rotation.y=Math.PI/2;post.userData.interactive='postbox';
   box(post,wood,0,0,0,1.1,.78,.22);
   box(post,berry,0,0,.14,1.07,.75,.22);

@@ -754,7 +754,7 @@ button {
   text-align: center;
   background: radial-gradient(circle at 50% 40%, #fffaf0 0%, #ffe7d0 58%, #ffd6bf 100%);
   color: var(--ink);
-  transition: opacity 0.45s ease, visibility 0.45s ease;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
 }
 
 .loader.is-hidden {
@@ -852,6 +852,20 @@ button {
 .loader.is-error .loader__cat { animation: none; filter: grayscale(0.45); }
 .loader.is-error .loader__paw { display: none; }
 .loader.is-error .loader__text { max-width: 30ch; line-height: 1.3; }
+.loader.garden-fallback{display:block;overflow:auto;touch-action:pan-y;padding:16px}
+.garden-fallback .loader__cat{display:none}
+.garden-fallback .loader__text{margin:auto}
+.garden-fallback .bk-pet{width:120px;margin:0 auto}
+.garden-fallback button:not(.bk-pet){min-height:44px;min-width:44px;margin:3px;padding:8px 12px;border:0;border-radius:16px;font:inherit;cursor:pointer;background:mintcream;color:darkslategray}
+.garden-fallback button[aria-pressed=true]{outline:2px solid teal}
+.garden-corner{padding:12px 6px;margin:12px auto;max-width:400px;border-radius:18px;background:bisque;color:var(--ink);text-align:center}
+.garden-corner p{margin:8px auto;font-size:16px}
+.garden-pane{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:floralwhite;border:4px solid floralwhite;border-radius:19px 19px 5px 5px;width:min(190px,94%);margin:10px auto;box-shadow:0 4px 0 peru;overflow:hidden}
+.garden-pane span{display:grid;place-items:center;min-height:40px;font-size:30px;line-height:1;background:skyblue}
+.garden-pane span:nth-child(n+3){background:linear-gradient(lightblue,honeydew)}
+.garden-pane.dark span{background:midnightblue}
+.garden-pane.glowing{position:relative}
+.garden-pane.glowing:after{content:'✦';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:gold;font-size:36px;text-shadow:0 0 4px darkorange,0 0 18px yellow}
 
 .noscript {
   position: fixed;
@@ -1198,6 +1212,7 @@ button {
    -------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
+  .loader { transition: none; }
   .backdrop__blob,
   .hint__hand,
   .loader__cat,

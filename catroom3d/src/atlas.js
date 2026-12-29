@@ -1,14 +1,14 @@
 import * as T from 'three';
 import {studio} from './atelier.js';
 import {ambience} from './magic.js';
-import {createJourneys} from './journeys.js';
+import {createJourneys,hangBirthdayStars} from './journeys.js';
 import {makePiece,sets,friend,outfit} from './craft.js';
 import {read,write,saveArt,profile} from './book.js';
 import {metOnMap} from './map-friends.js';
 import {cardFor,playUrl,gameCount} from './post.js';
 import {unopened,deliveries} from './mailstore.js';
 import {makePreviews,createToy} from './toymaker.js';
-import {suits,lands,gardenTrips,friends,playthings,themes,passport,itemInfo,echoes,classify,condition} from './passport.js';
+import {suits,lands,gardenTrips,friends,playthings,themes,passport,itemInfo,echoes,classify,condition,today} from './passport.js';
 
 const $=id=>document.getElementById(id);
 function el(tag,txt='',cls=''){
@@ -30,6 +30,9 @@ export function buildAtlas(ctx){
  let activeSet=0,field='wall',tab='map',snooze=0,eventParty=false;
  const editor=studio({...ctx,more:()=>open('sets')});
  const magic=ambience(ctx);
+ // Decorations belong to the room, not the party stage. The preview only
+ // creates the matching garland on the temporary stage.
+ if(read('petBirthday','')===today())hangBirthdayStars(ctx.room.group,3.98,-3.45);
  const trip=createJourneys({...ctx,editing:()=>editor.editing,go,open,diploma,
    isolate(on){
      editor.objects.visible=!on;magic.dream.visible=false;
@@ -200,6 +203,10 @@ export function buildAtlas(ctx){
    if(item)depart('show',item)
  });
  function boot(q){
+   if(q.has('birthday-preview')||q.has('birthday')&&read('petBirthday','')===today()){
+     depart('birthday',{preview:q.has('birthday-preview')});
+     return
+   }
    if(q.has('drawing')&&window.opener&&location.hostname==='bukwosha.ru'){
      const origin='https://game.bukwosha.ru';
      const receive=e=>{

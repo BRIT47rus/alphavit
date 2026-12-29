@@ -13,6 +13,11 @@ body:not(.night,.outside,.travelling) .backdrop{background-image:radial-gradient
 .hud .places>*{min-height:44px;background:var(--paper);color:#4d3b5c;border:2px solid #fff;box-shadow:0 3px 0 #66485d19;transition:box-shadow .16s,background .16s,transform .16s}
 .hud #toAtlas{background:#ece2ff;color:#53398a}
 .hud #postButton{background:#ffe5a7;color:#714920}
+.hud .places button.is-discovery{outline:3px solid var(--teal);outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+ .hud .places button.is-discovery{animation:kitten-discovery 1.3s ease-in-out 2}
+ @keyframes kitten-discovery{50%{transform:translateY(-3px);box-shadow:0 6px 12px #fbac2f8c}}
+}
 .hud #exit{background:#d7f6c6;color:#225c41}
 .hud #chooseToy{background:linear-gradient(#119989,#087769);border-color:#ecfff8;color:white;display:flex;align-items:center;gap:6px;justify-content:center;box-shadow:0 3px #046153,0 7px 16px #2465572b}
 .hud #chooseToy svg{width:24px;height:24px;flex:none}

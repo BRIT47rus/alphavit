@@ -16,6 +16,15 @@ const actions={
  farm:['Посади семечко','Полей росток','Собери морковку'],camp:['Зажги фонарик','Загадай желание','Спать в палатке'],
  feed:['Насыпь зёрнышки','Позови птиц','Покорми птенца']
 };
+export function hangBirthdayStars(parent,y,z){
+ const festoon=group(parent,0,y,z);
+ for(let i=-6;i<=6;i++){
+   const x=i*.51,top=.04*(i*i/4)-.35;
+   star(festoon,x,top-.125,.035,.15,palette[(i+7)%6]);
+   if(i<6)box(festoon,ivory,x+.255,top+.005*(2*i+1),0,.53,.027,.023).rotation.z=Math.atan((2*i+1)/51);
+ }
+ return festoon
+}
 export function createJourneys(ctx){
  const {world,cat,audio,stars,remember}=ctx;
  const panel=$('travelHud'),label=$('travelName'),task=$('travelTask'),buttons=$('travelActions');
@@ -235,10 +244,40 @@ export function createJourneys(ctx){
       const b=group(set,x,1.026,z);ball(b,palette[i%6],0,1.015,0,.28,.35,.28);
       box(b,ivory,0,.419,0,.013,1.172,.013);tiles.push(t=>b.position.y=1.36+.44*cos(t*2+i));
    }
-   nextBurst=0;beat=1;audio.chime(true);ctx.clap();
+   nextBurst=0;beat=1;
+   if(!birthday){audio.chime(true);ctx.clap()}
    control('🎆 Салют',()=>{nextBurst=elapsed;cat.celebrate(1.05);ctx.clap()});
    if(!birthday)control('🏅 Диплом',ctx.diploma);
-   else control('🎂 Задуть свечи',()=>{subject.root.children[0].children.filter(n=>n.position.y>1.4).forEach(n=>n.visible=false);nextBurst=elapsed;audio.purr();task.textContent='С праздником!'})
+   else{
+     hangBirthdayStars(set,3.45,-2.14);
+     if(params.preview)label.textContent='Праздник · просмотр';
+     const gift=group(set,-.36,.055,1.63);
+     box(gift,jade,0,.285,0,.75,.54,.69);
+     box(gift,mint,0,.585,0,.81,.145,.75);
+     box(gift,gold,0,.333,0,.14,.67,.769);
+     for(const side of [-1,1])ring(gift,gold,side*.116,.76,0,.102,.033);
+     gift.visible=false;
+     const surprise=control('🎂 Задуть свечи',()=>{
+       if(gift.visible)return;
+       subject.root.children[0].children.filter(n=>n.position.y>1.4).forEach(n=>n.visible=false);
+       gift.visible=true;nextBurst=elapsed;audio.purr();cat.celebrate(.84);
+       task.textContent='Тебе подарок!';
+       surprise.textContent='🎁 Открыть подарок';
+       surprise.onclick=async()=>{
+         if(surprise.disabled)return;
+         surprise.disabled=true;
+         try{
+           const {openBirthdayCard}=await import('./birthday-card.js');
+           if(active&&surprise.isConnected)openBirthdayCard();
+         }catch{if(active&&surprise.isConnected)task.textContent='Попробуй открыть ещё раз.'}
+         finally{surprise.disabled=false}
+       };
+     });
+     action=ray=>{
+       if(ray.intersectObject(gift.visible?gift:subject.root,true).length)surprise.click();
+       else if(ray.intersectObject(cat.group,true).length){audio.purr();cat.celebrate(.49)}
+     };
+   }
  }
  function present(data){
     const {s,id}=data;
@@ -280,14 +319,15 @@ export function createJourneys(ctx){
  function start(id,option={}){
    if(active)stop();
    if(!ctx.ready()||ctx.editing())return;
-   const land=lands.find(a=>a[0]===id),p=passport();
-   if(land&&condition(land,p))return ctx.open('map');
-   if(id==='festival'&&p.letters<33||id==='birthday'&&!p.birthday)return ctx.open('album');
+   const preview=id==='birthday'&&option.preview===true;
+   const land=lands.find(a=>a[0]===id),p=preview?null:passport();
+   if(land&&!preview&&condition(land,p))return ctx.open('map');
+   if(id==='festival'&&p.letters<33||id==='birthday'&&!preview&&!p.birthday)return ctx.open('album');
    if(id==='garden'||id==='home'){ctx.travel(id==='home'?'hall':id);return}
    if(!games[id]&&!actions[id]&&!['festival','birthday','show','play','guest'].includes(id))return;
    run=id;params=option;beat=0;nextBurst=-5;step=0;done=false;elapsed=0;active=true;floor.visible=true;
    ctx.rest();ctx.isolate(true);panel.hidden=false;document.body.classList.add('travelling');
-   $('travelBack').textContent=({show:'‹ К словам',play:'‹ К игрушкам',guest:'‹ К друзьям',festival:'‹ Мои успехи',birthday:'‹ Мои успехи'})[id]||(gardenTrips.some(a=>a[0]===id)?'‹ Прогулки':'‹ К карте');
+   $('travelBack').textContent=({show:'‹ К словам',play:'‹ К игрушкам',guest:'‹ К друзьям',festival:'‹ Мои успехи',birthday:'‹ Успехи'})[id]||(gardenTrips.some(a=>a[0]===id)?'‹ Прогулки':'‹ К карте');
    ctx.layout();world.focusTrip();cat.group.position.set(-.98,.088,.352);
    cat.faceYaw(.37);cat.outdoors=true;cat.cancelWalk();cat.wake();cat.idleTime=0;
    buttons.replaceChildren();label.textContent=[...lands,...gardenTrips].find(a=>a[0]===id)?.[1]||'В гостях';
@@ -322,7 +362,7 @@ export function createJourneys(ctx){
      let g=hits[0].object;while(g.parent!==set&&g.parent)g=g.parent;
      if(g.userData.letter)ctx.say(g.userData.letter);
      if(g.userData.answer)answer(g.userData.answer);
-   }else if(action)action();
+   }else if(action)action(ray);
    else if(ray.intersectObject(cat.group,true).length){audio.purr();cat.celebrate(.49)}
  }
  function tick(dt){

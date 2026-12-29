@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {read,write} from './book.js';
-import {route,nearest,bounds,distance,furniture} from './footpath.js';
+import {route,nearest,bounds,distance,furniture,clear} from './footpath.js';
 import {toysByRoom,labels,plush,textile} from './cozy.js';
 import {makePreviews,paw,ring} from './toymaker.js';
 import {cardFor} from './post.js';
@@ -100,6 +100,17 @@ export function makeWalk(ctx){
    if(mail.dock.visible)walls.push(bounds(mail.dock.position.x,mail.dock.position.z,.637));
    for(const pin of atlas.editor.pins)if(pin!==except?.pin)walls.push(bounds(pin.x,pin.z,.56));
    return walls
+ }
+ // An invitation is optional. Stay put rather than detouring around a child's toys.
+ function canVisit(goal){
+   if(zone()!=='hall'||busy()||calm>0||chooser.open)return false;
+   sync();
+   const walls=obstacles();
+   for(const {obj,prop,pin} of items()){
+     if(pin||!obj.visible)continue;
+     walls.push(bounds(obj.position.x,obj.position.z,prop?prop.hitRadius+.55:.63));
+   }
+   return clear(cat.group.position,goal,walls);
  }
  function stopPath(){
    walking=false;job++;cat.cancelWalk();mark.visible=false;dotMesh.count=0
@@ -329,7 +340,7 @@ export function makeWalk(ctx){
    if(key==='roll')ctx.roll();else ctx.action(key)
  };
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&busy()&&!document.querySelector('dialog[open]'))cancel()});
- return {touch,update,cancel,scene,get busy(){return busy()},get protects(){return busy()||chooser.open||calm>0},
+ return {touch,update,cancel,canVisit,scene,get busy(){return busy()},get protects(){return busy()||chooser.open||calm>0},
    get frozen(){return held?.key==='roll'},
    get targets(){return [loose,...(zone()==='hall'?[props.group,tower]:[]),...(zone()==='garden'?[]:[windowFrame,room.bed])]}
  }
