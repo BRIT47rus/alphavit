@@ -70,7 +70,6 @@ var READS = {
   var titleEl = result.querySelector('[data-podbor-title]');
   var textEl = result.querySelector('[data-podbor-text]');
   var listEl = result.querySelector('[data-podbor-list]');
-  var go = form.querySelector('[data-podbor-go]');
   var esc = function (s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   };
@@ -80,7 +79,7 @@ var READS = {
     return el ? el.value : null;
   }
 
-  function run() {
+  function run(restoring) {
     var age = chosen('age');
     var letters = chosen('letters');
     var reads = chosen('reads');
@@ -117,16 +116,21 @@ var READS = {
 
     titleEl.textContent = heading[level];
     textEl.textContent = reads === 'words'
-      ? 'Под ваш уровень: читать каждый день по чуть-чуть и укреплять руку - на листах и в игре.'
-      : 'Под ваш уровень: короткие занятия по 10 минут, листы А4 - в помощь, игра - для закрепления вслух.';
+      ? 'Для чтения вместе и обсуждения прочитанного.'
+      : 'Можно распечатать задание и поиграть без экрана.';
     listEl.innerHTML = links.slice(0, 8).map(function (l) {
       return '          <li><a href="' + l[0] + '"><b>' + esc(l[1]) + '</b><span>' + esc(l[2]) + '</span></a></li>';
     }).join('\n');
     result.hidden = false;
+    if (restoring) return;
+    form.dispatchEvent(new CustomEvent('podbor:result',{detail:{age,letters,reads}}));
     if (typeof window.ym === 'function') window.ym(114364041, 'reachGoal', 'podbor_result');
-    result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    titleEl.focus({preventScroll:true});
+    result.scrollIntoView({ block: 'start' });
   }
 
-  if (go) go.addEventListener('click', run);
-  form.addEventListener('submit', function (e) { e.preventDefault(); run(); });
+  // При отключённом JS кнопка не должна отправлять ответы в строке запроса.
+  form.querySelector('[data-podbor-go]').addEventListener('click', function () { run(false); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); run(false); });
+  form.addEventListener('podbor:restore', function () { run(true); });
 })();

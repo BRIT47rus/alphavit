@@ -1,106 +1,149 @@
-/* Трекер букв (2026-12-08): 33 чекбокса, прогресс в localStorage браузера.
-   «Следующая буква» - первая неотмеченная: рядом сразу ссылка на пропись.
-   Без JS страница остаётся списком букв с чекбоксами (стандартные input). */
-(function () {
-  'use strict';
-  var familySuffix = '';
-  try {
-    var familyId = localStorage.getItem('bukwosha_family');
-    if (/^[123]$/.test(familyId)) familySuffix = '_' + familyId;
-  } catch (e) {}
-  var grid = document.querySelector('[data-treker-grid]');
-  if (!grid) return;
+// Отметки взрослого и даты отчёта общие для /treker-bukv/ и /bukva/<slug>/.
+import {award, currentProfile, profile, progress, read, write} from '/kot/src/book.js';
 
-  var KEY = 'bukwosha_treker'+familySuffix;
-  /* Формат 2026-12-09: { "А": "2026-12-05", ... } - буква = дата отметки.
-     Даты нужны отчёту для родителей (/otchet/). Старый формат - массив ["А", ...]:
-     читается без дат (в отчёте попадают в «всего», но не в неделю), при первой
-     же отметке сохраняется уже новым форматом. */
-  var boxes = grid.querySelectorAll('input[type="checkbox"]');
-  var countEl = document.querySelector('[data-treker-count]');
-  var nextWrap = document.querySelector('[data-treker-next]');
-  var nextLetterEl = document.querySelector('[data-treker-next-letter]');
-  var nextLink = document.querySelector('[data-treker-next-link]');
-  var allDoneEl = document.querySelector('[data-treker-done]');
-  var resetBtn = document.querySelector('[data-treker-reset]');
+const key = 'bukwosha_treker';
+const $ = selector => document.querySelector(selector);
+const grid = $('[data-treker-grid]');
+const boxes = Array.from(document.querySelectorAll('[data-treker-grid] input[data-letter]'));
+const add = $('[data-collect-letter]');
+const count = $('[data-treker-count]');
+const sticker = $('[data-letter-sticker]');
+const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
-  var localDate = function () {
-    var d = new Date();
-    var m = d.getMonth() + 1;
-    var day = d.getDate();
-    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+// Старые массивы без дат не должны попасть в недельный отчёт как новые отметки.
+function marks() {
+  const raw = read(key);
+  const entries = Array.isArray(raw) ? raw.map(letter => [letter, null]) : Object.entries(raw);
+  return Object.fromEntries(entries.filter(([letter]) => /^[А-ЯЁ]$/.test(letter))
+    .map(([letter, day]) => [letter, typeof day === 'string' ? day : null]));
+}
+
+function sameFamily() {
+  if (currentProfile() === profile) return true;
+  location.reload();
+  return false;
+}
+
+function render(known) {
+  const letters = Object.keys(known);
+  const marked = add && add.dataset.collectLetter in known;
+  sticker.textContent = (marked ? add.dataset.collectLetter : letters.at(-1)) || '★';
+  count.textContent = 'Отмечено ' + letters.length + ' из 33 букв';
+  if (add) {
+    add.hidden = false;
+    add.setAttribute('aria-disabled', String(marked));
+    add.firstChild.textContent = marked ? '✓ В коллекции ' : 'Добавить ';
+    return;
+  }
+  $('[data-letter-case]').hidden = false;
+  for (const box of boxes) {
+    const letter = box.dataset.letter;
+    box.checked = letter in known;
+    box.setAttribute('aria-label', 'Буква ' + letter);
+    box.closest('label').classList.toggle('treker__cell--on', box.checked);
+  }
+  const next = boxes.find(box => !box.checked);
+  $('[data-treker-next]').hidden = !next;
+  $('[data-treker-done]').hidden = !!next;
+  if (!next) return;
+  const {letter, slug} = next.dataset;
+  $('[data-treker-next-letter]').textContent = letter;
+  const practice = $('[data-treker-practice]');
+  practice.href = '/bukva/' + slug + '/';
+  practice.textContent = 'Занятия с буквой ' + letter;
+  const sheet = $('[data-treker-next-link]');
+  sheet.href = '/pechat/propisi/bukva-' + slug + '/';
+  sheet.textContent = 'Пропись с буквой ' + letter;
+}
+
+// Один полёт за раз. Даже при отмене или уходе со страницы отметка уже записана.
+let stop = () => {};
+function collect(source, letter) {
+  if (reduced?.matches || !sticker.animate) return;
+  // За первую и несколько следующих букв котёнок открывает подарок поверх страницы.
+  const dialog = document.querySelector('dialog[open]');
+  if (dialog) {
+    const after = () => collect(source, letter);
+    dialog.addEventListener('close', after, {once:true});
+    stop = () => dialog.removeEventListener('close', after);
+    return;
+  }
+  const from = source.getBoundingClientRect();
+  const to = sticker.getBoundingClientRect();
+  if (!from.width || !to.width || to.bottom <= 0 || to.top >= window.innerHeight) return;
+  const dx = from.left + from.width / 2 - to.left - to.width / 2;
+  const dy = from.top + from.height / 2 - to.top - to.height / 2;
+  const token = document.createElement('span');
+  token.className = 'letter-sticker letter-flying';
+  token.textContent = letter;
+  token.setAttribute('aria-hidden', 'true');
+  token.style.left = to.left + 'px';
+  token.style.top = to.top + 'px';
+  document.body.append(token);
+  sticker.classList.add('letter-waiting');
+  const flight = token.animate([
+    {transform:`translate(${dx}px,${dy}px) scale(.65) rotate(-12deg)`},
+    {transform:`translate(${dx}px,${dy-14}px) scale(1.12) rotate(9deg)`, offset:.23},
+    {transform:`translate(${dx*.52}px,${dy*.52-42}px) rotate(-10deg)`, offset:.56},
+    {transform:'translate(0,0) scale(.88)', offset:.84},
+    {transform:'scale(1.08)', offset:.94},
+    {transform:'scale(1)'}
+  ], {duration:820, easing:'ease-in-out'});
+  const clear = () => {
+    token.remove();
+    sticker.classList.remove('letter-waiting');
+    stop = () => {};
   };
+  flight.onfinish = clear;
+  stop = () => { flight.cancel(); clear(); };
+}
 
-  /* Нормализация: всегда { буква: дата | null }. */
-  var load = function () {
-    var raw;
-    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); }
-    catch (e) { raw = null; }
-    var out = {};
-    if (Array.isArray(raw)) {
-      raw.forEach(function (letter) { out[letter] = null; });
-    } else if (raw && typeof raw === 'object') {
-      Object.keys(raw).forEach(function (letter) {
-        out[letter] = typeof raw[letter] === 'string' ? raw[letter] : null;
-      });
-    }
-    return out;
-  };
-  var save = function (marks) {
-    try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch (e) { /* приватный режим */ }
-  };
+function change(letter, checked, source) {
+  if (!sameFamily()) return;
+  const known = marks();
+  if (checked === (letter in known)) return render(known);
+  stop();
+  if (checked) {
+    const date = new Date();
+    known[letter] = new Date(+date - date.getTimezoneOffset()*60000).toISOString().slice(0, 10);
+    // progress() объединяет игру и трекер. Проверяем до записи, иначе первый подарок потеряется.
+    if (!progress().known.includes(letter)) award('letter', letter);
+  } else delete known[letter];
+  if (!save(known) || !checked) return;
+  collect(source, letter);
+  if (Object.keys(known).length === 33 && typeof window.ym === 'function') {
+    window.ym(114364041, 'reachGoal', 'treker_all_letters');
+  }
+}
 
-  var render = function () {
-    var known = load();
-    var knownCount = 0;
-    var firstUnknown = null;
-    Array.prototype.forEach.call(boxes, function (box) {
-      var letter = box.getAttribute('data-letter');
-      var isKnown = known[letter] !== undefined;
-      box.checked = isKnown;
-       box.setAttribute('aria-label', 'Буква ' + letter + (isKnown ? ' - отмечена в трекере' : ''));
-      /* Дублируем :has из CSS классом: старые браузеры без :has тоже видят отметку */
-      var cell = box.closest('.treker__cell');
-      if (cell) cell.classList.toggle('treker__cell--on', isKnown);
-      if (isKnown) knownCount += 1;
-      else if (!firstUnknown) firstUnknown = box;
-    });
-     countEl.textContent = 'Отмечено ' + knownCount + ' из ' + boxes.length + ' букв';
-    if (firstUnknown) {
-      nextWrap.hidden = false;
-      allDoneEl.hidden = true;
-      var letter = firstUnknown.getAttribute('data-letter');
-      nextLetterEl.textContent = letter;
-      nextLink.href = '/pechat/propisi/bukva-' + firstUnknown.getAttribute('data-slug') + '/';
-      nextLink.textContent = 'Пропись с буквой ' + letter;
-    } else {
-      nextWrap.hidden = true;
-      allDoneEl.hidden = false;
-    }
-    return knownCount;
-  };
+function save(known) {
+  write(key, known);
+  const actual = marks();
+  render(actual);
+  if (JSON.stringify(known) === JSON.stringify(actual)) return true;
+  count.textContent = 'Не удалось сохранить. Проверьте доступ к памяти браузера.';
+  return false;
+}
 
-  Array.prototype.forEach.call(boxes, function (box) {
-    box.addEventListener('change', function () {
-      var letter = box.getAttribute('data-letter');
-      var known = load();
-      if (box.checked && known[letter] === undefined) known[letter] = localDate();
-      if (!box.checked && known[letter] !== undefined) delete known[letter];
-      if(box.checked)document.dispatchEvent(new CustomEvent('pet:earn',{detail:{kind:'letter',letter:letter}}));
-      save(known);
-      var n = render();
-      if (n === boxes.length && typeof window.ym === 'function') {
-        window.ym(114364041, 'reachGoal', 'treker_all_letters');
-      }
-    });
-  });
-
-  resetBtn.addEventListener('click', function () {
-    if (window.confirm('Сбросить все отметки букв?')) {
-      save({});
-      render();
-    }
-  });
-
-  render();
-})();
+grid?.addEventListener('change', event => {
+  const box = event.target;
+  if (boxes.includes(box)) change(box.dataset.letter, box.checked, box.nextElementSibling);
+});
+add?.addEventListener('click', () => change(add.dataset.collectLetter, true, add.querySelector('span')));
+$('[data-treker-reset]')?.addEventListener('click', () => {
+  if (sameFamily() && window.confirm('Сбросить все отметки букв?')) {
+    stop();
+    save({});
+  }
+});
+function refresh() {
+  stop();
+  if (sameFamily()) render(marks());
+}
+window.addEventListener('pageshow', refresh);
+window.addEventListener('storage', refresh);
+for (const event of ['scroll', 'resize', 'pagehide']) {
+  window.addEventListener(event, () => stop(), {passive:true});
+}
+reduced?.addEventListener?.('change', () => stop());
+refresh();

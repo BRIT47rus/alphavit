@@ -106,26 +106,5 @@
     });
   });
 
-  /* «Поделиться» (2026-12-08): Web Share API, без поддержки - копирование ссылки
-     в буфер с короткой подсветкой кнопки. Работает и без JS - страница остаётся
-     полноценной, кнопка просто прячется классом js-only. */
-  document.querySelectorAll('[data-share]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var url = location.origin + location.pathname + (styles && styles.dataset.selection || '');
-      if (navigator.share) {
-        navigator.share({ title: document.title, url: url }).catch(function () {});
-        return;
-      }
-      var done = function () {
-        var t = btn.textContent;
-        btn.textContent = 'Ссылка скопирована ✓';
-        setTimeout(function () { btn.textContent = t; }, 2000);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(done, done);
-      } else {
-        done();
-      }
-    });
-  });
+  /* Вариант листа для кнопки «Поделиться» читает share.js из data-selection. */
 })();

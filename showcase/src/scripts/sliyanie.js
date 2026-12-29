@@ -26,10 +26,10 @@
      протяжного звука (замерено по огибающей: дальше уже начинается гласная,
      и петля зазвучала бы как «ма-ма-ма»). */
   var CONSONANTS = [
-    { letter: 'М', vowels: [['А', 'ma', 140], ['О', 'mo', 140], ['И', 'mii', 220]] },
-    { letter: 'Н', vowels: [['А', 'na', 120], ['О', 'no', 130], ['У', 'nu', 200], ['И', 'ni', 200]] },
-    { letter: 'Л', vowels: [['А', 'la', 100], ['О', 'lo', 120], ['У', 'lu', 150], ['И', 'li', 110]] },
-    { letter: 'С', vowels: [['А', 'sa', 120], ['О', 'so', 140], ['Ы', 'syi', 140], ['И', 'si', 190]] }
+    { letter: 'М', slug: 'm', vowels: [['А', 'ma', 140], ['О', 'mo', 140], ['И', 'mii', 220]] },
+    { letter: 'Н', slug: 'n', vowels: [['А', 'na', 120], ['О', 'no', 130], ['У', 'nu', 200], ['И', 'ni', 200]] },
+    { letter: 'Л', slug: 'l', vowels: [['А', 'la', 100], ['О', 'lo', 120], ['У', 'lu', 150], ['И', 'li', 110]] },
+    { letter: 'С', slug: 's', vowels: [['А', 'sa', 120], ['О', 'so', 140], ['Ы', 'syi', 140], ['И', 'si', 190]] }
   ];
 
   var consEl = root.querySelector('[data-sliyanie-consonants]');
@@ -39,7 +39,7 @@
   if (!consEl || !lanesEl) return;
 
   var finishEl = document.createElement('div');
-  finishEl.className = 'sliyanie__finish';
+  finishEl.className = 'sliyanie__finish mw';
   finishEl.hidden = true;
   var finishText = document.createElement('p');
   finishText.className = 'sliyanie__finish-text';
@@ -47,7 +47,10 @@
   nextBtn.type = 'button';
   nextBtn.className = 'btn btn-cta sliyanie__next';
   finishEl.appendChild(finishText);
-  finishEl.appendChild(nextBtn);
+  var actions = el('div', 'btn-row--spaced');
+  var sheet = el('a', 'mw-btn');
+  actions.appendChild(nextBtn);
+  finishEl.appendChild(actions);
   lanesEl.parentNode.insertBefore(finishEl, lanesEl.nextSibling);
   nextBtn.addEventListener('click', function () {
     current = CONSONANTS[(CONSONANTS.indexOf(current) + 1) % CONSONANTS.length];
@@ -499,6 +502,13 @@
       document.dispatchEvent(new CustomEvent('reading:heard', {
         detail: current.vowels.map(function (v) { return current.letter + v[0]; })
       }));
+      // The reading diary adds an optional listening exercise during dispatch.
+      var practice = finishEl.querySelector('a');
+      if (practice) actions.appendChild(practice);
+      sheet.href = '/pechat/slogi/slogi-' + current.slug + '/';
+      sheet.textContent = 'Слоги с ' + current.letter + ' · А4';
+      sheet.setAttribute('aria-label', 'Распечатать слоги с буквой ' + current.letter + ' на А4');
+      actions.appendChild(sheet);
       if (typeof window.ym === 'function') window.ym(114364041, 'reachGoal', 'sliyanie_set_done');
       if (window.BukwoshaTropa) {
         try { window.BukwoshaTropa.step('play'); } catch (e) { /* ок */ }
@@ -707,12 +717,14 @@
     stopAllAudio();
     drag = null;
     lanes.forEach(function (l) {
+      l.auto = false;
       if (l.resetTimer) clearTimeout(l.resetTimer);
     });
     lanes = [];
     doneVowels = {};
     lanesEl.textContent = '';
     finishEl.hidden = true;
+    actions.replaceChildren(nextBtn);
 
     CONSONANTS.forEach(function (c) {
       if (!c.el) return;

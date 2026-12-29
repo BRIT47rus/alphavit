@@ -3,9 +3,13 @@ import {readingPet as cat,prizeIcon,readerPrizes} from '/kot/src/reader-pet.js';
 import {greeting,meet,bond,memoryLine} from '/kot/src/pet-memory.js';
 import {route,groups,levels,stories,tales,pictures,kindOf,audioOf,worksheet,
   begin,answer,nextLevel,pick,bookWords,badges,pendingRound,learnedAgain} from './reading-plan.js';
-import {key,loadPlan,savePlan,today,recommendation} from './reading-diary.js';
+import {key,loadPlan,savePlan,today,recommendation,lessonAward} from './reading-diary.js';
+import {adventureKey} from '/kot/src/map-friends.js';
+import {pushaVisit} from './adventure-plan.js';
+import {toShelf} from './keepsake-flight.js';
 
 const root=document.querySelector('[data-reader]');
+document.addEventListener('pet:earn',lessonAward);
 const params=new URLSearchParams(location.search);
 const has=(obj,k)=>Object.hasOwn(obj,k);
 const plan=loadPlan();
@@ -44,6 +48,7 @@ const warning=node('p','','mw-note');
 warning.setAttribute('role','alert');
 function persist(){
   const ok=savePlan(plan);
+  if(ok)write('petLast','reader');
   warning.textContent=ok?'':'Не получилось сохранить занятие. Проверьте профиль и доступ к памяти браузера.';
   return ok;
 }
@@ -173,7 +178,8 @@ function intro(){
     const cover=img('skazki/'+(['teremok','kolobok'].includes(slug)?'scena-':'')+slug);
     a.prepend(cover);games.append(a);
   }
-  render('Читаем с котёнком',levelsRow,preview,books,talents,link('🐰 Помоги Пуше добраться домой','/priklyucheniya/'),node('h2','Кто в сказке?'),games,
+  const visit=pushaVisit(read(adventureKey));
+  render('Читаем с котёнком',levelsRow,preview,books,talents,link('🐰 '+visit.title,visit.href),node('h2','Кто в сказке?'),games,
     note('Выберите сказку, послушайте отрывок и найдите героя на картинке.'),
     link('Сменить семейный профиль','/roditelyam/'));
 }
@@ -352,11 +358,14 @@ function book(i=0,words=plan.book){
     plan.shared={type:'book'};
     if(!persist())return;
     const shelf=read('shelf');
+    const first=!shelf[route];
     shelf[route]='Моя первая книжка';
     if(!save('shelf',shelf))return;
     window.BukwoshaTropa?.step('read');
     emit('reading_book_done');
-    render('Книжка на полке!',cat('cuddle'),row(link('К полке в комнате','/kot/?shelf'),link('Ещё занятие',route),btn('Печать книжки',()=>printBook(words,cards))));
+    const shelfLink=link('К полке в комнате','/kot/?shelf'),pet=cat('cuddle');
+    render('Книжка на полке!',pet,row(shelfLink,link('Ещё занятие',route),btn('Печать книжки',()=>printBook(words,cards))));
+    if(first)toShelf(pet,shelfLink);
   }));
   const extra=row(btn('Печать книжки',()=>printBook(words,cards)));
   if(plan.book.length&&plan.history.length&&words.join()!==bookWords(plan).join())extra.append(btn('По новым карточкам',()=>book(0,bookWords(plan))));

@@ -30,6 +30,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/letter-magic.css">
 
   <script type="application/ld+json">
   {
@@ -68,15 +69,19 @@
       </nav>
       <div class="page-panel hero-panel">
         <h1>Трекер букв</h1>
-        <p class="lead">Отмечайте буквы, которые ребёнок узнаёт уверенно. Трекер покажет ваши отметки, предложит следующую букву для занятия и даст ссылку на лист.</p>
-        <p class="subscribe__note">Отметку ставите вы: сайт не проверяет ответы и не измеряет знания. Данные хранятся в этом браузере, без регистрации.</p>
+        <p class="lead">Собирайте буквы, которые ребёнок уверенно узнаёт. Нажмите на букву, чтобы добавить её в коллекцию. Повторное нажатие снимет отметку.</p>
+        <p class="subscribe__note">Буквы отмечает взрослый. Отметки хранятся в этом браузере отдельно для каждого профиля.</p>
       </div>
 
       <!--AD_SLOT-->
 
       <section class="section-card" aria-labelledby="treker">
         <h2 id="treker" class="visually-hidden">Отметки букв</h2>
-        <p class="treker__count" data-treker-count aria-live="polite">Отмечено 0 из 33 букв</p>
+        <div class="letter-board" id="collection">
+        <div class="letter-case" data-letter-case hidden>
+          <span class="letter-sticker" data-letter-sticker aria-hidden="true">★</span>
+          <div><strong>Мои буквы</strong><span data-treker-count role="status"></span></div>
+        </div>
         <ul class="treker__grid" data-treker-grid>
           <li class="treker__item"><label class="treker__cell"><input type="checkbox" data-letter="А" data-slug="a"><span class="treker__letter">А</span></label></li>
           <li class="treker__item"><label class="treker__cell"><input type="checkbox" data-letter="Б" data-slug="b"><span class="treker__letter">Б</span></label></li>
@@ -112,9 +117,11 @@
           <li class="treker__item"><label class="treker__cell"><input type="checkbox" data-letter="Ю" data-slug="yu"><span class="treker__letter">Ю</span></label></li>
           <li class="treker__item"><label class="treker__cell"><input type="checkbox" data-letter="Я" data-slug="ya"><span class="treker__letter">Я</span></label></li>
         </ul>
+        </div>
         <div class="treker-next" data-treker-next>
           <p>Следующая буква для занятия: <b data-treker-next-letter>А</b></p>
           <div class="btn-row">
+            <a class="btn btn--outline" data-treker-practice href="/bukva/a/">Занятия с буквой А</a>
             <a class="btn btn-cta" data-treker-next-link href="/pechat/propisi/bukva-a/">Пропись с буквой А</a>
             <a class="btn btn--outline" href="/bukvosha/">Играть в «Буквошу»</a>
           </div>
@@ -157,7 +164,7 @@
 
   <!--FOOTER-->
 
-  <script src="/js/treker.js" defer></script>
+  <script type="module" src="/js/treker.js"></script>
   <script src="/js/main.js" defer></script>
 </body>
 </html>

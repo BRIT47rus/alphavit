@@ -391,6 +391,7 @@ html:not(.js) .js-only {
   transform: rotate(180deg);
 }
 
+/* home-tiles:start */
 .pechat-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
@@ -592,6 +593,8 @@ html:not(.js) .js-only {
     display: -webkit-box;
   }
 }
+
+/* home-tiles:end */
 
 /* ── Лист А4: экранное превью ── */
 .sheet-wrap {

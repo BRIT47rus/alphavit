@@ -68,7 +68,8 @@
     return out;
   })();
 
-  var knownLetters = Object.keys(marks);
+  var knownLetters = LETTERS.map(function (pair) { return pair[0]; })
+    .filter(function (letter) { return marks[letter] !== undefined; });
   var today = new Date();
   var weekAgo = addDays(today, -6);
   var weekStart = dateStr(weekAgo);
@@ -131,19 +132,21 @@
       var prop = document.createElement('a');
       prop.className = 'btn btn--outline';
       prop.href = '/pechat/propisi/bukva-' + slug + '/';
-      prop.textContent = 'Пропись - распечатать';
+      prop.textContent = 'Распечатать пропись';
+      prop.setAttribute('aria-label', 'Распечатать пропись для буквы «' + letter + '»');
       links.appendChild(prop);
       if (RASKRAKI.indexOf(slug) !== -1) {
         var rask = document.createElement('a');
         rask.className = 'btn btn--outline';
         rask.href = '/raskraski/bukva-' + slug + '/';
         rask.textContent = 'Раскраска';
+        rask.setAttribute('aria-label', 'Раскраска для буквы «' + letter + '»');
         links.appendChild(rask);
       }
       var play = document.createElement('a');
       play.className = 'btn btn--outline';
-      play.href = '/bukvosha/';
-      play.textContent = 'Поиграть с буквой';
+      play.href = '/bukva/' + slug + '/';
+      play.textContent = 'Повторить «' + letter + '»';
       links.appendChild(play);
 
       li.appendChild(links);
@@ -165,8 +168,12 @@
     LETTERS.forEach(function (pair) {
       if (marks[pair[0]] === undefined) return;
       var li = document.createElement('li');
-      li.className = 'otchet__chip';
-      li.textContent = pair[0];
+      var practice = document.createElement('a');
+      practice.className = 'btn btn--outline';
+      practice.href = '/bukva/' + pair[1] + '/';
+      practice.textContent = pair[0];
+      practice.setAttribute('aria-label','Повторить букву «' + pair[0] + '»');
+      li.appendChild(practice);
       chipsEl.appendChild(li);
     });
     chipsEl.hidden = knownLetters.length === 0;

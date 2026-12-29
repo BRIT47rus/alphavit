@@ -189,6 +189,14 @@ ${factsItems}
         <h2 id="how">Как заниматься</h2>
         <p><strong>Частая ошибка.</strong> ${notes.mistake}</p>
         <p><strong>Как проверить.</strong> ${notes.check}</p>
+        <p>Если ребёнок уверенно узнаёт букву ${p.letter}, взрослый может отметить её в коллекции.</p>
+        <div class="letter-actions">
+          <button type="button" class="btn" data-collect-letter="${p.letter}" hidden>Добавить <span>${p.letter}</span></button>
+          <a class="letter-case" data-letter-case href="/treker-bukv/#collection">
+            <span class="letter-sticker" data-letter-sticker aria-hidden="true">★</span>
+            <span><strong>Мои буквы →</strong><span data-treker-count role="status"></span></span>
+          </a>
+        </div>
         <details class="disclosure">
           <summary>Если ребёнок пишет левой рукой</summary>
           <div class="disclosure__body"><p>${notes.lefty}</p></div>
@@ -216,13 +224,14 @@ ${factsItems}
 
   /* Озвучка «Почемучки»: /js/facts.js только на страницах букв (хабу не нужен).
      Cache-bust (?v=) добавит сборка через ASSET_SOURCES. */
-  const extraScript = '  <script src="/js/facts.js" defer></script>\n';
+  const extraScript = '  <script src="/js/facts.js" defer></script>\n  <script type="module" src="/js/treker.js"></script>\n';
 
   return {
     url,
     dist: `${url.slice(1)}index.html`,
     html: head({
       site, url, title, description, keywords,
+      links: '  <link rel="stylesheet" href="/css/letter-magic.css">\n',
       ogType: 'website',
       jsonld: [
         {

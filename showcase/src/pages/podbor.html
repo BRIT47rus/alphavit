@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Подборка занятий для ребёнка 2-7 лет: листы и игры | Буквоша</title>
-  <meta name="description" content="Ответьте на три вопроса - сколько лет ребёнку, знает ли буквы и читает ли слоги - и получите готовый набор: листы для печати, игры и статьи под ваш уровень.">
+  <title>Подобрать занятие по чтению для ребёнка 2–7 лет | Буквоша</title>
+  <meta name="description" content="Выберите возраст ребёнка и расскажите, как он читает. Буквоша подберёт короткое занятие из 2–3 шагов с играми и сказками и предложит листы для печати.">
   <link rel="canonical" href="https://bukvosha.example/podbor/">
   <!--HREFLANG-->
   <meta name="theme-color" content="#a8d8ff">
 
-  <meta property="og:title" content="Подборка занятий для ребёнка 2-7 лет">
-  <meta property="og:description" content="Три вопроса - и готовый набор листов для печати, игр и статей под уровень ребёнка.">
+  <meta property="og:title" content="Подберите занятие с Буквошей для ребёнка 2–7 лет">
+  <meta property="og:description" content="Три вопроса о возрасте, буквах и чтении. Соберите своё занятие из игр с буквами, слогами и сказок.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://bukvosha.example/podbor/">
   <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
@@ -21,8 +21,8 @@
   <meta property="og:site_name" content="Буквоша">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Подборка занятий для ребёнка 2-7 лет">
-  <meta name="twitter:description" content="Три вопроса - и готовый набор листов для печати, игр и статей под уровень ребёнка.">
+  <meta name="twitter:title" content="Подберите занятие с Буквошей для ребёнка 2–7 лет">
+  <meta name="twitter:description" content="Три вопроса о возрасте, буквах и чтении. Соберите своё занятие из игр с буквами, слогами и сказок.">
   <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
 
   <link rel="icon" href="/img/favicon.png" type="image/png">
@@ -30,13 +30,14 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/lesson.css">
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    "name": "Подборка занятий для ребёнка 2-7 лет",
-    "description": "Три вопроса - и готовый набор листов для печати, игр и статей под уровень ребёнка.",
+    "name": "Подобрать занятие по чтению для ребёнка 2–7 лет",
+    "description": "Три вопроса о возрасте, буквах и чтении. Соберите своё занятие из игр с буквами, слогами и сказок.",
     "url": "https://bukvosha.example/podbor/",
     "inLanguage": "ru",
     "isFamilyFriendly": true
@@ -63,11 +64,17 @@
       </nav>
       <div class="page-panel hero-panel">
         <h1>Подборка занятий для ребёнка</h1>
-        <p class="lead">Три вопроса - и готовый набор: листы, игры и статьи под возраст и уровень ребёнка. Ответы остаются в браузере и никуда не уходят.</p>
+        <p class="lead">Ответьте на три вопроса. Буквоша предложит два или три шага для игры и чтения вместе. Ответы останутся в этом браузере.</p>
       </div>
 
-      <section class="section-card" aria-labelledby="quiz">
-        <h2 id="quiz">Про ребёнка</h2>
+      <aside class="lesson-practice" aria-label="Буквоша предлагает повторить" data-lesson-practice hidden>
+        <b aria-hidden="true"></b>
+        <span></span>
+        <a></a>
+      </aside>
+
+      <section class="section-card" aria-labelledby="quiz" data-lesson-quiz>
+        <h2 id="quiz" tabindex="-1">Про ребёнка</h2>
         <form data-podbor-form>
           <fieldset class="quiz__q">
             <legend>1. Сколько лет ребёнку?</legend>
@@ -88,18 +95,29 @@
             <label class="quiz__opt"><input type="radio" name="reads" value="words"><span>Читает слова</span></label>
           </fieldset>
           <div class="btn-row">
-            <button class="btn btn-cta" type="button" data-podbor-go>Показать подборку</button>
+            <button class="btn btn-cta" type="button" data-podbor-go>Собрать занятие</button>
+            <button class="lesson-edit" type="button" data-lesson-cancel hidden>К моему занятию</button>
           </div>
           <p class="form-status" role="status" aria-live="polite" data-podbor-status hidden></p>
         </form>
         <noscript><p class="form-status">Персональная подборка работает с включённым JavaScript. Без него - готовые наборы по возрастам ниже.</p></noscript>
       </section>
 
-      <section class="section-card quiz__result" data-podbor-result hidden aria-labelledby="podbor-result-title">
-        <h2 id="podbor-result-title" data-podbor-title></h2>
+      <section class="section-card quiz__result" id="lesson" data-podbor-result hidden aria-labelledby="podbor-result-title">
+        <h2 id="podbor-result-title" tabindex="-1" data-podbor-title></h2>
+        <div class="lesson-plan" data-lesson-plan hidden>
+          <div class="lesson-greeting">
+            <img src="/img/adventure/pusha.webp" alt="" width="440" height="488">
+            <strong data-lesson-summary></strong>
+          </div>
+          <a class="lesson-start" data-lesson-start></a>
+          <ol class="lesson-steps" data-lesson-steps></ol>
+          <p role="status" data-lesson-note></p>
+          <button type="button" class="lesson-edit" data-lesson-edit>Изменить подборку</button>
+          <h3>Ещё игры, листы и статьи</h3>
+        </div>
         <p data-podbor-text></p>
         <ul class="related-list" data-podbor-list></ul>
-        <p class="subscribe__note">Подборка не «программа», а стартовая точка: начните с 2-3 пунктов, которые откликнулись, и добавляйте по одному в неделю.</p>
       </section>
 
       <!--AD_SLOT-->
@@ -117,6 +135,7 @@
   <!--FOOTER-->
 
   <script src="/js/podbor.js" defer></script>
+  <script type="module" src="/js/lesson-picker.js"></script>
   <script src="/js/main.js" defer></script>
 </body>
 </html>

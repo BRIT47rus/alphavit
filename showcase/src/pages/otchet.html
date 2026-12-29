@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Отчёт для родителей: отметки за неделю | Буквоша</title>
-  <meta name="description" content="Сводка родительских отметок в трекере букв и заданий за неделю, ссылки на листы и памятный диплом. Не автоматическая проверка знаний; данные остаются в браузере.">
+  <meta name="description" content="Итоги недели с Буквошей. Посмотрите, какие карточки получились без подсказки, по каким сказкам отвечали на вопросы и какие буквы отметили в трекере.">
   <link rel="canonical" href="https://bukvosha.example/otchet/">
   <!--HREFLANG-->
   <meta name="theme-color" content="#a8d8ff">
 
   <meta property="og:title" content="Отчёт для родителей: отметки за неделю">
-  <meta property="og:description" content="Сводка букв и заданий, отмеченных взрослым, ссылки на листы и памятный диплом.">
+  <meta property="og:description" content="Итоги недели с котёнком, первые слова из сада, ваши отметки и задания для повторения.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://bukvosha.example/otchet/">
   <meta property="og:image" content="https://bukvosha.example/img/og-cover.jpg">
@@ -22,7 +22,7 @@
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Отчёт для родителей: отметки за неделю">
-  <meta name="twitter:description" content="Сводка отметок букв и заданий, листы для печати и памятный диплом.">
+  <meta name="twitter:description" content="Итоги недели с котёнком, первые слова из сада, ваши отметки и задания для повторения.">
   <meta name="twitter:image" content="https://bukvosha.example/img/og-cover.jpg">
 
   <link rel="icon" href="/img/favicon.png" type="image/png">
@@ -30,6 +30,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/weekly-recap.css">
 
   <script type="application/ld+json">
   {
@@ -39,7 +40,7 @@
     "url": "https://bukvosha.example/otchet/",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "Любой браузер",
-    "description": "Родительская сводка отметок трекера букв и заданий за неделю. Данные хранятся только в браузере.",
+    "description": "Семейный отчёт за семь дней. Занятия с котёнком, Сад слов, вопросы по сказкам, задания дня и отметки в трекере. Данные хранятся в браузере.",
     "inLanguage": "ru",
     "isAccessibleForFree": true,
     "isFamilyFriendly": true,
@@ -67,9 +68,21 @@
         <a href="/">Главная</a><span aria-hidden="true">›</span><span>Отчёт для родителей</span>
       </nav>
       <div class="page-panel hero-panel">
-        <h1>Отчёт для родителей</h1><div class="pet-box"><h2>Практика с котёнком</h2><p id="pet-report"></p><a href="/tropa/">Посмотреть награды</a></div>
-        <p class="lead">Коротко и по делу: какие буквы вы отметили в трекере за неделю, сколько заданий отметили выполненными и какие листы можно распечатать.</p>
-        <p class="subscribe__note">В разделе «Практика с котёнком» учитываются результаты игр и ошибки в «Найди букву». Сводка ниже показывает ваши отметки о знакомых буквах и выполненных заданиях. Данные хранятся в этом браузере.</p>
+        <h1>Отчёт для родителей</h1>
+        <section class="week-recap mw" data-weekly-recap aria-labelledby="week-heading" hidden>
+          <div class="week-recap__head"><h2 id="week-heading">Неделя с Буквошей</h2><strong data-week-range></strong></div>
+          <ol class="week-recap__days" aria-label="Дни с записями отмечены звёздочкой" data-week-days></ol>
+          <p data-week-summary></p>
+          <small data-week-detail></small>
+          <div class="mw-line">
+            <button type="button" class="mw-btn" data-week-copy>Скопировать итоги</button>
+            <span role="status" data-week-status>Без имени и ссылок</span>
+          </div>
+          <textarea class="diploma__input" data-week-manual readonly rows="5" aria-label="Итоги для копирования" hidden></textarea>
+        </section>
+        <div class="pet-box"><h2>Практика с котёнком за всё время</h2><p id="pet-report"></p><a href="/tropa/">Посмотреть награды</a></div>
+        <a class="btn" href="/kniga-na-pamyat/">Собрать книгу на память</a>
+        <p class="subscribe__note">Данные этого профиля хранятся в браузере. Все собранные слова, в том числе без даты, можно посмотреть в дневнике чтения.</p>
       </div>
 
       <!--AD_SLOT-->
@@ -110,7 +123,7 @@
       <section class="section-card accent-edge--blue" aria-labelledby="how">
         <h2 id="how">Как читать этот отчёт</h2>
         <ol>
-          <li><strong>Неделя - это семь дней до сегодняшнего.</strong> В список попадут буквы, которые вы отметили в трекере за это время.</li>
+          <li><strong>Неделя включает сегодня и шесть предыдущих дней.</strong> В итогах учитываются завершённые занятия с котёнком, ответы по сказкам, задания дня и отметки взрослого. Карточка относится к дате завершения занятия. В «Саду слов» учитываем дату первой сборки каждого слова.</li>
           <li><strong>К каждой отметке есть лист.</strong> Пропись и раскраска помогут ещё раз встретить букву на бумаге. Это дополнительная практика, а не гарантия запоминания.</li>
           <li><strong>Решение об отметке принимает взрослый.</strong> Трекер не проверяет ответы и не требует определённого количества попыток. Если вы сомневаетесь, оставьте букву без отметки и вернитесь к ней позже.</li>
         </ol>
@@ -120,7 +133,7 @@
       <section class="section-card" aria-labelledby="next">
         <h2 id="next">Что рядом</h2>
         <ul class="related-list">
-          <li><a href="/treker-bukv/"><b>Трекер букв</b><span>родительские отметки, на которых основан этот отчёт</span></a></li>
+          <li><a href="/treker-bukv/"><b>Трекер букв</b><span>добавить отметки взрослого для отчёта и диплома</span></a></li>
           <li><a href="/zadanie-na-segodnya/"><b>Задание на сегодня</b><span>одно короткое занятие в день и серия дней</span></a></li>
           <li><a href="/podbor/"><b>Подборка занятий</b><span>три вопроса о ребёнке - готовый набор игр и листов</span></a></li>
           <li><a href="/roditelyam/"><b>Все инструменты для родителей</b><span>маршрут от подбора занятия до недельной сводки</span></a></li>

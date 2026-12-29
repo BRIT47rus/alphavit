@@ -1,30 +1,46 @@
-import {read,award} from '/kot/src/book.js';
-export async function start({$,path,node,button,link,panel,hero,note,save,celebrate}){
+import {read,award,profile,currentProfile,suffix} from '/kot/src/book.js';
+import {shelfTitles,sproutTitle,sproutUrl} from '/kot/src/garden-keepsakes.js';
+import {adventureKey} from '/kot/src/map-friends.js';
+import {toShelf} from './keepsake-flight.js';
+export async function start({$,path,node,button,link,panel,hero,note,save}){
   const shelf=read('shelf'),resume=read('resume',null);
   if(path==='/skazki/'){
     const box=panel('Выбери книгу'),tabs=node('div','mw-line'),grid=node('div','mw-covers');
     if(resume?.path?.startsWith('/skazki/'))box.append(link('📖 Продолжить · '+resume.title,resume.path+'#read'));
     box.append(tabs,grid);hero.before(box);
     const stories=await fetch('/js/tales.json').then(r=>r.json()).catch(()=>[]);
-    if(!stories.length){box.remove();return}
+    // The personalised garden story lives outside the public tales catalogue.
+    const sprout={path:sproutUrl,title:sproutTitle,cover:'/img/adventure/photo.webp',thumb:'/img/adventure/pusha.webp'};
+    let active=stories.length?0:-1;
     const draw=(minutes,btn)=>{
+      if(currentProfile()!==profile){location.reload();return}
+      active=minutes;
       for(const b of tabs.children)b.setAttribute('aria-pressed',String(btn===b));
-      const list=stories.filter(s=>minutes===-1?shelf[s.path]:minutes===0||s.time<=minutes);
+      const saved=new Set(shelfTitles().map(([url])=>url));
+      const list=stories.filter(s=>s.path!==sproutUrl&&(minutes===-1?saved.has(s.path):minutes===0||s.time<=minutes));
+      if(minutes===-1&&saved.has(sproutUrl))list.unshift(sprout);
+      if(!stories.length&&!list.length){box.remove();return}
       grid.replaceChildren();
       for(const s of list){
-        const a=link('',s.path+'#read');a.className='mw-cover';
+        const a=link('',s===sprout?sproutUrl:s.path+'#read');a.className='mw-cover';
         const img=node('img','mw-jacket');
         img.alt='';img.loading='lazy';img.decoding='async';img.src=s.cover;
         img.onerror=()=>{img.onerror=null;img.src=s.thumb};
-        a.append(img,node('strong','',s.title),node('small','',(shelf[s.path]?'✓ ':'')+'≈ '+s.time+' мин'));
+        const detail=s===sprout?'✓ Сказка с Пушей':(saved.has(s.path)?'✓ ':'')+'≈ '+s.time+' мин';
+        a.append(img,node('strong','',s.title),node('small','',detail));
         grid.append(a);
       }
       if(!list.length)grid.append(note('Пока пусто. Попробуй другую подборку.'));
     };
-    for(const n of [0,3,5,10,15,-1]){
+    for(const n of stories.length?[0,3,5,10,15,-1]:[-1]){
       const b=button(n===0?'Все':n===-1?'Моя полка':'До '+n+' мин',()=>draw(n,b));tabs.append(b);
     }
-    draw(0,tabs.firstChild);
+    const redraw=()=>draw(active,tabs.querySelector('[aria-pressed=true]')||tabs.firstChild);
+    window.addEventListener('pageshow',event=>{if(event.persisted)redraw()});
+    window.addEventListener('storage',event=>{
+      if(!event.key||event.key==='shelf'+suffix||event.key===adventureKey+suffix||event.key==='bukwosha_family')redraw();
+    });
+    redraw();
     return;
   }
   const story=$('.tale-text');
@@ -50,12 +66,14 @@ export async function start({$,path,node,button,link,panel,hero,note,save,celebr
   let paged=false;
   const prev=button('← Назад',()=>turn(-1)),next=button('Дальше →',()=>turn(1)),indicator=node('span');
   const mode=button('По страницам',()=>{paged=!paged;index=Math.floor(index/4)*4;render()});
+  const shelfLink=link('К полке','/kot/?shelf');
   const done=button(shelf[path]?'✓ На полке':'Прочитали вместе',()=>{
     if(!shelf[path]){
       const firstStory=!Object.keys(shelf).length;
       shelf[path]=title;
       if(!save('shelf',shelf)){delete shelf[path];return}
-      award('read',firstStory?'firstStory':'');celebrate(done);done.textContent='✓ На полке';
+      award('read',firstStory?'firstStory':'');done.textContent='✓ На полке';
+      toShelf(done,shelfLink);
     }
     if(read('resume')?.path===path)save('resume',null);
     cat.src='/img/mascot/cat-peek-top-sleep-q2.webp';cat.alt='Буквоша уснул';
@@ -96,7 +114,7 @@ export async function start({$,path,node,button,link,panel,hero,note,save,celebr
   top.append(cat,night);
   if(paras.length>4)top.append(mode);if(paras.length)top.append(bookmark);
   if(resume?.path===path&&paras[index])top.append(button('Продолжить',()=>{paged=false;render();paras[index].scrollIntoView({block:'center'})}));
-  bottom.append(prev,indicator,next,done,status,link('К полке','/kot/?shelf'));
+  bottom.append(prev,indicator,next,done,status,shelfLink);
   story.prepend(top);story.append(bottom);story.id='read';story.classList.add('mw-page-turn');render();
   if(location.hash==='#read')(resume?.path===path&&paras[index]||story).scrollIntoView({block:'start'});
 }

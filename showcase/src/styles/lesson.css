@@ -1,0 +1,37 @@
+/* У короткого занятия своя закладка. Она остаётся в потоке страницы. */
+.lesson-plan[hidden],.lesson-edit[hidden],[data-lesson-quiz][hidden],#lesson[hidden]{display:none}
+[data-lesson-quiz] .quiz__opt:has(input:checked){background:var(--bg-grad-mid);color:var(--text-primary);box-shadow:inset 0 0 0 2px var(--btn-blue-bg);font-weight:800}
+[data-lesson-quiz] .quiz__q{min-inline-size:0}
+.lesson-greeting{display:flex;gap:12px;align-items:center;margin-bottom:12px;line-height:1.3}
+.lesson-greeting img{width:48px;height:53px;object-fit:contain}
+.lesson-greeting strong{font-size:1.1rem}
+.lesson-practice:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px 12px;padding:14px;margin:16px 0;background:var(--bg-grad-mid);color:var(--text-primary);border-radius:var(--radius-lg);line-height:1.35}
+.lesson-practice b{display:grid;place-items:center;min-width:50px;height:50px;padding:0 6px;background:var(--bg-card);border-radius:var(--radius-md);color:var(--accent-blue-dark);box-shadow:var(--shadow-sm);font-size:1.5rem;font-weight:900;transform:rotate(-5deg)}
+.lesson-practice a{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 12px;border:2px solid var(--accent-blue-dark);border-radius:var(--radius-lg);color:var(--accent-blue-dark);background:var(--bg-card);font-weight:800;text-decoration:none}
+.lesson-practice a:hover{text-decoration:underline}
+.lesson-practice a:focus-visible{outline:3px solid var(--accent-blue-dark);outline-offset:2px}
+@media(min-width:700px){.lesson-practice:not([hidden]){grid-template-columns:auto minmax(0,1fr) auto}.lesson-practice a{grid-column:3}}
+.lesson-plan a,.lesson-nav a,.lesson-edit{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;font:inherit;line-height:1.25;font-weight:800;text-decoration:none;border-radius:var(--radius-lg);padding:10px 14px;cursor:pointer}
+.lesson-plan a.lesson-start,.lesson-nav a:last-child{background:var(--accent-yellow);color:var(--on-warm);box-shadow:var(--shadow-sm);line-height:1.25}
+.lesson-plan a.lesson-start{min-height:58px;font-size:1.18rem;font-weight:900;padding:14px}
+.lesson-steps{padding:0;margin:16px 0 12px;list-style:none;display:grid;gap:8px}
+.lesson-steps li{margin:0}
+.lesson-steps a{display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:10px;justify-content:start;padding:12px 10px;text-align:left;background:var(--bg-section-alt);color:var(--text-primary);line-height:1.25;border:2px solid transparent}
+.lesson-steps a[aria-current]{border-color:var(--accent-green-dark)}
+.lesson-steps span{grid-row:span 2;font-size:1.6rem;text-align:center}
+.lesson-steps small{font-weight:600;line-height:1.4;margin-top:3px;font-size:.95rem;color:var(--text-secondary)}
+.lesson-plan p{color:var(--text-secondary);font-size:.96rem;margin:10px 0}
+.lesson-edit,.lesson-nav a:first-child{border:2px solid var(--accent-blue-dark);color:var(--accent-blue-dark);background:var(--bg-card)}
+.lesson-plan h3{margin-top:24px}
+.lesson-nav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:12px auto;max-width:560px;background:var(--bg-card);border-radius:var(--radius-lg);padding:8px;box-shadow:var(--shadow-sm)}
+.lesson-nav a{flex:auto;font-size:1rem;padding:8px;line-height:1.2}
+.lesson-plan a:hover,.lesson-nav a:hover,.lesson-edit:hover{box-shadow:var(--shadow-md);text-decoration:underline}
+.lesson-plan a:focus-visible,.lesson-nav a:focus-visible,.lesson-edit:focus-visible{outline:3px solid var(--accent-blue-dark);outline-offset:2px}
+@media(max-width:420px){
+  [data-lesson-quiz],#lesson{padding:14px}
+  [data-lesson-quiz] .quiz__q{padding:6px}
+  .lesson-steps a{grid-template-columns:32px minmax(0,1fr);padding:12px 8px;column-gap:8px}
+  .lesson-nav{padding:4px;gap:4px}
+  .lesson-nav a{padding:7px 5px}
+}
+@media print{.lesson-nav,.lesson-edit,.lesson-practice:not([hidden]){display:none}}

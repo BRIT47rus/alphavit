@@ -83,9 +83,10 @@ export const groups = {
   syllables:Object.keys(syllables), reading:Object.keys(stories)
 };
 export const kindOf = x => letterAudio[x] ? 'letters' : syllables[x] ? 'syllables' : 'reading';
+const spokenSyllables={...syllables,ОБ:'ob',ДУ:'du',ГА:'ga',БА:'ba',БОЧ:'boch'};
 export function audioOf(x) {
   if (letterAudio[x]) return 'bukvi/'+letterAudio[x];
-  if (syllables[x]) return 'slogi/'+syllables[x];
+  if (spokenSyllables[x]) return 'slogi/'+spokenSyllables[x];
   return 'words/'+pictures[x];
 }
 export function worksheet(x) {

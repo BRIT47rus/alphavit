@@ -1,0 +1,109 @@
+import {currentProfile,profile,suffix} from '/kot/src/book.js';
+import {adventureKey} from '/kot/src/map-friends.js';
+import {loadLesson,remember,stepsFor,bookmark,lessonKey} from './lesson-plan.js';
+import {practiceKey,suggestion} from './lesson-practice.js';
+
+const $=q=>document.querySelector(q);
+const form=$('[data-podbor-form]'),panel=$('[data-lesson-plan]'),quiz=$('[data-lesson-quiz]');
+const result=$('[data-podbor-result]'),cancel=$('[data-lesson-cancel]');
+const practice=$('[data-lesson-practice]');
+let selection;
+
+function offerPractice(){
+  const offer=suggestion();
+  practice.hidden=!offer;
+  if(!offer)return;
+  practice.querySelector('b').textContent=offer.target;
+  practice.querySelector('span').textContent=offer.hint;
+  const link=practice.querySelector('a');
+  link.textContent=offer.action;
+  link.href='/priklyucheniya/'+offer.hash;
+  // Отдельная игра не меняет закладку в занятии.
+  if(result.hidden)quiz.before(practice);
+  else if(selection.finished)$('[data-lesson-start]').before(practice);
+  else $('[data-lesson-start]').after(practice);
+}
+
+function show(data,saved){
+  selection=data;
+  const steps=stepsFor(data);
+  const active=data.started&&!data.finished;
+  const index=active?data.step:0;
+  const action=data.finished?'Ещё раз':active?'Продолжить':'Начать';
+  const age=data.age.replace('-','–')+(data.age==='2-3'?' года':' лет');
+  const title=data.finished?'Занятие окончено':active?'Шаг '+(index+1)+' из '+steps.length:'Занятие в '+steps.length+' шага';
+  $('[data-lesson-summary]').textContent=title+' · '+age;
+  const start=$('[data-lesson-start]');
+  start.textContent='▶ '+action+' · '+steps[index].title;
+  const wire=(a,i)=>{
+    if(saved)bookmark(a,data,i);
+    else { a.onclick=null; a.href=steps[i].url; }
+  };
+  wire(start,index);
+  const list=$('[data-lesson-steps]');
+  list.replaceChildren();
+  steps.forEach((step,i)=>{
+    const item=document.createElement('li'),a=document.createElement('a');
+    const icon=document.createElement('span'),label=document.createElement('b'),hint=document.createElement('small');
+    icon.textContent=step.icon;
+    icon.setAttribute('aria-hidden','true');
+    label.textContent=(i+1)+'. '+step.title;
+    hint.textContent=step.hint;
+    if(active&&index===i)a.setAttribute('aria-current','step');
+    wire(a,i);
+    a.append(icon,label,hint);item.append(a);list.append(item);
+  });
+  $('[data-lesson-note]').textContent=saved
+    ? 'Можно открыть любой шаг. Буквоша запомнит, где вы остановились.'
+    : 'В браузере недоступно сохранение. Открывайте шаги по очереди из этой подборки.';
+  panel.hidden=false;
+  quiz.hidden=true;
+  cancel.hidden=false;
+  offerPractice();
+}
+
+function restore(data){
+  if(!data)return;
+  for(const name of ['age','letters','reads'])form.elements[name].value=data[name];
+  // Дополнительные материалы доступны и при отказе в сохранении закладки.
+  form.dispatchEvent(new CustomEvent('podbor:restore'));
+  show(data,!!loadLesson());
+}
+
+function fresh({age,letters,reads}){
+  const data={age,letters,reads,step:0,total:stepsFor({age,letters,reads}).length,started:false,finished:false};
+  if(data.total)show(data,remember(data));
+}
+
+form.addEventListener('podbor:result',e=>fresh(e.detail));
+$('[data-lesson-edit]').onclick=()=>{
+  result.hidden=true;
+  quiz.hidden=false;
+  $('[data-podbor-status]').hidden=true;
+  $('#quiz').focus();
+};
+cancel.onclick=()=>{
+  restore(selection);
+  $('[data-podbor-title]').focus();
+};
+
+function refresh(){
+  if(currentProfile()!==profile){location.reload();return}
+  const data=loadLesson();
+  if(data)restore(data);
+  else if(selection){
+    selection=null;
+    panel.hidden=result.hidden=cancel.hidden=true;
+    quiz.hidden=false;
+    form.reset();
+  }
+  if(!data)offerPractice();
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+window.addEventListener('storage',e=>{
+  if(!e.key||e.key==='bukwosha_family'||e.key===lessonKey+suffix)refresh();
+  else if(e.key===practiceKey+suffix||e.key===adventureKey+suffix)offerPractice();
+});
+if(!result.hidden)fresh(Object.fromEntries(new FormData(form)));
+else refresh();
+if(!result.hidden&&location.hash==='#lesson')result.scrollIntoView({block:'start'});
