@@ -8,6 +8,8 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import AnimatedOptionButton from '../components/game/AnimatedOptionButton';
+import { bubbleRound, isWordStep, type BubbleMode, type BubbleTurn } from '../components/game/bubbleRounds';
+import BubbleBoard from '../components/game/BubbleBoard.web';
 import RadialPulse from '../components/RadialPulse';
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
 import { SkiaConfettiOnDemand as SkiaConfetti, SkiaStarBurstOnDemand as SkiaStarBurst } from '../components/skia/SkiaEffects';
@@ -79,7 +81,7 @@ import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import { shuffle } from '../utils/randomize';
 
-type Round = { target: string; options: string[] };
+type Round = { target: string; options: string[]; bubble?: BubbleTurn };
 type Point = { x: number; y: number };
 
 /**
@@ -166,6 +168,12 @@ export default function GameScreen() {
   // EN-режим: награда со переводом + кнопки «Next»/«Repeat» (как в en-game);
   // RU - прежняя механика автоперехода без изменений.
   const en = lang === 'en';
+  const soap = r.isWeb && !en;
+  const fixedTask = !!(trainerLetter || dailyLetter || journeyLetter);
+  const [rainbowSteps, setRainbowSteps] = useState(0);
+  const [bonus, setBonus] = useState(0);
+  const [soundOn, setSoundOn] = useState(true);
+  const lastPictures = useRef<Record<string, string>>({});
   const fullAlphabet = fullAlphabetFor(lang);
   const [activeAlphabet, setActiveAlphabet] = useState<string[]>(fullAlphabet);
   const [round, setRound] = useState<Round>(() => ({
@@ -341,14 +349,18 @@ export default function GameScreen() {
   // Без отдельного эффекта на [round]: setState в эффекте даёт каскадный
   // рендер (react-hooks/set-state-in-effect) - ставим ambient там же, где
   // рождается раунд (фокус экрана и таймер верного ответа).
-  const startRound = useCallback((previousTarget?: string) => {
-    const next = generateRound(previousTarget);
-    const emoji = pickEmojisForLetter(next.target, 1, lang)[0];
-    setAmbientEmoji(emoji ? { letter: next.target, emoji } : null);
+  const startRound = useCallback((previous?: Round, mode?: BubbleMode, misses = 0) => {
+    const next = soap
+      ? bubbleRound(activeAlphabetRef.current, previous, mode, misses, lastPictures.current)
+      : generateRound(previous?.target);
+    if (!soap) {
+      const emoji = pickEmojisForLetter(next.target, 1, lang)[0];
+      setAmbientEmoji(emoji ? { letter: next.target, emoji } : null);
+    }
     // Пасхалка «золотая буква»: бросок на каждый раунд (2026-12-07)
     goldenRoundRef.current = Math.random() < GOLDEN_ROUND_CHANCE;
     setRound(next);
-  }, [generateRound, lang]);
+  }, [generateRound, lang, soap]);
 
   // Случайное слово на букву без повтора подряд (задача 3):
   // храним последний индекс на каждую букву и сдвигаем, если выпал он же.
@@ -366,11 +378,14 @@ export default function GameScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      let focused = true;
       preloadForRoute('game');
       (async () => {
         await refreshSoundSettings();
 
         const s = await getSettings();
+        if (!focused) return;
+        setSoundOn(s.soundEnabled);
         const range: LetterRange = s.letterRange;
         const filtered = fullAlphabet.filter((l) => isLetterInRange(l, range));
         const rangeAlphabet = filtered.length >= 4 ? filtered : fullAlphabet;
@@ -386,6 +401,13 @@ export default function GameScreen() {
       })();
 
       return () => {
+        focused = false;
+        taskSeqRef.current++;
+        setSettingsLoaded(false);
+        setHintOn(false);
+        setWrongStreak(0);
+        setRainbowSteps(0);
+        setBonus(0);
         // Очистка таймеров видео-реакций при уходе с экрана
         reactionTimersRef.current.forEach(clearTimeout);
         reactionTimersRef.current = [];
@@ -478,8 +500,11 @@ export default function GameScreen() {
     if (round.options.length === 0) return;
     // Задание звучит, когда поле с буквами уже видно (оверлей загрузки снят)
     let cancelReady = () => {};
+    const pending = taskSeqRef.current;
     const t = setTimeout(() => {
-      cancelReady = whenRouteReady('game', () => speakTask(round.target));
+      cancelReady = whenRouteReady('game', () => {
+        if (pending === taskSeqRef.current && !answerLockRef.current) speakTask(round.target);
+      });
     }, 300);
     return () => {
       clearTimeout(t);
@@ -556,16 +581,22 @@ export default function GameScreen() {
     if (answerLockRef.current) return;
     answerLockRef.current = true;
     setLocked(true); // P2-3: aria-disabled вариантов видит скринридер
+    const turn = round.bubble;
+    if (turn) {
+      taskSeqRef.current++;
+      taskVoiceRef.current?.cancel();
+      taskVoiceRef.current = null;
+    }
 
     if (letter === round.target) {
       // Пасхалка «золотая буква»: читаем ДО сброса - цвет волны сюрприза
       const isGolden = goldenRoundRef.current;
       goldenRoundRef.current = false;
-      if (!en) petWin('game', 'letter', letter);
+      const dismissGift = en ? undefined : petWin('game', 'letter', letter);
       setPressedRight(letter);
       // Радиальная волна из центра нажатой кнопки (2026-12-07): measure
       // отдаёт pageX/pageY и на вебе, и на нативе; n перезапускает кольцо.
-      optionRefs.current[letter]?.measure((_x, _y, w, h, pageX, pageY) => {
+      if (!turn) optionRefs.current[letter]?.measure((_x, _y, w, h, pageX, pageY) => {
         setPulse((p) => ({
           n: p.n + 1,
           x: (pageX ?? 0) + w / 2,
@@ -575,11 +606,11 @@ export default function GameScreen() {
         }));
       });
       // Праздничный диско-фон (волна B, B3): за контентом, снимает себя по onDone
-      setDiscoOn(true);
+      if (!turn) setDiscoOn(true);
       // Ambient-эмодзи задания останавливаем (план 3.2): не мешать burst'у.
       setAmbientEmoji(null);
       // видео-реакция: успех над правильной кнопкой
-      showReaction(letter, 'success');
+      if (!turn) showReaction(letter, 'success');
       // вибрация приходит из playSfx('correct'/'star') - P2-7: отдельный
       // safeHaptic убран (было 3-4 вибрации на один тап, паспорт: «playSfx
       // сам вибрирует - не дублировать»).
@@ -604,7 +635,9 @@ export default function GameScreen() {
       // новое задание»), поэтому хронометраж считаем ДО планирования
       // таймера. EN (как в en-game, задача владельца 2026-11-24): после
       // EN-слова звучит русский перевод - цепочка длиннее на него.
-      const entry = pickRandomWord(letter);
+      const entry = turn
+        ? (isWordStep(turn) ? null : { word: turn.example.word, emoji: '' })
+        : pickRandomWord(letter);
       setCorrectWord(entry);
       const letterMs = getLetterDuration(letter) ?? 700;
       // Лестница похвалы (2026-12-07): серия растёт - голос теплее.
@@ -612,6 +645,18 @@ export default function GameScreen() {
       // Все три - реальные записи из actions/, длительности - из карты ffprobe.
       const praise = praiseForStreak(newStreak);
       const praiseKey = praise.key;
+      const stars = Number(isGolden) + Number(newStreak === 10);
+      if (turn) {
+        if (entry && turn.mode !== 'word') lastPictures.current[letter] = entry.word;
+        setRainbowSteps(value => value % 3 + 1);
+        setBonus(stars);
+        playSfx(stars ? 'star' : 'pop');
+        taskVoiceRef.current = playVoiceSequence([
+          { kind: 'action', key: praiseKey },
+          { kind: 'letter', letter },
+          ...(entry ? [{ kind: 'word' as const, word: entry.word }] : []),
+        ]);
+      }
       const praiseMs = praise.durationMs + 200;
       const wordDurMs = entry ? (getWordDuration(entry.word) ?? WORD_TAIL_MS) : 0;
       const wordEndMs = entry
@@ -636,7 +681,9 @@ export default function GameScreen() {
       // EN (как в en-game): автоперехода нет - вместо нового раунда
       // появляются кнопки «Next»/«Repeat»; кламп-максимума нет, кнопки
       // ждут конца перевода (тренажёр - только RU, ветка не пересекается).
-      const roundDelay = en
+      const roundDelay = turn
+        ? Math.max(entry ? 2200 : 1400, (taskVoiceRef.current?.totalMs ?? 0) + VOICE_TAIL_BUFFER_MS)
+        : en
         ? Math.max(ROUND_MIN_PAUSE_MS, voiceChainMs + VOICE_TAIL_BUFFER_MS)
         : Math.min(
             ROUND_MAX_PAUSE_MS,
@@ -644,6 +691,7 @@ export default function GameScreen() {
           );
       const roundTimer = setTimeout(() => {
         roundTimerRef.current = null;
+        if (turn) dismissGift?.();
         if (trainerLetter) {
           trainerFinishStep();
           router.back();
@@ -673,9 +721,19 @@ export default function GameScreen() {
         setLetterCelebration(null); // Фаза 3: новый раунд - праздник погашен
         setWrongStreak(0); // новый раунд - счётчик ошибок чистим (задача 9)
         setHintOn(false);
-        startRound(round.target);
+        setBonus(0);
+        startRound(round, undefined, wrongStreak);
       }, roundDelay);
       roundTimerRef.current = roundTimer;
+
+      if (turn) {
+        // Три шага зажигают радугу. Постоянные звёзды начисляются только
+        // за прежние события. При совпадении наград сохраняем их вместе.
+        if (newStreak === 10) setStreak(0);
+        await updateBestScore('gameStreak', newStreak, 'max');
+        if (stars) await addStars(stars);
+        return;
+      }
 
       // ─── Праздник угаданной буквы (Фаза 1) ───
       // Эмодзи этой буквы (8 - волна v2, малые пулы повторяются до 8; словарь
@@ -802,14 +860,15 @@ export default function GameScreen() {
       voiceBusyUntilRef.current = 0;
       if (trainerLetter) trainerReportError();
       // Отчёт родителю: промах по целевой букве (2026-12-09)
-      void reportLetterAnswer(letter, false);
+      void reportLetterAnswer(turn ? round.target : letter, false);
       playSfx('wrong');
-      showReaction(letter, 'sad');
+      if (!turn) showReaction(letter, 'sad');
       // вибрация приходит из playSfx('wrong') - P2-7: явный
       // Haptics.notificationAsync дублировал её один-в-один.
       if (!en) petReward('miss', round.target);
       setPressedWrong(letter);
       setStreak(0);
+      if (turn) setRainbowSteps(0);
       Speech.stop();
       stopLetterSound();
       stopWordSound();
@@ -819,14 +878,15 @@ export default function GameScreen() {
       // ─── Подсказка после 3 ошибок подряд (задача 9) ───
       const ns = wrongStreak + 1;
       setWrongStreak(ns);
-      if (ns >= 3) {
+      const hintAfter = turn ? 2 : 3;
+      if (ns >= hintAfter) {
         setHintOn(true);
         // P2-8: перезапуск пульса на каждой ошибке ≥ 3 - без инкремента эпохи
         // 4-й и далее неверные тапы не перезапускали затухший пульс.
         setHintEpoch((e) => e + 1);
         // Волна B (B4/Q9): звуковой акцент подсветки - ОДИН раз при переходе
         // в состояние «подсвечена» (ns === 3), не на каждом тапе при серии.
-        if (ns === 3) playSfx('bonus');
+        if (ns === hintAfter) playSfx('bonus');
         // P2-9: играем сразу ПОЛНУЮ фразу - раньше сначала шла «Попробуй ещё»
         // (1.2 с), а через 600 мс подсказка звала stopActionSound и полную
         // фразу: ребёнок слышал обрывок «Попробуй е-».
@@ -883,8 +943,8 @@ export default function GameScreen() {
     setLetterCelebration(null); // новый раунд - праздник погашен
     setWrongStreak(0); // счётчик ошибок чистим (задача 9)
     setHintOn(false);
-    startRound(round.target);
-  }, [round.target, startRound]);
+    startRound(round);
+  }, [round, startRound]);
 
   const handleRepeatReward = useCallback(() => {
     if (!correctWord) return;
@@ -952,6 +1012,44 @@ export default function GameScreen() {
   // (тап-зона), иконка - доля кнопки с lineHeight ≥ fontSize (без «прилипания»)
   const headerRepeatSize = Math.max(44, r.s(r.isSmall ? 44 : 48));
   const headerRepeatIcon = Math.round(headerRepeatSize * 0.45);
+
+  if (soap) {
+    return (
+      <ScreenBackground preset="game">
+        <SafeAreaView style={styles.safeArea}>
+          {round.bubble && settingsLoaded && (
+            <BubbleBoard
+              turn={round.bubble} target={round.target} options={round.options}
+              alphabet={activeAlphabet} soundOn={soundOn} fixedTask={fixedTask}
+              won={locked} wrong={pressedWrong} misses={wrongStreak} hints={hintEpoch} hint={hintOn}
+              reduceMotion={reduceMotion} progress={rainbowSteps} bonus={bonus}
+              onPick={handleChoice} onRepeat={repeatTask}
+              onHint={() => { setHintOn(true); setHintEpoch(n => n + 1); }}
+              onMode={mode => {
+                if (answerLockRef.current || fixedTask) return;
+                taskVoiceRef.current?.cancel();
+                taskSeqRef.current++;
+                stopActionSound();
+                setPressedWrong(null);
+                setWrongStreak(0);
+                setHintOn(false);
+                setRainbowSteps(0);
+                startRound(undefined, mode);
+              }}
+            />
+          )}
+          {rsyShown && (
+            <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: rsyGapTop }]}>
+              <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
+            </View>
+          )}
+          <View style={styles.srLive} aria-live="polite">
+            <Text key={liveMsg.n}>{liveMsg.text}</Text>
+          </View>
+        </SafeAreaView>
+      </ScreenBackground>
+    );
+  }
 
   return (
     <ScreenBackground preset="game">
