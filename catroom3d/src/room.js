@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { batchDecor } from './decor-batch.js';
 
 /**
  * Уютная квадратная комната-диорама.
@@ -121,8 +122,10 @@ function addSlab(parent, width, depth, radius, thickness, topMat, sideMat, x = 0
   return mesh;
 }
 
+const unitBox = new THREE.BoxGeometry();
 function addBox(parent, width, height, depth, material, x = 0, y = 0, z = 0) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+  const mesh = new THREE.Mesh(unitBox, material);
+  mesh.scale.set(width, height, depth);
   mesh.position.set(x, y, z);
   parent.add(mesh);
   return mesh;
@@ -616,6 +619,8 @@ export function createRoom() {
   // --- Часы и полка на левой стене -----------------------------------
   const secondHand = createClock(group, M, -3.89, 3.02, 0.72);
   createShelf(group, M, -3.7, 2.34, -2.18);
+  batchDecor(group, unitBox);
+  batchDecor(windowGroup, unitBox);
 
   // --- Растение в левом дальнем углу ---------------------------------
   createSnakePlant(group, M, shadowMaterial, -3.32, 0.013, -2.52);
@@ -733,6 +738,7 @@ function createFramedArt(parent, { x, y, width, height, texture, frameMat, matMa
   addBox(g, width, border, depth, frameMat, 0, -height / 2 + border / 2, zFrame);
   addBox(g, border, height - border * 2, depth, frameMat, -width / 2 + border / 2, 0, zFrame);
   addBox(g, border, height - border * 2, depth, frameMat, width / 2 - border / 2, 0, zFrame);
+  batchDecor(g, unitBox);
 
   parent.add(g);
   return g;
@@ -932,6 +938,8 @@ function createRug(parent, M, rug) {
     tassel.position.set(Math.cos(a) * 2.65, 0.034, Math.sin(a) * 2.65);
     g.add(tassel);
   }
+  batchDecor(g, dotGeo);
+  batchDecor(g, tasselGeo);
 
   parent.add(g);
   return g;

@@ -1,7 +1,9 @@
 import {progress,read} from './book.js';
 import {metOnMap} from './map-friends.js';
+import {sproutUrl,shelfTitles} from './garden-keepsakes.js';
 import {readerPrizes,readingAsset,readingRank,readingKey} from './reader-pet.js';
 import * as T from 'three';
+import {batchDecor} from './decor-batch.js';
 
 const colors=new Map();
 function mesh(group,geo,color,x,y,z) {
@@ -35,6 +37,8 @@ export function createGarden(scene,room){
       oval(fence,cream,j*.439,1.22,-3.98,.185,.16,.065);
     }
     for(const y of [.29,.92])box(fence,0xe3aa70,0,y,-3.87,8.25,.12,.1);
+    batchDecor(fence,cube);
+    batchDecor(fence,sphere);
   }
   for(const [x,z,h] of [[-3.1,-2.95,2.52],[3.32,-3.47,2.38],]){
     oval(garden,0x86bd58,x,0,z,1.02,.022,.78);
@@ -52,8 +56,12 @@ export function createGarden(scene,room){
     const bloom=group(garden,x,h,z);blossoms.push(bloom);bloom.rotation.set(-.35,.58,0);
     for(let p=0;p<5;p++) oval(bloom,[0xff7796,cream,0xbb92e9][i%3],.108*Math.cos(p*1.257),.108*Math.sin(p*1.257),0,.085);
     oval(bloom,yellow,0,0,.066,.074);
+    batchDecor(bloom,sphere);
   }
   for(let i=0;i<7;i++)oval(garden,0xf5d4a0,Math.sin(i*.8)*.46,.006,3.8-i*.66,.5,.023,.28);
+  // Стебли, кроны, плоды и дорожка. Подвижные предметы добавляются ниже.
+  batchDecor(garden,cube);
+  batchDecor(garden,sphere);
   const house=group(garden,-1.28,0,-3.08);
   box(house,0xffb46f,0,.62,0,1.55,1.24,1.26);
   for(const sign of [-1,1])box(house,0xe35f52,sign*.46,1.47,0,1.22,.16,1.56).rotation.z=-sign*.57;
@@ -195,7 +203,7 @@ export function createGarden(scene,room){
     const picture=new T.Mesh(new T.PlaneGeometry(.77,.77),new T.MeshBasicMaterial({map:tex}));
     picture.position.set(-2.62,2.84,-3.84);room.add(picture);target(picture,'picture',inside);
   }
-  const titles=Object.keys(read('shelf')).filter(s=>/^\/skazki\/[\w/-]+\/$/.test(s));
+  const titles=shelfTitles().map(([url])=>url);
   if(titles.length){
     shelf.children.slice(1).forEach(m=>shelf.remove(m));
     // Face the most recent covers towards the room. Open the full shelf from the HUD.
@@ -207,9 +215,10 @@ export function createGarden(scene,room){
       b.userData.interactive='story:'+url;
       return b;
     });
-    fetch('/js/tales.json').then(r=>r.json()).then(list=>{
+    const covers=shown.some(url=>url!==sproutUrl)?fetch('/js/tales.json').then(r=>r.json()).catch(()=>[]):Promise.resolve([]);
+    covers.then(list=>{
       shown.forEach((url,i)=>{
-        const page=list.find(t=>t.path===url);
+        const page=url===sproutUrl?{cover:'/img/adventure/photo.webp'}:list.find(t=>t.path===url);
         if(!page)return;
         const map=new T.TextureLoader().load(page.thumb||page.cover);
         map.colorSpace=T.SRGBColorSpace;
@@ -263,6 +272,7 @@ export function createGarden(scene,room){
   const snow=group(garden);
   {
     for(let i=0;i<13;i++)oval(snow,0xfffcf4,i*.59-3.56,.024,-3.76,.46,.12,.36);
+    batchDecor(snow,sphere);
   }
   let spot=0;
   const points=[[-1,1],[1.84,-1.45],[-1.88,-1.6],[.51,2.07],[1.46,.46]];

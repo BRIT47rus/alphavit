@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createRenderDensity } from './render-density.js';
 
 /**
  * Изометрическая сцена комнаты: ортографическая камера, тёплый свет,
@@ -63,6 +64,14 @@ export function createScene(canvas) {
   renderer.shadowMap.enabled = false;
 
   const scene = new THREE.Scene();
+  // Корень мира неподвижен. У скрытых локаций много дочерних объектов.
+  // Обновляем их матрицы при первом же видимом кадре, в том числе для фото.
+  scene.matrixWorldAutoUpdate = false;
+  scene.onBeforeRender = () => {
+    for (const layer of scene.children) {
+      if (layer.visible) layer.updateMatrixWorld();
+    }
+  };
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.5, 60);
   camera.position.copy(
     positionFromSpherical(new THREE.Vector3(...DEFAULT_VIEW.target), DEFAULT_VIEW.radius, DEFAULT_VIEW.azimuth, DEFAULT_VIEW.polar),
@@ -131,12 +140,33 @@ export function createScene(canvas) {
     camera.updateProjectionMatrix();
   }
 
+  let frameCallback = null;
+  let firstRender = null;
+  let rafId = null;
+  let lastTime = 0;
+  let running = false;
+  let paused = false;
+  const density = createRenderDensity();
+  const size = new THREE.Vector2();
+  let maxRatio = 1.5, adaptive = false;
+
+  function requestDraw() {
+    if (running && !document.hidden && rafId === null) rafId = requestAnimationFrame(frame);
+  }
+
   function resize() {
     const width = Math.max(1, window.innerWidth);
     const height = Math.max(1, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setSize(width, height, false);
+    maxRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    adaptive = maxRatio > 1 && window.matchMedia('(pointer: coarse)').matches;
+    density.reset();
+    const ratio = adaptive ? Math.min(maxRatio, density.cap) : maxRatio;
+    if (size.x !== width || size.y !== height || ratio !== renderer.getPixelRatio()) {
+      renderer.setDrawingBufferSize(width, height, ratio);
+      size.set(width, height);
+    }
     applyFrustum();
+    requestDraw();
   }
 
   function setInsets(next = {}) {
@@ -144,6 +174,7 @@ export function createScene(canvas) {
     insets.top = Math.max(0, Number(next.top) || 0);
     insets.bottom = Math.max(0, Number(next.bottom) || 0);
     applyFrustum();
+    requestDraw();
   }
 
   /** Плавно возвращает камеру в стартовый ракурс. */
@@ -217,21 +248,52 @@ export function createScene(canvas) {
   window.addEventListener('resize', resize);
   window.visualViewport?.addEventListener('resize', resize);
 
-  let frameCallback = null;
-  let rafId = 0;
-  let lastTime = 0;
-  let running = false;
+  function handleVisibility() {
+    lastTime = 0;
+    if (document.hidden) {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = null;
+    } else requestDraw();
+  }
+  document.addEventListener('visibilitychange', handleVisibility);
+
+  function setPaused(value) {
+    if (paused === value) return;
+    paused = value;
+    lastTime = 0;
+    requestDraw();
+  }
 
   function easeInOutCubic(t) {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   }
 
   function frame(now) {
-    if (!running) return;
-    rafId = requestAnimationFrame(frame);
+    rafId = null;
+    if (!running || document.hidden) return;
+    // В шкафу сохраняем последний кадр. Повороту телефона достаточно
+    // одного нового кадра с актуальной камерой, без шага симуляции.
+    if (!paused) {
+      requestDraw();
+      advance(now);
+    }
+    renderer.render(scene, camera);
+    if (firstRender) {
+      const done = firstRender;
+      firstRender = null;
+      done();
+    }
+  }
+
+  function advance(now) {
     const time = now / 1000;
-    const dt = lastTime ? Math.min(0.05, Math.max(0.001, time - lastTime)) : 0.016;
-    lastTime = time;
+    const elapsedMs = lastTime ? now - lastTime : 0;
+    if (adaptive) {
+      const ratio = Math.min(maxRatio, density.sample(elapsedMs));
+      if (ratio !== renderer.getPixelRatio()) renderer.setDrawingBufferSize(size.x, size.y, ratio);
+    }
+    const dt = lastTime ? Math.min(0.05, Math.max(0.001, elapsedMs / 1000)) : 0.016;
+    lastTime = now;
 
     controls.update();
 
@@ -247,26 +309,28 @@ export function createScene(canvas) {
     }
 
     frameCallback?.(dt, time);
-    renderer.render(scene, camera);
   }
 
-  function start(onFrame) {
+  function start(onFrame, onFirstRender) {
     frameCallback = onFrame;
     if (running) return;
     running = true;
     lastTime = 0;
-    rafId = requestAnimationFrame(frame);
+    firstRender = onFirstRender;
+    requestDraw();
   }
 
   function stop() {
     running = false;
-    cancelAnimationFrame(rafId);
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    rafId = null;
   }
 
   function dispose() {
     stop();
     window.removeEventListener('resize', resize);
     window.visualViewport?.removeEventListener('resize', resize);
+    document.removeEventListener('visibilitychange', handleVisibility);
     controls.dispose();
     renderer.dispose();
   }
@@ -283,6 +347,7 @@ export function createScene(canvas) {
     zoomBy,trackKitten,resetCamera,focusBed,focusMail,focusTrip,
     start,
     stop,
+    setPaused,
     dispose,
   };
 }
