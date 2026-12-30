@@ -1506,6 +1506,36 @@ html:not(.js) .js-only {
   text-decoration: none;
 }
 .cut-topics a:hover, .cut-topics a:focus-visible { text-decoration: underline; }
+.mitten-patterns [aria-current] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 14px;
+  border-radius: var(--radius-md);
+  background: var(--accent-yellow);
+  color: var(--on-letter);
+  font-weight: 900;
+}
+.mitten-patterns [aria-current]::before { content: '✓'; margin-right: 6px; }
+.stencil-word {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  margin-block: var(--space-md);
+  background: var(--bg-section-alt);
+  border-radius: var(--radius-lg);
+}
+.stencil-word div { flex: 1 1 320px; }
+.stencil-word h3 { margin-top: 0; }
+.stencil-word p { margin-bottom: 0; }
+.stencil-word .btn { padding-inline: 14px; }
+.pechat-actions .btn { max-width: 100%; }
+@media (max-width: 480px) {
+  .pechat-actions .btn { width: 100%; padding-inline: 12px; }
+  .stencil-word .btn { width: 100%; }
+}
 [id^="shablony-"], .cut-topics { scroll-margin-top: 100px; }
 .stencil-card .stencil-card__svg {
   width: min(100%, 110px);

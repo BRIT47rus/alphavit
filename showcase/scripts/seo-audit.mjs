@@ -73,6 +73,17 @@ export function audit() {
     const html = read(new URL(url).pathname.slice(1) + 'index.html');
     checkPage(url, html);
     checkTag(html, url);
+    if (html.includes('<footer class="site-footer">')) {
+      const footer = html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)?.[0] || '';
+      if (footer.split('href="https://rutube.ru/channel/33399876/"').length !== 2)
+        throw new Error('Missing or duplicate RUTUBE link: ' + url);
+    }
+    if (/^\/bukva\/[^/]+\/$/.test(new URL(url).pathname) && !html.includes('id="word-puzzle"'))
+      throw new Error('Missing letter puzzle: ' + url);
+    if (/^\/pechat\/trafarety\/[^/]+\/$/.test(new URL(url).pathname)) {
+      const target = html.match(/href="(\/bukva\/[^/]+\/)#word-puzzle"/)?.[1];
+      if (!target || !list.has(new URL(target, site).href)) throw new Error('Missing letter link: ' + url);
+    }
     for (const [pattern, seen] of [[/<title>([^<]+)<\/title>/g, titles], [/name="description" content="([^"]+)"/g, descriptions]]) {
       const found = [...html.matchAll(pattern)];
       if (found.length !== 1 || seen.has(found[0][1])) throw new Error('Missing/duplicate metadata: ' + url);

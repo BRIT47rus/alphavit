@@ -2276,7 +2276,9 @@ const lastmodFor = (page) => {
   if (page.url === '/priklyucheniya/') files.push('showcase/src/scripts/garden-magic.js');
   if (page.url === '/skazki/moya-kniga/') files.push('showcase/src/scripts/reader.js', 'showcase/src/scripts/reading-plan.js', 'showcase/src/scripts/reading-diary.js');
   if (page.url === '/kniga-na-pamyat/') files.push(...['memory-book.js','memory-pages.js','memory-paper.js','memory-pdf.js'].map(file => 'showcase/src/scripts/' + file));
-  if (page.url.startsWith('/bukva/')) files.push('showcase/src/data/letterFacts.mjs');
+  if (page.url.startsWith('/bukva/')) files.push('showcase/src/data/letterFacts.mjs', 'showcase/src/data/letterNotes.mjs');
+  if (/^\/bukva\/[^/]+\/$/.test(page.url)) files.push('showcase/scripts/letter-puzzles.mjs');
+  if (/^\/pechat\/trafarety\/[^/]+\/$/.test(page.url)) files.push('showcase/src/data/letterNotes.mjs');
   if (page.url.startsWith('/poleznoe/trafarety-') || page.url === '/poleznoe/novogodnie-trafarety/' || page.url.startsWith('/pechat/trafarety/')) {
     files.push('showcase/scripts/trafarety-pages.mjs', 'showcase/scripts/stencil-art.mjs', 'showcase/scripts/stencil-motifs.mjs', 'showcase/src/data/stencil-cuts.json');
   }

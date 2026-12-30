@@ -300,8 +300,8 @@ ${body}
 </div>`;
 
 export const printActions = (gameLink, gameLabel) => `<div class="pechat-actions">
-  <button class="btn js-only" type="button" data-print>Распечатать / сохранить PDF</button>
-  <button class="btn btn--outline js-only" type="button" data-share>Поделиться</button>
+  <button class="btn js-only" type="button" data-print><!--ICON:print-->Печать или PDF</button>
+  <button class="btn btn--outline js-only" type="button" data-share><!--ICON:share-->Поделиться</button>
   <a class="btn btn-cta" href="${gameLink}" target="_blank" rel="noopener">${gameLabel}</a>
 </div>
 <p class="subscribe__note">В окне печати выберите «Сохранить как PDF», чтобы скачать лист файлом.</p>`;

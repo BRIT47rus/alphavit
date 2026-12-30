@@ -5,6 +5,8 @@ import {
   sheetFrame, printActions, labPane,
 } from './pechat-pages.mjs';
 import { STENCILS, STENCIL_GROUPS } from '../src/data/trafarety.mjs';
+import { PROPISI } from '../src/data/pechat.mjs';
+import { LETTER_NOTES } from '../src/data/letterNotes.mjs';
 import { formats, stencilPageArt } from './stencil-art.mjs';
 
 const BASE = '/pechat/trafarety/';
@@ -109,14 +111,52 @@ ${BUILT_ARTICLE_SEASONS.map((key) => `          <li class="pechat-link"><a href=
   };
 };
 
+const mittens = {
+  varezhka: {
+    label: 'Со снежинкой', name: 'Варежка со снежинкой для вырезания',
+    title: 'Варежка со снежинкой — распечатать шаблон А4 | Буквоша',
+    description: 'Распечатайте варежку со снежинкой для зимней поделки. На листе А4 есть большая варежка и три маленькие. Вырежьте пару и раскрасьте снежинки.',
+  },
+  varezhka2: {
+    label: 'С зигзагом', name: 'Трафарет варежки с зигзагом и горошинами',
+    title: 'Трафарет варежки с узором для раскрашивания А4 | Буквоша',
+    description: 'Шаблон варежки с зигзагом и горошинами для раскрашивания. Распечатайте на А4 и предложите ребёнку повторить узор на второй варежке.',
+  },
+  varezhka3: {
+    label: 'Силуэт', name: 'Силуэт варежки для украшения окна',
+    title: 'Силуэт варежки на окно — трафарет для печати А4 | Буквоша',
+    description: 'Тёмный силуэт варежки с белой снежинкой и светлой манжетой. Распечатайте на А4, вырежьте по краю и сделайте зимнее украшение для окна.',
+  },
+  varezhka4: {
+    label: 'С ёлочкой', name: 'Новогодняя варежка с ёлочкой из бумаги',
+    title: 'Шаблон варежки с ёлочкой для гирлянды А4 | Буквоша',
+    description: 'Варежка с ёлочкой для новогодней гирлянды. Выберите лист с шестью флажками на А4 или распечатайте три подвески и украсьте ёлку вместе с ребёнком.',
+  },
+};
+
+function letterActivity(s) {
+  const first = s.word[0];
+  const letter = PROPISI.find(p => p.letter === first);
+  const match = LETTER_NOTES[first].words.find(w => w.startsWith(first) && w !== s.word);
+  if (!letter || !match) throw new Error('Проверьте задание к трафарету ' + s.slug);
+  return `<div class="stencil-word">
+          <div>
+            <h3>Игра после вырезания</h3>
+            <p>Напишите на двух полосках бумаги «${esc(s.word)}» и «${esc(match)}». Попросите ребёнка найти одинаковую букву в начале обоих слов и обвести её.</p>
+          </div>
+          <a class="btn btn--outline" href="/bukva/${letter.slug}/#word-puzzle"><!--ICON:play-->Загадка с «${first}»</a>
+        </div>`;
+}
+
 const sheetPage = (site, s) => {
   const url = `${BASE}${s.slug}/`;
-  const name = `Трафарет «${s.name}» для вырезания`;
+  const mitten = mittens[s.slug];
+  const name = mitten?.name ?? `Трафарет «${s.name}» для вырезания`;
   const intro = `Трафарет «${s.name}» на А4. ${s.desc}`;
-  const description = intro + (intro.length > 82
+  const description = mitten?.description ?? intro + (intro.length > 82
     ? ' Распечатайте контур, подвеску и флажки для гирлянды бесплатно.'
     : ' Три бесплатных шаблона для вырезания из бумаги — контур, подвеска и гирлянда.');
-  const title = `Трафарет «${s.tname ?? s.name}» для вырезания — А4 | Буквоша`;
+  const title = mitten?.title ?? `Трафарет «${s.tname ?? s.name}» для вырезания — А4 | Буквоша`;
   const items = [HOME, SECTION, TRAF_HUB, { name: s.name, url }];
   const group = STENCIL_GROUPS.find(g=>g.slugs.includes(s.slug));
   const other = group.slugs.filter(slug=>slug!==s.slug).map(slug=>bySlug[slug]);
@@ -129,7 +169,12 @@ const sheetPage = (site, s) => {
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>${esc(name)}</h1>
-        <p class="lead">${esc(s.desc)} Выберите один из трёх листов А4 для печати.</p>
+        <p class="lead">${esc(mitten?.description ?? s.desc + ' Выберите один из трёх листов А4 для печати.')}</p>
+        ${mitten ? `<nav class="cut-topics mitten-patterns" aria-label="Узор на варежке">
+          ${group.slugs.map(slug => slug === s.slug
+            ? `<span aria-current="page">${mittens[slug].label}</span>`
+            : `<a href="${BASE}${slug}/">${mittens[slug].label}</a>`).join('')}
+        </nav>` : ''}
       </div>
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Шаблоны для печати на А4</h2>
@@ -140,6 +185,7 @@ const sheetPage = (site, s) => {
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Что сделать из бумаги</h2>
         ${s.how}
+        ${letterActivity(s)}
         <p><b>Подвеска.</b> Раскрасьте узор по краю. Вырежьте три украшения по пунктиру. Пусть взрослый сделает отверстия в верхних кружках и проденет нитки.</p>
         <p><b>Гирлянда.</b> Вырежьте шесть флажков. Разложите их в ряд, подогните верх каждой детали по серой линии и приклейте отворот с обратной стороны вокруг нити.</p>
       </section>
