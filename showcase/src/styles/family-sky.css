@@ -1,0 +1,152 @@
+/* One star per day of recorded activity. Keep the sky dark in both site themes. */
+[data-family-sky] { container: sky / inline-size; }
+.sky-album {
+  --sky-pad: clamp(10px,4cqi,26px);
+  color: var(--white);
+  background:
+    radial-gradient(ellipse at 76% 3%,color-mix(in srgb,var(--accent-purple) 44%,transparent),transparent 42%),
+    linear-gradient(155deg,color-mix(in srgb,var(--paper-ink) 76%,var(--black)),var(--paper-ink) 64%,var(--paper-teal));
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.sky-album [hidden] { display: none; }
+.sky-lead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px var(--sky-pad) 0;
+  background:
+    radial-gradient(circle,rgba(255,255,255,.38) 1px,transparent 2px) 0 0 / 91px 59px,
+    radial-gradient(circle,rgba(255,255,255,.22) 1px,transparent 2px) 12px 13px / 53px 38px;
+}
+.sky-lead img {
+  width: clamp(50px,17cqi,77px);
+  height: auto;
+  flex: none;
+  align-self: end;
+  margin-right: 4%;
+  filter: drop-shadow(0 0 14px rgba(255,226,130,.3));
+}
+.sky-lead .sky-range { font-size: .93rem; font-weight: 800; color: var(--paper-sky); margin: 0; }
+.sky-lead [data-sky-count] {
+  margin: 6px 0 14px;
+  color: var(--paper-yellow);
+  font-size: clamp(1.25rem,5cqi,2rem);
+  font-weight: 900;
+  line-height: 1.12;
+}
+.sky-page {
+  padding: 14px var(--sky-pad) 18px;
+  border-top: 1px solid rgba(255,255,255,.24);
+  background: rgba(255,255,255,.04);
+}
+.sky-page .sky-guide { margin: 0 0 12px; font-size: 1rem; line-height: 1.38; color: var(--white); }
+.sky-weekdays, .sky-month {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 6px;
+  text-align: center;
+}
+.sky-weekdays { margin-bottom: 6px; color: var(--paper-sky); font-weight: 800; }
+.sky-month [data-sky-day]:first-child { grid-column-start: var(--sky-first); }
+.sky-month [data-sky-day] {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 48px;
+  padding: 0;
+  font: 800 1rem/1 var(--font);
+  color: var(--white);
+  background: rgba(255,255,255,.08);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sky-month button:hover { background: rgba(255,255,255,.15); }
+.sky-month [aria-pressed=true] { border-color: var(--white); background: rgba(255,255,255,.19); }
+.sky-album .sky-month button:focus-visible { outline: 3px solid var(--paper-yellow); outline-offset: 1px; }
+.sky-month small { display: none; color: var(--paper-sky); font-size: .8125rem; }
+.sky-month b {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  font-weight: 900;
+}
+.sky-lit b {
+  position: relative;
+  isolation: isolate;
+  padding-top: 2px;
+  color: var(--paper-ink);
+  filter: drop-shadow(0 1px 5px rgba(255,217,101,.55));
+}
+.sky-lit b::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 42px;
+  height: 40px;
+  background: linear-gradient(var(--paper-alt),var(--paper-yellow) 64%);
+  clip-path: polygon(50% 0,67% 26%,100% 34%,80% 61%,82% 96%,50% 84%,18% 96%,20% 61%,0 34%,33% 26%);
+}
+.sky-page [data-sky-detail] {
+  margin: 16px 0;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: rgba(0,0,0,.19);
+  line-height: 1.4;
+}
+.sky-page [data-sky-detail] strong { display: block; color: var(--paper-yellow); }
+.sky-page [data-sky-detail] ul { margin: 4px 0 0; padding-left: 1.2em; list-style: disc; }
+.sky-page [data-sky-detail] li::marker { color: var(--paper-mint); }
+.sky-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 0 0 20px; }
+.sky-totals div { display: flex; flex-direction: column; text-align: center; }
+.sky-totals div + div { border-left: 1px solid rgba(255,255,255,.3); }
+.sky-totals dt { font-weight: 700; font-size: .94rem; line-height: 1.18; padding: 0 4px; }
+.sky-totals dd { margin: 0; order: -1; color: var(--paper-yellow); font-weight: 900; font-size: clamp(1.25rem,5.5cqi,1.75rem); }
+.sky-download { display: grid; justify-items: center; gap: 8px; }
+.sky-download .btn {
+  color: var(--paper-ink);
+  background: var(--paper-yellow);
+  text-align: center;
+  white-space: normal;
+  line-height: 1.2;
+  min-height: 48px;
+  padding-inline: 16px;
+}
+.sky-download .btn:hover { background: var(--paper-alt); }
+.sky-download [data-sky-status] { font-size: .9rem; text-align: center; }
+.sky-download [data-sky-status]:empty { display: none; }
+
+/* On narrow cards give each date its own weekday and keep the taps 44px wide. */
+@container sky (max-width: 380px) {
+  .sky-weekdays { display: none; }
+  .sky-month { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px 3px; }
+  .sky-month [data-sky-day]:first-child { grid-column-start: auto; }
+  .sky-month [data-sky-day] { padding: 1px 0 5px; }
+  .sky-month small { display: block; }
+}
+@container sky (max-width: 340px) {
+  .sky-lead img { margin-right: 0; }
+  .sky-lead .sky-range { font-size: .85rem; }
+  .sky-totals { display: block; }
+  .sky-totals div { flex-direction: row; align-items: center; gap: 4px; text-align: left; }
+  .sky-totals div + div { border-left: none; }
+  .sky-totals dd { min-width: 4.3em; text-align: right; }
+}
+@container sky (max-width: 252px) {
+  .sky-month { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@container sky (max-width: 207px) {
+  .sky-month { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sky-lit b { animation: sky-light .44s var(--sky-delay) ease-out backwards; }
+}
+@keyframes sky-light {
+  from { transform: scale(.7) rotate(-10deg); }
+  65% { transform: scale(1.1) rotate(4deg); }
+  to { transform: scale(1) rotate(0); }
+}
