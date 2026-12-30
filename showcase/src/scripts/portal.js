@@ -218,6 +218,50 @@ function kittenButton(image){
   return button;
 }
 
+// Дополнительные модули нужны только на главной с локальными записями.
+const brief = document.querySelector('[data-home-week]');
+let version = 0;
+async function refreshWeek() {
+  if (!brief) return;
+  const run = ++version;
+  const report = brief.querySelector('[data-home-report]');
+  const repeat = brief.querySelector('[data-home-repeat]');
+  const adventure = read(adventureKey);
+  const daily = read('bukwosha_daily')?.days;
+  const marks = read('bukwosha_treker', null);
+  const practice = read('bukwosha_practice', []);
+  const reading = read('bukwosha_reading_v1', null);
+  const hasWeek = reading?.round || reading?.quizzes || daily || marks || adventure?.garden?.dates || adventure?.magic;
+  const hasRepeat = Array.isArray(practice) && practice.length;
+  if (!hasWeek && !hasRepeat || currentProfile() !== profile) {
+    brief.hidden = true;
+    return;
+  }
+  const [recap, diary, training] = await Promise.all([
+    hasWeek && import('./weekly-recap.js'),
+    hasWeek && import('./reading-diary.js'),
+    hasRepeat && import('./lesson-practice.js'),
+  ]);
+  if (run !== version || currentProfile() !== profile) return;
+  const days = recap ? recap.weeklySummary(diary.loadPlan(),marks,daily,new Date(),adventure?.garden,adventure?.magic).days : [];
+  const count = days.filter(d => d.recorded).length;
+  report.hidden = !count;
+  if (count) {
+    report.querySelector('span').textContent = 'Дней с записями за неделю — ' + count + ' из 7';
+    report.querySelector('b').textContent = days.map(d => d.recorded ? '★' : '·').join(' ');
+  }
+  const offer = training && training.suggestion();
+  repeat.hidden = !offer;
+  if (offer) {
+    repeat.textContent = 'Повторить «' + offer.target + '»';
+    repeat.href = '/priklyucheniya/' + offer.hash;
+  }
+  brief.hidden = !count && !offer;
+}
+function updateWeek() {
+  refreshWeek().catch(() => { if (brief) brief.hidden = true; });
+}
+
 // The first slide is ordinary HTML and stays usable if scripts are disabled.
 function mountShowcase(banner){
   const first=banner.querySelector('div'),image=banner.querySelector('img');
@@ -234,7 +278,8 @@ function mountShowcase(banner){
     const ongoing=plan?.started===true&&!plan.finished&&[2,3].includes(plan.total)&&
       Number.isInteger(plan.step)&&plan.step>=0&&plan.step<plan.total;
     if(lessonLink){
-      lessonLink.textContent=ongoing?'Продолжить занятие':plan?'Моё занятие':'Подобрать занятие';
+      const label=lessonLink.querySelector('span')||lessonLink;
+      label.textContent=ongoing?'Продолжить · шаг '+(plan.step+1)+' из '+plan.total:plan?'Моё занятие':'Подобрать занятие';
       lessonLink.href=plan?'/podbor/#lesson':'/podbor/';
     }
     if(ongoing){
@@ -319,6 +364,7 @@ function mountShowcase(banner){
     append(text,pic,theme,label);
   }
   const returning=personalize();
+  updateWeek();
   let current=0,timer=0,paused=reduce.matches||returning,hover=false,inView=true,start=null;
   function schedule(){
     clearTimeout(timer);
@@ -360,6 +406,7 @@ function mountShowcase(banner){
     const next=pushaVisit(read(adventureKey));
     if(profile!==currentProfile()||next.stage!==visit.stage||next.built!==visit.built)return location.reload();
     if(personalize()&&!returning){paused=true;sync()}
+    updateWeek();
   }
   window.addEventListener('pageshow',checkVisit);
   window.addEventListener('storage',checkVisit);
