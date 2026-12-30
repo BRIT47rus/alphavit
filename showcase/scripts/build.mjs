@@ -2270,6 +2270,12 @@ const lastmodFor = (page) => {
   }
   if (page.url.startsWith('/pechat/propisi/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/scripts/propisi-art.mjs', 'showcase/src/data/propisi.mjs');
   if (page.url.startsWith('/pechat/labirinty/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/src/data/letterMazes.mjs');
+  if (/^\/pechat\/slogi\/(?:$|(?:slogi-|tablitsa-|sklady-zayceva))/.test(page.url)) {
+    files.push('showcase/scripts/syllable-exercises.mjs');
+    if (page.url.startsWith('/pechat/slogi/slogi-')) files.push('showcase/scripts/slogi-pages.mjs');
+    else files.push('showcase/scripts/pechat-pages.mjs');
+    if (page.url.startsWith('/pechat/slogi/tablitsa-')) files.push('showcase/src/data/letterNotes.mjs');
+  }
   if (page.url.startsWith('/raskraski/bukva-')) files.push('showcase/scripts/raskraski-pages.mjs', 'showcase/scripts/picture-games.mjs', 'showcase/scripts/picture-search.mjs', 'showcase/scripts/letter-paint.mjs', 'showcase/src/data/picture-words.json');
   if (page.url === '/changelog/') files.push('showcase/src/partials/devlog.html');
   if (page.url === '/priklyucheniya/') files.push('showcase/src/scripts/adventure.js', 'showcase/src/scripts/adventure-plan.js', 'showcase/src/scripts/adventure-motion.js', 'showcase/src/scripts/word-garden.js', 'showcase/src/scripts/garden-tale.js', 'showcase/src/scripts/garden-visit.js');

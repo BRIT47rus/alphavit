@@ -2,8 +2,8 @@
  * 20 согласных + страницы Ь и Ъ - /pechat/slogi/slogi-<slug>/.
  * У раздела /pechat/slogi/ уже были таблицы с гласными (tablitsa-a…),
  * с согласными страниц не было - а ищут именно «слоги с буквой Ш»,
- * «слоги с буквой Р». Лист на странице = склады согласной со всеми
- * 10 гласными + слова по позициям звука; кнопки - сразу в «Слоговое
+ * «слоги с буквой Р». На листе только выбранные сочетания. Под ним
+ * загадка и слова по позициям буквы. Кнопки ведут в «Слоговое
  * пианино» и «Кубики Зайцева». Данные - src/data/slogiWords.mjs.
  * Формат страницы повторяет sylTablePage (pechat-pages.mjs). */
 import {
@@ -13,6 +13,7 @@ import {
 import { SYL_HARD_VOWELS, SYL_SOFT_VOWELS } from '../src/data/pechat.mjs';
 import { SLOGI_CONSONANT_WORDS, SLOGI_SIGN_WORDS, SLOGI_CONSONANT_ORDER, SLOGI_SIGN_SLUGS } from '../src/data/slogiWords.mjs';
 import { GAME_URL } from '../src/config.mjs';
+import { exercise, forPractice } from './syllable-exercises.mjs';
 
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
 const SLOGI_BASE = '/pechat/slogi/';
@@ -25,36 +26,40 @@ const slugOf = (c) => SLOGI_CONSONANT_WORDS[c].slug;
 export const slogiUrl = (letter) => `/pechat/slogi/slogi-${slugOf(letter)}/`;
 
 /* Подсветить букву в слове (как highlightLetter в pechat-pages, но простая). */
-const mark = (word, letter) => esc(word).replace(letter, `<b>${letter}</b>`);
+const mark = (word, letter) => esc(word).replaceAll(letter, `<b>${letter}</b>`);
 
 /* ── Страница согласной ─────────────────────────────────────── */
 const consonantPage = (site, letter, idx) => {
   const c = SLOGI_CONSONANT_WORDS[letter];
+  const positions = {
+    start: word => word.startsWith(letter),
+    mid: word => word.slice(1, -1).includes(letter),
+    end: word => word.endsWith(letter),
+  };
+  for (const [pos, list] of Object.entries(c.words)) {
+    const invalid = list.find(word => !positions[pos](word));
+    if (invalid) throw new Error(`Буква ${letter}, позиция ${pos}: проверьте слово «${invalid}»`);
+  }
   const url = slogiUrl(letter);
-  const always = c.always === 'hard' ? 'Звук всегда твёрдый' : c.always === 'soft' ? 'Звук всегда мягкий' : null;
+  const task = exercise(letter);
+  const vowels = ALL_VOWELS.filter(v => forPractice(letter, v));
   const title = `Слоги с буквой ${letter}: таблица и слова — А4 | Буквоша`;
-  const description = `Слоги с буквой ${letter} для чтения: склады ${letter}${ALL_VOWELS[0]}-${letter}${ALL_VOWELS[1]}-${letter}${ALL_VOWELS[2]}… на листе А4 и ${c.words.start.length + c.words.mid.length + c.words.end.length} слов по позициям звука. Кнопка сразу в «Слоговое пианино» - слог звучит вслух.`;
+  const description = `Слоги с буквой ${letter} для детей на листе А4. Найдите ${task.start}, соберите слово «${task.word.toLowerCase()}» и проверьте ответ. Слова для чтения вслух вместе — ${c.words.start.slice(0, 3).join(', ')}.`;
   const items = [HOME, SECTION, { name: 'Слоги', url: SLOGI_BASE }, { name: `Слоги с буквой ${letter}`, url }];
   const prev = SLOGI_CONSONANT_ORDER[idx - 1];
   const next = SLOGI_CONSONANT_ORDER[idx + 1];
-  const sylCells = ALL_VOWELS.map((v) => `<span class="syl">${letter}${v}</span>`).join('');
+  const sylCells = vowels.map((v) => `<span class="syl">${letter}${v}</span>`).join('');
   const wordRow = (list) => list.map((w) => mark(w, letter)).join(', ');
   /* Столбики слов: выводим только непустые позиции. */
   const cols = [
-    ['Звук в начале', c.words.start],
-    ['Звук в середине', c.words.mid],
-    ['Звук в конце', c.words.end],
+    ['Буква в начале', c.words.start],
+    ['Буква в середине', c.words.mid],
+    ['Буква в конце', c.words.end],
   ].filter(([, list]) => list.length);
   const wordsHtml = cols.map(([label, list]) => `<li><b>${label}</b> - ${wordRow(list)}.</li>`).join('\n          ');
-  const alwaysNote = c.always === 'hard'
-    ? `<p><strong>Важно.</strong> ${letter} - всегда твёрдый звук, даже перед И и Е. Прочитайте строчки ${letter}И и ${letter}Е «по-сердитому»: «${letter}Ы».</p>`
-    : c.always === 'soft'
-      ? `<p><strong>Важно.</strong> ${letter} - всегда мягкий звук, даже перед А и У. Строчки ${letter}А и ${letter}У читаются ласково, «в улыбку».</p>`
-      : `<p><strong>Пара звуков.</strong> Прочитайте столбик дважды: сначала тихо (глухой вариант), потом с голосом - так понятнее, чем отличается ${letter} от парной буквы.</p>`;
   const faq = [
-    { q: `С какого возраста читать слоги с буквой ${letter}?`, a: `Когда ребёнок знает буквы и умеет читать склады с гласными (МА-МО-МУ), слоги с ${letter} вводятся без подготовки - обычно это 4-5 лет. Главный ориентир - интерес, а не возраст.` },
-    { q: 'Почему сначала слоги, а не слова?', a: 'Слог (склад) - минимальная единица чтения: ребёнок произносит его одним выдохом и не «складывает» буквы по одной. Слова из слогов идут следующим шагом - списком ниже на странице.' },
-    { q: `Как закрепить звук ${letter} в речи?`, a: 'После таблицы проговорите слова из списков по три раза и включите игру: в «Слоговом пианино» слоги звучат вслух - ребёнок слышит правильное произношение с каждого нажатия.' },
+    { q: `С чего начать чтение с буквой ${letter}?`, a: `Выберите на листе ${task.start}. Прочитайте обе буквы слитно. Затем прочитайте слово ${task.word} и попросите ребёнка показать в нём знакомую пару.` },
+    { q: `В каких словах буква ${letter} стоит в конце?`, a: `Попробуйте прочитать ${c.words.end.join(', ')}. Прикройте последнюю букву в каждом слове, а затем верните её на место.` },
   ];
   const faqLd = [{
     '@context': 'https://schema.org',
@@ -79,7 +84,7 @@ ${faq.map((f) => `        <details class="disclosure">
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Слоги с буквой ${letter}</h1>
-        <p class="lead">Десять складов «${letter} + гласная» и слова по позициям звука. Читайте по строчкам и столбикам, затем откройте «Слоговое пианино» - слоги зазвучат вслух.${always ? ` ${always}.` : ''}</p>
+        <p class="lead">Начните с пары <strong>${task.start}</strong> и отгадайте слово. На листе можно обводить знакомые сочетания. Под ним есть <a href="#guess">загадка с ответом</a> и слова для чтения.</p>
         <div class="btn-row">
           <a class="btn btn-cta" href="${PIANO}" target="_blank" rel="noopener" data-game-link>▶ Слоговое пианино</a>
           <a class="btn btn--outline" href="${CUBES}" target="_blank" rel="noopener" data-game-link>🧊 Кубики Зайцева</a>
@@ -89,18 +94,21 @@ ${faq.map((f) => `        <details class="disclosure">
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
         <h2 id="sheet" class="visually-hidden">Лист для печати</h2>
         ${sheetFrame(`Слоги · буква ${esc(letter)}`, `      <p class="sheet__title">Слоги с буквой ${esc(letter)}</p>
-      <p class="sheet__sub">Читай по строчкам и по столбикам: ${esc(ALL_VOWELS.join(' '))}</p>
-      <div class="sheet__syl" aria-label="Склады: ${esc(letter)} с десятью гласными">
+      <p class="sheet__sub">Найди ${task.start} и обведи. Прочитай ещё две пары.</p>
+      <div class="sheet__syl" aria-label="Слоги с буквой ${letter}">
 ${sylCells}
       </div>`, PIANO, `Слоги звучат в игре: <b>bukwosha.ru</b>`)}
         ${printActions(PIANO, 'Играть со слогами')}
       </section>
 
+      <section class="section-card accent-edge--gold" aria-labelledby="guess">
+${task.html}
+      </section>
+
       <section class="section-card accent-edge--blue" aria-labelledby="how">
         <h2 id="how">Как читать слоги с буквой ${letter}</h2>
         <p>${esc(c.note)}</p>
-        ${alwaysNote}
-        <p><strong>Слова для чтения.</strong> Звук ${letter} в разных местах слова:</p>
+        <p><strong>Слова для чтения.</strong> Покажите, где стоит буква ${letter}.</p>
         <ul class="slogi-words">
           ${wordsHtml}
         </ul>

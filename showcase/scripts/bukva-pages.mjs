@@ -93,7 +93,7 @@ const letterPage = (site, p, idx, poemsMap) => {
   if (lab) paper.push(`<li><a href="${LABIRINTY_BASE}bukva-${p.slug}/"><b>Лабиринт «${p.letter}»</b><span>4 листа: собрать слово по буквам и пройти лабиринты внутри буквы</span></a></li>`);
   /* Посадочные слогов (2026-12-14): согласные и знаки - отдельная страница
      со складами и словами; гласные уже ведут на слоговые таблицы. */
-  if (SLOGI_URLS[p.letter]) paper.push(`<li><a href="${SLOGI_URLS[p.letter]}"><b>Слоги с буквой ${p.letter}</b><span>склады со всеми гласными и слова по позициям звука</span></a></li>`);
+  if (SLOGI_URLS[p.letter]) paper.push(`<li><a href="${SLOGI_URLS[p.letter]}"><b>Слоги с буквой ${p.letter}</b><span>лист для чтения и примеры слов</span></a></li>`);
   paper.push(`<li><a href="/poleznoe/stihi-dlya-bukv/"><b>Стихи и загадки для букв</b><span>стих на «${p.letter}» и все остальные буквы</span></a></li>`);
 
   /* Словарь «Почемучка» (2026-12-14): 3 факта для малыша с озвучкой.

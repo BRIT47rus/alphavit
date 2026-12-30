@@ -18,6 +18,7 @@ import { LETTERS as PROPISI, WINTER } from '../src/data/propisi.mjs';
 import { letterArt, winterArt } from './propisi-art.mjs';
 import { LETTER_MAZES } from '../src/data/letterMazes.mjs';
 import { SLOGI_CONSONANT_ORDER, SLOGI_CONSONANT_WORDS } from '../src/data/slogiWords.mjs';
+import { exercise, forPractice } from './syllable-exercises.mjs';
 import { COLOR_LETTERS as RASKRASKI } from '../src/data/raskraski.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { imyaBody } from '../src/scripts/imya-page.js';
@@ -725,13 +726,14 @@ ${poem ? `
 const SLOGI_BASE = '/pechat/slogi/';
 
 const sylTableSheet = (t, qrUrl) => {
-  const cells = SYL_CONSONANTS.map((c) => `<span class="syl">${c}${t.vowel}</span>`).join('');
+  const consonants = SYL_CONSONANTS.filter(c => forPractice(c, t.vowel));
+  const cells = consonants.map((c) => `<span class="syl">${c}${t.vowel}</span>`).join('');
   const body = `      <p class="sheet__title">Слоги с буквой ${t.vowel}</p>
-      <p class="sheet__sub">${t.soft ? 'Мягкие склады' : 'Твёрдые склады'} - читай по строчкам и по столбикам</p>
-      <div class="sheet__syl" aria-label="Слоги: ${SYL_CONSONANTS.length} согласных с буквой ${t.vowel}">
+      <p class="sheet__sub">Найди ${exercise(t.vowel).start} и обведи. Прочитай ещё две пары.</p>
+      <div class="sheet__syl" aria-label="Слоги с буквой ${t.vowel}">
 ${cells}
       </div>`;
-  return sheetFrame(`Слоги · ${t.soft ? 'мягкие' : 'твёрдые'}`, body, qrUrl, `Играть со слогами бесплатно: <b>bukwosha.ru</b>`);
+  return sheetFrame(`Слоги · буква ${t.vowel}`, body, qrUrl, `Играть со слогами бесплатно: <b>bukwosha.ru</b>`);
 };
 
 const sylTablePage = (site, t, idx, poemsNote) => {
@@ -741,7 +743,8 @@ const sylTablePage = (site, t, idx, poemsNote) => {
   const next = SYL_TABLES[idx + 1];
   const gameLink = `${GAME_ROOT}/letter-piano`;
   const title = `Слоги с буквой ${t.vowel}: таблица слогов, А4 | Буквоша`;
-  const description = `Таблица слогов с буквой ${t.vowel} для распечатки: 20 ${t.soft ? 'мягких' : 'твёрдых'} складов (Б${t.vowel}, В${t.vowel}, Г${t.vowel}…) для чтения по строчкам и столбикам. Лист А4 бесплатно для дома и сада.`;
+  const task = exercise(t.vowel);
+  const description = `Слоги с буквой ${t.vowel} на листе А4. Найдите ${task.start}, отгадайте слово «${task.word.toLowerCase()}» и проверьте себя. Сравните пары букв, прочитайте слова вместе и распечатайте таблицу.`;
   const vnote = VOWEL_NOTES[t.vowel];
   if (!vnote) throw new Error(`letterNotes: нет текста для гласной ${t.vowel}`);
   /* «С этим листом смотрят»: следующий шаг после таблицы - карточки слов. */
@@ -761,7 +764,7 @@ const sylTablePage = (site, t, idx, poemsNote) => {
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Слоги с буквой ${t.vowel}</h1>
-        <p class="lead">${t.soft ? 'Мягкие' : 'Твёрдые'} склады «согласная + ${t.vowel}»: 20 слогов на одном листе. Читайте по строчкам, по столбикам и на скорость.</p>
+        <p class="lead">Найдите пару <strong>${task.start}</strong> на листе и отгадайте слово. Под таблицей есть <a href="#guess">загадка с ответом</a> и подсказки для чтения вдвоём.</p>
       </div>
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
@@ -770,10 +773,14 @@ const sylTablePage = (site, t, idx, poemsNote) => {
         ${printActions(gameLink, 'Играть со слогами')}
       </section>
 
+      <section class="section-card accent-edge--gold" aria-labelledby="guess">
+${task.html}
+      </section>
+
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как читать таблицу</h2>
         <p>${vnote.focus}</p>
-        <p><strong>Типичная ошибка.</strong> ${vnote.mistake}</p>
+        <p><strong>Сравните.</strong> ${vnote.mistake}</p>
         <p><strong>Как проверить.</strong> ${vnote.check}</p>
         <p>Слова для чтения с этой гласной: ${vnote.words.map((w) => highlightLetter(w, t.vowel)).join(', ')}.</p>
         <p>Игра «Слоговое пианино» в «Буквоша» звучит так же: нажмите слог - и он произнесётся вслух. Ссылка и QR-код - на листе.</p>
@@ -803,9 +810,9 @@ ${relatedList(rel)}
 
 const zaycevSheet = (qrUrl) => {
   const header = ZAYCEV_VOWELS.map((v) => `<span class="zcell zcell--head">${v}</span>`).join('');
-  const rows = SYL_CONSONANTS.map((c) => `<span class="zcell zcell--head">${c}</span>` + ZAYCEV_VOWELS.map((v) => `<span class="zcell">${c}${v}</span>`).join('')).join('\n');
+  const rows = SYL_CONSONANTS.map((c) => `<span class="zcell zcell--head">${c}</span>` + ZAYCEV_VOWELS.map((v) => `<span class="zcell">${forPractice(c, v) ? c + v : '·'}</span>`).join('')).join('\n');
   const body = `      <p class="sheet__title">Склады по Зайцеву</p>
-      <p class="sheet__sub">20 согласных × 10 гласных: слева - твёрдые, справа - мягкие</p>
+      <p class="sheet__sub">Веди пальцем по строке. Клетки с точкой пропускай.</p>
       <div class="sheet__zaycev" aria-label="Таблица складов по методике Зайцева">
         <span class="zcell zcell--corner"></span>
 ${header}
@@ -819,7 +826,7 @@ const zaycevPage = (site) => {
   const items = [HOME, SECTION, { name: 'Слоги', url: SLOGI_BASE }, { name: 'Склады по Зайцеву', url }];
   const gameLink = `${GAME_ROOT}/zaitsev-cubes`;
   const title = 'Таблица складов по Зайцеву — распечатать А4 | Буквоша';
-  const description = 'Складовая таблица по методике Зайцева: 20 согласных с 10 гласными на одном листе А4. Слева твёрдые склады (БА…), справа мягкие (БЯ…). Для дома и детского сада.';
+  const description = 'Таблица складов по Зайцеву на А4 для домашних занятий. Найдите согласную в начале строки, выберите гласную и прочитайте пару букв вместе.';
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Склады по методике Зайцева</h1>
@@ -834,8 +841,8 @@ const zaycevPage = (site) => {
 
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Как пользоваться таблицей</h2>
-        <p>Методика Зайцева учит читать сразу складами - это быстрее, чем складывать буквы по звукам. Слева в таблице склады с твёрдыми гласными (А, О, У, Ы, Э), справа - с мягкими (Я, Ё, Ю, И, Е).</p>
-        <p>Читайте по строчкам: БА-БЯ, БО-БЁ, БУ-БЮ… Ребёнок слышит разницу твёрдости и мягкости - это одна из самых сложных тем при обучении чтению.</p>
+        <p>Найдите букву М слева, а букву А сверху. На пересечении получится МА. Прочитайте МА дважды. Какое знакомое слово вышло?</p>
+        <p>В той же строке найдите МЯ. Сравните начало слов МАК и МЯЧ. Точками отмечены сочетания, которые мы пропустили в этой подборке для первого чтения.</p>
         <p class="subscribe__note">Подробно о занятиях - в статье <a href="/poleznoe/kubiki-zayceva-doma/">«Кубики Зайцева дома: с чего начать»</a>; в игре «Буквоша» есть экран <a href="/kubiki-zayceva/">«Кубики Зайцева»</a> с озвучкой каждого склада.</p>
       </section>`;
   return {
@@ -979,7 +986,7 @@ const slogiCatalog = (site) => {
       <section class="section-card accent-edge--green has-mascot" aria-labelledby="list">
         <h2 id="list">Таблицы слогов</h2>
         <ul class="pechat-links">
-${SYL_TABLES.map((t) => link(`${SLOGI_BASE}${t.slug}/`, `Слоги с буквой ${t.vowel}`, t.soft ? 'мягкие склады: БЯ, ВЯ, ГЯ…' : 'твёрдые склады: БА, ВА, ГА…')).join('\n')}
+${SYL_TABLES.map((t) => link(`${SLOGI_BASE}${t.slug}/`, `Слоги с буквой ${t.vowel}`, `Найдите ${exercise(t.vowel).start} и отгадайте слово`)).join('\n')}
 ${link(`${SLOGI_BASE}sklady-zayceva/`, 'Склады по Зайцеву', '20 согласных × 10 гласных на одном листе')}
         </ul>
       </section>
@@ -988,7 +995,7 @@ ${link(`${SLOGI_BASE}sklady-zayceva/`, 'Склады по Зайцеву', '20 �
 
       <section class="section-card accent-edge--gold" aria-labelledby="consonants">
         <h2 id="consonants">Слоги с согласными и знаками</h2>
-        <p>Отдельная страница на каждую согласную: склады со всеми десятью гласными, слова по позициям звука и кнопка в «Слоговое пианино». А «слоги» с Ь и Ъ - это слова, потому что знаки сами не звучат.</p>
+        <p>Выберите согласную, прочитайте пары букв и отгадайте слово. На отдельных листах можно потренироваться читать слова с Ь и Ъ.</p>
         <p class="slogi-chips">${SLOGI_CONSONANT_ORDER.map((c) => `<a href="${SLOGI_BASE}slogi-${SLOGI_CONSONANT_WORDS[c].slug}/" title="Слоги с буквой ${c}">${c}</a>`).join('')}</p>
         <p><a href="${SLOGI_BASE}slogi-myagkij-znak/"><b>Слова с мягким знаком</b></a> и <a href="${SLOGI_BASE}slogi-tvyordyj-znak/"><b>с твёрдым</b></a> - для чтения по слогам.</p>
       </section>
