@@ -1,0 +1,31 @@
+.page [data-public-content][hidden], [data-public-content][hidden] { display:none; }
+[data-public-content] {
+  margin-block:var(--space-md); padding:clamp(16px,3vw,28px);
+  border-radius:var(--radius-lg); background:var(--bg-card); box-shadow:var(--shadow-sm);
+  color:var(--text-primary); overflow-wrap:anywhere;
+}
+[data-public-content] h2 { font-size:clamp(1.26rem,3vw,1.65rem); margin:0 0 16px; display:flex; gap:12px; align-items:center; }
+[data-public-content] h2::before {
+  content:''; display:block; width:50px; height:54px; flex:none;
+  background:url('/img/mascot/cat-peek-top-letter-a-13.webp') center bottom / contain no-repeat;
+}
+.announcement-list {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:12px;
+}
+.announcement-list article {
+  display:flex; align-items:start; flex-direction:column; padding:18px;
+  background:color-mix(in srgb,var(--accent-blue) 10%,var(--bg-card)); border-radius:var(--radius-md);
+}
+.announcement-list article:nth-child(3n+2) { background:color-mix(in srgb,var(--accent-green) 12%,var(--bg-card)); }
+.announcement-list article:nth-child(3n) { background:color-mix(in srgb,var(--accent-yellow) 16%,var(--bg-card)); }
+.announcement-list h3 { margin:0; font-size:1.16rem; line-height:1.25; }
+.announcement-text { white-space:pre-line; overflow-wrap:anywhere; }
+.announcement-list p { margin:10px 0; line-height:1.5; }
+.announcement-list a {
+  display:inline-flex; align-items:center; margin-top:auto; min-height:44px; max-width:100%;
+  padding:10px 16px; background:var(--bg-card); color:var(--accent-blue-dark);
+  font-weight:900; border-radius:var(--radius-round);
+}
+.announcement-list a:hover { text-decoration:underline; }
+@media print { [data-public-content] { display:none; } }

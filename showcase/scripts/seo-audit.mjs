@@ -93,6 +93,11 @@ export function audit() {
   }
   const orphaned = [...list.keys()].filter(url => !links.has(new URL(url).pathname));
   if (orphaned.length) throw new Error('Missing internal links: ' + orphaned.join(', '));
+  const office = read('upravlenie/index.html');
+  if (!/<meta name="robots" content="noindex/.test(office) || list.has(site.href+'upravlenie/') ||
+      /mc\.yandex\.|top-fwz1\.mail\.ru|yandex\.ru\/ads\/|account\.js|\/js\/visits\.js/.test(office) ||
+      !office.includes('id="studio-seeds"') || !office.includes('id="studio-links"'))
+    throw Error('Check studio metadata, public scripts and editorial originals');
   const game = read('kot/index.html');
   checkTag(game, '/kot/');
   if (!game.includes('content="noindex, follow"') || list.has(site.href + 'kot/') ||

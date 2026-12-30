@@ -4,6 +4,7 @@
   const link = $('[data-account-link]');
   if (!link) return;
   const syncUrl = document.currentScript.dataset.sync;
+  const { visits, updates } = document.currentScript.dataset;
   const en = document.documentElement.lang === 'en';
   const text = (selector, value) => { const node = $(selector); if (node) node.textContent = value; };
   const show = (selector, visible) => { const node = $(selector); if (node) node.hidden = !visible; };
@@ -28,7 +29,7 @@
     if (!e.persisted) return;
     const before = await session;
     const now = await request('/auth/status.php').catch(() => null);
-    if (before?.account_key !== now?.account_key || before?.csrf !== now?.csrf) location.reload();
+    if (['account_key','csrf','admin','moderator','presence','content'].some(k => before?.[k] !== now?.[k])) location.reload();
     else api.refresh?.();
   });
   const params = new URLSearchParams(location.search);
@@ -74,6 +75,12 @@
     },
   };
   session.then(account => {
+    if (visits && (account?.presence || $('[data-visit-preference]'))) {
+      import(visits).then(m => m.startVisits(window, account)).catch(() => {});
+    }
+    if (updates && account?.content && $('[data-public-content]')) {
+      import(updates).then(m => m.loadContent(document)).catch(() => {});
+    }
     if (!account) {
       status('Не удалось проверить вход. Обновите страницу, когда появится связь.');
       return;
@@ -98,6 +105,8 @@
     link.setAttribute('aria-label', link.title);
     link.querySelector('span').textContent = en ? 'Account' : 'Кабинет';
     show('[data-account-member]', true);
+    show('[data-studio-link]', account.admin === true);
+    show('[data-review-link]', account.moderator === true);
     show('[data-account-guest]', false);
     const resume = $('[data-family-return]');
     if (resume && Object.hasOwn(destinations, returnTarget)) {

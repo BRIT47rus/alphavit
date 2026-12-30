@@ -49,6 +49,7 @@ import { knizhkiPages } from './knizhki-pages.mjs';
 import { cifryPages } from './cifry-pages.mjs';
 import { bukvaPages } from './bukva-pages.mjs';
 import { withButtonIcons } from './button-icons.mjs';
+import { studioPage } from './studio-page.mjs';
 import { tekstyPages } from './teksty-pages.mjs';
 import { golovolomkiPages } from './golovolomki-pages.mjs';
 import { genPages } from './gen-pages.mjs';
@@ -207,6 +208,12 @@ const ASSET_SOURCES = {
   '/css/council.css': 'styles/council.css',
   '/css/family-lessons.css': 'styles/family-lessons.css',
   '/css/family-awards.css': 'styles/family-awards.css',
+  '/css/family-dashboard.css': 'styles/family-dashboard.css',
+  '/css/studio.css': 'styles/studio.css',
+  '/css/public-content.css': 'styles/public-content.css',
+  '/js/studio.js': 'scripts/studio.js',
+  '/js/visits.js': 'scripts/visits.js',
+  '/js/public-content.js': 'scripts/public-content.js',
   '/css/world.css': 'styles/world.css',
   '/css/reading.css': 'styles/reading.css',
   '/css/adventure.css': 'styles/adventure.css',
@@ -1574,7 +1581,10 @@ for (const page of PAGES) {
   if (!page.url.startsWith('/play/')) {
     html = html.replace('</body>', '  <script src="/js/theme.js" defer></script>\n</body>');
     if (html.includes('<!--HEADER-->')) {
-      html = html.replace('</body>', '  <script src="/js/account.js" data-sync="/js/family-sync.js" defer></script>\n</body>');
+      const cards = html.includes('data-public-content=');
+      if (cards) html = html.replace('</head>', '  <link rel="stylesheet" href="/css/public-content.css">\n</head>');
+      const attrs = ' data-visits="/js/visits.js"' + (cards ? ' data-updates="/js/public-content.js"' : '');
+      html = html.replace('</body>', '  <script src="/js/account.js" data-sync="/js/family-sync.js"' + attrs + ' defer></script>\n</body>');
     }
   }
 
@@ -2036,6 +2046,10 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   }
 }
 
+// Independent of SEO pages, ad code, counters, public menus and the search index.
+const office = studioPage(read(path.join(SRC,'pages/upravlenie.html')), read(path.join(SRC,'pages/sovet-roditeley.html')), SEARCH_ROWS);
+write(path.join(DIST,'upravlenie/index.html'), bust(office));
+
 /* Статический индекс поиска: грузится только на /poisk/, обновляется каждой
    сборкой (SW отдаст свежую версию при первом заходе, офлайн - из кэша). */
 write(path.join(DIST, 'js', 'tales.json'), JSON.stringify(TALES));
@@ -2050,6 +2064,7 @@ for (const part of ['src', 'vendor', 'style.css', 'assets/reader', 'assets/model
 }
 for (const [name, code] of room.scripts) write(path.join(petDist, name), code);
 let petHtml = room.html(read(path.join(petRoot,'index.html')), true)
+  .replace('</body>', '<script type="module" src="/js/visits.js'+ASSET_VER['/js/visits.js']+'"></script></body>')
   .replace('</head>', '<script defer src="/js/journey.js' + readingQuery + '"></script></head>')
   .replace(/<link rel="icon" [^>]+>/, '<link rel="icon" href="/img/logo-360.webp">')
   .replace(/href="\.\/(vendor|assets\/models)\//g, 'href="/kot/$1/')

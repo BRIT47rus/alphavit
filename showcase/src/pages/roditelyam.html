@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/pechat.css">
+  <link rel="stylesheet" href="/css/family-dashboard.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -137,47 +138,73 @@
           <p class="subscribe__note">Вход для родителей. Можно заниматься и без регистрации. <a href="/privacy/">Как храним данные</a></p>
         </div>
         <div data-account-member hidden>
+          <div class="family-management">
+            <a data-studio-link href="/upravlenie/" hidden>Управление сайтом</a>
+            <a data-review-link href="/sovet-roditeley/#moderate" hidden>Проверить сообщения</a>
+          </div>
           <a class="btn btn--outline" data-family-return hidden href="/sovet-roditeley/">Вернуться к советам родителей</a>
+          <div class="family-save">
+            <p data-sync-status role="status">Проверяем сохранение…</p>
+            <div data-sync-conflict hidden>
+              <p data-sync-compare></p>
+              <button type="button" class="btn" data-sync-use="cloud">Взять из кабинета</button>
+              <button type="button" class="btn btn--outline" data-sync-use="local">Сохранить с устройства</button>
+            </div>
+            <button type="button" class="btn btn--outline" data-sync-retry hidden>Повторить сохранение</button>
+          </div>
           <p data-family-error role="status" hidden>Не удалось загрузить инструменты кабинета. Обновите страницу или перейдите к отчёту.</p>
           <div class="family-tools" data-family-tools="/js/family-tools.js" hidden>
             <div class="family-profile"><strong data-active-child></strong><a href="#profiles" data-switch-child>Выбрать профиль</a></div>
-            <div class="family-picks">
+            <section class="family-today" aria-labelledby="family-today-title">
+              <div>
+                <p class="family-caption" data-today-label></p>
+                <h3 id="family-today-title"></h3>
+                <p data-today-hint></p>
+                <div class="family-actions">
+                  <a class="btn" href="/plan-na-nedelyu/#family-plan" data-next-day>К занятию</a>
+                  <button type="button" class="btn btn--outline" data-finish-day>Выполнили</button>
+                </div>
+                <p data-today-notice role="status"></p>
+              </div>
+              <img src="/img/mascot/cat-peek-top-book-glasses-8.webp" width="136" height="136" loading="lazy" alt="">
+            </section>
+            <nav class="family-picks" aria-label="Мои занятия и материалы">
               <a href="/plan-na-nedelyu/#family-plan"><!--ICON:calendar--><span><b>Личный план</b><small>Занятия на 7 дней</small></span></a>
               <a href="/otchet/#family-awards"><!--ICON:star--><span><b>Награды</b><small data-earned-total>Мои наклейки</small></span></a>
               <a href="/sovet-roditeley/" data-council-inbox><!--ICON:discussion--><span><b>Совет родителей</b><small>Идеи для занятий</small></span></a>
               <a data-continue-book href="/skazki/"><!--ICON:book--><span><b>Сказка на вечер</b><small>Выбрать сказку</small></span></a>
               <a data-my-games href="/igry/"><!--ICON:heart--><span><b>Любимые игры</b><small>Выбрать игру</small></span></a>
               <a data-my-books href="/skazki/"><!--ICON:shelf--><span><b>Моя полка</b><small>Добавить сказку</small></span></a>
-            </div>
-            <section class="family-week" aria-labelledby="family-week-title">
-              <h3 id="family-week-title">Сколько дней позанимаемся?</h3>
-              <div class="family-goals" role="group" aria-label="Цель на семь дней">
-                <button type="button" data-days="2">2 дня</button>
-                <button type="button" data-days="3">3 дня</button>
-                <button type="button" data-days="5">5 дней</button>
-                <button type="button" data-days="7">7 дней</button>
-              </div>
-              <ol class="family-week-days" data-week-days aria-label="Последние семь дней"></ol>
-              <p data-week-score role="status"></p>
-              <p class="subscribe__note">Засчитываем дни за последнюю неделю, когда вы отмечали занятия в плане или буквы в трекере, выполняли задание дня, проходили Тропу или собирали слова в саду. Дни могут идти с перерывами.</p>
-              <div class="family-actions">
-                <a class="btn" href="/zadanie-na-segodnya/" data-next-day>Задание дня</a>
+            </nav>
+            <div class="family-progress">
+              <section class="family-week" aria-labelledby="family-week-title">
+                <h3 id="family-week-title">Цель на неделю</h3>
+                <div class="family-goals" role="group" aria-label="Сколько дней позанимаемся?">
+                  <button type="button" data-days="2">2 дня</button>
+                  <button type="button" data-days="3">3 дня</button>
+                  <button type="button" data-days="5">5 дней</button>
+                  <button type="button" data-days="7">7 дней</button>
+                </div>
+                <ol class="family-week-days" data-week-days aria-label="Последние семь дней"></ol>
+                <p data-week-score role="status"></p>
+                <p data-week-last></p>
                 <button type="button" class="btn btn--outline" hidden data-week-card>Скачать открытку</button>
-              </div>
-              <p role="status" data-card-note hidden></p>
-            </section>
+                <p role="status" data-card-note hidden></p>
+              </section>
+              <section class="family-sticker" aria-labelledby="family-sticker-title">
+                <img data-sticker-art src="/img/mascot/cat-peek-top-letter-a-13.webp" width="88" height="88" alt="" loading="lazy">
+                <p class="family-caption" data-sticker-caption></p>
+                <h3 id="family-sticker-title"></h3>
+                <progress data-sticker-progress aria-labelledby="family-sticker-title"></progress>
+                <span data-sticker-count></span>
+                <a href="/otchet/#family-awards" data-sticker-link>К наклейкам</a>
+              </section>
+            </div>
           </div>
           <div class="family-grid">
             <div class="family-card">
               <h3><!--ICON:book--> Наши занятия</h3>
               <dl class="family-results" data-account-stats></dl>
-              <p data-sync-status role="status">Проверяем сохранение…</p>
-              <div data-sync-conflict hidden>
-                <p data-sync-compare></p>
-                <button type="button" class="btn" data-sync-use="cloud">Взять из кабинета</button>
-                <button type="button" class="btn btn--outline" data-sync-use="local">Сохранить с устройства</button>
-              </div>
-              <button type="button" class="btn btn--outline" data-sync-retry hidden>Повторить сохранение</button>
               <a class="btn btn--outline" href="/otchet/">Открыть отчёт</a>
             </div>
             <div class="family-card family-plan">
@@ -188,13 +215,20 @@
               <a href="/subscription/#activate" data-plus-code>У меня есть код</a>
             </div>
           </div>
-          <p class="subscribe__note">На другом устройстве войдите с тем же Яндекс ID и выберите того же зверька. Полка, закладка, избранное, цель и отметки появятся в его профиле. У игры «Азбука» своё сохранение. После выхода локальные отметки останутся в этом браузере.</p>
+          <details class="family-help">
+            <summary>Как считаются дни и сохраняются занятия?</summary>
+            <p>На календаре видны последние семь дней. За день засчитывается одна звезда, даже если вы и отмечали буквы, и собирали слова в саду. Учитываются также выполненные дни плана, задания дня и Тропа. Дни могут идти с перерывами.</p>
+            <p>На другом устройстве войдите с тем же Яндекс ID и выберите того же зверька. В профиле появятся полка, закладка, избранное, план, цель и отметки. У игры «Азбука» своё сохранение.</p>
+          </details>
+          <p class="subscribe__note">После выхода локальные отметки останутся в этом браузере.</p>
           <div class="btn-row">
-            <a class="btn" href="/podbor/">Выбрать занятие</a>
+            <a class="btn btn--outline" href="/podbor/">Подобрать другое занятие</a>
             <button type="button" class="btn btn--outline" data-account-logout>Выйти</button>
           </div>
         </div>
       </section>
+
+      <section data-public-content="parents" hidden></section>
 
       <section class="section-card accent-edge--blue" aria-labelledby="route">
         <h2 id="route">Четыре шага — и достаточно</h2>

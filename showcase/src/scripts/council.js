@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const api = window.BukwoshaAccount;
   const topics = {reading:'Слоги',letters:'Буквы',attention:'Внимание'};
   const seeds = [...root.querySelectorAll('[data-seed]')];
-  const titles = new Map(seeds.map(el => [el.dataset.seed, el.querySelector('h2').textContent]));
+  const titles = new Map(seeds.map(el => [el.dataset.seed, el.querySelector('h2')]));
   const status = $('[data-status]'), stream = $('[data-threads]'), special = $('[data-special]');
   const dialog = $('dialog'), form = $('[data-composer]'), input = $('textarea'), subject = $('select');
   const empty = () => ({posts:[], saved:[], helped:[], unread:[], mine:[], counts:{}, queue:[]});
@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return b;
   };
   const find = id => state.posts.find(p => p.id === id);
-  const title = id => titles.get(id) || find(id)?.text || 'Вопрос родителя';
+  const title = id => titles.get(id)?.textContent || find(id)?.text || 'Вопрос родителя';
   const canWrite = () => available && signed && state.posting;
   const isPost = id => /^p[1-9]\d*$/.test(id);
   const messages = {
@@ -233,6 +233,7 @@ document.addEventListener('DOMContentLoaded', () => {
       busy = false;
     }
     if (ok) {
+      if (body.action === 'save' && body.value) document.dispatchEvent(new Event('council:saved'));
       render();
       success?.();
     }
