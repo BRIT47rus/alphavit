@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
-require __DIR__ . '/studio-lib.php';
+require_once __DIR__ . '/studio-stats.php';
 
 try {
     studio_require_post();
     $config = auth_config();
-    if (studio_tracking($config)) {
+    if (studio_tracking($config) && ($_SERVER['HTTP_DNT'] ?? '') !== '1' && ($_SERVER['HTTP_SEC_GPC'] ?? '') !== '1') {
         $request = studio_request(512);
         $user = null;
         // Guests do not need a PHP session. Never accept a user ID from JS.
@@ -18,7 +18,7 @@ try {
             }
             session_write_close();
         }
-        studio_presence(auth_db(), $user, $request, $config);
+        studio_stats_signal(auth_db(), $user, $request, $config);
     }
     http_response_code(204);
     header('Cache-Control: no-store');

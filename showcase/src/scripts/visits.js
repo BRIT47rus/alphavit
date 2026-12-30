@@ -2,6 +2,22 @@
 // is sent. The server resolves a signed-in user from its own session.
 const optOut = 'bukwosha_presence_off';
 const tempKey = 'bukwosha_presence_window';
+// Mirror the public catalogue and the allowlist in studio-stats.php. Inspect a
+// game destination locally. Never forward its query string, anchor or link text.
+const gameIds = new Set([
+  'study','game','missing-letter','spot-it','draw-letter','coloring','dorozhka','parovozik-zvukov',
+  'bubbles','match3','memory','trace-letter','snake','mosaic','risuika','laberint','zaitsev-cubes',
+  'letter-piano','build-word','build-sentence','slovarnye-slova-beta','rebus','trainer','word-train',
+  'typewriter','skazki-po-slogam','find-cats','journey','logopediya-parol-bukv','logopediya-parol-slogi',
+  'logopediya-volshebnaya-bukva','logopediya-kruzhochki','logopediya-glasnye-soglasnye',
+  'logopediya-pervyj-zvuk','logopediya-tverdye-myagkie','logopediya-mozaika','logopediya-bukvy',
+]);
+export function gameDestination(link) {
+  if (!link || link.hasAttribute('download') || link.origin !== 'https://game.bukwosha.ru') return null;
+  const route = /^\/([a-z0-9-]+)\/?$/.exec(link.pathname)?.[1];
+  const id = route === 'post' ? new URLSearchParams(link.search).get('postGame') : route;
+  return gameIds.has(id) ? id : null;
+}
 const areas = {
   '':'home', igry:'games', skazki:'tales', pechat:'print', roditelyam:'parents',
   'sovet-roditeley':'council', 'plan-na-nedelyu':'plan', otchet:'report',
@@ -67,21 +83,24 @@ export function startVisits(win, account) {
   let timer, active = Date.now(), last = 0, lastAction = 0, activity = 'view', busy = false, stopped = false;
   const headers = {'Content-Type':'application/json'};
   if (account.authenticated) headers['X-Bukwosha-CSRF'] = account.csrf;
+  const submit = async (packet, keepalive = false) => {
+    const response = await win.fetch('/auth/presence.php', {
+      method:'POST', headers, body:JSON.stringify(packet), credentials:'same-origin', referrerPolicy:'origin',
+      cache:'no-store', signal:win.AbortSignal?.timeout?.(8000), keepalive,
+    });
+    if ([401,403,404].includes(response.status)) stopped = true;
+  };
   async function send() {
     win.clearTimeout(timer);
     const now = Date.now();
     if (stopped || busy || doc.hidden || now-active > 65000 || !win.navigator.onLine) return;
     if (now-last < 5000) { timer = win.setTimeout(send, 5000-(now-last)); return; }
     try {
-      if (win.localStorage.getItem(optOut) === '1') return;
+      if (disabled(win) || win.localStorage.getItem(optOut) === '1') return;
       const packet = {visitor:visitor(win, now),area,activity:now-lastAction<40000 ? activity : 'view'};
       last = now;
       busy = true;
-      const response = await win.fetch('/auth/presence.php', {
-        method:'POST', headers, body:JSON.stringify(packet), credentials:'same-origin', referrerPolicy:'origin',
-        cache:'no-store', signal:win.AbortSignal?.timeout?.(8000),
-      });
-      if ([401,403,404].includes(response.status)) stopped = true;
+      await submit(packet);
     } catch { /* Optional: keep the site usable if the live view is unavailable. */ }
     finally { busy = false; }
     if (!stopped && !doc.hidden) timer = win.setTimeout(send,30000);
@@ -103,6 +122,25 @@ export function startVisits(win, account) {
   listen('family:progress',area==='plan'?'plan':'progress');
   listen('council:saved','save');
   listen('scroll', area==='tales' ? 'read' : '');
+  // Keep an actual departure independent of the heartbeat timer and any pending
+  // request. A refresh never replays this packet. Cross-tab dedup is server-side.
+  let previousGame, previousTime = 0;
+  const openGame = e => {
+    if (stopped || doc.hidden || !win.navigator.onLine || disabled(win) || e.defaultPrevented
+        || (e.type === 'auxclick' ? e.button !== 1 : e.button !== 0)) return;
+    const game = gameDestination(e.target.closest?.('a[href]'));
+    const now = Date.now();
+    if (!game || (game === previousGame && now-previousTime < 60000)) return;
+    try {
+      if (win.localStorage.getItem(optOut) === '1') return;
+      const packet = {visitor:visitor(win,now), area, activity:'play', game};
+      previousGame = game;
+      previousTime = now;
+      void submit(packet,true).catch(()=>{});
+    } catch { /* A storage restriction must not block the link. */ }
+  };
+  doc.addEventListener('click',openGame,{passive:true});
+  doc.addEventListener('auxclick',openGame,{passive:true});
   doc.addEventListener('pointerdown', e=>{
     const target = e.target.closest?.('main, canvas');
     if (!target && area!=='cat') return touch();
