@@ -3,16 +3,16 @@
  * превращается в предмет на ту же букву («Б - Бабочка!»).
  *
  * Механика:
- * 1. Задание голосом (буква). Визуальной подписи и буквы на экране нет (2026-11-13):
- *    предмет и слово до оживления не показываем и не называем.
- * 2. Палец ведёт по дорожке: пройденное - радугой, вдоль пути - эмодзи (каждые 10%).
- * 3. ≥ 80% → буква уходит, появляется предмет, «Молодец! Б - Бабочка!»,
+ * 1. Задание голосом. Предмет и слово до оживления не показываем и не называем.
+ * 2. На вебе ребёнок выбирает карандаш и обводит букву в альбоме.
+ * 3. ≥ 95% → буква уходит, появляется предмет, «Молодец! Б - Бабочка!»,
  *    после озвучки - кнопка «Далее».
  * 4. «Далее» → новая буква (не повторяет предыдущую).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
+  Platform,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -64,6 +64,11 @@ import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import FlyingEmojiBurst from '../components/game/FlyingEmojiBurst';
 import AmbientEmoji from '../components/game/AmbientEmoji';
 import { pickEmojisForLetter } from '../utils/gameCelebration';
+import { SketchBook } from '../components/drawLetter/SketchBook.web';
+import { sketchLayout } from '../utils/drawSketch';
+import { whenRouteReady } from '../utils/routeGate';
+
+const web = Platform.OS === 'web';
 
 /** Слово-предмет: короче 8 букв (подпись помещается в одну строку). */
 const MAX_WORD_LENGTH = 8;
@@ -128,7 +133,7 @@ export default function DrawLetterScreen() {
   // Раунд тренажёра - по букве из параметров (пересчитывается, если она сменилась)
   const trainerRound = useMemo<Round | null>(
     () => (focusLetter ? makeRound(lang, undefined, focusLetter) : null),
-    [focusLetter],
+    [focusLetter, lang],
   );
   const round = trainerRound ?? freeRound;
   const [roundKey, setRoundKey] = useState(0);
@@ -150,6 +155,9 @@ export default function DrawLetterScreen() {
   );
 
   const voiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const pendingVoice = useRef<(() => void) | null>(null);
+  const won = useRef(false);
+  const advancing = useRef(false);
   const boardRef = useRef<View>(null);
   const { drawLetter, variant } = round;
   const letter = drawLetter.letter;
@@ -164,19 +172,27 @@ export default function DrawLetterScreen() {
   // Буква первого раунда - для озвучки при входе (фокус экрана)
   const letterRef = useRef(letter);
   letterRef.current = letter;
+  const repeatTask = useCallback(() => {
+    pendingVoice.current?.();
+    voiceRef.current?.cancel();
+    voiceRef.current = playVoiceSequence([
+      { kind: 'action', key: 'narisuibukvu' },
+      { kind: 'letter', letter: letterRef.current },
+    ]);
+  }, []);
 
   // Вход в игру: «Нарисуй букву» + буква первого раунда
   useFocusEffect(
     useCallback(() => {
       refreshSoundSettings();
-      schedule(() => {
-        voiceRef.current = playVoiceSequence([
-          { kind: 'action', key: 'narisuibukvu' },
-          { kind: 'letter', letter: letterRef.current },
-        ]);
+      const timer = schedule(() => {
+        if (web) pendingVoice.current = whenRouteReady('draw-letter', repeatTask);
+        else repeatTask();
       }, 500);
+      pendingVoice.current = () => clearTimeout(timer);
 
       return () => {
+        pendingVoice.current?.();
         clearAll();
         voiceRef.current?.cancel();
         voiceRef.current = null;
@@ -186,15 +202,18 @@ export default function DrawLetterScreen() {
         stopWordSound();
         stopActionSound();
       };
-    }, [clearAll, schedule]),
+    }, [clearAll, schedule, repeatTask]),
   );
 
   // Новый раунд («Далее»): только буква. Первый раунд озвучен при входе (фокус выше)
   useEffect(() => {
     if (roundKey === 0) return;
-    schedule(() => {
+    advancing.current = false;
+    won.current = false;
+    const timer = schedule(() => {
       voiceRef.current = playVoiceSequence([{ kind: 'letter', letter }]);
     }, 500);
+    pendingVoice.current = () => clearTimeout(timer);
   }, [roundKey, letter, schedule]);
 
   const handleProgress = useCallback((p: number) => {
@@ -202,11 +221,14 @@ export default function DrawLetterScreen() {
   }, []);
 
   const handleComplete = useCallback(() => {
+    if (won.current) return;
+    won.current = true;
+    pendingVoice.current?.();
     setCompleted(true);
-    setDiscoOn(true);
+    if (!web) setDiscoOn(true);
     playSfx('win');
     haptic(Haptics.ImpactFeedbackStyle.Medium);
-    if (!reduceMotion) {
+    if (!web && !reduceMotion) {
       const emojis = pickEmojisForLetter(round.drawLetter.letter, 8, lang);
       if (emojis.length > 0) {
         const reveal = (origin: { x: number; y: number }) =>
@@ -250,7 +272,7 @@ export default function DrawLetterScreen() {
         await addStars(1);
       }
     })();
-  }, [haptic, round, reduceMotion, schedule, r.width, r.height]);
+  }, [haptic, round, reduceMotion, schedule, r.width, r.height, en, lang]);
 
   const handleOverlayDone = useCallback(() => setShowNext(true), []);
   const handleBurstDone = useCallback(() => setBurst(null), []);
@@ -271,6 +293,8 @@ export default function DrawLetterScreen() {
   }, [round.variant.word]);
 
   const handleNext = useCallback(() => {
+    if (advancing.current) return;
+    advancing.current = true;
     playSfx('click');
     voiceRef.current?.cancel();
     voiceRef.current = null;
@@ -299,7 +323,7 @@ export default function DrawLetterScreen() {
     setShowNext(false);
     setBurst(null);
     setDiscoOn(false);
-  }, [trainerLetter, dailyLetter, journeyLetter, router]);
+  }, [trainerLetter, dailyLetter, journeyLetter, journeyTask, router, lang]);
 
   // ─── Адаптивная раскладка ───────────────────────────────
   const paddingH = r.padding;
@@ -326,6 +350,8 @@ export default function DrawLetterScreen() {
   // Резина (2026-12-04): на широких окнах холст растёт до 1150
   // (боковые баннеры показываются от ~1710 - конфликтов нет).
   const boardSize = Math.floor(Math.max(160, Math.min(availW, availH, r.width >= 1800 ? 1150 : 1000)));
+  const layout = sketchLayout(r.width, r.height - rsyAreaH);
+  const contentWidth = web ? layout.contentWidth : boardSize;
 
   const nextButton = (
     <TouchableOpacity
@@ -405,8 +431,8 @@ export default function DrawLetterScreen() {
     </View>
   );
 
-  return (
-    <ScreenBackground preset="drawLetter">
+  const screen = (
+    <ScreenBackground preset="drawLetter" style={web ? { overflow: 'visible' } : undefined}>
       {/* Диско-фон: первым ребёнком - за контентом, pointerEvents none */}
       {discoOn && (
         <DiscoBackdrop
@@ -417,6 +443,12 @@ export default function DrawLetterScreen() {
         />
       )}
       <SafeAreaView style={styles.safeArea}>
+        {web ? (
+          <SketchBook key={roundKey} layout={layout} width={r.width} height={r.height - rsyAreaH}
+            letter={drawLetter} variant={variant} english={en} still={reduceMotion}
+            completed={completed} doneMs={doneMs} onComplete={handleComplete}
+            onRepeat={repeatTask} onReplay={handleReplayWord} onNext={handleNext}/>
+        ) : <>
         <View
           pointerEvents="box-none"
           style={[
@@ -451,13 +483,14 @@ export default function DrawLetterScreen() {
           </View>
         )}
 
+        </>}
         {rsyShown && (
           <View style={[styles.rsyArea, { height: rsyAreaH, paddingTop: BANNER_SAFE_GAP }]}>
             <RsyPlaceholder width={rsySize.width} height={rsySize.height} />
           </View>
         )}
 
-        {ambientEmoji && !completed && !reduceMotion && (
+        {!web && ambientEmoji && !completed && !reduceMotion && (
           <AmbientEmoji
             key={roundKey}
             emoji={ambientEmoji}
@@ -482,10 +515,16 @@ export default function DrawLetterScreen() {
 
       {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна
           (холст капнут 1000 px и центрирован) - скрываются сами. */}
-      <SideAdBanners side="left" contentWidth={boardSize} blockId={RSY_SIDE_ID} />
-      <SideAdBanners side="right" contentWidth={boardSize} blockId={RSY_SIDE_ID} />
+      <SideAdBanners side="left" contentWidth={contentWidth} blockId={RSY_SIDE_ID} />
+      <SideAdBanners side="right" contentWidth={contentWidth} blockId={RSY_SIDE_ID} />
     </ScreenBackground>
   );
+  // Фокус на карандаше не должен прокручивать облака вместе с игровым полем.
+  return web ? (
+    <div style={{ display:'flex', flex:1, flexDirection:'column', minHeight:0, overflow:'clip' }}>
+      {screen}
+    </div>
+  ) : screen;
 }
 
 const styles = StyleSheet.create({
