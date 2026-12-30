@@ -26,7 +26,16 @@ let routeGesture = false;
 let routeArmed = false;
 /** Путь текущего маршрута: меню («/») греет игровые экраны prefetch-ом - их звук закрыт. */
 let currentPath: string | null = null;
+// Одно продолжение озвученного раунда. За время похвалы окно тапа может закрыться.
+let trainerDestination: string | null = null;
 const MENU_PATH = '/';
+
+export function continueTrainerVoice(from: string, to: string): void {
+  if (currentPath === from && (from === '/trainer' || to === '/trainer') &&
+      to !== MENU_PATH && hasUserGesture()) {
+    trainerDestination = to;
+  }
+}
 
 function hasDomGestures(): boolean {
   return typeof window !== 'undefined' && typeof window.addEventListener === 'function';
@@ -51,7 +60,9 @@ function markGesture(): void {
  */
 export function markRouteChanged(pathname?: string): void {
   currentPath = pathname ?? null;
-  routeArmed = lastGestureAt > 0 && Date.now() - lastGestureAt <= NAV_TAP_WINDOW_MS;
+  routeArmed = (lastGestureAt > 0 && Date.now() - lastGestureAt <= NAV_TAP_WINDOW_MS)
+    || (trainerDestination !== null && trainerDestination === currentPath);
+  trainerDestination = null;
   routeGesture = false;
 }
 

@@ -69,6 +69,36 @@ describe('firstGesture: гейт по маршруту', () => {
     expect(mod.hasAnyGesture()).toBe(true);
   });
 
+  it('после долгой похвалы звучит только ожидаемый шаг тренажёра', () => {
+    const { mod, tap } = loadWithWindow();
+    mod.markRouteChanged('/wake-letter');
+    tap();
+    now += 6500;
+    mod.continueTrainerVoice('/wake-letter', '/trainer');
+    mod.markRouteChanged('/trainer');
+    expect(mod.hasUserGesture()).toBe(true);
+    mod.continueTrainerVoice('/trainer', '/missing-letter');
+    mod.markRouteChanged('/missing-letter');
+    expect(mod.hasUserGesture()).toBe(true);
+    mod.markRouteChanged('/trainer');
+    expect(mod.hasUserGesture()).toBe(false);
+  });
+
+  it('ожидание тренажёра не открывает звук при загрузке, в меню или после другого перехода', () => {
+    const { mod, tap } = loadWithWindow();
+    mod.markRouteChanged('/trainer');
+    mod.continueTrainerVoice('/trainer', '/game');
+    mod.markRouteChanged('/game');
+    expect(mod.hasUserGesture()).toBe(false);
+    tap();
+    now += 5000;
+    mod.continueTrainerVoice('/game', '/trainer');
+    mod.markRouteChanged('/');
+    expect(mod.hasUserGesture()).toBe(false);
+    mod.markRouteChanged('/trainer');
+    expect(mod.hasUserGesture()).toBe(false);
+  });
+
   it('меню (/): тап по категории не открывает звук игровых экранов, греемых prefetch-ом', () => {
     const { mod, tap } = loadWithWindow();
     mod.markRouteChanged('/');
