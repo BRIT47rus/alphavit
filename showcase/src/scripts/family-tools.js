@@ -57,6 +57,23 @@ export function start(root, suffix) {
   let model, rendered, plan, source;
   const extras = startExtras(root.querySelector('[data-extra-tools]'),suffix);
 
+  // Studio names and drawings stay outside the family sync snapshot.
+  const directorScore = $('[data-director-score]');
+  if (directorScore) {
+    const key = 'bukwosha_director_v1'+suffix;
+    function showAwards() {
+      let level = 0;
+      try {
+        const d = JSON.parse(win.localStorage.getItem(key));
+        if (d?.v === 1 && Number.isInteger(d.level) && d.level >= 0 && d.level <= 6) level = d.level;
+      } catch { /* Missing or damaged local progress must not hide the dashboard. */ }
+      directorScore.textContent = 'На этом устройстве · '+level+' из 6';
+    }
+    showAwards();
+    win.addEventListener('storage', e => { if (e.key === key || e.key === null) showAwards(); });
+    win.addEventListener('pageshow', e => { if (e.persisted) showAwards(); });
+  }
+
   function today() {
     const day = plan.days.find(d => d.date === plan.today);
     const future = !day;
