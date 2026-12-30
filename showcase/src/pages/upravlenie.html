@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/studio.css">
+  <link rel="stylesheet" href="/css/studio-summary.css">
   <link rel="stylesheet" href="/css/studio-stats.css">
   <link rel="stylesheet" href="/css/studio-passes.css">
   <link rel="stylesheet" href="/css/studio-tales.css">
@@ -38,6 +39,9 @@
         <button type="button" id="to-overview" aria-controls="overview" aria-pressed="true">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M8 15v-4m5 4V4m5 11V8"/></svg>Обзор
         </button>
+        <button type="button" id="to-summary" aria-controls="summary" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 16v-3m4 3v-5m4 5v-2"/></svg>Сводка
+        </button>
         <button type="button" id="to-content" aria-controls="content" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M8 16l1-4L19 2l3 3L12 15z"/></svg>Материалы
         </button>
@@ -62,6 +66,7 @@
         <span role="alert" id="error"></span>
         <button type="button" id="refresh">Обновить</button>
       </div>
+      <section id="summary" aria-label="Сводка" hidden></section>
       <section id="stats" aria-label="Аналитика" hidden></section>
       <section id="passes" aria-label="Семьи и подписки" hidden></section>
       <section id="promos" aria-label="Промокоды" hidden></section>
@@ -183,6 +188,7 @@
     </div>
   </main>
   <!--STUDIO-SEEDS-->
+  <script defer src="/js/studio-summary.js"></script>
   <script defer src="/js/studio-stats.js"></script>
   <script defer src="/js/studio-passes.js"></script>
   <script defer src="/js/studio-promos.js"></script>

@@ -59,12 +59,15 @@ body[data-studio] {
 .st-header .st-row { padding-block: 8px; gap: 16px; }
 .st-header .st-brand { color: var(--ink); font-size: 1.4rem; font-weight: 900; padding: 0; }
 .st-header .st-back { margin-left: auto; }
-.st-nav { margin-top: 22px; gap: 8px; }
+.st-nav { margin-top: 22px; gap: 8px; display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); }
+.st-nav button { align-self: stretch; }
+.st-nav #moderation { grid-column: 1/-1; margin: 0; }
 .st-nav button[aria-pressed=true] { background: var(--ink); color: var(--on-btn); }
 .st-nav a { margin-left: auto; }
 @media (min-width: 1040px) {
   .st-nav { gap: 5px; }
-  .st-nav button, .st-nav a { font-size: .94rem; gap: 5px; padding-inline: 9px; }
+  .st-nav button, .st-nav a { font-size: .93rem; gap: 5px; padding-inline: 3px; }
+  .st-nav svg { width: 19px; }
 }
 @media (min-width: 541px) and (max-width: 1039px) {
   .st-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
