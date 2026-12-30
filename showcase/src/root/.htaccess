@@ -1,8 +1,16 @@
 # Кастомная 404 вместо страницы хостинга (2026-12-14).
 # Apache/reg.ru: любой несуществующий адрес отдаёт /404.html из dist.
-# Если на сервере уже есть свой .htaccess с кэшем/редиректами — перенесите
-# эту строку в него, а не заменяйте файл целиком.
+# При ручном объединении с настройками сервера сохраните ErrorDocument и RedirectMatch.
 ErrorDocument 404 /404.html
+
+# Старые ссылки с опечатками и префиксом каталога сборки.
+<IfModule mod_alias.c>
+  RedirectMatch 301 ^/skazki/po-slogam/tri-poroshenka/?$ https://bukwosha.ru/skazki/po-slogam/tri-porosenka/
+  RedirectMatch 301 ^/sobiraem-predlozheniya/?$ https://bukwosha.ru/igry/sobiraem-predlozheniya/
+  RedirectMatch 301 ^/dist/en/skazki/classic-authors/skazka-o-rybake-i-rybke/?$ https://bukwosha.ru/en/skazki/classic-authors/skazka-o-rybake-i-rybke/
+  RedirectMatch 301 ^/dist/en/poleznoe/chek-list-k-shkole/?$ https://bukwosha.ru/en/poleznoe/chek-list-k-shkole/
+</IfModule>
+
 <IfModule mod_mime.c>
   AddType model/gltf-binary .glb
 </IfModule>

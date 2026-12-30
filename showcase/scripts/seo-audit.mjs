@@ -55,6 +55,13 @@ export function checkTag(html, url) {
 }
 export function audit() {
   const list = pages(read('sitemap.xml'));
+  const redirects = read('.htaccess').split(/\r?\n/).filter(line => /^\s*RedirectMatch\s/.test(line));
+  for (const line of redirects) {
+    const [, , pattern, target] = line.trim().split(/\s+/);
+    const match = new RegExp(pattern);
+    if (!list.has(target) || [...list.keys()].some(url => match.test(new URL(url).pathname)))
+      throw new Error('Redirect missing its canonical target or overriding a sitemap URL: ' + line);
+  }
   const robots = read('robots.txt');
   if (!robots.split(/\r?\n/).includes('Sitemap: ' + site.href + 'sitemap.xml') || /^Disallow:\s*\/\s*$/m.test(robots))
     throw new Error('Check robots.txt');
@@ -81,7 +88,7 @@ export function audit() {
       !list.has(site.href + 'igry/komnata-kotenka/') || (YM_COUNTER_ID &&
       (!game.includes("'kitten_ready'") || !read('kot/src/main.js').includes("new Event('kitten:ready')"))))
     throw new Error('Check kitten page and room tracking');
-  console.log('SEO OK: ' + list.size + ' canonical pages, robots.txt, sitemap, metadata, internal links, Metrika and room.');
+  console.log('SEO OK: ' + list.size + ' canonical pages, ' + redirects.length + ' redirects, robots.txt, sitemap, metadata, internal links, Metrika and room.');
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) audit();
 
