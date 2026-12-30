@@ -307,6 +307,7 @@ function gardenPlay(index,quietStart=false){
       }
       if(word.id==='luna')garden.night=true;
       save('garden');
+      if(word.id==='mak')document.dispatchEvent(new window.CustomEvent('lesson:solved',{detail:'mak'}));
       gardenHome(word,'',!replay);
     },'aj-letter');
     tile.disabled=parts.slice(0,round.part).includes(x);

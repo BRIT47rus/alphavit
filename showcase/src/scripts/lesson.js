@@ -1,6 +1,6 @@
 // На обычных страницах не загружаем код подборки и дополнительные стили.
 if(new URLSearchParams(location.search).get('lesson')==='1'){
-  const {loadLesson,stepsFor,bookmark,lessonKey}=await import('./lesson-plan.js');
+  const {loadLesson,stepsFor,bookmark,lessonKey,solvedTask}=await import('./lesson-plan.js');
   const slot=document.querySelector('[data-adventure], [data-reader], [data-sliyanie-score], #star-story');
   const nav=document.createElement('nav');
   nav.className='lesson-nav';
@@ -35,6 +35,7 @@ if(new URLSearchParams(location.search).get('lesson')==='1'){
     slot.after(nav);
   }
   update();
+  document.addEventListener('lesson:solved',e=>solvedTask(e.detail));
   window.addEventListener('pageshow',e=>{if(e.persisted)update()});
   window.addEventListener('storage',e=>{
     if(!e.key||e.key==='bukwosha_family'||e.key.startsWith(lessonKey))update();

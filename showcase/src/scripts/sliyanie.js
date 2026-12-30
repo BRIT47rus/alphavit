@@ -486,6 +486,9 @@
     lane.el.classList.add('is-done');
     spawnStars(lane);
     announce(lane.consonant + lane.vowel);
+    if (lane.consonant === 'М' && lane.vowel === 'А') {
+      document.dispatchEvent(new window.CustomEvent('lesson:solved', {detail:'ma'}));
+    }
     if (!doneVowels[lane.vowel]) {
       doneVowels[lane.vowel] = true;
       updateScore();

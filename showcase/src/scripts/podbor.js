@@ -124,7 +124,9 @@ var READS = {
     result.hidden = false;
     if (restoring) return;
     form.dispatchEvent(new CustomEvent('podbor:result',{detail:{age,letters,reads}}));
-    if (typeof window.ym === 'function') window.ym(114364041, 'reachGoal', 'podbor_result');
+    if (location.hostname === 'bukwosha.ru' && typeof window.ym === 'function') {
+      try { window.ym(114364041, 'reachGoal', 'podbor_result'); } catch (e) { /* пропускаем сбой счётчика */ }
+    }
     titleEl.focus({preventScroll:true});
     result.scrollIntoView({ block: 'start' });
   }

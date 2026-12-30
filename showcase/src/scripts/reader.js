@@ -265,6 +265,7 @@ function question(){
     const before=plan.unlocked||0;
     if(answer(plan,today())){
       persist();
+      document.dispatchEvent(new window.CustomEvent('lesson:solved',{detail:a.level}));
       window.BukwoshaTropa?.step('play');emit('reading_complete');
       actions.append(main('Готово →',()=>finish(before)));
     }else{

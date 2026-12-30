@@ -36,9 +36,37 @@ export function remember(data){
   return JSON.stringify(loadLesson())===JSON.stringify(data);
 }
 
+// Номер шага остаётся единственной характеристикой задания в Метрике.
+// Ни ответы, ни профиль, ни слово в счётчик не передаются.
+function goal(name){
+  if(location.hostname!=='bukwosha.ru'||typeof window.ym!=='function')return;
+  try{window.ym(114364041,'reachGoal',name)}catch{/* блокировщик не мешает занятию */}
+}
+
+const solvedGoals=['lesson_step_1','lesson_step_2','lesson_step_3'];
+function marks(data){
+  return Number.isInteger(data.solved)&&data.solved>=0&&data.solved<(1<<data.total)?data.solved:0;
+}
+
+// Засчитываем конкретное задание один раз, даже если его повторили.
+// Переход на соседнюю страницу или кнопка «Закончить» не являются ответом.
+export function solvedTask(kind){
+  const data=loadLesson();
+  if(!data?.started||data.finished||new URLSearchParams(location.search).get('lesson')!=='1')return;
+  const step=stepsFor(data)[data.step],target=new URL(step.url,location.origin);
+  if(location.pathname!==target.pathname||target.searchParams.get('level')!==new URLSearchParams(location.search).get('level'))return;
+  if(!((step===letters&&kind==='letters')||(step===words&&kind==='reading')||
+    (step===join&&kind==='ma')||(step===garden&&kind==='mak')||
+    ((step===seed||step===fish)&&kind==='story')))return;
+  const previous=marks(data),solved=previous|(1<<data.step);
+  if(previous===solved||!remember({...data,solved}))return;
+  goal(solvedGoals[data.step]);
+  if(solved===(1<<data.total)-1)goal('lesson_complete');
+}
+
 // Маркер отличает запуск из занятия от обычного посещения той же страницы.
 // В адрес не попадают возраст, ответы, номер профиля и состояние занятия.
-export function bookmark(link,data,index){
+export function bookmark(link,data,index,fromPicker=false){
   const step=stepsFor(data)[index];
   const target=new URL(step?.url||'/podbor/#lesson',location.origin);
   if(step)target.searchParams.set('lesson','1');
@@ -49,7 +77,12 @@ export function bookmark(link,data,index){
       location.reload();
       return;
     }
-    const updated={...data,started:true,step:step?index:data.total-1,finished:!step};
-    if(!remember(updated))link.href=step?.url||'/podbor/';
+    // Заново читаем закладку — за время игры могли появиться новые отметки.
+    const saved=loadLesson();
+    const active=saved?.started&&!saved.finished&&saved.age===data.age&&
+      saved.letters===data.letters&&saved.reads===data.reads;
+    const updated={...data,started:true,step:step?index:data.total-1,finished:!step,solved:active?marks(saved):0};
+    if(!remember(updated)){link.href=step?.url||'/podbor/';return}
+    if(fromPicker&&step)goal(active?'lesson_resume':'lesson_start');
   };
 }

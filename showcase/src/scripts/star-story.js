@@ -135,6 +135,7 @@
     timer=setTimeout(()=>{
       root.classList.remove('jq-won');
       chapter++;
+      if(tale&&chapter===script.length-1)document.dispatchEvent(new window.CustomEvent('lesson:solved',{detail:'story'}));
       if(tale&&chapter===script.length-1&&!J.get(mark+'-won')){
         J.put(mark+'-won','1');J.credit();
       }

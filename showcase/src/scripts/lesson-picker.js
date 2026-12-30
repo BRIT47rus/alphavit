@@ -36,7 +36,7 @@ function show(data,saved){
   const start=$('[data-lesson-start]');
   start.textContent='▶ '+action+' · '+steps[index].title;
   const wire=(a,i)=>{
-    if(saved)bookmark(a,data,i);
+    if(saved)bookmark(a,data,i,true);
     else { a.onclick=null; a.href=steps[i].url; }
   };
   wire(start,index);
