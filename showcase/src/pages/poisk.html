@@ -34,6 +34,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/search-page.css">
 
   <script type="application/ld+json">
   {
@@ -64,37 +65,43 @@
   <!--HEADER-->
 
   <main id="main">
-    <div class="page page--narrow">
+    <div class="page page--narrow search-page">
       <nav class="crumbs" aria-label="Навигация по разделу">
         <a href="/">Главная</a><span aria-hidden="true">›</span><span>Поиск</span>
       </nav>
       <div class="page-panel hero-panel hero-panel--art">
         <div class="hero-panel__body">
-        <h1>Поиск по сайту</h1>
-        <p class="lead">Введите букву, название игры, сказки или листа для печати.</p>
+        <h1>Что поищем?</h1>
+        <p class="lead">Напишите, что хочется сделать, или выберите картинку.</p>
         <form class="search-form" data-search-form role="search" action="/poisk/">
           <label class="visually-hidden" for="q">Поиск по сайту</label>
-          <input id="q" type="search" name="q" data-search-input placeholder="Буква А, Сад слов…" maxlength="80" autocomplete="off">
+          <input id="q" type="search" name="q" data-search-input placeholder="Сказка на 5 минут" maxlength="80" autocomplete="off">
           <button class="btn" type="submit">Найти</button>
         </form>
         <noscript><p class="form-status">Поиск работает с включённым JavaScript. Без него откройте нужный раздел - они перечислены ниже.</p></noscript>
-        <p class="search-chips">
-          <a href="/poisk/?q=Сад+слов">Сад слов</a>
-          <a href="/poisk/?q=комната+котёнка">комната котёнка</a>
-          <a href="/poisk/?q=прописи">прописи</a>
-          <a href="/poisk/?q=слоги">слоги</a>
-          <a href="/poisk/?q=лабиринт">лабиринт</a>
-          <a href="/poisk/?q=раскраски">раскраски</a>
-          <a href="/poisk/?q=новый год">новый год</a>
-          <a href="/poisk/?q=стихи">стихи</a>
-          <a href="/poisk/?q=цифры">цифры</a>
-          <a href="/poisk/?q=сказки">сказки</a>
-          <a href="/poisk/?q=левша">левша</a>
-          <a href="/poisk/?q=письмо Деду Морозу">письмо Деду Морозу</a>
-        </p>
         </div>
         <img class="hero-art" src="/img/og/og-poisk.webp" srcset="/img/og/og-poisk-640.webp 640w, /img/og/og-poisk.webp 1200w" sizes="(min-width: 900px) 300px, 320px" width="1200" height="630"
           alt="Котёнок с лупой рассматривает карточки" loading="lazy" decoding="async">
+        <div class="find-box" data-finder hidden>
+          <button type="button" class="find-again" data-find-again hidden aria-expanded="false" aria-controls="find-kinds">Выбрать по картинкам</button>
+          <div class="find-kinds" id="find-kinds" role="group" aria-label="Подбор по картинкам">
+            <button type="button" data-find="letters" aria-controls="find-options" aria-expanded="false"><img src="/img/cast/letter.webp" alt="" width="76" height="76"><span>Буква</span></button>
+            <button type="button" data-find="age" aria-controls="find-options" aria-expanded="false"><img src="/img/cast/numbers.webp" alt="" width="76" height="76"><span>Возраст</span></button>
+            <button type="button" data-find="pairs" aria-controls="find-options" aria-expanded="false"><img src="/img/cast/glasses.webp" alt="" width="76" height="76"><span>Похожие буквы</span></button>
+            <button type="button" data-find="tales" aria-controls="find-options" aria-expanded="false"><img src="/img/cast/sleep.webp" alt="" width="76" height="76"><span>На ночь</span></button>
+          </div>
+          <div class="find-options" id="find-options" hidden>
+            <strong id="find-heading"></strong>
+            <div role="group" aria-labelledby="find-heading" data-find-choices></div>
+          </div>
+        </div>
+        <div class="search-chips" aria-label="Быстрые ссылки">
+          <a href="/poisk/?q=Сад+слов">Сад слов</a>
+          <a href="/poisk/?q=прописи">Прописи</a>
+          <a href="/poisk/?q=слоги">Слоги</a>
+          <a href="/poisk/?q=раскраски">Раскраски</a>
+          <a href="/poisk/?q=лабиринт">Лабиринт</a>
+        </div>
       </div>
 
       <div class="search-filters" data-search-filters role="group" aria-label="Где искать" hidden>
@@ -105,8 +112,12 @@
         <button type="button" data-kind="print" aria-pressed="false"><!--ICON:print-->Печать</button>
       </div>
       <button class="search-correction" type="button" data-correction hidden></button>
-      <p class="search-status" role="status" aria-live="polite" data-search-count hidden></p>
+      <div class="find-count">
+        <p class="search-status" role="status" aria-live="polite" data-search-count hidden></p>
+        <button type="button" class="btn" data-find-story hidden><!--ICON:book--><span data-pick-label>Выбери сказку</span></button>
+      </div>
       <ul class="search-results" data-search-results></ul>
+      <button class="btn btn--outline find-more" data-find-more type="button" hidden>Показать ещё</button>
 
       <!--AD_SLOT-->
 
@@ -128,7 +139,7 @@
 
   <!--FOOTER-->
 
-  <script src="/js/search-index.js" defer></script>
+  <script src="/js/search-index.js?v=reading-1" defer></script>
   <script src="/js/search.js" defer></script>
   <script src="/js/main.js" defer></script>
 </body>

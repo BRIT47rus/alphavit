@@ -1,0 +1,87 @@
+/* Only the full search page. Header suggestions keep their shared styles. */
+.search-page [hidden] { display:none !important; }
+.search-page .hero-panel { gap:16px; }
+.search-page .hero-panel.has-query { gap:10px; padding-block:16px; }
+.search-page .hero-panel .hero-art { max-width:225px; justify-self:end; }
+.search-page .hero-panel .lead { font-size:1.04rem; }
+.search-page .search-form { scroll-margin-top:110px; }
+.search-page .search-chips { grid-column:1/-1; margin:0; text-align:center; }
+.search-page .search-chips a { display:inline-flex; align-items:center; min-height:44px; }
+.search-page .find-box { grid-column:1/-1; min-width:0; }
+.find-box button {
+  font:900 1rem/1.2 var(--font); color:var(--text-primary); background:var(--bg-card);
+  border:2px solid var(--line); border-radius:var(--radius-md);
+  min-width:44px; min-height:46px; padding:6px; cursor:pointer; touch-action:manipulation;
+}
+.find-box button:is(:hover,:focus-visible),.find-box button[aria-expanded=true] { border-color:var(--accent-blue-dark); }
+.find-box button:focus-visible { outline:3px solid var(--accent-blue-dark); outline-offset:2px; }
+.find-box .find-again { padding-inline:12px; color:var(--accent-blue-dark); font-size:.94rem; }
+.find-again::after { content:'⌄'; display:inline-block; margin-inline-start:8px; }
+.find-again[aria-expanded=true]::after { transform:rotate(180deg); }
+.find-again:not([hidden])+.find-kinds { margin-top:12px; }
+.find-kinds { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.find-kinds button {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  background:var(--paper-sky); border-color:transparent; color:var(--paper-ink);
+  padding:4px 6px 12px; border-radius:var(--radius-lg);
+}
+.find-kinds [data-find=age] { background:var(--paper-mint); }
+.find-kinds [data-find=pairs] { background:var(--paper-peach); }
+.find-kinds [data-find=tales] { background:var(--paper-yellow); }
+.find-kinds [data-find=tales] img { transform:rotate(-90deg); }
+.find-kinds button:is(:hover,:focus-visible,[aria-expanded=true]) { border-color:var(--paper-ink); }
+.find-kinds button[aria-expanded=true] { box-shadow:inset 0 0 0 2px var(--paper-ink); }
+.find-kinds img { display:block; object-fit:contain; height:76px; width:76px; }
+.find-options { padding-top:12px; scroll-margin-bottom:12px; }
+.find-options strong { display:block; margin-bottom:8px; }
+.find-options [role=group] { display:grid; grid-template-columns:repeat(auto-fit,minmax(98px,1fr)); gap:7px; }
+.find-options [data-group=letters] { grid-template-columns:repeat(auto-fit,minmax(46px,1fr)); }
+.find-options [data-group=letters] button { font-size:1.32rem; }
+.find-options [data-group=pairs] button { font-size:1.14rem; }
+.find-options button:is(:hover,:focus-visible) { background:var(--bg-section-alt); }
+.search-page .search-results__body b { color:var(--text-primary); }
+.search-page .search-results a:is(:hover,:focus-visible) b { text-decoration:underline; }
+.search-page .search-results__desc { font-size:.92rem; }
+.search-page .search-results__sec { text-transform:none; letter-spacing:0; font-size:.9rem; font-weight:700; color:var(--accent-blue-dark); }
+.search-page .find-more { display:flex; margin:14px auto; }
+.find-count { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-block:12px; }
+.find-count:has([data-search-count][hidden]) { display:none; }
+.find-count .search-status { margin:0; }
+.find-count button { padding:6px 12px; font-size:.94rem; min-height:46px; scroll-margin-top:100px; }
+.search-page .search-results .is-pick a { outline:3px solid var(--paper-teal); outline-offset:-3px; }
+.search-page .search-results .is-pick .search-results__thumb { background:var(--paper-mint); }
+.search-page .search-results .is-pick .find-pick-tag { color:var(--paper-teal); background:var(--paper-mint); padding:3px 8px; font-size:.9rem; font-weight:900; width:fit-content; border-radius:var(--radius-sm); }
+@media(min-width:900px) {
+  .search-page .hero-panel:not(.has-query) { grid-template-columns:minmax(0,1fr) 225px; }
+}
+@media(max-width:899px) { .search-page .hero-panel .hero-art { display:none; } }
+@media(max-width:610px) {
+  .search-page { padding-top:10px; }
+  .search-page>.crumbs { display:none; }
+  .search-page>.mw-route { margin-block:0 10px; }
+  .search-page .hero-panel { padding:14px; gap:12px; }
+  .search-page .hero-panel h1 { margin-top:0; }
+  .search-page .hero-panel .lead { font-size:.96rem; line-height:1.35; }
+  .search-page .hero-panel.has-query h1 { font-size:1.35rem; margin-bottom:0; }
+  .search-page .search-form { gap:5px; margin-top:8px; }
+  .search-page .search-form input[type=search] { padding-inline:8px; }
+  .find-kinds { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .find-kinds button { padding:3px 4px 8px; gap:2px; font-size:.94rem; }
+  .find-kinds img { width:60px; height:60px; }
+  .find-options [data-group=letters] { grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:5px; }
+  .search-page .search-results a { padding:12px; align-items:start; }
+  .search-page .search-results__desc { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+}
+@media(max-height:460px) and (orientation:landscape) {
+  .search-page>.mw-route { margin-block:0 6px; }
+  .search-page .hero-panel .lead { display:none; }
+  .search-page .hero-panel h1 { margin:0; font-size:1.15rem; }
+  .search-page .hero-panel { padding:10px; gap:6px; }
+  .find-kinds { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .find-kinds img { width:42px; height:42px; }
+  .find-kinds button { padding:0 4px 5px; font-size:.89rem; }
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover) {
+  .find-kinds button { transition:transform .16s ease; }
+  .find-kinds button:hover { transform:translateY(-3px); }
+}

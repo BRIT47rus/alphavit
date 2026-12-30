@@ -5,7 +5,7 @@
   'use strict';
   if (!window.BUKWOSHA_SEARCH) {
     var script = document.createElement('script');
-    script.src = '/js/search-index.js';
+    script.src = '/js/search-index.js?v=reading-1';
     script.onload = function () { if (window.BUKWOSHA_SEARCH) init(); };
     script.onerror = function () {
       var status = document.querySelector('[data-search-count]');
@@ -63,13 +63,108 @@
     [/^(?:читаем|читать|сказки) по слогам$/, '/skazki/po-slogam/'],
     [/^(?:учить буквы|учим буквы|буквы|алфавит)$/, '/bukva/']
   ];
+  // Для коротких запросов используем только адреса из каталога. Текст
+  // запроса никогда не становится адресом или названием результата.
+  function collection(paths) {
+    var items = Array.from(new Set(paths)).map(function (path) { return byPath.get(path); }).filter(Boolean);
+    return items.length ? items : null;
+  }
+  var pairs = [
+    ['б','д','/trenazhor-b-i-d/'], ['п','т','/trenazhor-p-i-t/'],
+    ['ш','щ','/trenazhor-sh-i-shch/'], ['е','ё','/trenazhor-e-i-yo/'],
+    ['и','й','/trenazhor-i-i-y/'], ['з','в','/trenazhor-z-i-v/']
+  ];
+  var pairGuide = '/poleznoe/rebenok-putaet-bukvy/';
+  function similar(q) {
+    var match = /(?:^| )([а-яё]) (?:и |с |или )?([а-яё])(?: |$)/.exec(q);
+    if (!match) return null;
+    var pair = pairs.find(function (p) {
+      return (p[0]===match[1] && p[1]===match[2]) || (p[1]===match[1] && p[0]===match[2]);
+    });
+    if (!pair && !/пута|различ|отлич|похож/.test(q)) return null;
+    return collection([pair && pair[2],pairGuide,'/chto-delat-esli/']);
+  }
+
+  // Длительность берём из тех же текстов, что в библиотеке. Для вечерней
+  // подборки отдаём приоритет коротким историям с мягким финалом.
+  var minutes = window.BUKWOSHA_SEARCH.minutes || {};
+  var eveningReads = ['teremok','repka','veter-i-solntse','printsessa-na-goroshine','masha-i-medved','zimovie-zverey'];
+  function storyTime(row) {
+    var n=minutes[row.u];
+    return Number.isInteger(n) && n>0 ? n : 0;
+  }
+  function storiesFor(q) {
+    var night = /(?:на ночь|перед сном|на вечер|ко сну|уснуть)/.test(q);
+    var short = /коротк|недолг|небольш/.test(q);
+    var duration = /(?:^| )(\d{1,2}) ?мин(?:ут[уыа]?)?(?: |$)/.exec(q);
+    if (!/(?:сказк|сказочк|чита|почит|прочесть|рассказ|книжк)/.test(q) || !(night||short||duration)) return null;
+    var limit=duration?Number(duration[1]):short||night?5:0;
+    var syllables=/по слогам/.test(q);
+    var list=rows.filter(function (row) {
+      if (!row.u.startsWith('/skazki/') || row.u==='/skazki/moya-kniga/' || !storyTime(row)) return false;
+      if (syllables!==row.u.startsWith('/skazki/po-slogam/')) return false;
+      return !row.u.startsWith('/skazki/s-dorogami/');
+    });
+    if (!list.length) return collection([syllables?'/skazki/po-slogam/':'/skazki/']);
+    // Указанное название важнее общей подборки. Если сказка длиннее
+    // доступного времени, предлагаем изменить лимит, не подменяем название.
+    var named=list.filter(function (row) {
+      var name=norm(row.t.split(/ [-–—:] | по слогам|:/)[0]);
+      return name.length>2 && (' '+q+' ').includes(' '+name+' ');
+    });
+    if (named.length) list=named;
+    function priority(row) {
+      var index=eveningReads.indexOf(row.u.split('/').at(-2));
+      return night && index>=0 ? index : eveningReads.length;
+    }
+    return list.filter(function (row) {return storyTime(row)<=limit;}).sort(function (a,b) {
+      return priority(a)-priority(b) || storyTime(a)-storyTime(b);
+    });
+  }
+
+  function suggestions(q) {
+    var reading=storiesFor(q);
+    if (reading) return reading;
+    if (/пута|различ|отлич|похож|^[а-яё] (?:и )?[а-яё]$/.test(q)) {
+      var pairList=similar(q);
+      if (pairList) return pairList;
+      if (/букв/.test(q) && !/цифр|зву/.test(q))return collection([pairGuide,'/chto-delat-esli/'].concat(pairs.map(function (p) {return p[2];})));
+    }
+    if (/зна[ею]т.*букв|букв.*зна[ею]т/.test(q) && /не (?:чит|мож|уме|получ|склад)|трудно/.test(q)) {
+      return collection(['/poleznoe/rebenok-znaet-bukvy-no-ne-chitaet/','/trenazher-sliyaniya/','/trenazher-chteniya/']);
+    }
+    if (/слог/.test(q) && /не получ|трудно|не уме|не мож/.test(q)) {
+      return collection(['/trenazher-sliyaniya/','/poleznoe/chtenie-po-slogam-ne-poluchaetsya/','/trenazher-chteniya/']);
+    }
+    if (/^(?:мультик|мультфильм) (?:из букв имени|из имени|с именем)$|^именной мульт/.test(q) && byPath.has('/teatr/')) {
+      var studio=byPath.get('/teatr/');
+      return [{u:'/teatr/#name',t:'Мультик из имени',d:'Посмотрите, как оживают буквы имени, и скачайте видео.',s:'Киностудия',i:studio.i},studio];
+    }
+    if (/^(?:моя студия|мои мультики|мои фильмы|киностудия|снять мультик|создать мультфильм)$/.test(q)) return collection(['/teatr/','/pervaya-kniga/']);
+    if (/^(?:оживить книгу|моя первая книга|создать сказку|сочинить сказку)$/.test(q)) return collection(['/pervaya-kniga/','/teatr/']);
+    var age=/(?:^| )([2-7])(?: ([3-7]))? ?(?:года?|лет|годика?)(?: |$)/.exec(q);
+    if (age && !/сказк|раскрас|пропис|лабиринт|(?:букв[ауеы]|буквой) [а-яё]$/.test(q)
+        && /игр|занят|букв|алфавит|азбук|чтени|читать|научить|подготов|развива|чем занять|^ребенку |^[2-7]/.test(q)) {
+      var years=Number(age[1]);
+      if(years===2) return collection(['/poleznoe/bukvy-v-2-3-goda/','/igry/najdi-bukvu/','/podbor/']);
+      if(years<=4) return collection(['/vozrast/3-4-goda/','/alfavit-online/','/igry/najdi-bukvu/','/raskraski/','/skazki/narodnye/repka/']);
+      if(years===5) return collection(['/vozrast/5-6-let/','/trenazher-sliyaniya/','/igry/sobiraem-slova/','/pechat/slogi/','/skazki/po-slogam/']);
+      return collection(['/vozrast/6-7-let/','/igry/sobiraem-predlozheniya/','/trenazher-chteniya/','/pechat/teksty/','/skazki/po-slogam/']);
+    }
+    if (/(букв|азбук|алфавит)/.test(q) && /с нуля|с чего нач|первые букв|начать учить/.test(q)) {
+      return collection(['/bukva/','/alfavit-online/','/igry/najdi-bukvu/','/podbor/']);
+    }
+    return null;
+  }
+
   function direct(q,words) {
     for (var i=0;i<destinations.length;i++) {
       var pair=destinations[i];
       if (pair[0].test(q)) return typeof pair[1]==='string' ? byPath.get(pair[1]) : pair[1];
     }
     // В «с буквой М» предлог «с» не должен определять букву.
-    var match=/(?:^| )букв[ауыеой]+ ([а-яё])(?: |$)/.exec(q);
+    var match=/(?:^| )букв(?:а|у|е|ой|ы) ([а-яё])(?: |$)/.exec(q);
+    if (match && /^(?:в|с|у|к|о|и|а)$/.test(match[1]) && /(?:^| )буквы [всукоиа] ./.test(q)) match=null;
     var letter=letters.get(match?match[1]:words[words.length-1]);
     if (!letter || (words.length>1&&!/букв|пропис|раскрас|лабиринт|повтор|слог/.test(q))) return null;
     var slug=letter.u.split('/')[2];
@@ -147,6 +242,7 @@
     if (/^\/(?:pechat|raskraski)\//.test(r.u)) return 'print';
     if (/^\/(?:en\/)?skazki\//.test(r.u)) return 'tales';
     if (/^\/bukva\//.test(r.u)) return 'letters';
+    if (/^\/(?:vozrast\/|trenazhor-|trenazher-|teatr\/|pervaya-kniga\/|alfavit-online\/)/.test(r.u)) return 'games';
     if (/^(?:Игры|Игра «Буквоша»|Тренажёр|Приключения|Тропа Буквоши)/.test(r.s) || /^\/igry\//.test(r.u)) return 'games';
     return '';
   }
@@ -154,8 +250,14 @@
   function lookup(q) {
     var original = norm(q.slice(0,80));
     if (!original) return {rows:[], phrase:''};
+    var guided=suggestions(original);
+    if (guided) return {rows:guided,phrase:original};
     var phrase = direct(original,original.split(' ')) ? original : original.split(' ').map(correct).join(' ');
     var tokens = phrase.split(' ');
+    if (original!==phrase) {
+      guided=suggestions(phrase);
+      if (guided) return {rows:guided,phrase:phrase,corrected:true};
+    }
     var top = direct(phrase,tokens);
     // У одиночной буквы «С» и у предлога в «лабиринт с буквой С» разная роль.
     var words = Array.from(new Set(tokens.filter(function (word,i) {
@@ -169,7 +271,8 @@
       if (top && r.u===top.u) continue;
       if (letterPage) {
         // Учитываем и другие формы («раскраска буквы А»), исключаем союз «а».
-        if (r.u.endsWith('/bukva-'+letterPage[1]+'/')) scored.push({r:r,score:1});
+        if (r.u.endsWith('/bukva-'+letterPage[1]+'/') || r.u==='/pechat/slogi/slogi-'+letterPage[1]+'/' ||
+            r.u==='/pechat/slogi/tablitsa-'+letterPage[1]+'/') scored.push({r:r,score:1});
         continue;
       }
       var score = 0, matched = 0;
@@ -206,29 +309,157 @@
   var correction = document.querySelector('[data-correction]');
   var selected = '';
   var timer;
+  var finder = document.querySelector('[data-finder]');
+  var again = document.querySelector('[data-find-again]');
+  var kinds = document.getElementById('find-kinds');
+  var options = document.getElementById('find-options');
+  var choices = document.querySelector('[data-find-choices]');
+  var more = document.querySelector('[data-find-more]');
+  var visible = 30;
+  var lastQuery = '';
+  var mode = '';
+  var headings={letters:'Выберите букву',age:'Сколько лет ребёнку?',pairs:'Какие буквы похожи?',tales:'Сколько времени на сказку?'};
+
+  function toggleGroup(id) {
+    mode=id;
+    options.hidden=!mode;
+    kinds.querySelectorAll('button').forEach(function (b) {
+      b.setAttribute('aria-expanded',String(b.dataset.find===mode));
+    });
+    if (!mode) return;
+    document.getElementById('find-heading').textContent=headings[mode];
+    choices.replaceChildren();
+    choices.dataset.group=mode;
+    function choice(label,query) {
+      var element=document.createElement('button');
+      element.type='button';
+      element.textContent=label;
+      element.dataset.query=query;
+      element.setAttribute('aria-label',query);
+      choices.append(element);
+    }
+    if (mode==='letters') {
+      Array.from('АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ').forEach(function (c) {
+        if (letters.has(c.toLowerCase())) choice(c,'Буква '+c);
+      });
+    }
+    if (mode==='pairs') pairs.forEach(function (pair) {
+      if (!byPath.has(pair[2])) return;
+      var label=pair[0].toUpperCase()+' и '+pair[1].toUpperCase();
+      choice(label,'Путает '+label);
+    });
+    if (mode==='age') ['2 года','3–4 года','5–6 лет','6–7 лет'].forEach(function (label) {
+      choice(label,'Занятия для детей '+label);
+    });
+    if (mode==='tales') [2,3,5,10].forEach(function (n) {
+      choice('До '+n+' мин','Сказка на ночь до '+n+' минут');
+    });
+    if (options.scrollIntoView) options.scrollIntoView({block:'nearest'});
+  }
+
+  function showFinder(hasQuery) {
+    if (!finder)return;
+    finder.hidden=false;
+    again.hidden=!hasQuery;
+    again.setAttribute('aria-expanded',String(!hasQuery));
+    kinds.hidden=hasQuery;
+    toggleGroup('');
+  }
+  if (finder) {
+    again.addEventListener('click',function () {
+      kinds.hidden=!kinds.hidden;
+      again.setAttribute('aria-expanded',String(!kinds.hidden));
+      if(kinds.hidden) toggleGroup('');
+    });
+    kinds.addEventListener('click',function (e) {
+      var b=e.target.closest('button');
+      if (b)toggleGroup(mode===b.dataset.find?'':b.dataset.find);
+    });
+    choices.addEventListener('click',function (e) {
+      var b=e.target.closest('button');
+      if (!b)return;
+      input.value=b.dataset.query;
+      selected='';
+      visible=30;
+      showFinder(true);
+      form.requestSubmit();
+      again.focus({preventScroll:true});
+      form.scrollIntoView?.({block:'start'});
+    });
+  }
+  if (more) more.addEventListener('click',function () {
+    var from=visible;
+    visible+=30;
+    run(input.value);
+    out.children[from]?.querySelector('a')?.focus();
+  });
+
+  // Перебираем предложенные сказки без повторов до конца списка.
+  // Выбор не открывает страницу и ничего не сохраняет на устройстве.
+  var pick=document.querySelector('[data-find-story]');
+  var remaining=[];
+  if(pick)pick.addEventListener('click',function () {
+    var last=out.querySelector('.is-pick');
+    if (last) {
+      last.classList.remove('is-pick');
+      last.querySelector('.find-pick-tag').remove();
+    }
+    if (!remaining.length) remaining=Array.from(out.children);
+    if (!remaining.length) return;
+    var at=Math.floor(Math.random()*remaining.length);
+    if (remaining[at]===last) at=(at+1)%remaining.length;
+    var item=remaining.splice(at,1)[0];
+    out.prepend(item);
+    item.classList.add('is-pick');
+    var tag=document.createElement('span');
+    tag.className='find-pick-tag';
+    tag.textContent='Выбор Буквоши';
+    item.querySelector('.search-results__body').prepend(tag);
+    pick.querySelector('[data-pick-label]').textContent='Ещё вариант';
+    var announce=document.createElement('span');
+    announce.className='visually-hidden';
+    announce.textContent=' Выбор Буквоши — '+item.querySelector('b').textContent;
+    count.querySelector('.visually-hidden')?.remove();
+    count.append(announce);
+    if(item.getBoundingClientRect().bottom>window.innerHeight)pick.scrollIntoView?.({block:'start'});
+  });
 
   function run(q) {
     if (!out) return;
     var result = lookup(q);
     var matches = result.rows;
-    if (!result.phrase) selected = '';
+    if (q!==lastQuery) {
+      selected='';
+      visible=30;
+      lastQuery=q;
+    }
+    showFinder(!!result.phrase);
     if (filters) {
       filters.hidden = !result.phrase;
       filters.querySelectorAll('button').forEach(function (btn) {
+        btn.hidden=!!btn.dataset.kind && !matches.some(function (r) {return kind(r)===btn.dataset.kind;});
         btn.setAttribute('aria-pressed', btn.dataset.kind===selected);
       });
+      filters.hidden=!result.phrase || new Set(matches.map(kind)).size<2;
     }
     if (correction) {
       correction.hidden = !result.corrected;
       correction.textContent = result.corrected ? 'Искали «'+result.phrase+'»? Применить' : '';
     }
     var list = selected ? matches.filter(function (r) { return kind(r)===selected; }) : matches;
-    render(list.slice(0,30),list.length,result.phrase);
+    if (pick) {
+      remaining=[];
+      pick.hidden=list.length<2||!list.every(function (row) {return storyTime(row)>0;});
+      pick.querySelector('[data-pick-label]').textContent='Выбери сказку';
+    }
+    if (more) more.hidden=list.length<=visible;
+    render(list.slice(0,visible),list.length,result.phrase);
   }
   if (filters) filters.addEventListener('click',function (e) {
     var btn = e.target.closest('button');
     if (!btn) return;
     selected=btn.dataset.kind;
+    visible=30;
     run(input.value);
   });
   if (correction) correction.addEventListener('click',function () {
@@ -249,7 +480,7 @@
       return '        <li><a href="' + esc(r.u) + '">' + thumbnail(r) +
         '<span class="search-results__body"><b>' + esc(r.t) + '</b>' +
         '<span class="search-results__desc">' + esc(r.d) + '</span>' +
-        '<em class="search-results__sec">' + esc(r.s) + '</em></span></a></li>';
+        '<em class="search-results__sec">' + esc(r.s) + (storyTime(r)?' · около '+storyTime(r)+' мин':'') + '</em></span></a></li>';
     }).join('\n');
     out.innerHTML = html;
     if (count) {
@@ -257,14 +488,19 @@
       count.textContent = total
         ? 'Результаты · ' + total + (total > list.length ? ' · показаны первые ' + list.length : '')
         : selected ? 'В этом разделе совпадений нет. Нажмите «Всё», чтобы поискать в других разделах.'
-        : 'Ничего не нашлось. Попробуйте «прописи», «лабиринт» или «Сад слов».';
+        : /мин/.test(q)&&/сказк|чита/.test(q) ? 'На это время сказок пока нет. Попробуйте выбрать чуть больше минут.'
+        : 'Совпадений нет. Попробуйте выбрать занятие по картинкам.';
+      if (!total && !selected && finder) {
+        kinds.hidden=false;
+        again.setAttribute('aria-expanded','true');
+      }
     }
   }
 
   var initial = '';
   try { initial = new URLSearchParams(location.search).get('q') || ''; } catch (e) { /* старые браузеры */ }
-  if (input && initial) input.value = initial;
-  run(initial);
+  if (input && initial) input.value = initial.slice(0,80);
+  run(input ? input.value : '');
 
   if (form) {
     form.addEventListener('submit', function (e) {
@@ -317,7 +553,7 @@
       var prefix=result.corrected ? '<small role="presentation">'+(en?'Did you mean ':'Похоже на «')+esc(result.phrase)+(en?'?':'»')+'</small>' : '';
       box.innerHTML=prefix+choices.map(function (r,i) {
         return '<a role="option" aria-selected="false" tabindex="-1" id="'+box.id+'-'+i+'" href="'+esc(r.u)+'">'+
-          thumbnail(r)+'<b>'+esc(r.t)+'</b></a>';
+          thumbnail(r)+'<b>'+(storyTime(r)?'≈ '+storyTime(r)+' мин · ':'')+esc(r.t)+'</b></a>';
       }).join('');
       box.hidden=false;
       field.setAttribute('aria-expanded','true');

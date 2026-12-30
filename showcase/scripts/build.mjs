@@ -182,6 +182,7 @@ const ASSET_SOURCES = {
   '/css/word-practice.css': 'styles/word-practice.css',
   '/js/diktant.js': 'scripts/diktant.js',
   '/js/search.js': 'scripts/search.js',
+  '/css/search-page.css': 'styles/search-page.css',
   '/js/podbor.js': 'scripts/podbor.js',
   '/js/katalog.js': 'scripts/katalog.js',
   '/js/raskraska.js': 'scripts/raskraska.js',
@@ -2099,7 +2100,8 @@ write(path.join(DIST,'upravlenie/index.html'), bust(office));
    сборкой (SW отдаст свежую версию при первом заходе, офлайн - из кэша). */
 write(path.join(DIST, 'js', 'tales.json'), JSON.stringify(TALES));
 write(path.join(DIST, 'js', 'tale-sources.json'), JSON.stringify(taleSources()));
-write(path.join(DIST, 'js', 'search-index.js'), 'window.BUKWOSHA_SEARCH=' + JSON.stringify({ pages: SEARCH_ROWS }) + ';\n');
+const minutes = Object.fromEntries(TALES.map(({path,time}) => [path,time]));
+write(path.join(DIST, 'js', 'search-index.js'), 'window.BUKWOSHA_SEARCH=' + JSON.stringify({ pages: SEARCH_ROWS, minutes }) + ';\n');
 
 /* ── 3. Стили, скрипты, ассеты ── */
 // Publish only the runtime files, excluding Blender sources and backups.
