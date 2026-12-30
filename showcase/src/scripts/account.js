@@ -32,6 +32,17 @@
     else api.refresh?.();
   });
   const params = new URLSearchParams(location.search);
+  const destinations = {
+    council: ['/sovet-roditeley/', 'Вернуться к советам родителей'],
+    plan: ['/plan-na-nedelyu/#family-plan', 'Открыть мой план на неделю'],
+    awards: ['/otchet/#family-awards', 'Посмотреть награды'],
+  };
+  const from = params.get('from');
+  if (Object.hasOwn(destinations, from)) {
+    $('[data-account-login]')?.addEventListener('click', () => {
+      try { sessionStorage.setItem('bukwosha_return', JSON.stringify([from, Date.now()])); } catch {}
+    });
+  }
   function deviceId() {
     try { return localStorage.getItem('bukvosha_device_id') || ''; } catch { return ''; }
   }
@@ -46,6 +57,15 @@
   };
   const api = window.BukwoshaAccount = {
     checkout,
+    async signedIn() { return !!(await session)?.authenticated; },
+    async council(body) {
+      const account = await session;
+      if (!account?.authenticated) throw Object.assign(Error('Sign in required'),{code:'unauthorized',status:401});
+      return request('/auth/council.php', {
+        method:'POST', headers:{'Content-Type':'application/json','X-Bukwosha-CSRF':account.csrf},
+        body:JSON.stringify(body),
+      });
+    },
     // Keep the existing guest activation. Account grants must not outlive sign-out.
     async paid() {
       if (!(await session)?.authenticated) return false;
@@ -62,7 +82,13 @@
       if (params.get('auth') === 'cancelled') status('Вход отменён. Можно продолжать без аккаунта.');
       return;
     }
+    let returnTarget = from;
     if (params.get('account') === 'linked') {
+      try {
+        const [target, time] = JSON.parse(sessionStorage.getItem('bukwosha_return') || '[]');
+        sessionStorage.removeItem('bukwosha_return');
+        if (Date.now() - time < 15 * 60 * 1000) returnTarget = target;
+      } catch {}
       params.delete('account');
       history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + '#login');
       broadcast();
@@ -73,10 +99,15 @@
     link.querySelector('span').textContent = en ? 'Account' : 'Кабинет';
     show('[data-account-member]', true);
     show('[data-account-guest]', false);
+    const resume = $('[data-family-return]');
+    if (resume && Object.hasOwn(destinations, returnTarget)) {
+      [resume.href, resume.textContent] = destinations[returnTarget];
+      resume.hidden = false;
+    }
     document.documentElement.classList.add('family-signed');
     const invite = $('[data-family-invite]');
     if (invite) {
-      invite.querySelector('span').textContent = 'Любимые игры, закладка в сказке и открытка с успехами за неделю';
+      invite.querySelector('span').textContent = 'Мой план на неделю, любимые игры, наклейки и советы родителей';
       invite.querySelector('b').textContent = 'В кабинет';
     }
     show('[data-plus-bind]', true);
@@ -88,6 +119,23 @@
     });
     let saves;
     let closing = false;
+    const inbox = $('[data-council-inbox]');
+    if (inbox) {
+      const updateInbox = async () => {
+        try {
+          const result = await api.council({action:'inbox'});
+          if (closing) return;
+          const count = result.unread.length;
+          const saved = Number(result.savedCount) || 0;
+          inbox.href = '/sovet-roditeley/' + (count ? '#notifications' : saved ? '#saved' : '');
+          inbox.querySelector('small').textContent = count ? 'Новые ответы · '+count : saved ? 'Сохранено · '+saved : 'Идеи для занятий';
+          inbox.classList.toggle('has-unread',count>0);
+        } catch { inbox.querySelector('small').textContent = 'Открыть советы'; }
+      };
+      updateInbox();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && !closing) updateInbox(); });
+      window.addEventListener('pageshow', event => { if (event.persisted && !closing) updateInbox(); });
+    }
     const retry = $('[data-sync-retry]');
     const syncError = () => {
       link.dataset.attention = '';

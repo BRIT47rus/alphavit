@@ -1,0 +1,178 @@
+.council {
+  --council-blue: color-mix(in srgb, var(--accent-blue) 11%, var(--bg-card));
+  --council-green: color-mix(in srgb, var(--accent-green) 15%, var(--bg-card));
+  --council-line: color-mix(in srgb, var(--accent-blue) 18%, var(--bg-card));
+  --council-gold: color-mix(in srgb, var(--accent-yellow) 18%, var(--bg-card));
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+.council [hidden], .council [data-status]:empty, .council [data-error]:empty { display: none !important; }
+.council-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(18px, 3.8vw, 38px);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(112deg, color-mix(in srgb, var(--accent-blue) 23%, var(--bg-card)), var(--council-green));
+}
+.council-hero h1 {
+  margin: 8px 0;
+  font-size: clamp(1.95rem, 5vw, 3.2rem);
+  font-weight: 900;
+  line-height: 1.14;
+  max-width: 70%;
+  letter-spacing: -.025em;
+}
+.council-hero p { max-width: 64%; font-size: 1.12rem; margin-bottom: 0; }
+.council-label { color: var(--accent-blue-dark); font-size: .82rem; font-weight: 900; text-transform: uppercase; letter-spacing: .075em; }
+.council-hero::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  width: 31%;
+  aspect-ratio: 1;
+  background: color-mix(in srgb, var(--bg-card) 48%, transparent);
+  border-radius: var(--radius-round);
+  right: 3%;
+  top: 18%;
+}
+.council-hero::after { content: '✦'; position: absolute; top: 20%; right: 30%; color: var(--accent-gold); font-size: 2rem; }
+.council-hero img { position: absolute; width: 30%; height: 94%; object-fit: contain; object-position: center bottom; bottom: 0; right: 3.5%; z-index: -1; }
+.council-panel, .council-picker, .council-notice, .council-tools {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: clamp(18px, 3vw, 30px);
+  box-shadow: var(--shadow-sm);
+}
+.council-tools, .council-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.council-tools, .council-notice { padding: 12px 16px; }
+.council-notice { margin-top: 12px; }
+.council-notice p { margin: 0 0 8px; }
+.council-buttons { margin-top: 14px; }
+.council button,
+.council-idea a, .council-rules a {
+  font: 800 1rem/1.26 var(--font);
+  padding: 11px 17px;
+  min-height: 46px;
+  min-width: 44px;
+  max-width: 100%;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--radius-round);
+  color: var(--accent-blue-dark);
+  background: var(--council-blue);
+  text-decoration: none;
+}
+.council button svg { flex: none; }
+.council .council-buttons button.council-primary, .council .council-tools button.council-primary {
+  background: var(--btn-blue-bg); color: var(--on-btn);
+}
+.council .council-buttons button[aria-pressed=true], .council .council-tools button[aria-pressed=true] {
+  background: var(--council-green); color: var(--accent-green-dark);
+  box-shadow: inset 0 0 0 2px var(--accent-green-dark);
+}
+.council .council-buttons button.council-reject { color: var(--accent-red-dark); background: var(--bg-section-alt); }
+.council button:not(:disabled):hover,
+.council-idea a:hover, .council-rules a:hover { outline: 2px solid currentColor; outline-offset: -4px; }
+.council button:disabled { opacity: .7; cursor: progress; }
+.council-grid { margin-top: 18px; }
+.council-picker:not([hidden]) + .council-stream { min-width: 0; }
+.council-grid:has(.council-picker:not([hidden])) { display: grid; grid-template-columns: minmax(225px, 29%) minmax(0, 1fr); gap: 22px; align-items: start; }
+.council-picker { padding: 20px 14px; }
+.council-picker h2 { font-size: 1.2rem; margin: 0 10px 12px; }
+.council-picker p { padding: 14px 10px 0; margin: 12px 0 0; font-size: .95rem; color: var(--text-secondary); border-top: 1px solid var(--council-line); }
+.council-topics { display: grid; gap: 6px; }
+.council .council-picker button {
+  text-align: left;
+  background: transparent;
+  color: var(--text-primary);
+  justify-content: flex-start;
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+.council .council-picker button[aria-pressed=true] { background: var(--council-blue); box-shadow: inset 0 0 0 2px var(--accent-blue-dark); }
+.council-topics span { width: 42px; height: 42px; display: grid; place-items: center; color: var(--on-warm); background: var(--paper-alt); border-radius: var(--radius-md); flex: none; }
+.council-topics #letters span { background: var(--paper-sky); }
+.council-topics #attention span { background: var(--paper-mint); }
+.council-panel, .council [data-post] { scroll-margin-block: 14px; }
+.council-panel { margin: 0 0 16px; }
+.council-panel h2, .council-dialog h2 { font-size: clamp(1.35rem, 2.85vw, 1.8rem); margin: 8px 0 16px; line-height: 1.2; }
+.council-panel h3 { margin: 0; line-height: 1.3; }
+.council-panel p:last-child { margin-bottom: 0; }
+.council-idea { padding: 18px 20px; border-radius: var(--radius-lg); background: var(--council-gold); }
+.council-idea h3 { display: flex; align-items: center; gap: 8px; }
+.council-idea h3::before {
+  content: '';
+  flex: none;
+  width: 42px;
+  height: 42px;
+  background: url('/img/logo-360.webp') center / contain no-repeat;
+}
+.council-idea a { background: var(--bg-card); border: 1px solid var(--council-line); }
+.council-rules { padding-block: 10px; }
+.council-rules summary { font-weight: 800; cursor: pointer; min-height: 44px; padding-block: 10px; }
+.council-item, .council-additions h3 { border-top: 1px solid var(--council-line); margin-top: 18px; padding-top: 16px; }
+.council-additions h3 + .council-item { border: none; padding-top: 4px; }
+.council-note, .council-item h4, #council-length { color: var(--text-secondary); font-size: .94rem; margin: 6px 0; }
+.council-post { white-space: pre-wrap; overflow-wrap: anywhere; }
+.council-dialog {
+  width: min(94%, 520px);
+  max-width: none;
+  max-height: 94vh;
+  max-height: 94dvh;
+  border-radius: var(--radius-lg);
+  border: none;
+  padding: clamp(18px, 3vw, 26px);
+  color: var(--text-primary);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.council-dialog::backdrop { background: color-mix(in srgb, var(--black) 50%, transparent); }
+.council-dialog label { display: block; font-weight: 800; margin-top: 12px; }
+.council-dialog [data-context] { max-height: 8em; overflow: auto; }
+.council-dialog textarea, .council-dialog select {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  resize: vertical;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 2px solid var(--accent-blue);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-top: 4px;
+}
+.council-error { color: var(--accent-red-dark); font-weight: 800; }
+@media (max-width: 760px) {
+  .council-grid:has(.council-picker:not([hidden])) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .council-picker { padding: 7px; }
+  .council-picker h2, .council-picker p, .council-hero::after { display: none; }
+  .council-topics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .council .council-picker button { padding: 9px 2px; font-size: .88rem; flex-direction: column; justify-content: center; text-align: center; }
+  .council-topics span { width: 34px; height: 34px; }
+  .council-hero img { width: 29%; max-height: 155px; right: 2%; }
+  .council-hero::before { width: 45%; right: -9%; top: auto; bottom: -16%; }
+  .council-hero p { font-size: 1rem; max-width: 70%; }
+  .council-idea { padding: 14px; }
+  .council-stream .council-buttons button, .council-dialog .council-buttons button { flex: 1 1 auto; }
+  .council-tools button { flex: 1 1 130px; }
+}
+@media (max-width: 430px) {
+  .council-hero p { font-size: .95rem; }
+  .council-label { font-size: .78rem; }
+  .council-tools { padding: 8px; }
+  .council-tools button { flex-basis: 110px; }
+  .council button { padding-inline: 8px; }
+  .council .council-picker button { padding-inline: 2px; }
+  .council-stream .council-buttons button, .council-dialog .council-buttons button { flex-basis: 100%; }
+  .council-stream .btn { width: 100%; padding-inline: 10px; }
+  .council-idea a { font-size: .94rem; padding-inline: 10px; }
+}
