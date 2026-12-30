@@ -45,6 +45,44 @@ const audioUrl = (kind, name) => (
 const syllableAudio = (syllable) => audioUrl('slogi', SYLLABLE_AUDIO[syllable] || syllable);
 const wordAudio = (slug) => audioUrl('words', slug);
 
+// Слова в начале берём из текущего листа, остальные — из знакомых наборов картинок.
+const listenSets = {
+  С: ['sok', ['лиса', 'paroli/lisa'], ['колосок', 'paroli/kolosok'], 'sanki'],
+  Л: [['молоко', 'words/moloko'], 'lampa', 'lodka', ['пчела', 'paroli/pchela']],
+  Р: ['ryba', ['корова', 'paroli/korova'], 'raketa', ['гора', 'paroli/gora']],
+};
+
+function listeningGame(sheet) {
+  const set = listenSets[sheet.sound];
+  if (!set) return null;
+  const words = set.map(item => {
+    const row = sheet.rows.find(r => r.slug === item);
+    const [word, image] = row ? [row.word, `kruzhochki/${row.slug}`] : item;
+    const audio = wordAudio(image.split('/')[1]);
+    const pos = word.indexOf(sheet.sound.toLowerCase());
+    if (!audio || pos < 0 || !fs.existsSync(path.join(ASSETS_DIR, image + '.webp'))) {
+      throw new Error(`Проверьте картинку, звук и запись слова «${word}»`);
+    }
+    const answer = `${esc(word.slice(0, pos))}<b>${sheet.sound}</b>${esc(word.slice(pos + 1))}`;
+    return { word, image, audio, answer, pos };
+  });
+  const group = first => words.filter(w => (w.pos === 0) === first).map(w => w.answer).join(', ');
+  return {
+    names: words.map(w => w.word).join(', '),
+    html: `        <h3 id="listen">Где слышится звук ${sheet.sound}?</h3>
+        <p>Положите перед ребёнком карандаш. Нажмите на картинку и послушайте слово. Если звук ${sheet.sound} слышен сразу, коснитесь кончика карандаша. Если позже, покажите на середину. Теперь поменяйтесь ролями.</p>
+        <div class="kz-listen">${words.map(w => `
+          <button type="button" class="kz-pic" data-kz-listen data-audio="${w.audio}" aria-label="Послушать слово «${esc(w.word)}»">
+            <img src="/img/${w.image}.webp" width="96" height="96" loading="lazy" alt="">
+          </button>`).join('')}
+        </div>
+        <details class="disclosure">
+          <summary>Проверить себя</summary>
+          <div class="disclosure__body"><p>В начале — ${group(true)}. В середине — ${group(false)}.</p></div>
+        </details>`,
+  };
+}
+
 /* ── Интерактивная часть (на сайте) ── */
 const gameRow = (row) => {
   const sylAudio = syllableAudio(row.syllable);
@@ -130,11 +168,15 @@ const sheetPage = (site, sheet, idx) => {
   const next = idx < KRUGI.length - 1 ? `${BASE}${KRUGI[idx + 1].slug}/` : '';
   const items = [HOME, SECTION, HUB_CRUMB, { name: sheet.title, url }];
   const title = `${sheet.title} — слоги и картинки, распечатать А4 | Буквоша`;
-  const description = `Логопедические кружочки на звук ${sheet.sound}: закрашивай кружочки слогов и называй картинки. ${sheet.rows.length} строк на листе А4 — цветной и чёрно-белый, занимайтесь онлайн или печатайте.`;
+  const listening = listeningGame(sheet);
+  const description = listening
+    ? `Кружочки на звук ${sheet.sound}. Где слышится ${sheet.sound} в словах ${listening.names}? Послушайте картинки и повторите слоги. Игра онлайн и два варианта листа А4.`
+    : `Логопедические кружочки на звук ${sheet.sound}: закрашивай кружочки слогов и называй картинки. ${sheet.rows.length} строк на листе А4 — цветной и чёрно-белый, занимайтесь онлайн или печатайте.`;
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>${esc(sheet.title)}</h1>
         <p class="lead">Логопедическая зарядка на звук ${esc(sheet.sound)}: называй слог, закрашивай кружочек за каждым повтором и подбирай картинки, которые начинаются с этого слога. ${esc(sheet.note)}</p>
+        ${listening ? '<a href="#listen">Послушать четыре слова и найти звук</a>' : ''}
       </div>
 
       <section class="section-card accent-edge--gold" aria-labelledby="game">
@@ -160,6 +202,7 @@ const sheetPage = (site, sheet, idx) => {
           <li><strong>Закрашивай кружочки.</strong> За каждый повтор — один кружочек. Все шесть закрашены — назови картинку справа: ${esc(sheet.rows[0].word)}.</li>
           <li><strong>Пройди все строки.</strong> Потом повтори слова по словарю внизу листа: ${esc(sheet.rows.map((r) => r.word).join(', '))}.</li>
         </ol>
+${listening?.html || ''}
         <p>Перед печатью переключите вариант листа: цветной или чёрно-белый — его удобно раскрашивать карандашами. Чёрно-белый лист экономит краску и даёт ребёнку дополнительную игру.</p>
         <p class="subscribe__note">Все звуки — на странице <a href="${BASE}">«Логопедические кружочки»</a>. Другие материалы для речи — в разделе <a href="/pechat/logopediya/">«Логопедия»</a>.</p>
       </section>

@@ -4693,6 +4693,15 @@ html:not(.js) .js-only {
 }
 .kz-circle.is-pop { animation: pb-pop 0.4s ease; }
 
+.kz-listen {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 12px;
+  margin-block: 16px;
+}
+@media (min-width: 480px) {
+  .kz-listen { grid-template-columns: repeat(4, max-content); }
+}
 .kz-pic {
   position: relative;
   flex: none;

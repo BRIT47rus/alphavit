@@ -281,6 +281,13 @@
     }
   });
 
+  document.querySelectorAll('[data-kz-listen]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (autoTimer) stopAuto();
+      sayFrom(btn, '', 1);
+    });
+  });
+
   var reset = function () {
     stopAuto();
     if (wordTimer) { window.clearTimeout(wordTimer); wordTimer = null; }
