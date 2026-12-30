@@ -5,6 +5,7 @@ const profiles = ['', '_1', '_2', '_3'];
 const keys = profiles.flatMap(suffix =>
   ['treker', 'daily', 'tropa', 'adventure_v1'].map(id => 'bukwosha_' + id + suffix));
 keys.push(...profiles.flatMap(s => ['shelf', 'resume', 'petFav', 'bukwosha_goal'].map(k => k + s)));
+keys.push(...profiles.map(s => 'bukwosha_weekplan' + s));
 const asText = data => JSON.stringify(data, keys);
 const story = path => typeof path === 'string' && path.length <= 144 && /^\/skazki\/(?:[a-z0-9-]+\/){1,5}$/.test(path);
 const sprout = '/priklyucheniya/#rostok';
@@ -62,7 +63,8 @@ export function collect(storage) {
     if (key.startsWith('bukwosha_tropa') && !value.started && !value.totalBumps && !value.items?.length) continue;
     if (key.startsWith('bukwosha_treker') && !Object.keys(value).length) continue;
     if (key.startsWith('bukwosha_daily') && !Object.keys(value.days || {}).length) continue;
-    if (key.startsWith('bukwosha_adventure_v1') && !value.stage && !value.done?.length && !value.garden?.results?.length && !value.part && !value.date) continue;
+    if (key.startsWith('bukwosha_adventure_v1') && !value.stage && !value.done?.length && !value.garden?.results?.length
+        && !value.garden?.part && !value.garden?.helped && !Object.keys(value.magic || {}).length && !value.part && !value.date) continue;
     data[key] = raw;
   }
   return data;
@@ -73,7 +75,8 @@ export function decide(owner, previous, local, cloud) {
   if (here === asText(cloud.data)) return 'same';
   if (previous?.owner === owner) {
     if (here === previous.base) return 'restore';
-    if (previous.revision === cloud.revision) return 'save';
+    // A cached older tab can record the latest revision without knowing about week plans.
+    if (previous.revision === cloud.revision && previous.base === asText(cloud.data)) return 'save';
     return 'ask';
   }
   if (here === '{}') return 'restore';
@@ -95,6 +98,23 @@ function summary(data, suffix) {
   return metrics(data, suffix).map(([label, amount]) => label + ' ' + amount).join(' · ')
     + ' · Книги ' + books + ' · Любимые игры ' + games + (data['resume'+suffix] ? ' · Есть закладка' : '');
 }
+function planChanges(local, cloud) {
+  const describe = raw => {
+    if (!raw) return 'нет плана';
+    const plan = JSON.parse(raw);
+    if (!Array.isArray(plan?.days) || !Array.isArray(plan.history)) return 'план повреждён';
+    const marks = plan.days.map((mark,i) => mark >= 2 ? i+1 : '').filter(Boolean);
+    const easy = plan.days.map((mark,i) => mark % 2 ? i+1 : '').filter(Boolean);
+    return 'с '+plan.start+', отмеченные дни '+(marks.join(', ') || '—')+', попроще '+(easy.join(', ') || '—')
+      +', прошлых занятий '+plan.history.length;
+  };
+  return profiles.map((suffix,index) => {
+    const key = 'bukwosha_weekplan'+suffix;
+    if (local[key] === cloud[key]) return '';
+    const label = ['Котёнок','Лисёнок','Зайчонок','Мишка'][index];
+    return ' План «'+label+'» на устройстве — '+describe(local[key])+'. В кабинете — '+describe(cloud[key])+'.';
+  }).join('');
+}
 
 export function startSync(owner, post) {
   const $ = name => document.querySelector('[data-' + name + ']');
@@ -112,17 +132,31 @@ export function startSync(owner, post) {
     link.setAttribute('aria-label', link.title);
   };
   const suffix = ['1','2','3'].includes(localStorage.getItem('bukwosha_family')) ? '_' + localStorage.getItem('bukwosha_family') : '';
-  const tools = $('family-tools');
-  let paint;
-  if (tools) import(tools.dataset.familyTools).then(module => {
-    if (!stopped) {
-      paint = module.start(tools, suffix);
-      paint(collect(localStorage));
-    }
-  }).catch(() => { tools.hidden = true; });
+  let paint, panel;
+  const paintPanel = data => {
+    if (!paint) return;
+    // An optional view must never prevent an otherwise valid snapshot from saving.
+    try { paint(data); } catch { panel.hidden = true; paint = null; showPanelError(); }
+  };
+  function showPanelError() {
+    const error = $('family-error');
+    if (error) error.hidden = false;
+  }
+  for (const [name, init] of [['family-tools','start'],['family-lessons','startPlan'],['family-awards','startAwards']]) {
+    const root = $(name);
+    if (!root) continue;
+    panel = root;
+    import(root.getAttribute('data-'+name)).then(module => {
+      if (stopped) return;
+      paint = module[init](root, suffix);
+      paintPanel(collect(localStorage));
+      if (!root.hidden && location.hash === '#'+root.id) root.scrollIntoView({block:'start',behavior:'instant'});
+    }).catch(showPanelError);
+    break;
+  }
   const read = () => {
     const data = collect(localStorage);
-    paint?.(data);
+    paintPanel(data);
     const stats = $('account-stats');
     if (stats) stats.replaceChildren(...metrics(data, suffix).map(([label, value]) => {
       const row = document.createElement('div');
@@ -175,7 +209,8 @@ export function startSync(owner, post) {
     const box = $('sync-conflict');
     if (!box) return;
     box.hidden = false;
-    $('sync-compare').textContent = 'Для этого профиля в кабинете — ' + summary(cloud.data, suffix) + '. Выбранная версия заменит другую.';
+    $('sync-compare').textContent = 'Для этого профиля в кабинете — ' + summary(cloud.data, suffix) + '.'
+      + planChanges(collect(localStorage), cloud.data) + ' Выбранная версия заменит другую.';
     box.querySelectorAll('button').forEach(button => {
       button.onclick = () => {
         if (!waiting || !confirm('Заменить данные всех профилей выбранной версией?')) return;
@@ -220,7 +255,7 @@ export function startSync(owner, post) {
       return sync(true, false, false);
     }
     status('Сохраняем…');
-    const result = await post({ action: 'save', revision, data, format: 2 }, keepalive);
+    const result = await post({ action: 'save', revision, data, format: 3 }, keepalive);
     if (result.revision !== revision + 1) throw Error('Invalid revision');
     saved(sent, result.revision);
     if (asText(read()) !== sent) pending = true;

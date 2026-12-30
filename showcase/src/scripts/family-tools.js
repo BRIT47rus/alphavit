@@ -1,3 +1,4 @@
+import { medals, planDates } from './family-milestones.js';
 // The week is based only on dated learning records that can travel with this profile.
 const dayNames = ['вс','пн','вт','ср','чт','пт','сб'];
 const children = ['Котёнок','Лисёнок','Зайчонок','Мишка'];
@@ -16,7 +17,7 @@ export function week(data, suffix, now = new Date()) {
   const garden = read('bukwosha_adventure_v1')?.garden;
   const list = a => Array.isArray(a) ? a : [];
   const activity = new Set([...Object.values(letters), ...Object.keys(daily),
-    ...list(trail?.completedDays), trail?.lastDone, ...list(garden?.dates)]);
+    ...list(trail?.completedDays), trail?.lastDone, ...list(garden?.dates), ...planDates(read('bukwosha_weekplan'), now)]);
   for (const day of dates) day.done = activity.has(day.key);
   const recent = key => dates.some(d => d.key === key);
   const goal = read('bukwosha_goal');
@@ -36,10 +37,13 @@ export function start(root, suffix) {
   let model, rendered;
   const paint = data => {
     const w = week(data, suffix);
-    const signature = JSON.stringify(w);
+    const items = medals(data, suffix);
+    const earned = items.filter(item => item.earned).length;
+    const signature = JSON.stringify([w,earned]);
     if (rendered === signature) return;
     rendered = signature;
     model = w;
+    $('[data-earned-total]').textContent = earned ? 'Наклейки · '+earned+' из '+items.length : 'Как получить наклейку';
     $('[data-active-child]').textContent = 'Профиль «' + w.child + '»';
     const book = $('[data-continue-book]');
     if (w.resume && /^\/skazki\/(?:[a-z0-9-]+\/){1,5}$/.test(w.resume.path)) {

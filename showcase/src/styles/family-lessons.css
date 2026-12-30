@@ -1,0 +1,106 @@
+/* Family planner is independent of the existing printable timetable. */
+.family-lessons {
+  container: personal-week / inline-size;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  margin: var(--space-md) 0;
+  padding: clamp(14px, 3vw, 24px);
+  scroll-margin-block-start: 16px;
+  overflow-wrap: anywhere;
+}
+.family-lessons[hidden], .family-lessons [hidden] { display: none; }
+.family-lessons h2, .family-lessons h3, .family-lessons p { margin: 0; }
+.family-lessons h2, .family-lessons h3 { line-height: 1.18; }
+.family-lessons h2 { font-size: clamp(1.35rem, 3vw, 1.8rem); }
+.family-lessons h3 { font-size: clamp(1.15rem, 3vw, 1.4rem); }
+.family-lessons .fl-heading,
+.family-lessons .fl-total,
+.family-lessons .fl-actions,
+.family-lessons .fl-links {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.family-lessons .fl-heading {
+  background: linear-gradient(115deg,
+    color-mix(in srgb, var(--accent-blue) 17%, var(--bg-card)),
+    color-mix(in srgb, var(--accent-green) 14%, var(--bg-card)));
+  border-radius: var(--radius-md);
+  padding-inline: 16px;
+  flex-wrap: nowrap;
+}
+.family-lessons .fl-heading div { padding-block: 14px; }
+.family-lessons .fl-heading img { flex: 0 0 auto; align-self: flex-end; object-fit: contain; object-position: center bottom; }
+.family-lessons .fl-child, .family-lessons .fl-date {
+  color: var(--accent-blue-dark);
+  font-size: .94rem;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+.family-lessons .fl-total { margin-block: 6px; }
+.family-lessons .fl-total a, .family-lessons .fl-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: .94rem;
+  font-weight: 800;
+  color: var(--accent-blue-dark);
+  text-decoration: underline;
+  text-underline-offset: .17em;
+}
+.family-lessons .fl-week {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 6px;
+  margin-block: 0 12px;
+}
+.family-lessons .fl-week button {
+  display: grid;
+  place-items: center;
+  color: inherit;
+  font: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  padding: 6px 0;
+  min-width: 44px;
+  min-height: 48px;
+  border: 2px solid transparent;
+  background: color-mix(in srgb,var(--accent-blue) 8%,var(--bg-card));
+  border-radius: var(--radius-md);
+}
+.family-lessons .fl-week button[aria-current] { background: color-mix(in srgb,var(--accent-yellow) 32%,var(--bg-card)); }
+.family-lessons .fl-week button[aria-pressed="true"] { border-color: var(--accent-blue-dark); }
+.family-lessons .fl-week span { font-size: .86rem; }
+.family-lessons .fl-week b { font-size: 1.16rem; font-weight: 900; }
+.family-lessons .fl-week small { font-size: 1rem; font-weight: 900; }
+.family-lessons .fl-card {
+  background: color-mix(in srgb,var(--accent-yellow) 13%,var(--bg-card));
+  border-radius: var(--radius-md);
+  padding: clamp(12px, 3vw, 20px);
+}
+.family-lessons .fl-card p.fl-date { color: var(--text-secondary); }
+.family-lessons .fl-hint { margin-top: 8px; }
+.family-lessons .fl-actions { justify-content: flex-start; margin-top: 14px; gap: 8px; }
+.family-lessons .fl-actions .btn { padding: 10px 16px; max-width: 100%; font-size: 1rem; }
+.family-lessons .fl-feedback { margin-top: 12px; color: var(--text-secondary); font-size: .93rem; }
+.family-lessons .fl-links { margin-top: 6px; row-gap: 0; }
+.family-lessons a:focus-visible, .family-lessons button:focus-visible { outline: 3px solid var(--accent-blue-dark); outline-offset: 3px; }
+@container personal-week (max-width: 430px) {
+  .family-lessons .fl-week { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .family-lessons .fl-week button { position: relative; }
+  .family-lessons .fl-week small { position: absolute; top: 3px; right: 4px; font-size: .8rem; }
+  .family-lessons .fl-heading { padding-inline: 12px; gap: 4px; }
+  .family-lessons .fl-heading img { width: 44px; height: 64px; }
+  .family-lessons .fl-total { margin-top: 14px; row-gap: 0; }
+  .family-lessons .fl-actions .btn { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .family-lessons .btn { transition: none; transform: none; }
+}
+@media print {
+  .family-lessons { display: none; }
+}

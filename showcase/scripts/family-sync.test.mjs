@@ -2,10 +2,55 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { collect, decide, unpack } from '../src/scripts/family-sync.js';
 import { week } from '../src/scripts/family-tools.js';
+import { familyDays, medals, planDates } from '../src/scripts/family-milestones.js';
+
+test('completed days in the personal plan sync and contribute to one family day across profiles', () => {
+  const now=new Date(2027,0,1,0,45);
+  const plan={start:'2026-12-30',days:[2,0,3,2,1,0,0],history:['2026-12-26','2026-12-27']};
+  assert.deepEqual(planDates(plan,now),['2026-12-26','2026-12-27','2026-12-30','2027-01-01']);
+  const input={bukwosha_weekplan_1:JSON.stringify(plan),bukwosha_treker:'{"Ё":"2027-01-01","А":"2026-12-25"}',
+    bukwosha_daily_2:'{"days":{"2026-12-28":"game","2026-12-29":"letter"}}',petBirthday:'never',bukwosha_weekplan_4:'{}'};
+  const data=collect({getItem:key=>input[key]});
+  assert.equal(unpack(data,[]).bukwosha_weekplan_1,input.bukwosha_weekplan_1);
+  assert.equal(Object.keys(data).length,3);
+  assert.equal(familyDays(data,now),7);
+  assert.equal(week(data,'_1',now).count,4);
+  assert.equal(week(data,'',now).count,1);
+  assert.deepEqual(medals(data,'_1',now).map(m=>m.earned),[false,false,false,false,true,true]);
+  assert.deepEqual(medals(data,'',now).map(m=>m.earned),[true,false,false,false,false,true]);
+  assert.deepEqual(medals(data,'_3',now).map(m=>m.earned),[false,false,false,false,false,true]);
+});
+
+test('each medal reflects saved results, including the first book, assisted words and past daily tasks',()=>{
+  const data={shelf:'["/skazki/po-slogam/repka/"]',
+    bukwosha_adventure_v1:'{"garden":{"results":["solo","helped","solo"]}}',
+    bukwosha_daily:'{"days":{"2026-12-24":"letter","2026-12-26":"game","2026-12-27":"skazka"}}'};
+  const awards=medals(data,'',new Date(2027,0,1));
+  assert.deepEqual(awards.map(m=>m.earned),[false,true,true,true,false,false]);
+  assert.ok(awards.every(m=>m.href.startsWith('/')&&m.current<=m.goal));
+  assert.equal(medals({},'').some(m=>m.earned),false);
+});
 
 const letters = { bukwosha_treker: '{"А":null}' };
 const remote = { bukwosha_treker: '{"Б":null}' };
 const base = { owner: 'family1', revision: 1, base: JSON.stringify(letters) };
+
+test('a v2 browser tab with the newest revision cannot overwrite a plan it never loaded',()=>{
+  const key='bukwosha_weekplan_1';
+  const plan=mark=>JSON.stringify({start:'2026-12-30',days:[mark,0,0,0,0,0,0],history:[]});
+  const server={revision:1,data:{...letters,[key]:plan(2)}};
+  assert.equal(decide('family1',base,{...letters,[key]:plan(0)},server),'ask');
+  assert.equal(decide('family1',base,letters,server),'restore');
+  assert.equal(decide('family1',base,{...letters,[key]:plan(2)},server),'same');
+});
+
+test('sync the very first partial word, hint or magic task without sending untouched gardens',()=>{
+  const rows=[{garden:{part:1}},{garden:{helped:true}},{magic:{'chudo-kot':true}},{magic:{},garden:{part:0,helped:false,results:[]}}];
+  const input=Object.fromEntries(rows.map((item,i)=>['bukwosha_adventure_v1'+(i?'_'+i:''),JSON.stringify(item)]));
+  const data=collect({getItem:key=>input[key]});
+  delete input.bukwosha_adventure_v1_3;
+  assert.deepEqual(unpack(data,[]),input);
+});
 
 test('books, games and a goal round-trip by profile without titles, custom links or child data', () => {
   const path = '/skazki/po-slogam/repka/';

@@ -3,6 +3,7 @@ import {unopened} from '/kot/src/site-post.js';
 import {gardenKeepsakes} from '/kot/src/garden-keepsakes.js';
 import {adventureKey} from '/kot/src/map-friends.js';
 import {restoreMagic} from './adventure-plan.js';
+import {planDates} from './family-milestones.js';
 import {read,write,progress,award,profile,currentProfile} from '/kot/src/book.js';
 const $=s=>document.querySelector(s), path=location.pathname;
 const page=$('main .page')||$('main');
@@ -272,6 +273,7 @@ function parents(){
   // in the family calendar without granting extra game rewards.
   const {garden,magic}=read(adventureKey);
   const dates=new Set(stats.dates);
+  for(const date of planDates(read('bukwosha_weekplan'))) dates.add(date);
   for(const entry of Object.values(restoreMagic(magic)))if(entry.date)dates.add(entry.date);
   if(Array.isArray(garden?.dates)){
     const {count}=gardenKeepsakes(garden);

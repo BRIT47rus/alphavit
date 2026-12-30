@@ -2,6 +2,7 @@ import {read,profile,currentProfile} from '/kot/src/book.js';
 import {adventureKey} from '/kot/src/map-friends.js';
 import {restoreGarden,gardenWords,restoreMagic,magicWords} from './adventure-plan.js';
 import {groups,tales} from './reading-plan.js';
+import {planDates} from './family-milestones.js';
 
 const forms=new Intl.PluralRules('ru');
 const count=(n,one,few,many)=>n+' '+({one,few,many})[forms.select(n)];
@@ -9,7 +10,7 @@ const dateKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(
 const join=items=>items.length>1?items.slice(0,-1).join(', ')+' и '+items.at(-1):items[0];
 
 // Date each lesson by completion. A paused lesson has no reliable per-card dates.
-export function weeklySummary(plan,marks,daily,now=new Date(),garden,magic){
+export function weeklySummary(plan,marks,daily,now=new Date(),garden,magic,weekplan){
   const days=Array.from({length:7},(_,i)=>{
     const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i-6);
     return {date,key:dateKey(date),recorded:false};
@@ -65,6 +66,8 @@ export function weeklySummary(plan,marks,daily,now=new Date(),garden,magic){
   if(spells.length)lines.push((spells.length===1?'В саду ожило слово ':'В саду ожили слова ')+join(spells)+'.');
   const tasks=days.filter(({key})=>['letter','game','skazka','trener'].includes(daily?.[key])&&record(key)).length;
   if(tasks)lines.push('Выполнили '+count(tasks,'задание','задания','заданий')+' дня.');
+  const planned=planDates(weekplan,now).filter(record).length;
+  if(planned)lines.push('В личном плане отметили '+count(planned,'день','дня','дней')+' с занятиями.');
   const tracked=groups.letters.filter(x=>record(marks?.[x])).length;
   if(tracked)lines.push('В трекере взрослый отметил '+count(tracked,'букву','буквы','букв')+'.');
   const truncated=plan.round>plan.history.length&&plan.history.at(-1)?.day>=days[0].key;
@@ -79,7 +82,7 @@ export function weeklySummary(plan,marks,daily,now=new Date(),garden,magic){
 export function mountWeek(root,plan){
   const $=name=>root.querySelector('[data-week-'+name+']');
   const adventure=read(adventureKey);
-  const {range,days,summary,detail,text}=weeklySummary(plan,read('bukwosha_treker'),read('bukwosha_daily').days,new Date(),adventure.garden,adventure.magic);
+  const {range,days,summary,detail,text}=weeklySummary(plan,read('bukwosha_treker'),read('bukwosha_daily').days,new Date(),adventure.garden,adventure.magic,read('bukwosha_weekplan'));
   $('range').textContent=range;
   $('summary').textContent=summary||'За эти семь дней записей пока нет. Здесь появятся итоги занятий и ваши отметки в трекере букв.';
   $('detail').textContent=detail;
