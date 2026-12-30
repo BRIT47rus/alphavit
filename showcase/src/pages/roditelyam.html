@@ -129,20 +129,25 @@
         <div data-account-guest>
           <ul class="family-perks">
             <li><!--ICON:book--><strong>Своя полка</strong>Закладка и прочитанные сказки у каждого ребёнка свои.</li>
-            <li><!--ICON:heart--><strong>Любимые игры</strong>Нажмите сердечко, чтобы быстро найти игру на другом устройстве.</li>
-            <li><!--ICON:star--><strong>Открытка недели</strong>Выберите цель и соберите на открытке первые успехи.</li>
+            <li><!--ICON:calendar--><strong>Личный план</strong>Задания на неделю учитывают знакомые буквы. Любимые игры будут под рукой.</li>
+            <li><!--ICON:star--><strong>Награды</strong>Соберите наклейки всей семьёй и скачайте открытку за неделю.</li>
           </ul>
-          <p>Всё это бесплатно, без подписки. Достаточно одного Яндекс ID родителя для четырёх детских профилей.</p>
+          <p>Один Яндекс ID родителя для четырёх профилей, бесплатно и без подписки. В <a href="/sovet-roditeley/">Совете родителей</a> можно читать идеи без входа. Войдите, чтобы сохранять их и видеть новые ответы.</p>
           <a class="btn family-yandex" data-account-login href="https://bukwosha.ru/auth/yandex/start.php?return_to=site"><span aria-hidden="true">Я</span>Войти через Яндекс ID</a>
           <p class="subscribe__note">Вход для родителей. Можно заниматься и без регистрации. <a href="/privacy/">Как храним данные</a></p>
         </div>
         <div data-account-member hidden>
+          <a class="btn btn--outline" data-family-return hidden href="/sovet-roditeley/">Вернуться к советам родителей</a>
+          <p data-family-error role="status" hidden>Не удалось загрузить инструменты кабинета. Обновите страницу или перейдите к отчёту.</p>
           <div class="family-tools" data-family-tools="/js/family-tools.js" hidden>
             <div class="family-profile"><strong data-active-child></strong><a href="#profiles" data-switch-child>Выбрать профиль</a></div>
             <div class="family-picks">
+              <a href="/plan-na-nedelyu/#family-plan"><!--ICON:calendar--><span><b>Личный план</b><small>Занятия на 7 дней</small></span></a>
+              <a href="/otchet/#family-awards"><!--ICON:star--><span><b>Награды</b><small data-earned-total>Мои наклейки</small></span></a>
+              <a href="/sovet-roditeley/" data-council-inbox><!--ICON:discussion--><span><b>Совет родителей</b><small>Идеи для занятий</small></span></a>
               <a data-continue-book href="/skazki/"><!--ICON:book--><span><b>Сказка на вечер</b><small>Выбрать сказку</small></span></a>
               <a data-my-games href="/igry/"><!--ICON:heart--><span><b>Любимые игры</b><small>Выбрать игру</small></span></a>
-              <a data-my-books href="/skazki/"><!--ICON:star--><span><b>Моя полка</b><small>Добавить сказку</small></span></a>
+              <a data-my-books href="/skazki/"><!--ICON:shelf--><span><b>Моя полка</b><small>Добавить сказку</small></span></a>
             </div>
             <section class="family-week" aria-labelledby="family-week-title">
               <h3 id="family-week-title">Сколько дней позанимаемся?</h3>
@@ -154,7 +159,7 @@
               </div>
               <ol class="family-week-days" data-week-days aria-label="Последние семь дней"></ol>
               <p data-week-score role="status"></p>
-              <p class="subscribe__note">Засчитываем дни за последнюю неделю, когда вы отмечали буквы, выполняли задание дня, проходили Тропу или собирали слова в саду. Дни могут идти с перерывами.</p>
+              <p class="subscribe__note">Засчитываем дни за последнюю неделю, когда вы отмечали занятия в плане или буквы в трекере, выполняли задание дня, проходили Тропу или собирали слова в саду. Дни могут идти с перерывами.</p>
               <div class="family-actions">
                 <a class="btn" href="/zadanie-na-segodnya/" data-next-day>Задание дня</a>
                 <button type="button" class="btn btn--outline" hidden data-week-card>Скачать открытку</button>

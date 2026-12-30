@@ -44,6 +44,13 @@ label,
 .family-invite b { flex: none; color: var(--accent-blue-dark); text-decoration: underline; margin-left: auto; }
 .family-tip { font-size: .96rem; color: var(--text-secondary); }
 .family-signed .family-tip, .kid-view .family-tip { display: none; }
+.family-save-status, [data-family-lessons][hidden], [data-family-awards][hidden], [data-family-error][hidden] { display: none; }
+.family-picks a.has-unread { outline: 2px solid var(--accent-blue-dark); }
+.family-picks a.has-unread small { color: var(--accent-blue-dark); font-weight: 900; }
+@media screen {
+  .family-signed .family-save-status { display: flex; justify-content: flex-end; font-size: .94rem; }
+  .family-save-status a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 .family-perks, .family-picks {
   display: grid;
   grid-template-columns: repeat(3, minmax(0,1fr));
@@ -54,7 +61,8 @@ label,
 }
 .family-perks li, .family-picks a { display: block; padding: 16px; overflow-wrap: anywhere; }
 .family-perks li:nth-child(2), .family-picks a:nth-child(2) { background: color-mix(in srgb,var(--accent-coral) 12%,var(--bg-card)); }
-.family-perks li:last-child, .family-picks a:last-child { background: color-mix(in srgb,var(--accent-yellow) 21%,var(--bg-card)); }
+.family-perks li:last-child, .family-picks a:nth-child(3), .family-picks a:last-child { background: color-mix(in srgb,var(--accent-yellow) 21%,var(--bg-card)); }
+.family-picks a:nth-child(5) { background: color-mix(in srgb,var(--accent-green) 14%,var(--bg-card)); }
 .family-perks .action-icon, .family-picks .action-icon { width: 36px; height: 36px; display: block; margin-bottom: 6px; }
 .family-picks a { text-decoration: none; }
 .family-picks small { font-size: .94rem; text-decoration: underline; text-underline-offset: .15em; }

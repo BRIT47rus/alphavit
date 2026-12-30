@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/azbuka.css">
+  <link rel="stylesheet" href="/css/family-lessons.css">
 
   <script type="application/ld+json">
   {
@@ -69,11 +70,15 @@
       </nav>
       <div class="page-panel hero-panel">
         <h1>План занятий на неделю</h1>
-        <p class="lead">Не нужно думать, чем заняться сегодня. Выберите возраст и сколько минут в день - и получите план на 7 дней: игра на сайте, лист для печати и сказка.</p>
+        <p class="lead">Выберите занятия по знакомым буквам в кабинете или составьте план для печати по возрасту и времени.</p>
+        <p class="family-tip">Хотите продолжить с того же дня на другом устройстве? <a href="/roditelyam/?from=plan#login">Войдите в бесплатный кабинет</a>. План учтёт ваши отметки и предложит задания полегче, если понадобится.</p>
       </div>
 
+      <section id="family-plan" data-family-lessons="/js/family-lessons.js" hidden></section>
+      <p class="form-status" role="status" data-family-error hidden>Личный план не загрузился. Обновите страницу или соберите план для печати ниже.</p>
+      <p class="family-save-status"><a href="/roditelyam/#login" data-sync-status>Открыть кабинет</a></p>
       <section class="section-card accent-edge--green" aria-labelledby="make">
-        <h2 id="make">Параметры недели</h2>
+        <h2 id="make">План для печати</h2>
         <form class="sheet-form" data-plan-form>
           <fieldset>
             <legend>Возраст ребёнка</legend>

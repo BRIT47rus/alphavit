@@ -204,6 +204,9 @@ const ASSET_SOURCES = {
   '/css/lesson.css': 'styles/lesson.css',
   '/css/memory-book.css': 'styles/memory-book.css',
   '/css/weekly-recap.css': 'styles/weekly-recap.css',
+  '/css/council.css': 'styles/council.css',
+  '/css/family-lessons.css': 'styles/family-lessons.css',
+  '/css/family-awards.css': 'styles/family-awards.css',
   '/css/world.css': 'styles/world.css',
   '/css/reading.css': 'styles/reading.css',
   '/css/adventure.css': 'styles/adventure.css',
@@ -219,7 +222,7 @@ const ASSET_SOURCES = {
   '/js/parent-navigator.js': 'scripts/parent-navigator.js',
   '/js/account.js': 'scripts/account.js',
   '/js/family-sync.js': 'scripts/family-sync.js',
-  '/js/family-tools.js': 'scripts/family-tools.js',
+  '/js/council.js': 'scripts/council.js',
   '/js/kvest-naydi-klad.js': 'scripts/kvest-naydi-klad.js',
   '/js/dz.js': 'scripts/dz.js',
   '/js/maze-word.js': 'scripts/maze-word.js',
@@ -262,6 +265,7 @@ readingModules.push('memory-book.js', 'memory-pages.js', 'memory-paper.js', 'mem
 const petRoot = path.resolve(SHOWCASE, '..', 'catroom3d');
 const room = readRoomVersion(petRoot);
 readingModules.push('journey.js', 'treker.js', 'workshop.js');
+readingModules.push('family-tools.js', 'family-lessons.js', 'family-awards.js', 'family-milestones.js');
 const readingVersion = crypto.createHash('sha1').update(room.query);
 for (const name of readingModules) readingVersion.update(read(path.join(SRC, 'scripts', name)));
 const readingQuery = '?v=' + readingVersion.digest('hex').slice(0, 8);
@@ -472,6 +476,7 @@ const PAGES = [
   { file: 'dz.html', dist: 'dz/index.html', url: '/dz/' },
   /* Родительский маршрут и навигатор по домашним трудностям (2026-12-10). */
   { file: 'roditelyam.html', dist: 'roditelyam/index.html', url: '/roditelyam/' },
+  { file: 'sovet-roditeley.html', dist: 'sovet-roditeley/index.html', url: '/sovet-roditeley/' },
   { file: 'chto-delat-esli.html', dist: 'chto-delat-esli/index.html', url: '/chto-delat-esli/' },
   { file: 'kubiki-zayceva.html', dist: 'kubiki-zayceva/index.html', url: '/kubiki-zayceva/' },
   { file: 'uchimsya-chitat-po-slogam.html', dist: 'uchimsya-chitat-po-slogam/index.html', url: '/uchimsya-chitat-po-slogam/' },
@@ -816,7 +821,7 @@ const AD_SIDE_HOME_PAGES = ['/', '/en/'];
 /* Страницы, на которых рекламы нет вовсе (2026-12-04): оплата, оферта, возврат,
    политика. Человек пришёл решать денежный/правовой вопрос - баннеры здесь
    только мешают и снижают доверие. */
-const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html', '/skazki/moya-kniga/', '/priklyucheniya/', '/poleznoe/zvezda-dlya-pushi/', '/kniga-na-pamyat/'];
+const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html', '/skazki/moya-kniga/', '/priklyucheniya/', '/poleznoe/zvezda-dlya-pushi/', '/kniga-na-pamyat/', '/sovet-roditeley/'];
 /* Боковой блок R-A-20510314-5 (240×600) на страницах, где раньше боковой
    рекламы не было: игры, сказки и лендинги игр. Один блок, без второго
    (страницы детские/родительские, три поверхности на экран не ставим). */
@@ -2000,7 +2005,7 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   }
   // The reader and the adventure already own their controls and award listener.
   const lesson = page.url === '/priklyucheniya/' || page.url === '/skazki/moya-kniga/';
-  if (page.lang !== 'en' && !/^\/(?:en|igry|play|privacy|oferta|vozvrat|subscription)(\/|$)/.test(page.url) && html.includes('<main')) {
+  if (page.lang !== 'en' && !/^\/(?:en|igry|play|privacy|oferta|vozvrat|subscription|sovet-roditeley)(\/|$)/.test(page.url) && html.includes('<main')) {
     html = html.replace('</head>', '<link rel="stylesheet" href="/css/world.css"></head>');
     if (!lesson) html = html.replace('</body>', '<script type="module" src="/js/world.js"></script></body>');
   }
