@@ -51,14 +51,21 @@ type WagonProps = {
   hint: boolean;
   filled?: ParovozikRound;
   reduceMotion: boolean;
+  accent?: string;
+  target?: boolean;
 };
 
-export function Wagon({ width, pos, hint, filled, reduceMotion }: WagonProps) {
+export function Wagon({ width, pos, hint, filled, reduceMotion, accent, target }: WagonProps) {
   const dot = width * 0.105;
   return (
     <View pointerEvents="none" style={{ width, height: width * 0.8 }}>
       <Image source={wagons[pos]} style={StyleSheet.absoluteFill} />
-      <View style={[styles.panel, hint && styles.hint]}>
+      <View style={[
+        styles.panel,
+        accent && { backgroundColor: APP_THEME.vocab.cloud, borderRadius: SIZES.radiusSm },
+        hint && styles.hint,
+        target && { backgroundColor: APP_THEME.lostStar.sun, borderWidth: 3, borderColor: APP_THEME.white },
+      ]}>
         {filled ? (
           <Animated.View style={!reduceMotion && {
             animationName: {
@@ -71,12 +78,16 @@ export function Wagon({ width, pos, hint, filled, reduceMotion }: WagonProps) {
           </Animated.View>
         ) : (
           <>
-            <Text numberOfLines={1} style={[styles.label, { fontSize: Math.min(20, width * 0.153) }]}>
-              {PAROVOZIK_POS_SHORT[pos]}
+            <Text numberOfLines={1} style={[styles.label, { fontSize: Math.min(20, width * 0.153) },
+              accent && { color: accent, fontWeight: '900', fontSize: Math.min(25, width * 0.149) }]}>
+              {accent ? PAROVOZIK_POS_SHORT[pos][0].toUpperCase() + PAROVOZIK_POS_SHORT[pos].slice(1) : PAROVOZIK_POS_SHORT[pos]}
             </Text>
             <View style={{ flexDirection: 'row', gap: dot * 0.52, marginTop: dot * 0.45 }}>
               {[1, 2, 3].map((index) => (
-                <View key={index} style={[styles.dot, { width: dot, height: dot }, pos === index && styles.active]} />
+                <View key={index} style={[styles.dot, { width: dot, height: dot }, pos === index && styles.active,
+                  accent && { borderColor: accent, borderWidth: Math.max(1.5, dot * 0.13),
+                    backgroundColor: pos === index ? accent : APP_THEME.white,
+                    transform: [{ scale: pos === index ? 1.17 : 0.84 }] }]} />
               ))}
             </View>
           </>

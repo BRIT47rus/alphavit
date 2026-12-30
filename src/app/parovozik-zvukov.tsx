@@ -25,6 +25,7 @@ import {
   Easing,
   Modal,
   PanResponder,
+  Platform,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -37,6 +38,10 @@ import AdBanner from '../components/AdBanner';
 import BackButton from '../components/BackButton';
 import { Image } from 'expo-image';
 import { CargoPicture, Engine, Wagon } from '../components/SoundTrain';
+import { Journey, Station } from '../components/soundTrain/Platform.web';
+import { ink as TRAIN_INK } from '../components/soundTrain/TrainArt.web';
+import { Speaker } from '../components/missingLetter/StarArt.web';
+import { whenRouteReady } from '../utils/routeGate';
 import FlowButton from '../components/common/FlowButton';
 import MusicButton from '../components/MusicButton';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
@@ -76,10 +81,16 @@ const TASK_QUESTION = 'Где спрятался этот звук: в нача�
 /** Пауза между шагами голоса: записи не слипаются. */
 const VOICE_GAP_MS = 200;
 
+function soundStep(sound: string): VoiceStep {
+  return Platform.OS === 'web'
+    ? { kind: 'action', key: `parovozik-${sound}` }
+    : { kind: 'letter', letter: sound };
+}
+
 /** Задание раунда: звук → слово → вопрос. */
 function roundSteps(round: ParovozikRound): VoiceStep[] {
   return [
-    { kind: 'letter', letter: round.sound },
+    soundStep(round.sound),
     { kind: 'word', word: round.word.toLowerCase() },
     { kind: 'action', key: 'gde-spryatalsya-zvuk', fallback: TASK_QUESTION },
   ];
@@ -135,21 +146,30 @@ export default function ParovozikScreen() {
   const round = order[index];
   const isLast = index >= order.length - 1;
 
-  // Интро: заголовок + инструкция записью (один раз на экране).
-  useEffect(() => {
+  const listen = useCallback(() => {
+    roundVoiceRef.current = playVoiceSequence(Platform.OS === 'web'
+      ? [{ kind: 'action', key: 'parovozik-start' }]
+      : [{ kind: 'action', key: 'logopediya-parovozik-title' },
+        { kind: 'action', key: 'logopediya-parovozik-intro' }], { gapMs: 180 });
+  }, []);
+
+  // Ждём и фокус, и снятие загрузочной заставки. При прямой ссылке первый
+  // запуск остаётся тихим до нажатия динамика (гейт playVoiceSequence).
+  useFocusEffect(useCallback(() => {
     if (phase !== 'intro') return;
-    roundVoiceRef.current?.cancel();
-    roundVoiceRef.current = playVoiceSequence(
-      [
-        { kind: 'action', key: 'logopediya-parovozik-title' },
-        { kind: 'action', key: 'logopediya-parovozik-intro' },
-      ],
-      { gapMs: 180 },
-    );
+    let cancel = () => {};
+    const timer = setTimeout(() => {
+      cancel = whenRouteReady('parovozik-zvukov', () => {
+        if (!roundVoiceRef.current) listen();
+      });
+    }, 180);
     return () => {
+      clearTimeout(timer);
+      cancel();
       roundVoiceRef.current?.cancel();
+      roundVoiceRef.current = null;
     };
-  }, [phase]);
+  }, [listen, phase]));
 
   // ─── Раскладка ───────────────────────────────────────────
   const paddingH = r.padding;
@@ -160,7 +180,7 @@ export default function ParovozikScreen() {
   const tightGroup = portraitPhone || tabletViewport;
 
   const topBarPadTop = r.s(isPhone ? 6 : 10);
-  const topBarBtnH = Math.max(44, r.s(r.isSmall ? 44 : 52));
+  const topBarBtnH = Math.max(44, Math.min(r.isWeb ? 54 : Infinity, r.s(r.isSmall ? 44 : 52)));
   const topBarH = topBarPadTop + topBarBtnH + r.s(6);
   const headerIconEmoji = Math.round(topBarBtnH * 0.45);
 
@@ -264,6 +284,7 @@ export default function ParovozikScreen() {
 
   // ─── Старт и переходы ────────────────────────────────────
   const startRun = useCallback(() => {
+    roundVoiceRef.current?.cancel();
     playSfx('click');
     stopPulses();
     setReview(null);
@@ -369,7 +390,7 @@ export default function ParovozikScreen() {
       if (nextMiss >= PAROVOZIK_HINT_AFTER) {
         setHintPos(round.pos);
         pulseWagon(round.pos);
-        steps.push({ kind: 'letter', letter: round.sound });
+        steps.push(soundStep(round.sound));
       }
       setLiveMsg((m) => ({ n: m.n + 1, text: 'Попробуй ещё' }));
       roundVoiceRef.current = playVoiceSequence(steps, { gapMs: VOICE_GAP_MS });
@@ -397,7 +418,7 @@ export default function ParovozikScreen() {
     const next = !selected;
     setSelected(next);
     if (next) {
-      roundVoiceRef.current = playVoiceSequence([{ kind: 'letter', letter: round.sound }], { gapMs: 0 });
+      roundVoiceRef.current = playVoiceSequence([soundStep(round.sound)], { gapMs: 0 });
     }
   }, [round, solved, phase, selected]);
 
@@ -465,7 +486,7 @@ export default function ParovozikScreen() {
   const handleSoundTap = useCallback(() => {
     if (!round || phase !== 'play') return;
     playSfx('click');
-    roundVoiceRef.current = playVoiceSequence([{ kind: 'letter', letter: round.sound }], { gapMs: 0 });
+    roundVoiceRef.current = playVoiceSequence([soundStep(round.sound)], { gapMs: 0 });
   }, [round, phase]);
 
   const handleWordTap = useCallback(() => {
@@ -476,7 +497,7 @@ export default function ParovozikScreen() {
 
   const replayCargo = useCallback((cargo: ParovozikRound) => {
     roundVoiceRef.current = playVoiceSequence([
-      { kind: 'letter', letter: cargo.sound },
+      soundStep(cargo.sound),
       { kind: 'word', word: cargo.word.toLowerCase() },
     ]);
   }, []);
@@ -526,8 +547,8 @@ export default function ParovozikScreen() {
     );
   };
 
-  return (
-    <ScreenBackground preset="parovozik">
+  const screen = (
+    <ScreenBackground preset="parovozik" style={r.isWeb ? { overflow: 'visible' } : undefined}>
       <SafeAreaView style={SCREEN_STYLES.safeArea}>
         <Stack.Screen options={{ title: 'Паровозик звуков' }} />
 
@@ -539,10 +560,12 @@ export default function ParovozikScreen() {
           ]}
         >
           <View style={styles.topZone}>
-            <BackButton />
+            <BackButton size={r.isWeb ? topBarBtnH : undefined} />
           </View>
           <View style={styles.topZoneCenter}>
-            {counterText ? (
+            {r.isWeb && counterText ? (
+              <Journey count={index} total={order.length} solved={solved}/>
+            ) : counterText ? (
               <View style={[styles.counterPill, { paddingVertical: r.s(6) }]}>
                 <Text style={styles.counterText}>{counterText}</Text>
               </View>
@@ -556,14 +579,21 @@ export default function ParovozikScreen() {
                 accessibilityLabel="Повторить задание"
                 style={[styles.iconButton, { width: topBarBtnH, height: topBarBtnH, borderRadius: SIZES.radiusRound }]}
               >
-                <Text style={{ fontSize: headerIconEmoji, lineHeight: headerIconEmoji * 1.1 }}>🔁</Text>
+                {r.isWeb ? <span style={{ display:'flex', color: APP_THEME.accentBlueDark }}><Speaker size={headerIconEmoji}/></span>
+                  : <Text style={{ fontSize: headerIconEmoji, lineHeight: headerIconEmoji * 1.1 }}>🔁</Text>}
               </TouchableOpacity>
             ) : null}
             {!portraitPhone && <MusicButton hideOnPhone />}
           </View>
         </View>
 
-        {phase === 'intro' ? (
+        {r.isWeb ? (
+          <Station width={r.width} height={fieldHeight + nextRowH} still={reduceMotion}
+            round={phase === 'intro' ? undefined : round} first={index === 0} last={isLast} selected={selected}
+            solved={solved} misses={misses} hint={hintPos} onStart={startRun} onListen={listen}
+            onInspect={handleWagonTap} onDrop={pos => deliver(pos, false)} onToggle={toggleSelect}
+            onSound={handleSoundTap} onWord={handleWordTap} onNext={handleNext}/>
+        ) : phase === 'intro' ? (
           <ScrollView contentContainerStyle={[styles.introZone, compact && styles.compactZone]}>
             <View style={[styles.introCard, SIZES.shadowMd, compact && styles.compactCard, portraitPhone && styles.phoneCard]}>
               {!compact && <Engine width={120} />}
@@ -697,13 +727,14 @@ export default function ParovozikScreen() {
         <Modal visible={phase === 'done'} transparent animationType="fade" onRequestClose={startRun}>
           <ScrollView contentContainerStyle={styles.modalBackdrop}>
             <View style={[styles.modalCard, SIZES.shadowXl, compact && { gap: 3, paddingVertical: 6 }]}>
-              {!compact && <Text style={styles.modalTitle}>Все грузы в вагонах!</Text>}
-              <Text style={styles.modalText} accessibilityLiveRegion="polite">
+              {!compact && <Text style={[styles.modalTitle, r.isWeb && { color: APP_THEME.accentBlueDark }]}>Все грузы в вагонах!</Text>}
+              <Text style={[styles.modalText, r.isWeb && { color: APP_THEME.accentBlueDark, fontWeight: '800' }]} accessibilityLiveRegion="polite">
                 {review ? `${review.word} · ${review.sound} ${PAROVOZIK_POS_NAMES[review.pos]}` : 'Нажми на груз и послушай ещё раз'}
               </Text>
               {POS_LIST.map((pos) => (
                 <View key={pos} style={styles.reviewRow}>
-                  <Wagon pos={pos} width={compact ? 72 : 76} hint={false} reduceMotion />
+                  <Wagon pos={pos} width={compact ? 72 : 76} hint={false} reduceMotion
+                    accent={r.isWeb ? TRAIN_INK[pos] : undefined} />
                   {order.filter((item) => item.pos === pos).map((item) => (
                     <TouchableOpacity
                       key={item.word}
@@ -738,6 +769,13 @@ export default function ParovozikScreen() {
       </SafeAreaView>
     </ScreenBackground>
   );
+  // Декор неба выступает за нижний край. При фокусе кнопки прокручиваемый
+  // контейнер с overflow:hidden сдвигал всё поле вместе с кнопкой «Назад».
+  return r.isWeb ? (
+    <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, overflow: 'clip' }}>
+      {screen}
+    </div>
+  ) : screen;
 }
 
 const styles = StyleSheet.create({

@@ -224,10 +224,14 @@ export const ROUTE_WARM_SETS: Record<string, WarmSet[]> = {
   dorozhka: [{ channel: 'syllable', sources: syllableSources(DOROZHKA_WARM_SYLLABLES) }],
   // «Паровозик звуков»: слова всех грузов и звуки-буквы задания (записи карты)
   'parovozik-zvukov': [
+    { channel: 'action', sources: Platform.OS === 'web' ? [
+      ACTION_AUDIO['parovozik-start'], ACTION_AUDIO['gde-spryatalsya-zvuk'],
+      ...PAROVOZIK_WARM_SOUNDS.map(s => ACTION_AUDIO[`parovozik-${s}`]),
+    ] : [ACTION_AUDIO['logopediya-parovozik-title'], ACTION_AUDIO['logopediya-parovozik-intro']] },
     { channel: 'word', sources: wordSources(PAROVOZIK_WARM_WORDS) },
     {
       channel: 'letter',
-      sources: PAROVOZIK_WARM_SOUNDS.flatMap((s) => (LETTER_AUDIO[s] !== undefined ? [LETTER_AUDIO[s]] : [])),
+      sources: Platform.OS === 'web' ? [] : PAROVOZIK_WARM_SOUNDS.map(s => LETTER_AUDIO[s]),
     },
   ],
   'build-sentence': [
