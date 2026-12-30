@@ -217,6 +217,11 @@ const ASSET_SOURCES = {
   '/css/family-schedule.css': 'styles/family-schedule.css',
   '/css/family-sky.css': 'styles/family-sky.css',
   '/css/family-extras.css': 'styles/family-extras.css',
+  '/css/theatre.css': 'styles/theatre.css',
+  '/css/theatre-album.css': 'styles/theatre-album.css',
+  '/css/theatre-book.css': 'styles/theatre-book.css',
+  '/css/studio-theatre.css': 'styles/studio-theatre.css',
+  '/js/studio-theatre.js': 'scripts/studio-theatre.js',
   '/css/studio-promos.css': 'styles/studio-promos.css',
   '/js/family-promo.js': 'scripts/family-promo.js',
   '/css/family-promo.css': 'styles/family-promo.css',
@@ -297,6 +302,12 @@ const room = readRoomVersion(petRoot);
 readingModules.push('journey.js', 'treker.js', 'workshop.js');
 readingModules.push('family-tools.js', 'family-lessons.js', 'family-awards.js', 'family-milestones.js');
 readingModules.push('family-sky.js','family-schedule.js','family-extras.js','schedule-page.js');
+const theatreModules = ['theatre.js','theatre-film.js','theatre-render.js','theatre-cast.js','theatre-scenery.js','theatre-gif.js'];
+theatreModules.push('theatre-media.js','theatre-album.js','theatre-book.js','theatre-book-model.js','theatre-book-pdf.js');
+const theatreVersion = crypto.createHash('sha1').update(read(path.join(SRC,'scripts/memory-pdf.js'))).update(read(path.join(SRC,'scripts/family-milestones.js')));
+for (const name of theatreModules) theatreVersion.update(read(path.join(SRC,'scripts',name)));
+const theatreQuery = '?v=' + theatreVersion.digest('hex').slice(0,8);
+for (const name of theatreModules) ASSET_VER['/js/'+name] = theatreQuery;
 const readingVersion = crypto.createHash('sha1').update(room.query);
 for (const name of readingModules) readingVersion.update(read(path.join(SRC, 'scripts', name)));
 const readingQuery = '?v=' + readingVersion.digest('hex').slice(0, 8);
@@ -502,6 +513,8 @@ const PAGES = [
   { file: 'skazki-s-imenem.html', dist: 'skazki/s-imenem/index.html', url: '/skazki/s-imenem/' },
   { file: 'plan-na-nedelyu.html', dist: 'plan-na-nedelyu/index.html', url: '/plan-na-nedelyu/' },
   { file: 'raspisanie-zanyatiy.html', dist: 'raspisanie-zanyatiy/index.html', url: '/raspisanie-zanyatiy/' },
+  { file: 'teatr.html', dist: 'teatr/index.html', url: '/teatr/' },
+  { file: 'pervaya-kniga.html', dist: 'pervaya-kniga/index.html', url: '/pervaya-kniga/' },
   /* Домашний квест с печатными карточками (2026-12-10), без аккаунта и бэкенда. */
   { file: 'pechat-kvest-naydi-klad.html', dist: 'pechat/kvest-naydi-klad/index.html', url: '/pechat/kvest-naydi-klad/' },
   /* Домашнее задание от логопеда (2026-12-14): конструктор задания + родительский
@@ -854,7 +867,7 @@ const AD_SIDE_HOME_PAGES = ['/', '/en/'];
 /* Страницы, на которых рекламы нет вовсе (2026-12-04): оплата, оферта, возврат,
    политика. Человек пришёл решать денежный/правовой вопрос - баннеры здесь
    только мешают и снижают доверие. */
-const NO_ADS_PAGES = ['/multfilmy/', '/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html', '/skazki/moya-kniga/', '/priklyucheniya/', '/poleznoe/zvezda-dlya-pushi/', '/kniga-na-pamyat/', '/sovet-roditeley/', '/raspisanie-zanyatiy/'];
+const NO_ADS_PAGES = ['/multfilmy/', '/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html', '/skazki/moya-kniga/', '/priklyucheniya/', '/poleznoe/zvezda-dlya-pushi/', '/kniga-na-pamyat/', '/sovet-roditeley/', '/raspisanie-zanyatiy/', '/teatr/', '/pervaya-kniga/'];
 /* Боковой блок R-A-20510314-5 (240×600) на страницах, где раньше боковой
    рекламы не было: игры, сказки и лендинги игр. Один блок, без второго
    (страницы детские/родительские, три поверхности на экран не ставим). */
@@ -2120,10 +2133,10 @@ for (const f of fs.readdirSync(path.join(DIST, 'css'))) {
     .trim());
 }
 copy(path.join(SRC, 'scripts'), path.join(DIST, 'js'));
-for (const name of readingModules) {
+for (const name of [...readingModules,...theatreModules]) {
   const file = path.join(DIST, 'js', name);
   write(file, room.imports(read(file)).replace(/\.\/([\w-]+\.js)(?=['"])/g,
-    (url, name) => readingModules.includes(name) ? url + readingQuery : url));
+    (url, id) => theatreModules.includes(id) ? url + theatreQuery : readingModules.includes(id) ? url + readingQuery : url));
 }
 /* Шрифты (веб-шрифты раздела /pechat/): в dist/css их не держим - минимизатор
    css читает каталог как файлы; тут они копируются как есть, лицензия рядом. */

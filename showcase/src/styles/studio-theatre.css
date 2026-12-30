@@ -1,0 +1,34 @@
+#theatre fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
+#theatre [data-theatre-periods] { gap: 5px; margin-bottom: 12px; }
+#theatre [data-theatre-periods] button { padding-inline: 8px; }
+#theatre [data-period][aria-pressed=true] { color: var(--on-btn); background: var(--ink); }
+#theatre .st-numbers { grid-template-columns: repeat(4,minmax(0,1fr)); margin-bottom: 12px; }
+#theatre .st-numbers div:first-child { background: var(--mint); }
+#theatre .st-numbers div:last-child { background: var(--sun); }
+#theatre .st-numbers dd { color: var(--ink); font-size: clamp(1.65rem, 3.5vw, 2.2rem); }
+#theatre p { color: var(--muted); margin: 6px 0 16px; }
+#theatre [data-theatre-issue] { color: var(--paper-berry); font-weight: 800; }
+#theatre [data-theatre-status] { color: var(--ink); font-weight: 800; }
+.cin-columns { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; }
+.cin-columns label { display: block; font-weight: 800; margin: 16px 0; }
+.cin-columns select { margin-top: 6px; }
+.cin-grid { display: grid; gap: 7px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.cin-grid + h3 { margin-top: 22px; }
+.cin-grid button { justify-content: flex-start; color: var(--muted); gap: 8px; }
+.cin-grid button::before { content: ''; width: 21px; height: 21px; border: 1px solid var(--muted); border-radius: var(--radius-round); flex: none; }
+.cin-grid button[aria-pressed=true] { background: var(--sky); border-color: var(--accent-blue-dark); color: var(--ink); }
+.cin-grid button[aria-pressed=true]::before { content: '✓'; text-align: center; color: var(--on-btn); background: var(--btn-blue-bg); border-color: transparent; }
+.cin-actions { margin: 18px 0 10px; }
+.cin-actions b { margin-right: auto; }
+@media (max-width: 820px) {
+  .cin-columns { grid-template-columns: minmax(0,1fr); }
+  #theatre .st-numbers { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 540px) {
+  .cin-actions > * { width: 100%; }
+  .cin-grid button { padding: 6px; font-size: .92rem; gap: 5px; }
+}
+@media (max-width: 380px) {
+  .cin-grid { grid-template-columns: minmax(0,1fr); }
+  #theatre [data-theatre-periods] button { font-size: .9rem; flex: 1; }
+}

@@ -52,7 +52,7 @@ test('Guests and ordinary members see only the access prompt. No studio requests
     assert.equal($('#login').hidden,!!auth.authenticated);
     assert.ok($('meta[name=robots]').content.includes('noindex'));
     assert.deepEqual(Array.from($('body').querySelectorAll('script[src]'),script=>script.getAttribute('src')),
-      ['summary','stats','passes','promos','tales','notices'].map(key=>'/js/studio-'+key+'.js').concat('/js/studio.js'));
+      ['summary','stats','passes','promos','tales','notices','theatre'].map(key=>'/js/studio-'+key+'.js').concat('/js/studio.js'));
   }
 });
 

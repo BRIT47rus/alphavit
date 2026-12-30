@@ -238,6 +238,10 @@ function studio_dispatch(PDO $db, int $user, array $request, array $config): arr
     $action = $request['action'] ?? null;
     // Only these modules are reachable, after the same identity and role checks.
     $area = is_string($action) ? explode('.', $action, 2)[0] : '';
+    if ($area === 'theatre') {
+        require_once __DIR__ . '/theatre-lib.php';
+        return theatre_admin($db, $user, $request, $config);
+    }
     if ($area === 'summary') {
         require_once __DIR__ . '/studio-summary.php';
         return studio_summary_dispatch($db, $user, $request, $config);

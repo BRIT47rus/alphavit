@@ -36,7 +36,7 @@
   const payload = data => Object.fromEntries(fields.map(key => [key, normal(data[key])]));
   const read = () => Object.fromEntries(fields.map(key => [key, normal($(key).value)]));
   const equal = (a,b) => fields.every(key => a[key] === b[key]);
-  const modules = ['summary','stats','passes','promos','tales','notices'];
+  const modules = ['summary','stats','passes','promos','tales','notices','theatre'];
   let targetId = 0;
   const sections = ['overview','content',...modules];
   const panels = {};
