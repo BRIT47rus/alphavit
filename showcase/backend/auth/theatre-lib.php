@@ -119,6 +119,10 @@ function theatre_public(PDO $db): array
 function theatre_scene(mixed $scene): void
 {
     $keys=['scene','actors','effect','idea','paths'];
+    if (isset($scene['phrase'])) {
+        $keys[]='phrase';
+        theatre_assert(is_int($scene['phrase']) && $scene['phrase']>=0 && $scene['phrase']<=11);
+    }
     if (isset($scene['costumes'])) $keys[]='costumes';
     theatre_keys($scene,$keys);
     theatre_assert(in_array($scene['scene'],THEATRE_SCENES,true));
@@ -152,7 +156,7 @@ function theatre_album(mixed $album): array
         theatre_keys($movie,['scenes','transition','music','sfx']);
         theatre_assert(in_array($movie['transition'],['fade','cut'],true));
         theatre_assert(is_bool($movie['music']) && is_bool($movie['sfx']));
-        theatre_list($movie['scenes'],1,4);
+        theatre_list($movie['scenes'],1,6);
         foreach ($movie['scenes'] as $scene) theatre_scene($scene);
     }
     foreach ($album['books'] as $book) {

@@ -1,3 +1,11 @@
+import { validDrawing } from './theatre-drawing.js';
+import { titles,sentence } from './theatre-book-model.js';
+
+export const maxScenes = 6;
+export function roleLabel(film,index) {
+  return film.drawSlot===index?'Мой герой':cast[film.actors[index]];
+}
+
 // Coordinates belong to the paper stage. No touch times, pressure or device details are stored.
 export const places = { forest:'Лес', sea:'Море', night:'Ночь', winter:'Зима' };
 export const cast = { cat:'Буквоша', bunny:'Зайка', fox:'Лисёнок', owl:'Совёнок', bear:'Мишка', panda:'Панда' };
@@ -35,6 +43,7 @@ export function premiere(n=0) {
 }
 
 export function story(film) {
+  if(film.phrase!==undefined)return [titles[Math.floor(film.phrase/3)],sentence(film)];
   if(film.scene==='winter') return film.idea
     ? ['Тёплый подарок','Что друзья принесли в заснеженный домик? Придумайте, кто открыл им дверь.']
     : ['Снежный танец','Нарисуйте две дорожки на снегу. Как друзья закружатся в такт снежинкам?'];
@@ -84,6 +93,8 @@ export function validFilm(f) {
     && f.actors.every(id=>typeof id==='string' && Object.hasOwn(cast,id))
     && (f.costumes===undefined || (Array.isArray(f.costumes) && f.costumes.length===2 &&
       f.costumes.every(id=>typeof id==='string' && Object.hasOwn(outfits,id))))
+    && (f.phrase===undefined || (Number.isInteger(f.phrase)&&f.phrase>=0&&f.phrase<12))
+    && (f.drawing===undefined ? f.drawSlot===undefined : ((f.drawSlot===0||f.drawSlot===1)&&validDrawing(f.drawing)))
     && Array.isArray(f.paths) && f.paths.length===2 && f.paths.every((path,i)=>
       Array.isArray(path) && path.length>1 && path.length<=42
       && path.every(p=> Array.isArray(p) && p.length===2 && p.every(Number.isInteger) && !dist(point(...p),p))

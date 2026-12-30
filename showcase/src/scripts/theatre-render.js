@@ -1,6 +1,10 @@
 import { scenery } from './theatre-scenery.js';
 import { puppet } from './theatre-cast.js';
-import { movement,sample } from './theatre-film.js';
+import { movement,sample,validFilm } from './theatre-film.js';
+import { drawActor } from './theatre-drawing.js';
+import { storyProps } from './theatre-story.js';
+
+export function validScene(film){return validFilm(film);}
 
 const colors = {
   star:'rgb(255,215,59)', white:'rgb(255,255,255)',
@@ -95,7 +99,8 @@ export function frame(ctx,film,t,editing) {
     }
   }
   const order=editing?[1-editing.active,editing.active]:heroes[0].y>heroes[1].y?[1,0]:[0,1];
-  if (!editing) burst(ctx,film,t,heroes);
+  if (film.phrase!==undefined) storyProps(ctx,film.phrase,t,heroes,false);
+  else if (!editing) burst(ctx,film,t,heroes);
   for (const i of order){
     const {x,y,motion,facing}=heroes[i];
     const high=Math.max(0,(398-y)/290);
@@ -114,9 +119,11 @@ export function frame(ctx,film,t,editing) {
       ctx.strokeStyle=colors.white;ctx.lineWidth=10;ctx.stroke();
       ctx.strokeStyle=colors.tracks[i];ctx.lineWidth=5;ctx.stroke();
     }
-    puppet(ctx,film.actors[i],t,motion,facing,film.costumes?.[i]);
+    if(film.drawSlot===i)drawActor(ctx,film.drawing,t,motion,facing);
+    else puppet(ctx,film.actors[i],t,motion,facing,film.costumes?.[i]);
     ctx.restore();
   }
+  if (film.phrase!==undefined) storyProps(ctx,film.phrase,t,heroes,true);
   scenery(ctx,film.scene,t,true);
 }
 
@@ -183,13 +190,14 @@ export function premiereTicket(film,title,seconds) {
   return canvas;
 }
 
-export function thumb(canvas,type,id,costume) {
+export function thumb(canvas,type,id,costume,drawing) {
   paint(canvas,ctx=>{
     if (type==='scene') return scenery(ctx,id,0);
     ctx.translate(480,307);
     if(type==='actor') {
       ctx.scale(2.78,2.78);
-      puppet(ctx,id,0,0,1,costume);
+      if(drawing)drawActor(ctx,drawing,0,0,1);
+      else puppet(ctx,id,0,0,1,costume);
     } else {
       ctx.scale(245,245);
       spark(ctx,id);

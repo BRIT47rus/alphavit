@@ -66,10 +66,12 @@ fails(400,fn()=>theatre_dispatch($db,2,['action'=>'load','profile'=>0,'user'=>1]
 foreach ([['title'=>'no'],['movies'=>array_fill(0,5,$movie)],['books'=>[['pages'=>array_fill(0,7,$page)]]],
     ['books'=>[['pages'=>[['phrase'=>12]+$page]]]],['movies'=>[['voice'=>'no']+$movie]],
     ['movies'=>[['music'=>1]+$movie]],['movies'=>[['scenes'=>[]]+$movie]],
+    ['movies'=>[['scenes'=>array_fill(0,7,$scene)]+$movie]],
     ['movies'=>[['transition'=>'slide']+$movie]],['books'=>[['pages'=>[['text'=>'no']+$page]]]]] as $error) {
     fails(400,fn()=>$save($error+$album));
 }
-foreach ([['scene'=>'unknown'],['actors'=>['cat','cat']],['costumes'=>['none','scarf']],['effect'=>false],
+foreach ([['phrase'=>12],['phrase'=>-1],['phrase'=>null],['phrase'=>'0'],['drawing'=>[]],['drawSlot'=>0],
+    ['scene'=>'unknown'],['actors'=>['cat','cat']],['costumes'=>['none','scarf']],['effect'=>false],
     ['paths'=>[[[198,404],[121,122,123]],$scene['paths'][1]]],
     ['paths'=>[[[198,404],[120,121]],$scene['paths'][1]]],
     ['paths'=>[[[198,404],[120,122.5]],$scene['paths'][1]]],
@@ -87,7 +89,8 @@ fails(409,fn()=>$save($album));
 ensure($save($empty['album'],1)['revision']===2,'Delete tombstone');
 fails(409,fn()=>$save($album,1));
 foreach ($scene['paths'] as $i=>$path) $scene['paths'][$i]=array_fill(0,42,$path[0]);
-$full=['movies'=>array_fill(0,4,['scenes'=>array_fill(0,4,$scene)]+$movie),
+$scene['phrase']=11;
+$full=['movies'=>array_fill(0,4,['scenes'=>array_fill(0,6,$scene)]+$movie),
     'books'=>array_fill(0,4,['pages'=>array_fill(0,6,$page)])];
 $decoded=theatre_decode(json_encode(['action'=>'save','profile'=>3,'revision'=>0,'album'=>$full],JSON_THROW_ON_ERROR));
 ensure(theatre_dispatch($db,2,$decoded)['album']===$full,'Maximum album rejected');

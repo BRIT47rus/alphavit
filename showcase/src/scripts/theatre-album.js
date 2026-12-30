@@ -1,4 +1,4 @@
-import {cast,places,outfits,validFilm,readLibrary,story} from './theatre-film.js';
+import {cast,places,outfits,maxScenes,validFilm,readLibrary,story} from './theatre-film.js';
 import {familyDays} from './family-milestones.js';
 import {frame,paint} from './theatre-render.js';
 
@@ -15,14 +15,17 @@ const validPage=p=>p&&typeof p.scene==='string'&&Object.hasOwn(places,p.scene)&&
 export function validAlbum(data){
   return data&&Array.isArray(data.movies)&&data.movies.length<=4&&Array.isArray(data.books)&&data.books.length<=4&&
     data.movies.every(m=>m&&['fade','cut'].includes(m.transition)&&typeof m.sfx==='boolean'&&typeof m.music==='boolean'&&
-      Array.isArray(m.scenes)&&m.scenes.length>0&&m.scenes.length<=4&&m.scenes.every(validFilm))&&
+      Array.isArray(m.scenes)&&m.scenes.length>0&&m.scenes.length<=maxScenes&&m.scenes.every(validFilm))&&
     data.books.every(b=>b&&Array.isArray(b.pages)&&b.pages.length>0&&b.pages.length<=6&&b.pages.every(validPage));
 }
 
-// Explicit projection. Personal titles and microphone recordings never enter a cloud request.
+function hasDrawing(movie){return movie.scenes.some(s=>s.drawing!==undefined);}
+// The drawing and the movie containing it stay together on the device.
+// Only story choices, stock actors and bounded motion paths can travel to the cloud.
 export function cloudAlbum({movies,books}){
-  return {movies:movies.map(({scenes,transition,sfx,music})=>({transition,sfx,music,
-    scenes:scenes.map(({scene,actors,paths,idea,effect,costumes})=>({scene,actors,paths,idea,effect,...(costumes?{costumes}:{})}))})),
+  return {movies:movies.filter(movie=>!hasDrawing(movie)).map(({scenes,transition,sfx,music})=>({transition,sfx,music,
+    scenes:scenes.map(({scene,actors,paths,idea,effect,phrase,costumes})=>({scene,actors,paths,idea,effect,
+      ...(phrase===undefined?{}:{phrase}),...(costumes?{costumes}:{})}))})),
     books:books.map(({pages})=>({pages:pages.map(({scene,actors,phrase})=>({scene,actors,phrase}))}))};
 }
 export function accessFor(config,days,signed,preview=false){
@@ -164,7 +167,9 @@ export function openAlbum(root,kind,{onOpen,onAccess,onCollection}){
       open.setAttribute('aria-label','Открыть '+name);
       card.append(open);
       if(remote)card.append(button('На устройство',()=>localSave(item)));
-      else if(cloud){
+      else if(!books&&hasDrawing(item)){
+        card.append(el('small','С рисунком · только на этом устройстве. Скачайте видео, чтобы посмотреть его на другом.'));
+      }else if(cloud){
         const copy=button('В облако',()=>{
           if(busy)return;
           if(cloud.album[kind].length>=4){speak('В облаке нет свободных мест.');return;}

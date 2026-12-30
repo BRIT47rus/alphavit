@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Киностудия Буквоши — создать мультик онлайн</title>
-  <meta name="description" content="Снимите мультик с ребёнком из четырёх сцен. Рисуйте дорожки героям, добавляйте музыку, голос и титры. Скачайте видео или сделайте свою первую книгу.">
+  <meta name="description" content="Оживите свой рисунок или сказку. Снимите с ребёнком мультик из шести сцен, добавьте музыку, голос и титры. Скачайте готовое видео.">
   <link rel="canonical" href="https://bukvosha.example/teatr/">
   <!--HREFLANG-->
   <meta name="theme-color" content="#a8d8ff">
 
   <meta property="og:title" content="Киностудия Буквоши — создать мультик онлайн">
-  <meta property="og:description" content="Снимите мультик с ребёнком из четырёх сцен. Рисуйте дорожки героям, добавляйте музыку, голос и титры. Скачайте видео или сделайте свою первую книгу.">
+  <meta property="og:description" content="Оживите свой рисунок или сказку. Снимите с ребёнком мультик из шести сцен, добавьте музыку, голос и титры. Скачайте готовое видео.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://bukvosha.example/teatr/">
   <meta property="og:image" content="https://bukvosha.example/img/og/og-roditelyam.jpg">
@@ -22,7 +22,7 @@
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Киностудия Буквоши — создать мультик онлайн">
-  <meta name="twitter:description" content="Снимите мультик с ребёнком из четырёх сцен. Рисуйте дорожки героям, добавляйте музыку, голос и титры. Скачайте видео или сделайте свою первую книгу.">
+  <meta name="twitter:description" content="Оживите свой рисунок или сказку. Снимите с ребёнком мультик из шести сцен, добавьте музыку, голос и титры. Скачайте готовое видео.">
   <meta name="twitter:image" content="https://bukvosha.example/img/og/og-roditelyam.jpg">
 
   <link rel="icon" href="/img/favicon.png" type="image/png">
@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/theatre.css">
+  <link rel="stylesheet" href="/css/theatre-drawing.css">
   <link rel="stylesheet" href="/css/theatre-album.css">
   <script type="application/ld+json">
   {
@@ -38,7 +39,7 @@
     "@type":"WebApplication",
     "name":"Кукольный театр Буквоши",
     "url":"https://bukvosha.example/teatr/",
-    "description":"Снимите мультик с ребёнком из четырёх сцен. Рисуйте дорожки героям, добавляйте музыку, голос и титры. Скачайте видео или сделайте свою первую книгу.",
+    "description":"Оживите свой рисунок или сказку. Снимите с ребёнком мультик из шести сцен, добавьте музыку, голос и титры. Скачайте готовое видео.",
     "applicationCategory":"EducationalApplication",
     "operatingSystem":"Любой браузер",
     "inLanguage":"ru",
@@ -115,7 +116,14 @@
                 <button type="button" data-role="1"><canvas aria-hidden="true" width="192" height="120"></canvas><span></span><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 14a8 8 0 0 1-14 4l-2-2m0 5v-5h5"/></svg></button>
               </div>
             </div>
-            <div class="th-choice">
+            <button type="button" data-open-drawing class="th-chip"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 16 12-13q2-2 5 1t1 5L8 21l-6 1zM14 5l5 5M3 16l5 5M5 3v6M2 6h6M18 15v6M15 18h6"/></svg><span>Оживить рисунок</span></button>
+            <button type="button" data-every-scene hidden>Мой герой во всех сценах</button>
+            <div class="th-choice" data-book-line hidden>
+              <h2>Страница ожила!</h2>
+              <p data-scene-sentence></p>
+              <button type="button" data-plain>Убрать сюжет книги</button>
+            </div>
+            <div class="th-choice" data-finales>
               <h2 id="th-end">Волшебный финал</h2>
               <div class="th-three th-effects" role="group" aria-labelledby="th-end" data-effects></div>
             </div>
@@ -167,6 +175,7 @@
           <summary>Как играть вдвоём и с клавиатуры</summary>
           <p id="th-help">Каждый выбирает себе героя. По очереди протяните от фигурок дорожки или коснитесь героя и затем точки назначения. Кнопки с портретами меняют актёров. Нажмите «Смотреть» и озвучьте историю по ролям.</p>
           <p>С клавиатуры перейдите на сцену клавишей Tab. Клавиши 1 и 2 выбирают героя, стрелки рисуют дорожку, Enter запускает показ, Escape останавливает его.</p>
+          <p>Нажмите «Оживить рисунок», нарисуйте своего героя и выберите, как он двигается. Он появится рядом с другом. Рисунок и мультик с ним остаются на этом устройстве. Чтобы показать его близким, скачайте видео.</p>
           <p>Видео, титры, голос и GIF создаются на устройстве. GIF показывает только выбранную сцену без звука. Чтобы сохранить все сцены со звуком, нажмите «Снять видео».</p>
         </details>
         <div class="ts-tv" data-tv hidden>

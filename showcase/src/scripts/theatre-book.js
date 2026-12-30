@@ -3,6 +3,9 @@ import { paintStory,bookInk,storyOutput } from './theatre-book-pdf.js';
 import { scenery } from './theatre-scenery.js';
 import { puppet } from './theatre-cast.js';
 import { openAlbum } from './theatre-album.js';
+import { adaptBook,sendBook,getBook } from './theatre-adaptation.js';
+import { duration } from './theatre-film.js';
+import { shot,soundtrack,totalTime } from './theatre-media.js';
 
 function startFirstBook(root) {
   const $=s=>root.querySelector(s), all=s=>[...root.querySelectorAll(s)];
@@ -79,6 +82,7 @@ function startFirstBook(root) {
   ideas.ontoggle=showIdeas;
   function refresh(turn=false) {
     const {book,index}=state, p=book.pages[index], end=index===book.pages.length-1;
+    $('[data-screen-time]').textContent=duration*book.pages.length+' сек';
     showPicture('[data-book-picture]',p,turn);
     $('[data-book-caption]').textContent=sentence(p);
     $('[data-book-page]').textContent=(index+1)+' из '+book.pages.length;
@@ -167,6 +171,80 @@ function startFirstBook(root) {
       read(reading+(e.key==='ArrowLeft'?-1:1));
     }
   });
+  // The preview uses the same fixed clock, subtitles and props as the downloadable movie.
+  const preview=$('[data-film-preview]'), screen=$('[data-film-screen]');
+  const toggle=$('[data-film-toggle]'), music=$('[data-book-sound]'), helper=$('[data-screen-help]');
+  const guide=helper.textContent;
+  let show, timer, movie;
+  function stopPreview(){
+    cancelAnimationFrame(timer);
+    show?.abort();
+    show=null;
+    toggle.textContent='Сначала';
+  }
+  async function playPreview(){
+    stopPreview();
+    const job=show=new AbortController();
+    helper.textContent=guide;
+    toggle.textContent='Стоп';
+    const count=$('[data-screen-count]');
+    const total=totalTime(movie);
+    let at=-1;
+    function draw(t){
+      const page=Math.min(movie.scenes.length-1,Math.floor(t/duration));
+      if(page!==at){
+        count.textContent='Сцена '+(page+1)+' из '+movie.scenes.length;
+        screen.setAttribute('aria-label',sentence(movie.scenes[page]));
+        at=page;
+      }
+      shot(screen,movie,t);
+    }
+    draw(0);
+    try{
+      const mix=await soundtrack(movie,[],false,job.signal);
+      if(!job.signal.aborted)mix.start();
+    }catch{if(!job.signal.aborted)helper.textContent='Звук недоступен. Показываем мультик без музыки.';}
+    if(job.signal.aborted)return;
+    const start=performance.now();
+    function tick(time){
+      if(job.signal.aborted)return;
+      const t=Math.max(0,(time-start)/1000);
+      draw(Math.min(total,t));
+      if(t>=total){
+        stopPreview();
+        toggle.textContent='Ещё раз';
+        album.event('play');
+        return;
+      }
+      timer=requestAnimationFrame(tick);
+    }
+    timer=requestAnimationFrame(tick);
+  }
+  $('[data-animate-book]').onclick=()=>{
+    if(busy||preview.open)return;
+    movie=adaptBook(state.book,music.checked);
+    if(!movie)return;
+    preview.showModal();
+    playPreview();
+  };
+  toggle.onclick=()=>show?stopPreview():playPreview();
+  $('[data-leave-film]').onclick=()=>preview.close();
+  preview.addEventListener('close',stopPreview);
+  preview.addEventListener('cancel',stopPreview);
+  window.addEventListener('pagehide',stopPreview);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&show)stopPreview();});
+  $('[data-to-studio]').onclick=()=>{
+    stopPreview();
+    if(!sendBook(location.protocol==='file:'?'./bukwosha-movie-studio.html':'/teatr/',state.book,music.checked)){
+      helper.textContent='Браузер запретил перенос. Сохраните книгу в альбоме и откройте её в обычной вкладке.';
+    }
+  };
+  const draft=getBook();
+  if(draft){
+    state={book:draft.book,index:0};
+    music.checked=draft.music;
+    modified=true;
+  }
   const album=openAlbum($('[data-book-album]'),'books',{
     onOpen(book) {
       if(!validBook(book)){note.textContent='Не удалось открыть эту книгу.';return;}
@@ -225,6 +303,16 @@ function startFirstBook(root) {
   $('[data-book-actions]').hidden=false;
   ideas.hidden=false;
   $('[data-book-read]').disabled=false;
+  const shelf=new URLSearchParams(location.search).get('shelf');
+  if(shelf!==null&&/^[0-3]$/.test(shelf)){
+    const book=album.read().books[Number(shelf)];
+    if(validBook(book)){
+      modified=true;
+      state={book:copyBook(book),index:0};
+      refresh();
+      $('[data-book-read]').click();
+    }else note.textContent='Этой книги уже нет на полке. Выберите другую в семейном альбоме.';
+  }
 }
 
 const firstBookRoot=document.querySelector('[data-first-book]');

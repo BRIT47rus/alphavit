@@ -150,6 +150,12 @@
 .ts-row {justify-content:space-between;}
 .ts-timeline .ts-row span{color:var(--paper-teal);font-weight:900;}
 .ts-strip {margin-top:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}
+.ts-strip.ts-long {grid-template-columns:repeat(6,minmax(0,1fr));}
+.th-box [data-open-drawing]{background:var(--paper-yellow);width:100%;border-color:transparent;}
+.th-box [data-every-scene]{width:100%;background:var(--paper-mint);}
+.th-box [data-book-line]{background:var(--water);border-radius:var(--radius-md);padding:10px;}
+.th-box [data-book-line] p{margin:4px 0 8px;}
+.th-box [data-book-line] button{font-size:.92rem;}
 .ts-strip button { position:relative;display:block;padding:3px;overflow:hidden;font-size:.92rem; }
 .ts-strip button[data-add]{font-size:1.75rem;background:var(--water);min-height:54px;}
 .ts-strip button[aria-pressed=true]{border-color:var(--ink);background:var(--water);}
@@ -195,6 +201,7 @@
 .ts-after{grid-template-columns:1fr;}
 .ts-timeline{padding:9px 7px;}
 .ts-strip{gap:4px;}
+.ts-strip.ts-long{grid-template-columns:repeat(3,minmax(0,1fr));}
 .ts-strip button {font-size:.84rem;}
 .ts-actions{gap:4px;justify-content:space-between;}
 .ts-actions button {font-size:.81rem;padding:3px;}

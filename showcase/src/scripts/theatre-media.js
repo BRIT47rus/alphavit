@@ -1,5 +1,6 @@
 import {frame,paint} from './theatre-render.js';
 import {duration} from './theatre-film.js';
+import {sentence} from './theatre-book-model.js';
 const dark='rgb(28 36 76)', light='rgb(255 246 216)';
 export const totalTime=film=>duration*film.scenes.length;
 const titleTime=1.85;
@@ -22,6 +23,10 @@ export function shot(canvas,movie,elapsed){
   const i=Math.floor(time/duration), t=time-i*duration;
   paint(canvas,c=>{
     frame(c,movie.scenes[i],t);
+    if(movie.scenes[i].phrase!==undefined){
+      const strength=movie.credits&&i===movie.scenes.length-1 ? (duration-titleTime-t)*3 : 1;
+      caption(c,sentence(movie.scenes[i]),548,Math.min(strength,t*4));
+    }
     if(movie.transition==='fade'){
       const opacity=Math.max(i>0?1-t/.36:0,i<movie.scenes.length-1?1-(duration-t)/.36:0);
       if(opacity>0){c.save();c.fillStyle=dark;c.globalAlpha=opacity;c.fillRect(0,0,960,600);c.restore();}
@@ -65,6 +70,8 @@ export async function soundtrack(movie,voices,capture,signal){
     if(!buffer)return;
     const source=ctx.createBufferSource(), gain=ctx.createGain();
     source.buffer=buffer;
+    // The existing score is shorter than a six-page story. Repeat only music, never a child's take.
+    if(buffer===music && end-when>buffer.duration)source.loop=true;
     gain.gain.setValueAtTime(level,when);
     gain.gain.setValueAtTime(level,Math.max(when,end-.24));
     gain.gain.linearRampToValueAtTime(0,end);

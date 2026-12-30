@@ -1,0 +1,116 @@
+/* The paper and the actor's colours stay unchanged in the night theme. */
+.td-workshop {
+  --td-line:color-mix(in srgb,var(--paper-ink) 24%,var(--paper-bg));
+  --td-gap:10px;
+  position:fixed;inset:0;
+  box-sizing:border-box;width:min(872px,98vw);max-width:98vw;
+  max-height:98vh;max-height:98dvh;overflow:auto;overscroll-behavior:contain;
+  margin:auto;padding:14px 20px;
+  font:700 1rem/1.3 var(--font);color:var(--paper-ink);
+  background:color-mix(in srgb,var(--paper-alt) 52%,var(--paper-bg));
+  border:3px solid var(--paper-ink);border-radius:var(--radius-xl);
+  box-shadow:var(--shadow-lg);text-align:left;
+}
+.td-workshop::backdrop {background:rgb(23 39 70 / .74);}
+.td-workshop * {box-sizing:border-box;}
+.td-workshop [hidden] {display:none!important;}
+.td-top,.td-foot,.td-row {
+  display:flex;align-items:center;justify-content:space-between;gap:var(--td-gap);
+}
+.td-top h2 {margin:0;color:inherit;font:900 clamp(1.25rem,4vw,1.65rem)/1.1 var(--font);}
+.td-foot p {margin:0;font:700 .93rem/1.2 var(--font);color:var(--paper-teal);}
+.td-workshop button {
+  position:relative;display:flex;align-items:center;justify-content:center;gap:6px;flex:1;
+  cursor:pointer;touch-action:manipulation;color:var(--paper-ink);
+  font:900 1rem/1.15 var(--font);min-width:44px;min-height:46px;
+  padding:6px 4px;background:var(--paper-bg);border-radius:var(--radius-md);
+  border:2px solid var(--td-line);box-shadow:0 2px var(--td-line);
+}
+.td-workshop button:disabled {opacity:.55;cursor:default;}
+.td-workshop button:not(:disabled):hover {border-color:var(--paper-ink);}
+.td-workshop button:not(:disabled):active {box-shadow:none;transform:translateY(1px);}
+.td-workshop :focus-visible {outline:3px solid var(--paper-berry);outline-offset:2px;}
+.td-workshop svg {width:23px;height:23px;flex:none;}
+.td-workshop [data-td-close],.td-workshop [data-td-back] {flex:0 0 46px;}
+.td-workshop [data-td-close] {border-radius:var(--radius-round);}
+.td-workshop [data-td-remove] {flex:none;font-size:.92rem;padding-inline:12px;color:var(--paper-berry);}
+.td-grid {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;
+  margin:var(--td-gap) 0;
+}
+.td-grid section,.td-tools,.td-options {
+  display:flex;flex-direction:column;justify-content:space-between;gap:var(--td-gap);min-width:0;
+}
+.td-grid canvas {display:block;width:100%;height:auto;}
+.td-paper {
+  width:100%;max-width:clamp(244px,100dvh - 337px,416px);margin:auto;
+  background:radial-gradient(var(--td-line) 1px,transparent 1.4px) center/20px 20px,var(--paper-bg);
+  border:2px solid var(--td-line);border-radius:var(--radius-lg);
+}
+.td-paper canvas {touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;border-radius:inherit;}
+.td-sky {
+  position:relative;overflow:hidden;isolation:isolate;border-radius:var(--radius-lg);
+  border:2px solid var(--td-line);background:
+   radial-gradient(ellipse 66% 33% at 20% 91%,var(--paper-meadow) 97%,transparent 99%),
+   radial-gradient(ellipse 64% 38% at 78% 96%,var(--paper-mint) 97%,transparent 99%),
+   radial-gradient(circle at 19% 23%,var(--paper-yellow) 7%,var(--paper-bg) 7.5%,transparent 8%),
+   linear-gradient(var(--paper-sky),var(--paper-bg));
+}
+.td-sky::before {
+  content:'';position:absolute;z-index:-1;left:55%;top:20%;width:17%;height:8%;
+  border-radius:var(--radius-round);background:var(--paper-bg);
+  box-shadow:12px -10px var(--paper-bg),29px 0 var(--paper-bg),-185px 37px var(--paper-bg),-168px 26px var(--paper-bg),-152px 37px var(--paper-bg);
+}
+.td-workshop [data-td-play] {position:absolute;right:6px;top:6px;min-width:46px;border-radius:var(--radius-round);}
+.td-workshop [aria-pressed=true] {border-color:var(--paper-ink);background:var(--paper-mint);}
+.td-workshop [aria-pressed=true]::after {
+  content:'✓';position:absolute;right:0;top:-5px;color:var(--paper-bg);background:var(--paper-ink);
+  width:18px;height:18px;border-radius:50%;font:900 14px/18px var(--font);
+}
+.td-workshop [data-paint] span,.td-workshop [data-brush] span {
+  display:block;aspect-ratio:1;border-radius:50%;background:var(--td-swatch,var(--paper-ink));width:30px;
+}
+.td-workshop [data-td-sample] svg {fill:var(--paper-yellow);}
+.td-workshop [data-td-next],.td-workshop [data-td-back] {display:none;}
+.td-workshop [data-td-apply],.td-workshop [data-td-next] {background:var(--paper-yellow);border-color:var(--paper-ink);font-weight:900;}
+.td-workshop [data-td-apply] {min-height:52px;font-size:1.13rem;}
+.td-moves button {flex-direction:column;}
+.td-moves button svg {width:29px;height:29px;}
+@media (min-width:750px) and (min-height:600px) {
+  .td-options {flex:1;justify-content:end;}
+  .td-sky {display:grid;align-items:center;flex:1 0 auto;}
+}
+@media (min-width:750px) and (min-height:600px) and (max-height:690px) {
+  .td-workshop {--td-gap:6px;padding-block:6px;}
+  .td-moves button {flex-direction:row;}
+  .td-sky {max-width:354px;align-self:center;}
+}
+@media (max-width:749px),(max-height:599px) {
+  .td-workshop {--td-gap:7px;width:min(464px,99vw);padding:9px 10px;border-radius:var(--radius-lg);}
+  .td-grid {display:block;}
+  .td-workshop [data-td-next],.td-workshop [data-td-back] {display:flex;}
+  .td-workshop:not(.td-next) .td-actor,.td-workshop.td-next .td-editor {display:none;}
+  .td-workshop .td-grid button {font-size:.92rem;min-height:44px;}
+  .td-colors,.td-brushes {gap:3px;}
+  .td-paper {max-width:clamp(174px,100dvh - 298px,448px);}
+  .td-sky {width:100%;max-width:clamp(234px,(100dvh - 380px)*1.62,444px);margin:auto;}
+  .td-foot p {font-size:.855rem;}
+  .td-workshop [data-td-remove] {max-width:126px;padding:4px;}
+  .td-workshop [data-td-play] {min-width:44px;}
+}
+@media (min-width:530px) and (max-height:599px) {
+  .td-workshop {--td-gap:5px;width:min(850px,99vw);padding:5px 10px;}
+  .td-grid section {display:grid;grid-template-columns:minmax(0,1fr) minmax(288px,1fr);align-items:center;gap:10px;}
+  .td-top h2 {font-size:1.1rem;}
+  .td-grid {margin:1px 0;}
+  .td-paper {max-width:clamp(144px,100dvh - 126px,410px);}
+  .td-sky {max-width:410px;}
+  .td-workshop .td-moves button {flex-direction:row;gap:3px;font-size:.865rem;}
+  .td-moves button svg {width:21px;height:21px;}
+  .td-workshop [data-td-remove] {max-width:none;min-height:44px;}
+}
+@media (max-width:359px) {
+  .td-workshop {padding-inline:7px;}
+  .td-workshop .td-grid button {font-size:.875rem;}
+  .td-workshop .td-tools button {gap:4px;}
+}
