@@ -35,6 +35,25 @@ try {
     }
 
     $pdo = db();
+    // The session, never the entered e-mail, determines the owner of this checkout.
+    $owner = null;
+    if (isset($_COOKIE['bukwosha_parent']) || isset($_SERVER['HTTP_X_BUKWOSHA_CSRF'])) {
+        require_once __DIR__ . '/../auth/lib.php';
+        auth_start_session();
+        if (isset($_SESSION['auth_user_id']) || isset($_SERVER['HTTP_X_BUKWOSHA_CSRF'])) {
+            $owner = auth_require_user();
+            auth_require_csrf();
+        }
+        session_write_close();
+    }
+    if ($owner !== null) {
+        $current = $pdo->prepare(
+            "SELECT 1 FROM bukwosha_account_payments a JOIN paid_users p ON a.payment_id = p.yookassa_payment_id
+             WHERE a.user_id = ? AND p.status = 'paid' AND p.expires_at > NOW() LIMIT 1"
+        );
+        $current->execute([$owner]);
+        if ($current->fetchColumn()) $fail(409, 'already_paid');
+    }
     $st = $pdo->prepare('SELECT status, (expires_at IS NOT NULL AND expires_at > NOW()) AS active FROM paid_users WHERE email = ?');
     $st->execute([$email]);
     $row = $st->fetch();
@@ -51,7 +70,8 @@ try {
     // Ключ ЮKassa = SHA-256(нонс|e-mail), 64 символа. Повтор клика — тот же ключ и то же тело → тот же платёж.
     // Другой e-mail — другой ключ (иначе ЮKassa отвергает тот же ключ с другим телом).
     // Без нонса (старый клиент, без JS) — случайный ключ, как раньше.
-    $idemKey = $nonce !== '' ? hash('sha256', $nonce . '|' . $email) : bin2hex(random_bytes(16));
+    $scope = $owner === null ? '' : '|parent:' . $owner;
+    $idemKey = $nonce !== '' ? hash('sha256', $nonce . '|' . $email . $scope) : bin2hex(random_bytes(16));
 
     // return_url один и для оплаты, и для отмены. Возвращаем на сайт: страница по ref заберёт код (claim.php)
     // и включит подписку на этом устройстве сразу.
@@ -85,6 +105,7 @@ try {
         throw new RuntimeException('ЮKassa: в ответе нет confirmation_url');
     }
 
+    $pdo->beginTransaction();
     $pdo->prepare(
         "UPDATE paid_users SET yookassa_payment_id = ?, status = 'pending'
          WHERE email = ? AND status <> 'paid'"
@@ -95,6 +116,13 @@ try {
         'INSERT INTO payment_attempts (checkout_ref, payment_id) VALUES (?, ?)
          ON DUPLICATE KEY UPDATE payment_id = VALUES(payment_id)'
     )->execute([$idemKey, $payment['id']]);
+    if ($owner !== null) {
+        $pdo->prepare(
+            'INSERT INTO bukwosha_account_payments (payment_id, user_id) VALUES (?, ?)
+             ON DUPLICATE KEY UPDATE payment_id = payment_id'
+        )->execute([$payment['id'], $owner]);
+    }
+    $pdo->commit();
 
     if ($wantsHtml) {
         header('Location: ' . $confirmationUrl, true, 303);
@@ -102,6 +130,7 @@ try {
     }
     json_out(200, ['confirmation_url' => $confirmationUrl]);
 } catch (Throwable $e) {
+    if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
     log_payment('create: ' . $e->getMessage());
     $fail(502, 'error');
 }

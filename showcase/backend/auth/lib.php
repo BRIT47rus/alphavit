@@ -182,7 +182,7 @@ function auth_return_target(string $choice): string
 {
     return match ($choice) {
         'game' => 'https://game.bukwosha.ru/parents?account=linked',
-        default => 'https://bukwosha.ru/roditelyam/?account=linked',
+        default => 'https://bukwosha.ru/roditelyam/?account=linked#login',
     };
 }
 

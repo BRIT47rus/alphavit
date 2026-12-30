@@ -6,6 +6,10 @@ auth_cors();
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     auth_json(405, ['error' => 'method']);
 }
+// Не создаём PHP-сессию и cookie на каждом гостевом просмотре.
+if (empty($_COOKIE['bukwosha_parent'])) {
+    auth_json(200, ['authenticated' => false]);
+}
 auth_start_session();
 $userId = $_SESSION['auth_user_id'] ?? null;
 if (!is_int($userId) && !(is_string($userId) && ctype_digit($userId))) {

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
+require __DIR__ . '/devices.php';
 
 /*
  * Проверка подписки по коду. Поддерживает два режима:
@@ -33,59 +34,24 @@ try {
         json_out(200, ['access' => false]);
     }
 
-    $device_id = request_field('device_id');
-    // device_id — UUID v4 (36 символов) или 32 hex без дефисов
-    if ($device_id !== '' && !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $device_id)
-        && !preg_match('/^[0-9a-f]{32}$/i', $device_id)) {
-        $device_id = ''; // невалидный формат — игнорируем
-    }
-
-    // Срок сравниваем в БД (NOW() и expires_at в одной таймзоне). Истёкшая подписка — access false.
-    $st = db()->prepare(
-        "SELECT id, UNIX_TIMESTAMP(expires_at) AS exp FROM paid_users
-         WHERE access_code = ? AND status = 'paid' AND expires_at > NOW() LIMIT 1"
+    $device = request_field('device_id');
+    if ($device !== '' && !payment_device_id($device)) json_out(400, ['error' => 'device']);
+    $db = db();
+    $db->beginTransaction();
+    $st = $db->prepare(
+        "SELECT UNIX_TIMESTAMP(expires_at) AS exp FROM paid_users
+         WHERE access_code = ? AND status = 'paid' AND expires_at > NOW() LIMIT 1 FOR UPDATE"
     );
     $st->execute([$code]);
     $row = $st->fetch();
-    if (!$row) {
-        json_out(200, ['access' => false]);
+    $access = $row ? ['access' => true, 'expires_at' => (int) $row['exp'] * 1000] : ['access' => false];
+    if ($row && $device !== '' && payment_device($db, $code, $device, true) === 'limit') {
+        $access = ['access' => false, 'error' => 'device_limit'];
     }
-
-    $expires_at = (int) $row['exp'] * 1000;
-
-    // Если device_id прислан — это активация устройства. Проверяем лимит.
-    if ($device_id !== '') {
-        // Устройство уже зарегистрировано?
-        $stDev = db()->prepare(
-            'SELECT 1 FROM device_activations WHERE access_code = ? AND device_id = ? LIMIT 1'
-        );
-        $stDev->execute([$code, $device_id]);
-        if ($stDev->fetch()) {
-            // Устройство уже есть — доступ разрешён
-            json_out(200, ['access' => true, 'expires_at' => $expires_at]);
-        }
-
-        // Устройство новое. Считаем количество уже зарегистрированных.
-        $stCount = db()->prepare(
-            'SELECT COUNT(*) AS cnt FROM device_activations WHERE access_code = ?'
-        );
-        $stCount->execute([$code]);
-        $count = (int) $stCount->fetch()['cnt'];
-
-        if ($count >= MAX_DEVICES_PER_CODE) {
-            // Лимит исчерпан
-            json_out(200, ['access' => false, 'error' => 'device_limit']);
-        }
-
-        // Добавляем устройство
-        $stIns = db()->prepare(
-            'INSERT INTO device_activations (access_code, device_id) VALUES (?, ?)'
-        );
-        $stIns->execute([$code, $device_id]);
-    }
-
-    json_out(200, ['access' => true, 'expires_at' => $expires_at]);
+    $db->commit();
+    json_out(200, $access);
 } catch (Throwable $e) {
+    if (isset($db) && $db->inTransaction()) $db->rollBack();
     log_payment('check: ' . $e->getMessage());
     json_out(500, ['error' => 'retry']);
 }
