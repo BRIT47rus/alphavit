@@ -87,6 +87,11 @@ export function useCellInput(size: number, actions: Actions) {
         },
         // Клавиатура и экранный диктор. Обычный клик уже обработан в pointerup.
         onClick(e: React.MouseEvent) { if (e.detail === 0) press(); },
+        onKeyDown(e: React.KeyboardEvent) {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) press();
+        },
       };
     }
     return {
