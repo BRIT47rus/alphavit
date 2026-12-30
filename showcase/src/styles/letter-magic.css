@@ -1,3 +1,54 @@
+.btn.letter-play { flex-wrap: nowrap; padding-inline: 12px; font-size: clamp(1.05rem, 5vw, 1.4rem); }
+.letter-match, .word-puzzle mark {
+  color: var(--on-letter);
+  background: var(--accent-yellow);
+  border-radius: var(--radius-sm);
+  font-weight: 900;
+}
+.word-puzzle {
+  margin-top: var(--space-md);
+  padding: clamp(12px, 3vw, 22px);
+  border-radius: var(--radius-lg);
+  background: var(--bg-section-alt);
+  scroll-margin-top: 16px;
+}
+.word-puzzle h3 { margin-top: 0; }
+.word-puzzle .word-puzzle__word {
+  margin: 14px 0;
+  text-align: center;
+  font-size: clamp(1.7rem, 8vw, 2.6rem);
+  font-weight: 900;
+  line-height: 1.35;
+  letter-spacing: .04em;
+}
+.word-puzzle__gap, .word-puzzle mark {
+  display: inline-block;
+  width: 1.15em;
+  margin-inline: .04em;
+  vertical-align: baseline;
+}
+.word-puzzle__gap {
+  vertical-align: middle;
+  height: 1.25em;
+  border-radius: var(--radius-sm);
+  border: 2px dashed var(--accent-blue-dark);
+  background: var(--bg-card);
+}
+.word-puzzle summary {
+  width: fit-content;
+  margin: auto;
+  padding: 10px 18px;
+  min-height: 46px;
+  border-radius: var(--radius-round);
+  box-shadow: var(--shadow-sm);
+  background: var(--bg-card);
+  color: var(--accent-blue-dark);
+  cursor: pointer;
+  font-weight: 800;
+}
+.word-puzzle summary:is(:hover, :focus-visible) { text-decoration: underline; }
+.word-puzzle details p:last-child { margin-bottom: 0; text-align: center; }
+
 /* Общая коллекция на странице буквы и в трекере. */
 .letter-actions {
   display: flex;

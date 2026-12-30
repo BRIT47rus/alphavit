@@ -7,6 +7,7 @@ import {
   esc, HOME, head, bodyHtml, crumbsHtml, breadcrumbLd, audienceLd,
 } from './pechat-pages.mjs';
 import { PROPISI, LABIRINTY, DRAW_LETTERS } from '../src/data/pechat.mjs';
+import { alphabet, wordPuzzle } from './letter-puzzles.mjs';
 import { SLOGI_CONSONANT_ORDER, SLOGI_CONSONANT_WORDS } from '../src/data/slogiWords.mjs';
 /* Имена файлов озвучки фактов (/audio/fakty/<slug><n>.mp3): уникальные на каждую букву.
    Й и Ы, Е и Э не должны совпадать; Ъ и Ь получают свои имена, иначе вышло бы «1.mp3». */
@@ -55,6 +56,8 @@ const gameLink = (p) => (DRAW_LETTERS.includes(p.letter)
   ? `${GAME_ROOT}/draw-letter?letter=${encodeURIComponent(p.letter)}`
   : `${GAME_ROOT}/game?letter=${encodeURIComponent(p.letter)}`);
 
+const letters = alphabet.map(letter => PROPISI.find(p => p.letter === letter));
+
 const letterPage = (site, p, idx, poemsMap) => {
   const url = `${BASE}${p.slug}/`;
   const items = [HOME, HUB_CRUMB, { name: `Буква ${p.letter}`, url }];
@@ -65,17 +68,12 @@ const letterPage = (site, p, idx, poemsMap) => {
   const poem = poemsMap.get(p.letter);
   const lab = labirintBySlug.get(p.slug);
   const tale = taleFor(p.letter);
-  const prev = PROPISI[idx - 1];
-  const next = PROPISI[idx + 1];
+  const prev = letters[idx - 1];
+  const next = letters[idx + 1];
   const hasImage = Boolean(p.image);
-  const actions = [hasImage ? 'раскраска' : null, lab ? 'лабиринт' : null].filter(Boolean).join(', ');
-
-  const title = hasImage
-    ? `Буква ${p.letter}: игра, пропись, раскраска | Буквоша`
-    : `Буква ${p.letter}: игра и пропись | Буквоша`;
-  const description = hasImage
-    ? `Буква ${p.letter} для детей 2–7 лет: стих и загадка, слова на «${p.letter}», 3 факта для почемучек с озвучкой, пропись${lab ? ', раскраска, лабиринт' : ', раскраска'} и игра. Всё о букве - бесплатно.`
-    : `Буква ${p.letter} для детей 2–7 лет: стих и загадка, слова на «${p.letter}», 3 факта для почемучек с озвучкой, пропись и игра с этой буквой. Всё о букве - бесплатно.`;
+  const title = `Буква ${p.letter} для детей — слова, загадка и пропись | Буквоша`;
+  const examples = notes.words.slice(0, 3).map(w => w.toLowerCase()).join(', ');
+  const description = `Слова с буквой ${p.letter} — ${examples}. Разгадайте слово по подсказке, послушайте три факта и распечатайте пропись для занятий с ребёнком.`;
   const keywords = [
     `буква ${p.letter.toLowerCase()} для детей`,
     `стих про букву ${p.letter.toLowerCase()}`,
@@ -131,7 +129,7 @@ const letterPage = (site, p, idx, poemsMap) => {
       <section class="section-card accent-edge--green" aria-labelledby="tale">
         <h2 id="tale">Сказка на букву ${p.letter}</h2>
         <p>«${esc(tale.title)}» начинается с буквы ${p.letter} - прочитайте её вслух${taleDuet ? ', а потом включите «Читаем вдвоём»: простые слова там крупно, со слогами и ударением' : ''}. На странице сказки можно и записать её своим голосом.</p>
-        <p><a class="btn btn--outline" href="${tale.url}">Читать «${esc(tale.title)}»</a></p>
+        <p><a class="btn btn--outline" href="${tale.url}"><!--ICON:book-->Читать «${esc(tale.title)}»</a></p>
       </section>` : '';
 
   const art = p.image
@@ -146,10 +144,10 @@ const letterPage = (site, p, idx, poemsMap) => {
       <div class="page-panel hero-panel">
         <p class="letter-hero__big" aria-hidden="true">${p.letter}</p>
         <h1>${hasImage ? `Буква ${p.letter}: игра, пропись и раскраска` : `Буква ${p.letter}: игра и пропись`}</h1>
-        <p class="lead">${p.letter} - ${idx + 1}-я буква алфавита. Слова на эту букву: ${notes.words.map((w) => esc(w.toLowerCase())).join(', ')}. Ниже - всё для одной буквы: послушать, найти в игре, обвести, ${actions ? `раскрасить или пройти лабиринт` : 'потренировать руку'} и прочитать стих.</p>
+        <p class="lead">${p.letter} — ${idx + 1}-я буква русского алфавита. Покажите ребёнку, где она встречается в словах, <a href="#word-puzzle">отгадайте слово</a> и потренируйтесь писать букву по контуру.</p>
         <div class="btn-row btn-row--spaced">
-          <a class="btn btn-cta" href="${gameLink(p)}" target="_blank" rel="noopener" data-game-link>▶ Играть с буквой ${p.letter}</a>
-          <a class="btn btn--outline" href="${PROPISI_BASE}bukva-${p.slug}/">Пропись «${p.letter}»</a>
+          <a class="btn btn-cta letter-play" href="${gameLink(p)}" target="_blank" rel="noopener" data-game-link><!--ICON:play-->Игра с буквой ${p.letter}</a>
+          <a class="btn btn--outline" href="${PROPISI_BASE}bukva-${p.slug}/"><!--ICON:pencil-->Пропись «${p.letter}»</a>
         </div>
       </div>${illBlock}
 
@@ -158,13 +156,13 @@ const letterPage = (site, p, idx, poemsMap) => {
       <section class="section-card accent-edge--blue" aria-labelledby="about">
         <h2 id="about">Как выглядит и звучит</h2>
         <p>${notes.focus}</p>
-        <p><strong>Слова на букву ${p.letter}:</strong> ${notes.words.map((w) => esc(w.toLowerCase())).join(', ')}.</p>
-        <p class="subscribe__note">В игре буква звучит своим звуком, а не названием: так ребёнку проще соединить её со слогом.</p>
+        <p><b>Слова с буквой ${p.letter}</b> · ${notes.words.map(w => w.toLowerCase().split(p.letter.toLowerCase()).map(esc).join('<mark class="letter-match">' + p.letter.toLowerCase() + '</mark>')).join(', ')}.</p>
+        ${wordPuzzle(p.letter)}
       </section>
 
       <section class="section-card accent-edge--red" aria-labelledby="facts">
         <h2 id="facts">Словарь «Почемучка»: 3 факта для малыша</h2>
-        <p>Первая энциклопедия на каждую букву: маленькие «почему» про слова на «${p.letter}» - с большими ответами. Нажмите 🔊 - Буквоша прочитает вопрос и ответ вслух.</p>
+        <p>Выберите вопрос или нажмите «Послушать все 3 факта». Буквоша прочитает вопросы и ответы вслух.</p>
         <ul class="facts-list" data-facts>
 ${factsItems}
         </ul>
@@ -262,7 +260,7 @@ ${factsItems}
 const hubPage = (site) => {
   const url = BASE;
   const items = [HOME, HUB_CRUMB];
-  const cards = PROPISI.map((p) => `          <li><a href="${BASE}${p.slug}/"><span class="alphabet-grid__letter">${p.letter}</span><span class="alphabet-grid__word">${esc(p.word)}</span></a></li>`).join('\n');
+  const cards = letters.map((p) => `          <li><a href="${BASE}${p.slug}/"><span class="alphabet-grid__letter">${p.letter}</span><span class="alphabet-grid__word">${esc(p.word)}</span></a></li>`).join('\n');
   const title = 'Буквы русского алфавита: 33 буквы, игры и факты | Буквоша';
   const description = '33 буквы русского алфавита для детей 2–7 лет: стих и загадка, слова, 3 факта «Почемучки» с озвучкой, пропись, раскраска, лабиринт, игра и сказка. Выберите букву.';
   /* FAQ хаба (2026-12-14): один массив - видимые вопросы и JSON-LD.
@@ -300,7 +298,7 @@ ${cards}
       <section class="section-card accent-edge--red" aria-labelledby="what">
         <h2 id="what">Что есть на странице каждой буквы</h2>
         <p><b>Стих и загадка.</b> Короткий стих про букву и загадка с отгадкой - чтобы буква запомнилась на слух.</p>
-        <p><b>Слова на букву.</b> Простые слова, в которых буква слышится в начале: их легко проговорить и найти вокруг.</p>
+        <p><b>Слова с буквой.</b> Найдите букву в начале, середине или конце слова. В каждой из 33 загадок пропущена одна буква. Ответ можно открыть для проверки.</p>
         <p><b>«Почемучка»: 3 факта с озвучкой.</b> Маленькие «почему» про эти слова и большие ответы - первая энциклопедия малыша. Нажмите 🔊 - Буквоша прочитает вопрос и ответ вслух.</p>
         <p><b>Пропись, раскраска, лабиринт.</b> Обвести по контуру, раскрасить, провести по лабиринту - одна буква четырьмя способами «потрогать руками». Всё печатается на А4.</p>
         <p><b>Игра.</b> Кнопка «Играть с буквой» открывает игру «Буквошу»: буква звучит своим звуком, а не названием - так проще соединить её со слогом.</p>
@@ -341,7 +339,7 @@ ${faq.map((f) => `        <details class="disclosure">
           name: title, description, url: site + url, inLanguage: 'ru', audience: audienceLd,
           mainEntity: {
             '@type': 'ItemList',
-            itemListElement: PROPISI.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: `Буква ${p.letter}`, url: `${site}${BASE}${p.slug}/` })),
+            itemListElement: letters.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: `Буква ${p.letter}`, url: `${site}${BASE}${p.slug}/` })),
           },
         },
         faqLd,
@@ -354,6 +352,6 @@ ${faq.map((f) => `        <details class="disclosure">
 export function bukvaPages(site) {
   const poems = readPoems();
   const pages = [hubPage(site)];
-  PROPISI.forEach((p, idx) => pages.push(letterPage(site, p, idx, poems)));
+  letters.forEach((p, idx) => pages.push(letterPage(site, p, idx, poems)));
   return pages;
 }
