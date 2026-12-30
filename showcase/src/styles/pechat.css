@@ -5112,7 +5112,7 @@ html:not(.js) .js-only {
   background: var(--bg-card);
 }
 .mz-demo__cell[data-color],
-.mz-mini__cell[data-color] { background: var(--mz-c); }
+.mz-mini__cell[data-color] { background: var(--mz-c, var(--bg-card)); }
 .mz-demo__cell[data-color] {
   animation: mz-demo-glow 3.6s ease-in-out infinite;
   animation-delay: calc(var(--i, 0) * 0.09s);
