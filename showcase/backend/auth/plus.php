@@ -20,6 +20,7 @@ try {
     $db = auth_db();
     $db->beginTransaction();
     $result = family_plus($db, $user, $action, $device, $code);
+    if ($action !== 'link') $result = family_site_gift($db, $user, $result);
     $db->commit();
     auth_json(isset($result['error']) ? 409 : 200, $result);
 } catch (Throwable $e) {

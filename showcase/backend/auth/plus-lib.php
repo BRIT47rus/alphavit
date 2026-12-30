@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // No checkout reference, e-mail, receipt or code is returned to the account UI.
-// Only webhook-confirmed paid_users records can grant access. Lock on activation.
+// Only webhook-confirmed paid_users records can grant paid access. Lock on activation.
 function family_plus(PDO $db, int $user, string $action, string $device, ?string $code): array
 {
     $link = $action === 'link';
@@ -35,4 +35,26 @@ function family_plus(PDO $db, int $user, string $action, string $device, ?string
         'expiresAt' => (int) $row['expiry'] * 1000,
         'device' => $active ? payment_device($db, $row['access_code'], $device, $lock) : null,
     ];
+}
+
+// A signed-in website gift is never an activation code and is not cached on a device.
+// A valid payment always keeps its own device checks, even if the dates overlap.
+function family_site_gift(PDO $db, int $user, array $paid): array
+{
+    if (!empty($paid['active']) || isset($paid['error'])) return $paid;
+    try {
+        $statement = $db->prepare('SELECT starts_at, ends_at FROM bukwosha_studio_passes
+            WHERE user_id=? ORDER BY revision DESC LIMIT 1');
+        $statement->execute([$user]);
+        $row = $statement->fetch(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        // The subscription service must work during a staged rollout before SQL import.
+        if ($e->getCode() === '42S02' || str_contains($e->getMessage(), 'no such table')) return $paid;
+        throw $e;
+    }
+    $now = time();
+    if (!$row || (int)$row['starts_at'] > $now || (int)$row['ends_at'] <= $now) return $paid;
+    $expires = (int)$row['ends_at'] * 1000;
+    return ['active'=>true, 'device'=>'enabled', 'expiresAt'=>$expires,
+        'giftActive'=>true, 'giftExpiresAt'=>$expires];
 }
