@@ -59,8 +59,8 @@
     "mainEntity": [
       { "@type": "Question", "name": "С чего начать занятия с ребёнком?", "acceptedAnswer": { "@type": "Answer", "text": "Ответьте на три вопроса в подборке занятий или выберите ситуацию в навигаторе «Что делать, если…». Оба инструмента за минуту предложат один посильный шаг: игру, лист для печати или сказку." } },
       { "@type": "Question", "name": "Сколько времени занимать с ребёнком?", "acceptedAnswer": { "@type": "Answer", "text": "Достаточно 5–15 минут в день: одно задание, игра или лист для печати. Короткие занятия чаще длинных редких тренировок." } },
-      { "@type": "Question", "name": "Нужна ли регистрация?", "acceptedAnswer": { "@type": "Answer", "text": "Нет. Игры, материалы для печати и сказки доступны без регистрации. Отметки хранятся в вашем браузере; вход через Яндекс нужен только для синхронизации игрового прогресса между устройствами." } },
-      { "@type": "Question", "name": "Где хранится мой прогресс и отметки?", "acceptedAnswer": { "@type": "Answer", "text": "Отметки в трекере букв и заданиях остаются в вашем браузере. Игровой прогресс по умолчанию хранится на устройстве, а после добровольного входа родителя синхронизируется с сервером «Буквоши»." } },
+      { "@type": "Question", "name": "Нужна ли регистрация?", "acceptedAnswer": { "@type": "Answer", "text": "Играть можно без регистрации. После входа через Яндекс ID отметки о занятиях можно переносить между устройствами." } },
+      { "@type": "Question", "name": "Где хранится мой прогресс и отметки?", "acceptedAnswer": { "@type": "Answer", "text": "У гостя отметки остаются в браузере. После входа буквы, задания дня, Тропа и Сад слов сохраняются в семейном кабинете." } },
       { "@type": "Question", "name": "Заменяет ли это занятия со специалистом?", "acceptedAnswer": { "@type": "Answer", "text": "Нет. Подборки и советы помогают выбрать домашнее занятие, но не заменяют консультацию педагога, логопеда или врача." } }
     ]
   }
@@ -118,12 +118,45 @@
         </div>
       </div>
 
-      <section class="section-card parent-login" aria-labelledby="login">
-        <h2 id="login">Прогресс между устройствами</h2>
-        <p class="subscribe__note">Играть можно без входа. Если родитель войдёт через Яндекс, игровой прогресс будет синхронизироваться между устройствами. Почту, имя и другие данные профиля мы не сохраняем.</p>
-        <p class="subscribe__note" data-account-status role="status" aria-live="polite" hidden></p>
-        <div class="btn-row btn-row--spaced">
-          <a class="btn btn--outline" data-account-login hidden href="https://bukwosha.ru/auth/yandex/start.php?return_to=site">Войти через Яндекс и сохранить прогресс</a>
+      <section class="section-card family-panel" id="login" aria-labelledby="account-title">
+        <div class="family-intro">
+          <img src="/img/mascot/cat-peek-top-star-d1.webp" width="88" height="88" loading="lazy" alt="">
+          <div>
+            <h2 id="account-title" data-account-title>Семейный кабинет</h2>
+            <p data-account-status role="status">Войдите, чтобы продолжить занятия на другом устройстве и проверить подписку.</p>
+          </div>
+        </div>
+        <div data-account-guest>
+          <a class="btn family-yandex" data-account-login href="https://bukwosha.ru/auth/yandex/start.php?return_to=site"><span aria-hidden="true">Я</span>Войти через Яндекс ID</a>
+          <p class="subscribe__note">Вход для родителей. Можно заниматься и без регистрации. <a href="/privacy/">Как храним данные</a></p>
+        </div>
+        <div data-account-member hidden>
+          <div class="family-grid">
+            <div class="family-card">
+              <h3><!--ICON:book--> Наши занятия</h3>
+              <dl class="family-results" data-account-stats></dl>
+              <p data-sync-status role="status">Проверяем сохранение…</p>
+              <div data-sync-conflict hidden>
+                <p data-sync-compare></p>
+                <button type="button" class="btn" data-sync-use="cloud">Взять из кабинета</button>
+                <button type="button" class="btn btn--outline" data-sync-use="local">Сохранить с устройства</button>
+              </div>
+              <button type="button" class="btn btn--outline" data-sync-retry hidden>Повторить сохранение</button>
+              <a class="btn btn--outline" href="/otchet/">Открыть отчёт</a>
+            </div>
+            <div class="family-card family-plan">
+              <h3><!--ICON:star--> Буквоша+</h3>
+              <p data-plus-status role="status">Проверяем подписку…</p>
+              <button type="button" class="btn" data-plus-enable hidden>Включить на устройстве</button>
+              <a class="btn btn--outline" href="/subscription/" data-plus-link>О подписке</a>
+              <a href="/subscription/#activate" data-plus-code>У меня есть код</a>
+            </div>
+          </div>
+          <p class="subscribe__note">Сохраняем буквы, задания дня, Тропу и Сад слов для каждого детского профиля. У игры «Азбука» своё сохранение. После выхода локальные отметки останутся в этом браузере.</p>
+          <div class="btn-row">
+            <a class="btn" href="/podbor/">Выбрать занятие</a>
+            <button type="button" class="btn btn--outline" data-account-logout>Выйти</button>
+          </div>
         </div>
       </section>
 
@@ -406,7 +439,7 @@
           <li>Если сомневаетесь, освоена ли буква, не ставьте галочку — можно вернуться к ней позже. Не нужно превращать занятия в экзамен.</li>
           <li>Подборки и советы помогают выбрать домашнее занятие, но не заменяют консультацию педагога, логопеда или врача.</li>
         </ul>
-        <p>Отметки на этой странице остаются в браузере. Игровой прогресс по умолчанию хранится на устройстве; после добровольного входа родителя через Яндекс он синхронизируется с сервером «Буквоши», чтобы продолжить игру на другом устройстве.</p>
+        <p>Играть можно без регистрации. После входа через Яндекс ID отметки о занятиях можно переносить между устройствами. <a href="#login">Открыть семейный кабинет</a></p>
       </section>
 
       <section class="section-card" aria-labelledby="next">
@@ -424,6 +457,5 @@
   <script src="/js/main.js" defer></script>
   <script src="/js/share.js" defer></script>
   <script src="/js/pechat-hub.js" defer></script>
-  <script src="/js/account.js" defer></script>
 </body>
 </html>

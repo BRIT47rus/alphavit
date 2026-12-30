@@ -218,6 +218,7 @@ const ASSET_SOURCES = {
   '/js/plan-na-nedelyu.js': 'scripts/plan-na-nedelyu.js',
   '/js/parent-navigator.js': 'scripts/parent-navigator.js',
   '/js/account.js': 'scripts/account.js',
+  '/js/family-sync.js': 'scripts/family-sync.js',
   '/js/kvest-naydi-klad.js': 'scripts/kvest-naydi-klad.js',
   '/js/dz.js': 'scripts/dz.js',
   '/js/maze-word.js': 'scripts/maze-word.js',
@@ -1566,6 +1567,9 @@ for (const page of PAGES) {
   // Класс на <html> уже поставил THEME_INIT в <head>; theme.js - кнопки и авто.
   if (!page.url.startsWith('/play/')) {
     html = html.replace('</body>', '  <script src="/js/theme.js" defer></script>\n</body>');
+    if (html.includes('<!--HEADER-->')) {
+      html = html.replace('</body>', '  <script src="/js/account.js" data-sync="/js/family-sync.js" defer></script>\n</body>');
+    }
   }
 
   // Картинки-штампы для хабов печатных категорий (2026-12-23): рисование,

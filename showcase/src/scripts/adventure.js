@@ -59,6 +59,7 @@ status.setAttribute('role','status');warning.setAttribute('role','alert');
 function save(activity='map'){
   if(currentProfile()!==profile){location.reload();return}
   write(key,plan);
+  document.dispatchEvent(new window.Event('family:progress'));
   write('petLast',activity);
   if(plan.garden.flower)putOnShelf();
   warning.textContent=JSON.stringify(read(key))===JSON.stringify(plan)?'':'Память браузера недоступна. После закрытия страницы прогресс может потеряться.';

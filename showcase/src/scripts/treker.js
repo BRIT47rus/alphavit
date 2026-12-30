@@ -118,6 +118,7 @@ function change(letter, checked, source) {
 
 function save(known) {
   write(key, known);
+  document.dispatchEvent(new window.Event('family:progress'));
   const actual = marks();
   render(actual);
   if (JSON.stringify(known) === JSON.stringify(actual)) return true;

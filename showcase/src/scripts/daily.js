@@ -67,6 +67,7 @@
   };
   var save = function (data) {
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* приватный режим */ }
+    document.dispatchEvent(new window.Event('family:progress'));
   };
 
   /* Локальная дата 'YYYY-MM-DD' (не UTC: отметка должна совпадать с календарём ребёнка). */

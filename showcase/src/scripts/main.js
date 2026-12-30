@@ -54,7 +54,7 @@
       if (e.key === 'Escape' && menu.classList.contains('is-open')) setMenu(false, true);
     });
     window.addEventListener('resize', function () {
-      if (innerWidth >= 768 && menu.classList.contains('is-open')) setMenu(false, false);
+      if (burger.offsetWidth === 0 && menu.classList.contains('is-open')) setMenu(false, false);
     });
   }
 

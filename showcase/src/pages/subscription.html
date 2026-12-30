@@ -124,6 +124,7 @@
         <h2 id="price-title" class="visually-hidden">Цена</h2>
         <span class="price-box__value"><!--PRICE--></span>
         <p class="price-box__note">30 дней доступа, без автосписания. Картой, через СБП или SberPay.</p>
+        <p class="price-box__note" data-billing-note><a href="/roditelyam/#login">Войдите через Яндекс ID</a> перед оплатой, чтобы видеть срок подписки в кабинете. Можно оплатить и без входа.</p>
         <div class="cta-wrap">
           <!--PAY_FORM-->
         </div>
@@ -173,7 +174,8 @@
 
       <section class="section-card" id="activate" aria-labelledby="activate-title">
         <h2 id="activate-title">Уже есть подписка?</h2>
-        <p>Проверьте код из письма здесь - и включите его в игре, в родительской зоне, раздел «Подписка «Буквоша+»». Два поля, никакой магии.</p>
+        <p>Введите код из письма, чтобы убрать рекламу на этом устройстве. В игре код можно активировать в родительской зоне.</p>
+        <label class="family-bind" hidden data-plus-bind><input type="checkbox"> Связать эту подписку с моим семейным кабинетом</label>
         <form class="activate" action="<!--CHECK_URL-->" method="post" data-activate-form>
           <label for="activate-code" class="visually-hidden">Код из письма</label>
           <input id="activate-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="XXXX-XXXX-XXXX-XXXX" required>

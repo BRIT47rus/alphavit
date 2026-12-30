@@ -5,9 +5,7 @@
   /* Срок «навсегда» (старые оплаты до перехода на 30 дней) приходит из check.php как дата 2099 года */
   var LIFETIME_FROM = Date.UTC(2090, 0, 1);
 
-  /* device_id — UUID для привязки подписки к устройству. Генерируется один раз,
-     хранится в localStorage. При активации кода отправляется на сервер; сервер
-     проверяет, что устройство ещё не зарегистрировано и лимит (3 устройства) не исчерпан. */
+  /* Один device_id для активации по коду и из кабинета. */
   var getDeviceId = function () {
     try {
       var id = localStorage.getItem(DEVICE_ID_KEY);
@@ -28,7 +26,9 @@
   var NET_ERROR = 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.';
   var ERRORS = {
     invalid_email: 'Проверьте адрес почты и попробуйте ещё раз.',
-    already_paid: 'На этот e-mail подписка уже оформлена. Код - в письме: введите его ниже, в разделе «Уже есть подписка?».',
+    already_paid: 'Подписка уже активна. Проверьте кабинет или введите код из письма ниже.',
+    csrf: 'Аккаунт изменился. Обновите страницу перед оплатой.',
+    unauthorized: 'Сессия истекла. Войдите заново перед оплатой.',
     unavailable: 'Оплата временно недоступна. Попробуйте позже.'
   };
   var $ = function (sel) { return doc.querySelector(sel); };
@@ -44,11 +44,13 @@
     el.classList.toggle('form-status--error', !!isError);
   };
   var post = function (url, data) {
-    return fetch(url, {
+    var account = window.BukwoshaAccount;
+    var request = account && data.idempotence_nonce ? account.checkout(url, data) : fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(data)
-    }).then(function (r) {
+    });
+    return request.then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
         return { status: r.status, body: body };
       });
@@ -69,8 +71,7 @@
     return n;
   };
 
-  /* Возврат с ЮKassa: оплата и отмена приходят на один адрес, статус спрашиваем у API.
-     Нонс сбрасываем на любом возврате: иначе повтор вернёт тот же (отменённый) платёж. */
+  /* Платёж подтверждает сервер по ref. */
   var params = new URLSearchParams(location.search);
   var returnStatus = $('[data-return-status]');
   var ref = params.get('ref');
@@ -78,13 +79,15 @@
   var activeCheckUrl = function () { var f = $('[data-activate-form]'); return f ? f.action : null; };
   /* Оплата прошла: код из claim.php → проверка в check.php → подписка на этом устройстве, реклама скрыта */
   var activateByClaim = function (code) {
-    return post(activeCheckUrl(), { code: code, device_id: getDeviceId() }).then(function (res) {
+    return post(activeCheckUrl(), { code: code, device_id: getDeviceId() }).then(async function (res) {
       if (res.body.access !== true) {
         setStatus(returnStatus, 'Оплата получена, доступ открывается. Обновите страницу через минуту.');
         return;
       }
-      kv(KEY, 'active');
-      kv(UNTIL_KEY, String(res.body.expires_at || 0));
+      if (!await window.BukwoshaAccount?.paid?.()) {
+        kv(KEY, 'active');
+        kv(UNTIL_KEY, String(res.body.expires_at || 0));
+      }
       doc.documentElement.classList.add('is-subscriber');
       setStatus(returnStatus, 'Оплата получена. ' + activeText(res.body.expires_at) + ' Реклама на этом устройстве отключена. Код для игры: ' + code + ' (он также придёт на e-mail).');
       var gameBase = (returnStatus.getAttribute('data-game-url') || '').replace(/\/$/, '');
@@ -177,6 +180,10 @@
       if (!code) return setStatus(actStatus, 'Введите код из письма.', true);
       actBtn.disabled = true;
       setStatus(actStatus, 'Проверяем код…');
+      if ($('[data-plus-bind] input')?.checked && window.BukwoshaAccount?.bind) {
+        getDeviceId();
+        return window.BukwoshaAccount.bind(code, codeInput, actStatus).finally(function () { actBtn.disabled = false; });
+      }
       post(actForm.action, { code: code, device_id: getDeviceId() }).then(function (res) {
         if (res.body.access === true) {
           kv(KEY, 'active');

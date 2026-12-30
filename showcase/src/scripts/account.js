@@ -1,29 +1,196 @@
-/* Состояние родительского аккаунта; никаких данных профиля не запрашиваем. */
+// The guest link is usable even if cookies, scripts or the session service fail.
 (() => {
-  const statusNode = document.querySelector('[data-account-status]');
-  const loginLink = document.querySelector('[data-account-login]');
-  if (!statusNode || !loginLink) return;
-
-  fetch('/auth/status.php', { credentials: 'same-origin', cache: 'no-store' })
-    .then((response) => {
-      if (!response.ok) throw new Error('account status unavailable');
-      return response.json();
-    })
-    .then((data) => {
-      if (data.authenticated !== true) {
-        if (new URLSearchParams(location.search).get('auth') === 'cancelled') {
-          statusNode.textContent = 'Вход отменён. Можно продолжать играть без аккаунта.';
-          statusNode.hidden = false;
-        }
-        return;
-      }
-      statusNode.textContent = new URLSearchParams(location.search).get('account') === 'linked'
-        ? 'Вход выполнен. Теперь игровой прогресс можно продолжить на другом устройстве.'
-        : 'Вы вошли. Игровой прогресс синхронизируется после открытия игры.';
-      statusNode.hidden = false;
-      loginLink.hidden = true;
-    })
-    .catch(() => {
-      // Guest use is the default; status lookup failure must not block the site.
+  const $ = selector => document.querySelector(selector);
+  const link = $('[data-account-link]');
+  if (!link) return;
+  const syncUrl = document.currentScript.dataset.sync;
+  const en = document.documentElement.lang === 'en';
+  const text = (selector, value) => { const node = $(selector); if (node) node.textContent = value; };
+  const show = (selector, visible) => { const node = $(selector); if (node) node.hidden = !visible; };
+  const status = value => text('[data-account-status]', value);
+  const plusStatus = value => text('[data-plus-status]', value);
+  const request = async (path, options = {}) => {
+    const response = await fetch(path, {
+      cache: 'no-store', credentials: 'same-origin', signal: window.AbortSignal?.timeout?.(12000), ...options,
     });
+    const data = await response.json();
+    if (!response.ok) throw Object.assign(new Error('Account request'), { status: response.status, code: data.error });
+    return data;
+  };
+  const session = request('/auth/status.php').catch(() => null);
+  const sessionEvent = 'bukwosha_account_changed';
+  function broadcast() {
+    try { localStorage.setItem(sessionEvent, String(Date.now())); } catch {}
+  }
+  window.addEventListener('storage', e => { if (e.key === sessionEvent) location.reload(); });
+  // Avoid stale signed-in panels after a different tab changed the session.
+  window.addEventListener('pageshow', async e => {
+    if (!e.persisted) return;
+    const before = await session;
+    const now = await request('/auth/status.php').catch(() => null);
+    if (before?.account_key !== now?.account_key || before?.csrf !== now?.csrf) location.reload();
+    else api.refresh?.();
+  });
+  const params = new URLSearchParams(location.search);
+  function deviceId() {
+    try { return localStorage.getItem('bukvosha_device_id') || ''; } catch { return ''; }
+  }
+  // Attach session proof only to the same-origin checkout, never to the payment provider.
+  const checkout = async (url, body) => {
+    const account = await session;
+    const target = new URL(url, location.href);
+    if (target.origin !== location.origin || target.pathname !== '/payment/create.php') throw Error('Checkout URL');
+    const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+    if (account?.authenticated) headers['X-Bukwosha-CSRF'] = account.csrf;
+    return fetch(target, { method: 'POST', headers, body: JSON.stringify(body) });
+  };
+  const api = window.BukwoshaAccount = {
+    checkout,
+    // Keep the existing guest activation. Account grants must not outlive sign-out.
+    async paid() {
+      if (!(await session)?.authenticated) return false;
+      await api.refresh?.();
+      return true;
+    },
+  };
+  session.then(account => {
+    if (!account) {
+      status('Не удалось проверить вход. Обновите страницу, когда появится связь.');
+      return;
+    }
+    if (!account.authenticated) {
+      if (params.get('auth') === 'cancelled') status('Вход отменён. Можно продолжать без аккаунта.');
+      return;
+    }
+    if (params.get('account') === 'linked') {
+      params.delete('account');
+      history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + '#login');
+      broadcast();
+    }
+    link.dataset.signed = '';
+    link.title = en ? 'Family account' : 'Семейный кабинет';
+    link.setAttribute('aria-label', link.title);
+    link.querySelector('span').textContent = en ? 'Account' : 'Кабинет';
+    show('[data-account-member]', true);
+    show('[data-account-guest]', false);
+    show('[data-plus-bind]', true);
+    status('Вы вошли через Яндекс ID');
+    if (location.hash === '#login') document.getElementById('login')?.scrollIntoView({ behavior: 'instant' });
+    const post = (name, data, keepalive = false) => request('/auth/' + name + '.php', {
+      method: 'POST', keepalive, headers: { 'Content-Type': 'application/json', 'X-Bukwosha-CSRF': account.csrf },
+      body: JSON.stringify(data),
+    });
+    let saves;
+    let closing = false;
+    const retry = $('[data-sync-retry]');
+    const syncError = () => {
+      link.dataset.attention = '';
+      text('[data-sync-status]', 'Облако недоступно. Проверьте соединение и повторите попытку.');
+      if (retry) { retry.hidden = false; retry.onclick = () => location.reload(); }
+    };
+    import(syncUrl).then(module => {
+      if (!closing) saves = module.startSync(account.account_key, (data, keep) => post('site-progress', data, keep));
+    }).catch(syncError);
+    $('[data-account-logout]')?.addEventListener('click', async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      closing = true;
+      try {
+        await saves?.stop();
+        await post('logout', {});
+        broadcast();
+        history.replaceState(null, '', '/roditelyam/#login');
+        location.reload();
+      } catch {
+        button.disabled = false;
+        status('Не удалось выйти. Обновите страницу и попробуйте ещё раз.');
+      }
+    });
+    let sequence = 0, timer;
+    const enable = $('[data-plus-enable]');
+    const billing = $('[data-billing-note]');
+    const plus = async (action = 'load', code) => {
+      const id = ++sequence;
+      const result = await post('plus', { action, device_id: deviceId(), code });
+      if (id !== sequence) return result;
+      const { active, expiresAt, device } = result;
+      let message = 'Бесплатный доступ. Занятия сохраняются без подписки.';
+      if (expiresAt) {
+        const date = new Date(expiresAt).toLocaleDateString('ru-RU');
+        message = active ? (expiresAt >= Date.UTC(2090, 0) ? 'Буквоша+ без ограничения срока.' : 'Буквоша+ до ' + date + '.') : 'Срок подписки закончился ' + date + '.';
+      }
+      clearTimeout(timer);
+      if (active) {
+        link.dataset.plus = '';
+        link.title = en ? 'Family account · Plus' : 'Семейный кабинет · Буквоша+';
+        if (device === 'enabled') message += ' На этом устройстве реклама отключена.';
+        else if (device === 'limit') message += ' Уже подключены три устройства.';
+        else message += ' Можно включить на этом устройстве.';
+        timer = setTimeout(refresh, Math.max(1000, Math.min(2147483647, expiresAt - Date.now() + 500)));
+      } else {
+        delete link.dataset.plus;
+        link.title = en ? 'Family account' : 'Семейный кабинет';
+      }
+      if (link.hasAttribute('data-attention')) link.title = 'Откройте кабинет и проверьте сохранение';
+      link.setAttribute('aria-label', link.title);
+      const root = document.documentElement;
+      if (active && device === 'enabled') root.classList.add('is-subscriber');
+      else {
+        try {
+          if (!(localStorage.getItem('bukvosha_subscription') === 'active' && +localStorage.getItem('bukvosha_subscription_until') > Date.now())) root.classList.remove('is-subscriber');
+        } catch { root.classList.remove('is-subscriber'); }
+      }
+      plusStatus(message);
+      show('[data-plus-enable]', active && device !== 'enabled' && device !== 'limit');
+      show('[data-plus-code]', !active);
+      text('[data-plus-link]', active ? 'Условия подписки' : expiresAt ? 'Продлить' : 'О подписке');
+      if (billing) {
+        billing.textContent = active ? message : 'После оплаты срок подписки появится в вашем семейном кабинете.';
+        if (active) {
+          const a = document.createElement('a');
+          a.href = '/roditelyam/#login';
+          a.textContent = 'Открыть кабинет';
+          billing.append(' ', a);
+          show('[data-pay-gate]', false);
+          show('[data-pay-form]', false);
+        } else if ($('[data-pay-form]')?.hidden) show('[data-pay-gate]', true);
+      }
+      return result;
+    };
+    const refresh = () => plus().catch(() => {
+      plusStatus('Не удалось проверить подписку. Обновите страницу перед оплатой.');
+      if (billing) billing.textContent = 'Статус подписки недоступен. Проверьте его перед повторной оплатой.';
+    });
+    api.refresh = refresh;
+    api.bind = async (code, input, result) => {
+      try {
+        const linked = await plus('link', code);
+        input.value = '';
+        result.textContent = linked.device === 'limit'
+          ? 'Подписка связана с кабинетом. Уже подключены три устройства.'
+          : 'Подписка связана с кабинетом. Реклама на этом устройстве отключена.';
+        result.classList.remove('form-status--error');
+      } catch (e) {
+        const reasons = {
+          linked: 'Подписка уже связана с другим кабинетом.',
+          code: 'Проверьте код и срок действия подписки.',
+          unlinked: 'Для этой оплаты доступна только активация по коду. Снимите отметку о привязке.',
+        };
+        result.textContent = reasons[e.code] || 'Не удалось связать код с кабинетом. Попробуйте ещё раз.';
+        result.classList.add('form-status--error');
+      }
+    };
+    enable?.addEventListener('click', async () => {
+      enable.disabled = true;
+      try {
+        if (!deviceId()) localStorage.setItem('bukvosha_device_id', crypto.randomUUID());
+        await plus('enable');
+      } catch { plusStatus('Не получилось подключить устройство. Проверьте доступ к хранилищу браузера.'); }
+      finally { enable.disabled = false; }
+    });
+    refresh();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !closing) refresh();
+    });
+  });
 })();
