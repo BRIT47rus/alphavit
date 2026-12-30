@@ -128,7 +128,7 @@
     });
     let saves;
     let closing = false;
-    let clearPersonal;
+    let clearPersonal, clearPromo;
     if (personal) import(personal).then(module => {
       if (!closing) clearPersonal = module.startPersonal(document, data => post('family', data));
     }).catch(() => {
@@ -170,6 +170,7 @@
         await saves?.stop();
         await post('logout', {});
         clearPersonal?.();
+        clearPromo?.();
         clearTimeout(timer);
         broadcast();
         history.replaceState(null, '', '/roditelyam/#login');
@@ -208,6 +209,9 @@
         if (device === 'enabled') message += ' На этом устройстве реклама отключена.';
         else if (device === 'limit') message += ' Уже подключены три устройства.';
         else message += ' Можно включить на этом устройстве.';
+        if (result.giftScheduled && result.giftExpiresAt > expiresAt) {
+          message += ' Затем подарок на сайте до ' + new Date(result.giftExpiresAt).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}) + '.';
+        }
         timer = setTimeout(refresh, Math.max(1000, Math.min(gift ? 60000 : 2147483647, expiresAt - Date.now() + 500)));
       } else {
         delete link.dataset.plus;
@@ -252,6 +256,12 @@
       });
     };
     api.refresh = refresh;
+    const promo = $('[data-family-promo]');
+    if (promo) post('promo',{action:'status'}).then(async data => {
+      if (!data.ready || closing) return;
+      const m = await import(promo.dataset.familyPromo);
+      if (!closing) clearPromo = m.startPromo(promo, body => post('promo',body), refresh);
+    }).catch(() => { promo.hidden = true; });
     api.bind = async (code, input, result) => {
       try {
         const linked = await plus('link', code);

@@ -9,7 +9,8 @@ try {
     $user = auth_require_user();
     auth_require_csrf();
     session_write_close();
-    $request = studio_request(196608);
+    // 70,000 UTF-8 characters and the JSON envelope of a story draft.
+    $request = studio_request(327680);
     auth_json(200, studio_dispatch(auth_db(), $user, $request, auth_config()));
 } catch (StudioError $e) {
     auth_json($e->getCode(), ['error' => $e->getMessage()]);

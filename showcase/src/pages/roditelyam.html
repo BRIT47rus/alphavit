@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="/css/pechat.css">
   <link rel="stylesheet" href="/css/family-dashboard.css">
   <link rel="stylesheet" href="/css/family-profile.css">
+  <link rel="stylesheet" href="/css/family-promo.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -126,6 +127,7 @@
           <div>
             <h2 id="account-title" data-account-title>Семейный кабинет</h2>
             <p data-parent-name class="ym-hide-content" dir="auto" hidden></p>
+            <small data-family-number class="ym-hide-content" hidden></small>
             <p data-account-status role="status">Начните сказку на телефоне и продолжите с той же страницы на планшете.</p>
           </div>
         </div>
@@ -167,7 +169,7 @@
                 </div>
               </fieldset>
             </form>
-            <section id="family-inbox" hidden aria-label="Почта Буквоши"></section>
+            <section id="family-inbox" class="ym-hide-content" hidden aria-label="Почта Буквоши"></section>
             <p role="status" data-personal-status></p>
             <button type="button" data-personal-retry hidden>Загрузить заново</button>
           </div>
@@ -245,7 +247,8 @@
               <p data-plus-status role="status">Проверяем подписку…</p>
               <button type="button" class="btn" data-plus-enable hidden>Включить на устройстве</button>
               <a class="btn btn--outline" href="/subscription/" data-plus-link>О подписке</a>
-              <a href="/subscription/#activate" data-plus-code>У меня есть код</a>
+              <a href="/subscription/#activate" data-plus-code>Код из письма об оплате</a>
+              <div data-family-promo="/js/family-promo.js" class="ym-hide-content" hidden></div>
             </div>
           </div>
           <details class="family-help">

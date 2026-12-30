@@ -36,7 +36,8 @@
   const payload = data => Object.fromEntries(fields.map(key => [key, normal(data[key])]));
   const read = () => Object.fromEntries(fields.map(key => [key, normal($(key).value)]));
   const equal = (a,b) => fields.every(key => a[key] === b[key]);
-  const modules = ['stats','passes','tales','notices'];
+  const modules = ['stats','passes','promos','tales','notices'];
+  let targetId = 0;
   const sections = ['overview','content',...modules];
   const panels = {};
   const modified = () => panels[tab]?.dirty() || (current && !equal(read(), initial));
@@ -72,6 +73,7 @@
     ++generation;
     clearTimeout(timer);
     token = stats = null;
+    targetId = 0;
     for (const key of modules) {
       panels[key]?.reset();
       visible(key, false);
@@ -155,7 +157,13 @@
     const online = users.filter(user => area === 'all' || user.area === area);
     const rows = online.map(user => {
       const row = make('tr');
-      const label = make('b', user.label);
+      const lookup = user.member && Number.isSafeInteger(user.familyId) && user.familyId > 0;
+      const label = make(lookup ? 'button' : 'b', user.label);
+      if (lookup) {
+        label.type = 'button';
+        label.title = 'Открыть карточку семьи';
+        label.onclick = () => navigate('passes',user.familyId);
+      }
       if (user.member) label.className = 'st-member';
       const first = make('td');
       first.append(label);
@@ -209,7 +217,7 @@
       notice();
       try {
         panels[tab] ||= window.BukwoshaStudioPanels[tab]($(tab), panelRequest);
-        await panels[tab].load();
+        await panels[tab].load(targetId);
       } catch (error) {
         if (id === generation && !deny(error)) notice(failures.unavailable);
       }
@@ -246,17 +254,22 @@
       }
     }
   }
-  function navigate(next) {
-    if (tab === next || !leave()) return;
+  function navigate(next, family = 0) {
+    if ((tab === next && targetId === family) || !leave()) return;
     panels[tab]?.reset();
     resetView();
     tab = next;
+    targetId = family;
     for (const section of sections) {
       $('to-'+section).setAttribute('aria-pressed',String(section === tab));
       visible(section, section === tab);
     }
     notice();
     load();
+    if (family) {
+      $('to-'+next).focus({preventScroll:true});
+      $('to-'+next).closest('nav').scrollIntoView?.({block:'start'});
+    }
   }
 
   // The three editorial originals are injected by the build, never by an untrusted editor.
@@ -440,6 +453,12 @@
 
   $('filter').onchange = showOnline;
   for (const key of sections) $('to-'+key).onclick = () => navigate(key);
+  for (const [event, destination] of [['studio:letter','notices'],['studio:promo','promos']]) {
+    $('passes').addEventListener(event, e => {
+      const id = e.detail?.id;
+      if (token && tab === 'passes' && Number.isSafeInteger(id) && id > 0) navigate(destination,id);
+    });
+  }
   $('retry').onclick = () => location.reload();
   $('refresh').onclick = () => { if (leave()) { resetView(); load(); } };
   $('reload').onclick = () => load();

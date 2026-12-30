@@ -78,7 +78,8 @@ export function startPersonal(doc, send) {
     inbox.replaceChildren(...notices.map(item => {
       const card = create('article');
       const date = new Date(item.publishedAt * 1000).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
-      card.append(create('small',(item.read ? 'Прочитано' : 'Новое')+' · '+date),create('h3',item.title),create('p',item.body));
+      const tag = item.personal ? 'Только для вашей семьи · ' : '';
+      card.append(create('small',tag+(item.read ? 'Прочитано' : 'Новое')+' · '+date),create('h3',item.title),create('p',item.body));
       const actions = create('div');
       actions.className = 'personal-actions';
       if (item.cta && safeLink(item.href)) {
@@ -90,7 +91,7 @@ export function startPersonal(doc, send) {
         card.className = 'personal-new';
         const read = create('button','Отметить прочитанным');
         read.type = 'button';
-        read.onclick = () => request({action:'read',id:item.id});
+        read.onclick = () => request({action:item.personal ? 'readLetter' : 'read',id:item.id});
         actions.append(read);
       }
       card.append(actions);
@@ -114,6 +115,11 @@ export function startPersonal(doc, send) {
       if (!panel) return badge(data.avatar,data.unread);
       if (!data.profile || !Number.isInteger(data.profile.revision)) throw Error('Invalid profile');
       profile = data.profile;
+      if (Number.isSafeInteger(data.familyId) && data.familyId > 0) {
+        const number = $('[data-family-number]');
+        number.textContent = 'Семья №'+data.familyId;
+        number.hidden = false;
+      }
       notices = data.notices || notices;
       render();
       panel.hidden = false;
@@ -122,8 +128,9 @@ export function startPersonal(doc, send) {
         toggle(null);
         say('Сохранено. Имя и аватар доступны и на других устройствах.');
       }
-      if (body.action === 'read') say('Письмо отмечено прочитанным.');
-      if (body.action === 'read' || body.action === 'profile') {
+      const marked = body.action === 'read' || body.action === 'readLetter';
+      if (marked) say('Письмо отмечено прочитанным.');
+      if (marked || body.action === 'profile') {
         try { win.localStorage.setItem(changeKey,String(Date.now())); } catch {}
       }
     } catch (error) {
@@ -215,6 +222,8 @@ export function startPersonal(doc, send) {
       $('[data-unread]').hidden = $('[data-parent-name]').hidden = true;
       toggle(null);
       input.value = $('[data-parent-name]').textContent = '';
+      $('[data-family-number]').textContent = '';
+      $('[data-family-number]').hidden = true;
       $('[data-parent-avatar]').src = image('');
       inbox.replaceChildren();
     }

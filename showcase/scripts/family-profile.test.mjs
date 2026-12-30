@@ -38,6 +38,23 @@ async function personal(t, responses, html) {
     status:$('[data-personal-status]'),retry:$('[data-personal-retry]')};
 }
 
+test('private letters have a separate receipt even when an announcement has the same ID',async t=>{
+  const direct = {...letter,personal:true};
+  const {news,$,calls,stop} = await personal(t,[
+    {profile,familyId:8,notices:[direct,letter]},
+    {profile,familyId:8,notices:[{...direct,read:true},letter]},
+  ]);
+  assert.equal($('[data-family-number]').textContent,'Семья №8');
+  news.click();
+  assert.match($('#family-inbox article').textContent,/Только для вашей семьи/);
+  $('#family-inbox button').click();
+  await tick();
+  assert.deepEqual(calls.at(-1),{action:'readLetter',id:12});
+  assert.equal($('[data-unread]').textContent,'1');
+  stop();
+  assert.equal($('[data-family-number]').textContent,'');
+});
+
 test('gallery, nickname and revision belong to the parent regardless of the learning profile',async t=>{
   const saved = {nickname:'Семья О’Нил-7',avatar:'wink-c2',revision:1};
   const {w,$,all,calls,changed,link,edit,input,save,status} = await personal(t,[
@@ -306,6 +323,13 @@ async function account(t, replies) {
   return {...view,api:w.BukwoshaAccount,calls,timers,poll,localStorage,status:$('[data-plus-status]'),
     subscribed:()=>document.documentElement.classList.contains('is-subscriber')};
 }
+
+test('a future gift is shown without enabling a fourth paid device',async t=>{
+  const paid = {active:true,device:'limit',expiresAt:Date.now()+86400000,giftScheduled:true,giftExpiresAt:Date.now()+864000000};
+  const {status,subscribed} = await account(t,[paid]);
+  assert.match(status.textContent,/три устройства.*Затем подарок/);
+  assert.equal(subscribed(),false);
+});
 
 test('a site gift is granted without device activation, then automatically revoked on the next poll',async t=>{
   const {api,$,calls,link,timers,poll,localStorage,status,subscribed} = await account(t,[{active:false},gift(),{active:false}]);

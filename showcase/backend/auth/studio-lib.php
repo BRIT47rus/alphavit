@@ -85,7 +85,8 @@ function studio_overview(PDO $db, int $user, array $config): array
             $member = $row['user_id'] !== null;
             $online[] = [
                 'label' => $member ? 'Семья №' . $row['user_id'] : 'Гость ' . strtoupper(substr($row['visitor_key'], 0, 4)),
-                'member' => $member, 'area' => $row['area'], 'activity' => $row['activity'],
+                'member' => $member, 'familyId' => $member ? (int)$row['user_id'] : null,
+                'area' => $row['area'], 'activity' => $row['activity'],
                 'ago' => max(0, $now - (int) $row['seen_at']),
             ];
         }
@@ -241,6 +242,14 @@ function studio_dispatch(PDO $db, int $user, array $request, array $config): arr
         require_once __DIR__ . '/studio-stats.php';
         return studio_stats_dispatch($db, $user, $request, $config);
     }
+    if ($action === 'passes.detail') {
+        require_once __DIR__ . '/studio-families.php';
+        return studio_families_dispatch($db, $user, $request, $config);
+    }
+    if ($area === 'promos') {
+        require_once __DIR__ . '/studio-promos.php';
+        return studio_promos_dispatch($db, $user, $request, $config);
+    }
     if ($area === 'passes') {
         require_once __DIR__ . '/studio-passes.php';
         return studio_passes_dispatch($db, $user, $request, $config);
@@ -250,6 +259,11 @@ function studio_dispatch(PDO $db, int $user, array $request, array $config): arr
         return studio_tales_dispatch($db, $user, $request, $config);
     }
     if ($area === 'notices') {
+        if (str_starts_with($action, 'notices.letters.')) {
+            require_once __DIR__ . '/studio-letters.php';
+            return studio_letters_dispatch($db, $request);
+        }
+        if (array_key_exists('targetId', $request)) throw new StudioError('invalid', 400);
         require_once __DIR__ . '/studio-notices.php';
         return studio_notices_dispatch($db, $user, $request, $config);
     }

@@ -62,6 +62,16 @@ body[data-studio] {
 .st-nav { margin-top: 22px; gap: 8px; }
 .st-nav button[aria-pressed=true] { background: var(--ink); color: var(--on-btn); }
 .st-nav a { margin-left: auto; }
+@media (min-width: 1040px) {
+  .st-nav { gap: 5px; }
+  .st-nav button, .st-nav a { font-size: .94rem; gap: 5px; padding-inline: 9px; }
+}
+@media (min-width: 541px) and (max-width: 1039px) {
+  .st-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
+  .st-nav button, .st-nav a { padding-inline: 3px; gap: 4px; font-size: .9rem; }
+  .st-nav a { margin: 0; }
+  .st-nav svg { width: 17px; }
+}
 .st-nav b { min-width: 26px; padding: 3px; color: var(--ink); background: var(--paper-yellow); border-radius: var(--radius-round); }
 .st-nav b:empty { display: none; }
 .st-title, .st-alert, .st-table .st-row, #editor .st-row { justify-content: space-between; }
@@ -93,7 +103,8 @@ body[data-studio] {
 .st-table td:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
 .st-table tr + tr { border-top: 1px solid var(--line); }
 .st-table td b { display: inline-block; padding: 4px 10px; border-radius: var(--radius-round); background: var(--sky); }
-.st-table td b.st-member { background: var(--mint); color: var(--paper-teal); }
+.st-table td .st-member { background: var(--mint); color: var(--paper-teal); }
+.st-table td button.st-member { text-decoration: underline; text-underline-offset: 3px; }
 #filter { width: auto; }
 #live-note { margin: 10px 0 16px; }
 #areas { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 12px; }
@@ -157,7 +168,7 @@ body[data-studio] {
   .st-nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin-top: 14px; }
   .st-nav button { padding-inline: 4px; font-size: .91rem; gap: 5px; }
   .st-nav svg { width: 18px; }
-  .st-nav a { margin: auto; grid-column: 1/-1; }
+  .st-nav a { margin: 0; padding-inline: 2px; gap: 4px; font-size: .88rem; }
   .st-title { margin: 14px 0; }
   .st-link-fields { grid-template-columns: minmax(0,1fr); }
   .st-total img { display: none; }

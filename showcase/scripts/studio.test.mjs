@@ -52,7 +52,7 @@ test('Guests and ordinary members see only the access prompt. No studio requests
     assert.equal($('#login').hidden,!!auth.authenticated);
     assert.ok($('meta[name=robots]').content.includes('noindex'));
     assert.deepEqual(Array.from($('body').querySelectorAll('script[src]'),script=>script.getAttribute('src')),
-      ['stats','passes','tales','notices'].map(key=>'/js/studio-'+key+'.js').concat('/js/studio.js'));
+      ['stats','passes','promos','tales','notices'].map(key=>'/js/studio-'+key+'.js').concat('/js/studio.js'));
   }
 });
 
@@ -91,6 +91,45 @@ test('Notices require confirmation, preserve edits on cancel and close securely 
   await click('#notices [data-reload]');
   assert.equal($('#desk').hidden,true);
   assert.equal($('#notices').textContent,'');
+});
+
+test('From online family to private mail with setup, confirmation and an empty broadcast form on return',async t=>{
+  let ready = false;
+  const user = {...counts.online[1],familyId:8};
+  const {$,calls,click,window,fill} = await open(t,{overview:{...counts,online:[user]},mutate:body=>{
+    if (body.action === 'notices.letters.setup') ready = true;
+    if (body.action === 'notices.letters.send') return ok({ready,items:[{...body.draft,id:1,publishedAt:100}]});
+    return ok({ready,items:[]});
+  }});
+  let current = 0;
+  window.eval(read('scripts/studio-notices.js'));
+  window.BukwoshaStudioPanels.passes = () => ({
+    load(id){ current = id; },reset(){},dirty:()=>false,busy:()=>false,
+  });
+  await click('#live-rows button');
+  assert.equal(current,8);
+  $('#passes').dispatchEvent(new window.CustomEvent('studio:letter',{detail:{id:8}}));
+  await tick();
+  assert.ok($('#notices .notice-grid').hidden);
+  assert.equal(calls.at(-1).body.action,'notices.letters.list');
+  await click('#notices [data-connect]');
+  assert.ok(!$('#notices .notice-grid').hidden);
+  fill('#notices [name=title]','Одна семья');
+  fill('#notices [name=body]','Только для вас');
+  window.confirm = () => false;
+  await click('#notices [type=submit]');
+  assert.equal(calls.at(-1).body.action,'notices.letters.setup');
+  window.confirm = () => true;
+  await click('#notices [type=submit]');
+  assert.equal(calls.at(-1).body.action,'notices.letters.send');
+  assert.equal(calls.at(-1).body.targetId,8);
+  assert.match($('#notices article').textContent,/Только для вас/);
+  await click('#notices article button');
+  assert.deepEqual(calls.at(-1).body,{action:'notices.letters.recall',targetId:8,id:1});
+  await click('#notices [data-broadcast]');
+  assert.deepEqual(calls.at(-1).body,{action:'notices.list'});
+  assert.equal($('#notices [name=body]').value,'');
+  assert.equal($('#notices [data-recipient]').hidden,true);
 });
 
 test('Owner sees a filtered activity list, with CSRF and no HTML from visitor labels',async t=>{
