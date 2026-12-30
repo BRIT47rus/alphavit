@@ -10,5 +10,8 @@ return [
     'session_domain' => '.bukwosha.ru',
     // Verified integer IDs from bukwosha_auth_users.id. An empty list keeps submissions closed.
     'council_moderator_ids' => [],
+    // Import studio.sql before enabling. Use verified local integer IDs, never Yandex IDs.
+    'site_admin_ids' => [],
+    'presence_enabled' => false,
     'registration_mail_to' => 'bukwosha@mail.ru', // Optional. Set to '' to disable first-login mail.
 ];
