@@ -9,9 +9,10 @@ export function ambience(ctx){
  const paint=win.getContext('2d'),texture=new T.CanvasTexture(win);texture.colorSpace=T.SRGBColorSpace;
  const pane=new T.Mesh(new T.PlaneGeometry(2.294,1.816),new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false}));
  sky.add(pane);
- const dust=new T.BufferGeometry(),dots=new Float32Array(126);
+ const dust=new T.BufferGeometry(),dots=new Float32Array(126),colors=new Float32Array(42*4).fill(1);
  dust.setAttribute('position',new T.BufferAttribute(dots,3));
- const light=new T.Points(dust,new T.PointsMaterial({color:0xfff0a8,size:.041,transparent:true,opacity:.811,depthWrite:false}));
+ dust.setAttribute('color',new T.BufferAttribute(colors,4));
+ const light=new T.Points(dust,new T.PointsMaterial({color:0xfff2ae,vertexColors:true,transparent:true,toneMapped:false,depthWrite:false}));
  light.frustumCulled=false;room.group.add(light);
  const dream=group(world.scene),cloud=group(dream);
  for(let i=0;i<6;i++)ball(cloud,white,.49*cos(i*1.047),.261*sin(i*1.047),0,.41,.327,.122);
@@ -31,7 +32,7 @@ export function ambience(ctx){
    const obj=new T.Mesh(geo,mat);obj.position.set(-2.51,3.763-i*.26,-2.681);obj.rotation.y=.72;
    aurora.add(obj);return pos
  });
- let shine=0,wet=0,pet=0,clock=0,hide=0,invite=0,wasSleep=false;
+ let shine=0,wet=0,pet=0,clock=0;
  const sunny=group(hall);sunny.userData.interactive='sun';
  const spot=ball(sunny,0xffef99,0,.067,0,.211,.017,.162);spot.material=new T.MeshBasicMaterial({color:0xffed96});
  star(sunny,0,.094,0,.129,ivory).rotation.x=-PI/2;
@@ -149,8 +150,6 @@ export function ambience(ctx){
  function tick(dt,t,calm){
    const z=zone(),out=z==='garden',slow=gentle.matches?0:t;
    wet=Math.max(0,wet-dt);if(z==='bath'||out&&life.weather==='rain')wet=8;
-   if(cat.sleeping)wasSleep=true;
-   else if(wasSleep){wasSleep=false;if(calm&&cat.state==='idle')cat.gesture('Stretch')}
    shine=Math.max(0,shine-dt);pet=Math.max(0,pet-dt);
    if(pet>0&&calm){cat.gaze={x:.65*sin(pet*5),y:-.48};cat.petLove=pet}
    else{if(cat.petLove>0&&calm)cat.gaze=null;cat.petLove=0}
@@ -185,23 +184,20 @@ export function ambience(ctx){
    }
    light.visible=room.sun.visible&&!gentle.matches;
    if(light.visible){
-     for(let i=0;i<dots.length;i+=3){
-       const y=(i*.373+t*.153)%2.86;dots[i]=.244+(i%13)*.116+.34*sin(t+i);dots[i+1]=y;dots[i+2]=.331-y*1.206+.59*sin(i+t*.45)
+     // В ортокамере размер Points задаётся в пикселях. Пылинки появляются
+     // внутри двух полос света и исчезают, не перескакивая через подоконник.
+     light.material.size=Math.min(3,1.58*world.camera.zoom);
+     light.material.opacity=Math.min(1,2*(room.sun.material?.opacity??.37));
+     for(let n=0;n<colors.length/4;n++){
+       const h=n%2?2.12:3.08,d=(n*.631+t*(.031+n%7*.002))%1;
+       const y=d*h,i=n*3;
+       dots[i]=-.48+(n*47%101)*.0205-.42*y+.073*sin(t+n);
+       dots[i+1]=h-y;dots[i+2]=-3.76+1.33*y+.22*sin(n+t*.45);
+       colors[4*n+3]=sin(PI*d)*(.67+.29*sin(n+t*1.23));
      }
-     dust.attributes.position.needsUpdate=true
+     dust.attributes.position.needsUpdate=dust.attributes.color.needsUpdate=true
    }
    if(z==='bath')reflect(t);
-   if(!calm||cat.state!=='idle'||cat.sleeping||cat.habit||cat.bedtime||gentle.matches)return;
-   invite+=dt;
-   if(invite>24&&z==='hall'){
-     invite=0;
-     if(hide++%2===0&&sunny.visible)playSun();
-     else{
-       cat.moveTo(2.68,-2.18,{speed:1.877,faceYaw:.66}).then(ok=>{
-         if(ok&&zone()==='hall')bubble('Ку-ку! Найди меня!',2700)
-       })
-     }
-   }
  }
  return {tick,touch,sunny,foot,dream,love(){pet=1.98},aurora(){shine=90;life.choose('time','night');ctx.travel('garden');tip('Северное сияние над садом')}}
 }

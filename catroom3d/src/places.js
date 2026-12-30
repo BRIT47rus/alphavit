@@ -50,8 +50,9 @@ export function buildPlaces(room,yard){
   }
   for(const g of Object.values(areas))g.children.forEach(child=>child.userData.noHit=true);
   for(const g of Object.values(areas))target(g,'activity');
-  // The TV sits below the movable bookshelf when that gift has been unlocked.
-  const tv=target(group(areas.hall,-3.78,.92,2.40),'cinema');
+  // Между призами и шкафом, под полкой и выше лежанки.
+  const tv=target(group(areas.hall,-3.82,1.50,1.73),'cinema');
+  tv.scale.setScalar(.74);
   tv.name='Cinema';
   tv.rotation.y=Math.PI/2;
   const poster=document.createElement('canvas');
@@ -96,8 +97,9 @@ export function buildPlaces(room,yard){
   for(let i=0;i<7;i++)ball(bed,cream,.8+i*.32,1.068,-2.56+.51*Math.sin(2*i),.095,.015,.095);
   const lamp=group(home,-3.06,0,-1.24);
   box(lamp,wood,0,.09,0,.58,.17,.58);box(lamp,gold,0,.65,0,.11,1.2,.11);
-  mesh(lamp,gold,new T.CylinderGeometry(.28,.5,.59,20),0,1.33,0);
-  put(lamp,new T.PointLight(0xffb345,3,3),0,1.15,.35);
+  const shade=mesh(lamp,gold,new T.CylinderGeometry(.28,.5,.59,20),0,1.33,0);
+  shade.material=shade.material.clone();shade.material.emissive.setHex(0xffbf57);
+  const lampLight=put(lamp,new T.PointLight(0xffb345,3,3),0,1.15,.35);
   const games=areas.games;
   for(let i=0;i<4;i++)for(let j=0;j<4-i;j++)box(games,[pink,mint,gold,blue][(i+j)%4],.4+(j+i*.5)*.64,.31+i*.62,-2.78,.61,.61,.61);
   const bear=group(games,-2.86,0,0);
@@ -158,6 +160,10 @@ export function buildPlaces(room,yard){
   for(let i=0;i<8;i++)ball(petals,gold,.24*Math.cos(i*.785),.24*Math.sin(i*.785),0,.147);
   ball(petals,wood,0,0,.08,.19);
   const details=furnish({areas,group,ball,box,mesh,bear,garden,sand,plot});
+  const lampHalo=put(lamp,new T.Sprite(new T.SpriteMaterial({
+    map:details.haloMap,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false
+  })),0,1.29,0);
+  lampHalo.scale.set(2.4,2.4,1);lampHalo.userData.noHit=true;
   let stage=read('seed',0),ride='',elapsed=0;
   function grow(plant){
     if(plant&&stage!==0&&stage!==4)return false;
@@ -165,9 +171,14 @@ export function buildPlaces(room,yard){
     stage=plant?1:stage+1;write('seed',stage);return true
   }
   function stop(cat){if(ride){if(ride==='swing')cat.group.position.z=.53;cat.group.position.y=.026;seat.rotation.x=0;ride='';cat.idleTime=0}}
-  function tick(dt,t,cat,out){
+  function tick(dt,t,cat,out,dreaming,twilight=cat.night?1:0){
     if(current==='hall'&&!out)gallery.tick(dt);
-    details.tick(t,dt,current,out,cat.night);
+    details.tick(t,dt,current,out,twilight,dreaming);
+    if(lamp.visible&&!out){
+      lampLight.intensity=.24+twilight*2.9;
+      shade.material.emissiveIntensity=.08+twilight*1.14;
+      lampHalo.visible=twilight>.01;lampHalo.material.opacity=twilight*.86;
+    }
     if(current==='bath')bubbles.forEach((b,i)=>b.position.y=1+((t*.46+i*.72)%1.9));
     if(!out)return;
     flower.visible=stage>0;flower.scale.setScalar(stage/4);petals.visible=stage===4;

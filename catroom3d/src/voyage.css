@@ -32,8 +32,7 @@ dialog.voyage::backdrop{background:#251d416e;backdrop-filter:blur(5px)}
 .voyageGrid [data-locked] small{color:#835438}.voyageGrid [data-locked]{background:#fff3dc}
 .voyageGrid [aria-pressed=true] small{color:white}
 .voyageGrid b{font-size:16px}
-#toAtlas{background:#e2d5ff}
-body:is(.travelling,.arranging) :is(.places,#hint,#hudDock,#hudTop,#viewResetBtn){display:none!important}
+body:is(.travelling,.arranging) :is(#hudDock,#hudTop){display:none!important}
 body.travelling{background:radial-gradient(ellipse at 50% 70%,#ffe8b7,#ace9ee)}
 body.trip-night{background:linear-gradient(#292357,#716dc0 68%,#f1b3c2)}
 #travelHud:not([hidden]),#editBar:not([hidden]){position:absolute;inset:0;z-index:91;display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none;padding:max(8px,env(safe-area-inset-top)) 6px max(12px,env(safe-area-inset-bottom))}

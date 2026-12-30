@@ -1,6 +1,7 @@
 import {suits} from './passport.js';
 import {outfit,bib} from './craft.js';
 import {makePaws} from './softpaws.js';
+import {refineGrooming, sweep} from './grooming.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ROOM_LAYOUT, createSoftShadowTexture } from './room.js';
@@ -49,6 +50,7 @@ const MODEL_SLOT_POSITIONS = Object.freeze({
 
 const MODEL_TARGET_HEIGHT = 1.7;
 const TAU = Math.PI * 2;
+const TOUCH_GESTURES = Object.freeze({ear: 'Curious', belly: 'Laugh', tail: 'Proud'});
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -627,7 +629,15 @@ export class Cat {
 
     // Скины с анимацией костей могут выйти за исходный bounding box — не отсекаем.
     source.traverse((obj) => {
-      if (obj.isSkinnedMesh) obj.frustumCulled = false;
+      if (obj.isSkinnedMesh) {
+        obj.frustumCulled = false;
+        // После нормализации raycast использует границы неподвижной модели.
+        // Дать кончику хвоста место для взмаха, не пересчитывая все вершины в каждом кадре.
+        if (obj.boundingBox && obj.skeleton.bones.some(bone => bone.name === 'Tail1')) {
+          obj.boundingBox.expandByScalar(.3 * invScale);
+          obj.boundingSphere = obj.boundingBox.getBoundingSphere(new THREE.Sphere());
+        }
+      }
       // The textured muzzle and the raised nose share the same expressions.
       if (obj.morphTargetDictionary?.Smile != null) this._faces.push(obj);
     });
@@ -651,6 +661,7 @@ export class Cat {
     if (gltf.animations?.length) {
       this.mixer = new THREE.AnimationMixer(source);
       gltf.animations.forEach((clip) => {
+        refineGrooming(source, clip);
         if (clip.name === 'Catch' && this._ball) raiseToss(clip, this._ball);
         if (clip.tracks.some(track => track.name.endsWith('.morphTargetInfluences'))) {
           this._expressive.add(clip.name);
@@ -863,6 +874,49 @@ export class Cat {
     return this._expressive?.has(name)??false;
   }
 
+  /** Область реального попадания. Касание рядом с котом остаётся обычным поглаживанием. */
+  touchPart(hit) {
+    if (!hit?.object || !hit.point) return null;
+    const {object, point, face, barycoord} = hit;
+    for (let node = object; node && node !== this.group; node = node.parent) {
+      if (node === this.rig?.earL || node === this.rig?.earR || /^Ear[LR]$/.test(node.name)) return 'ear';
+      if (node === this.rig?.tailSegments[0]) return 'tail';
+      if (node === this.rig?.body) return node.worldToLocal(point.clone()).z > .1 ? 'belly' : null;
+      if (node.name === 'SilkChest') return 'belly';
+    }
+
+    // У V5 тело, уши и хвост сшиты в одну сетку. Веса треугольника следуют
+    // за позой котёнка при любом ракурсе, в том числе когда хвост перед лапой.
+    if (!object.isSkinnedMesh || !face || !barycoord) return null;
+    const {skinIndex, skinWeight} = object.geometry.attributes;
+    let tail = 0, ear = 0, torso = 0;
+    for (const [vertex, fraction] of [[face.a,barycoord.x],[face.b,barycoord.y],[face.c,barycoord.z]]) {
+      for (let i = 0; i < skinWeight.itemSize; i++) {
+        const weight = skinWeight.getComponent(vertex, i) * fraction;
+        if (!weight) continue;
+        const name = object.skeleton.bones[skinIndex.getComponent(vertex, i)].name;
+        if (name.startsWith('Tail')) tail += weight;
+        if (/^Ear[LR]$/.test(name)) ear += weight;
+        if (name === 'Spine' || name === 'Hips' || name === 'Chest') torso += weight;
+      }
+    }
+    if (tail > .4) return 'tail';
+    if (ear > .3) return 'ear';
+    // В основании уха мех привязан к голове. Координаты относительно кости,
+    // а не экрана, отделяют его от лба и животик от спинки.
+    const head = this._head?.worldToLocal(point.clone());
+    if (head && head.y > .29 && Math.abs(head.x) > .27) return 'ear';
+    const spine = object.skeleton.getBoneByName('Spine');
+    if (torso > .32 && spine && spine.worldToLocal(point.clone()).z > .1) return 'belly';
+    return null;
+  }
+
+  reactToTouch(part) {
+    const name = TOUCH_GESTURES[part];
+    if (!name || !this.rig) return this.react(name || 'Hug');
+    if (!this._reduced.matches && !this.hug && !this.bedtime) this.gesture(name);
+  }
+
   /** Одно движение до конца клипа либо до следующего действия ребёнка. */
   gesture(name){
     if(!this.sleeping&&this.state==='idle'){
@@ -870,7 +924,8 @@ export class Cat {
       this.jump=null;
       this.happyTime=0;
       this.habit=name;
-      this.habitTime=this.hasGesture(name)?this._clips.get(name).duration:2.46;
+      const still=this._reduced.matches && (name==='Wash'||name==='Stretch');
+      this.habitTime=still ? 1.15 : this._clips.get(name)?.duration ?? 2.46;
       if(this._activeActionName===name)this._activeAction.reset();
     }
   }
@@ -1020,7 +1075,7 @@ export class Cat {
       if (this.idleTime > (this.night?5:12) && !this._outing) {
         this._outing = true;
         this.state = 'walk';
-        this._move = { x: .55, z: -2.25, speed: 1.65, autonomous: true, faceYaw: Math.PI };
+        this._move = { x: .55, z: -2.25, speed: 1.65, autonomous: true, watchWindow: true, faceYaw: Math.PI };
       } else if (this.idleTime > (this.night?10:29) && Math.hypot(this.group.position.x-this.bed.x,this.group.position.z-this.bed.z)>.1) {
         this.state = 'walk';
         this._move = { ...this.bed, speed: 1.85, autonomous: true, faceYaw: 1.05 };
@@ -1084,6 +1139,7 @@ export class Cat {
         once=wanted==='Curl';
       } else if(this.habit){
         wanted=this.habit;once=true;
+        if(this._reduced.matches&&(wanted==='Wash'||wanted==='Stretch'))timeScale=0;
       } else if (this._sad) {
         wanted = 'Sad';
       }
@@ -1092,10 +1148,12 @@ export class Cat {
         if (once) {
           // Eat — одноразовый: перезапускаем только при входе в состояние еды.
           if (this._activeActionName !== clipName) {
-            this._activateAction(clipName, 0.12, { once: true, timeScale });
+            const waking = wanted==='Stretch' && (this._activeActionName==='Sleep'||this._activeActionName==='Curl');
+            this._activateAction(clipName, waking ? .48 : .12, { once: true, timeScale });
           } else {
             this._activeAction?.setEffectiveTimeScale(timeScale);
           }
+          if (!timeScale) this._activeAction.time = wanted==='Wash' ? .74 : 1.52;
         } else if (this._activeActionName !== clipName) {
           const waking=this._activeActionName==='Sleep'||this._activeActionName==='Curl';
           this._activateAction(clipName,waking?.48:.2,{timeScale});
@@ -1109,7 +1167,9 @@ export class Cat {
     const expressive=this.hasGesture(this._activeActionName);
     if(this._ball)this._ball.visible=this._activeActionName==='Catch'&&this._activeAction.getEffectiveWeight()>.99;
     if(this._forelock)this._forelock.visible=!this.equipped.head||this.sleeping;
-    const yawn=this.habit==='Stretch'?Math.sin(Math.PI*this.habitTime/2.46):0;
+    const poseTime=this._activeAction?.time ?? (this._reduced.matches ? .74 : 2.46-this.habitTime);
+    const yawn=this.habit==='Stretch'?Math.sin(Math.PI*poseTime/2.5):0;
+    const wipe=this.habit==='Wash'?sweep(poseTime):0;
     if (!expressive&&this._face) for(const face of this._faces) {
       const weights = face.morphTargetInfluences;
       const keys = face.morphTargetDictionary;
@@ -1141,7 +1201,7 @@ export class Cat {
 
     // Веки GLB-модели (якоря Eye_L / Eye_R): моргание и закрытые глаза во сне.
     if (this._lids.length) {
-      const expression = this.petLove>.15?.93:yawn>.1?yawn*.94:this.habit==='Wash'?.46:happy ? .52 : eating ? .32 : this._sad ? .17 : 0;
+      const expression = this.petLove>.15?.93:yawn>.1?yawn*.94:this.habit==='Wash'?.21+.77*wipe:happy ? .52 : eating ? .32 : this._sad ? .17 : 0;
       this._squint = damp(this._squint || 0, expression, 10, safeDt);
       this._sleepEyes=damp(this._sleepEyes||0,this.sleeping?1:0,5,safeDt);
       const blink=expressive&&this._fittedLids ? this._face?.morphTargetInfluences[this._face.morphTargetDictionary.Lids]??0 : blinkAmount;
@@ -1192,8 +1252,13 @@ export class Cat {
     if (this.procedural && rig) {
       const breath = Math.sin(t * 2.2);
       const walkPhase = t * 13;
+      const stroke = this.habit && !this._reduced.matches ? Math.sin(Math.PI * this.habitTime / 2.46) : 0;
+      const listen = this.habit === 'Curious' ? stroke : 0;
+      const giggle = this.habit === 'Laugh' ? stroke : 0;
+      const swish = this.habit === 'Proud' ? stroke : 0;
 
       rig.body.scale.set(1 + 0.018 * breath, 1 + 0.012 * breath, 1 + 0.018 * breath);
+      rig.body.scale.y += giggle * .07 * Math.sin(t * 12);
       rig.haunchL.scale.set(1, 1 + 0.012 * breath, 1);
       rig.haunchR.scale.set(1, 1 + 0.012 * breath, 1);
 
@@ -1201,7 +1266,7 @@ export class Cat {
       const baseX = walking ? 0.04 : happy ? -0.05 : sad ? .18 : 0;
       let targetX = baseX;
       let targetY = Math.sin(t * 0.7) * 0.05;
-      let targetZ = Math.sin(t * 0.9) * 0.025;
+      let targetZ = Math.sin(t * 0.9) * 0.025 + .24 * listen + .11 * giggle * Math.sin(t * 8);
       let targetHeadY = HEAD_ANCHOR_POS.y + breath * 0.012;
 
       if (happy && !eating) {
@@ -1230,7 +1295,7 @@ export class Cat {
       rig.headGroup.position.y = damp(rig.headGroup.position.y, targetHeadY, 12, safeDt);
 
       // Уши.
-      const earRest = rig.earRestZ ?? 0.23;
+      const earRest = (rig.earRestZ ?? 0.23) - listen * .24;
       rig.earL.rotation.z = damp(rig.earL.rotation.z, earRest + twitch + (happy ? Math.sin(t * 9) * 0.03 : 0), 14, safeDt);
       rig.earR.rotation.z = damp(rig.earR.rotation.z, -earRest - twitch - (happy ? Math.sin(t * 9 + 0.4) * 0.03 : 0), 14, safeDt);
 
@@ -1261,7 +1326,7 @@ export class Cat {
 
       // Хвост ходит волной; при ходьбе и радости — быстрее.
       const tailSpeed = walking ? 5.4 : (happy ? 5.6 : (eating ? 3.6 : 2.0));
-      const tailAmp = walking ? 0.15 : (happy ? 0.12 : 0.078);
+      const tailAmp = walking ? 0.15 : (happy ? 0.12 : 0.078 + .13 * swish);
       rig.tailSegments.forEach((seg, i) => {
         const pose = rig.tailPose[i];
         const sway = Math.sin(t * tailSpeed - i * 0.58);

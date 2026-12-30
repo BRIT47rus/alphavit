@@ -1,8 +1,15 @@
 import {makeWalk} from './walk.js';
 import {homeCinema} from './cinema.js';
+import {createCuriosity} from './curiosity.js';
+import {createBallOffer,offerDistance} from './offer-ball.js';
+import {createPeekaboo,hidingPlaces} from './peekaboo.js';
+import {createPerch} from './perch.js';
+import {createWindowWatch} from './window-watch.js';
+import {createWishes} from './wishes.js';
+import {wireRoomMenu, labelAction} from './room-menu.js';
 import {readingPet,prizeIcon,readerPrizes,readingKey,readingRank} from './reader-pet.js';
 import {meet,greeting} from './pet-memory.js';
-import {welcomeSteps,takeStep,curtainGone} from './arrival.js';
+import {welcomeSteps,takeStep,curtainGone,enterByDoor} from './arrival.js';
 import {buildAtlas} from './atlas.js';
 import {createPost} from './mailroom.js';
 import {newParcelWaiting,rememberParcels} from './site-post.js';
@@ -119,13 +126,6 @@ const PET_PHRASES = Object.freeze([
   'Мур-мур-мур! 🐾',
   'Обожаю, когда гладят! ✨',
   'Ещё немножко, пожалуйста! 😻',
-]);
-
-const BOWL_PHRASES = Object.freeze([
-  'Мяу! Бегу к мисочке! 🐾',
-  'Мурр, я слышу миску! 🥣',
-  'Мяу-мяу! Уже иду! 🐱',
-  'Вкусненькое? Бегу! 🏃',
 ]);
 
 const TOY_PHRASES = Object.freeze([
@@ -719,7 +719,8 @@ function launchFlight(btn, foodId) {
     });
     fxGroup.add(mesh);
 
-    const rect = btn.getBoundingClientRect();
+    // Обед с кнопки на кухне тоже начинается внизу, даже если еда скрыта.
+    const rect = (btn.offsetWidth ? btn : byId('careBtn')).getBoundingClientRect();
     const startPx = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     const endWorld = new THREE.Vector3(ROOM_LAYOUT.bowl.x, ROOM_LAYOUT.bowl.topY + 0.3, ROOM_LAYOUT.bowl.z);
     const sign = Math.random() < 0.5 ? -1 : 1;
@@ -809,23 +810,21 @@ function hideBubble() {
 function positionBubble() {
   if (!cat) return;
   cat.getHeadWorldPosition(tmpHead);
-  tmpHead.y += 0.38;
+  tmpHead.y += state.equipped.head ? .76 : .48;
   const p = worldToScreen(tmpHead);
   const w = window.innerWidth;
   const closeUp=document.body.classList.contains('show-post');
   const h = window.innerHeight;
   const topRect = hudTop.getBoundingClientRect();
-  const dockRect = hudDock.getBoundingClientRect();
   const bw = catBubble.offsetWidth || 170;
   const bh = catBubble.offsetHeight || 42;
 
   const half = Math.min(bw / 2, w / 2 - 8);
   const x = clamp(p.x, half + 8, Math.max(half + 8, w - half - 8));
 
-  const top = w<=760 && w<=h && !closeUp ? document.querySelector('.places').getBoundingClientRect().bottom : topRect.bottom;
-  const minY = Math.min(h - bh - 8, (closeUp?61:top) + bh + 14);
-  const maxY = Math.max(minY, (closeUp?h-68:dockRect.top) - 12);
-  const y = clamp(p.y, minY, maxY);
+  const minY = Math.min(h - bh - 8, (closeUp?61:topRect.bottom) + bh + 14);
+  const maxY = Math.max(minY, h - (closeUp?68:dockH) - 12);
+  const y = clamp(p.y - 6, minY, maxY);
 
   catBubble.style.setProperty('--bx', `${x.toFixed(1)}px`);
   catBubble.style.setProperty('--by', `${y.toFixed(1)}px`);
@@ -903,10 +902,12 @@ function renderAllHud() {
 }
 
 let layoutQueued = false;
+let dockH = 0;
 
 function layoutHud() {
   layoutQueued = false;
   if (!hudTop || !hudDock || !world) return;
+  if(wishes?.active){world.setInsets({normal:true,top:25,bottom:36});return}
   if(document.body.classList.contains('travelling')){world.setInsets({top:96,bottom:112});return}
   if(document.body.classList.contains('arranging')){world.setInsets({top:82,bottom:174});return}
   if(document.body.classList.contains('show-post')){world.setInsets({top:65,bottom:72});return}
@@ -914,15 +915,16 @@ function layoutHud() {
   const topRect = hudTop.getBoundingClientRect();
   const dockRect = hudDock.getBoundingClientRect();
   const topH = Math.round(Math.max(0, topRect.bottom));
-  const dockH = Math.round(Math.max(0, h - dockRect.top));
+  const side = getComputedStyle(hudDock).getPropertyValue('--side-menu') === '1';
+  dockH = Math.round(Math.max(0, side ? 0 : h - dockRect.top));
   document.documentElement.style.setProperty('--top-h', `${topH}px`);
   document.documentElement.style.setProperty('--dock-h', `${dockH}px`);
   world.setInsets({
     normal:true,
-    top: Math.round(innerWidth<=760&&(innerHeight>560||innerHeight>=innerWidth)?document.querySelector('.places').getBoundingClientRect().bottom+3:topRect.bottom+6),
-    bottom: Math.round(h - dockRect.top + 6),
+    home:!outdoors && area==='hall',
+    top: topH + (h > 560 ? 20 : 10),
+    bottom: dockH + 6,
   });
-  viewResetBtn.style.bottom = `${Math.round(h - dockRect.top + 12)}px`;
 }
 
 function scheduleLayoutHud() {
@@ -931,13 +933,18 @@ function scheduleLayoutHud() {
   window.requestAnimationFrame(layoutHud);
 }
 
-function markInteracted(keepWalk=false) {
+function markInteracted(keepWalk=false,keepBall=false) {
+  washAfterMeal=false;
+  perch?.cancel();
+  windowWatch?.cancel();
+  if(keepWalk!==true)wishes?.stop();
+  world.releaseDetail(reduced.matches);
   world.endTrick(reduced.matches);
-  stopWelcome();
+  stopWelcome(keepBall);
   if(keepWalk!==true)walk?.cancel();
   places?.stop(cat);habitClock=0;if(cat)cat.habit=null;
-  quietTime=0;bringing=false;
-  if(sleepClose){world.resetCamera(false);sleepClose=false}
+  quietTime=0;
+  if(sleepClose){world.resetCamera(reduced.matches);sleepClose=false}
   if(cat)cat.bedtime=false;
   cat?.wake?.();
   if (hasInteracted) return;
@@ -947,6 +954,7 @@ function markInteracted(keepWalk=false) {
 
 function setDockBusy(on) {
   hudDock.classList.toggle('is-busy', Boolean(on));
+  for (const button of hudDock.querySelectorAll('section button')) button.disabled = on;
 }
 
 /* ------------------------------------------------------------------ */
@@ -971,6 +979,24 @@ function setEquipped(slot, itemId) {
   renderDressButtons();
 }
 
+function inspectRoom(name, panel = null, seconds = 0) {
+  if (reduced.matches || outdoors || area !== 'hall' || wishes?.active || mail?.active || atlas?.occupied) return;
+  const point = new THREE.Vector3();
+  if (name === 'kitten') point.copy(cat.group.position).setY(1.05 + cat.motion.position.y);
+  if (name === 'perch') point.set(3.1, 2.25, -2.29);
+  if (name === 'window') point.set(.56, 1.93, -2.95);
+  if (name === 'wardrobe') room.wardrobe.localToWorld(point.set(.38, 1.4, .26));
+  if (name === 'toybox') room.toybox.localToWorld(point.set(0, .61, .07));
+  if (name === 'bowl') {
+    const {catAtBowl, bowl} = ROOM_LAYOUT;
+    const kitten = panel && cat.group.position.distanceToSquared(room.bowlGroup.position)<12
+      ? cat.group.position : catAtBowl;
+    point.set((bowl.x + kitten.x) / 2, .82, (bowl.z + kitten.z) / 2);
+  }
+  world.focusDetail(name, point, panel, seconds);
+}
+
+let washAfterMeal=false;
 async function handleFood(foodId, btn) {
   if (busy) return;
   if(catching)return;
@@ -985,13 +1011,13 @@ async function handleFood(foodId, btn) {
   btn.classList.add('is-flying');
   audio.pop(food.pitch);
 
-  const pos = cat.group.position;
   const target = ROOM_LAYOUT.catAtBowl;
-  const faceYaw = Math.atan2(ROOM_LAYOUT.bowl.x - pos.x, ROOM_LAYOUT.bowl.z - pos.z);
+  const faceYaw = Math.atan2(ROOM_LAYOUT.bowl.x - target.x, ROOM_LAYOUT.bowl.z - target.z);
 
   try {
     const movePromise = cat.moveTo(target.x, target.z, { speed: 3.2, faceYaw });
     const flightPromise = launchFlight(btn, foodId);
+    inspectRoom('bowl', null, 2.85);
     await Promise.all([flightPromise, movePromise]);
     if (busy === false) return;
 
@@ -1002,6 +1028,7 @@ async function handleFood(foodId, btn) {
     audio.chomp(1.3);
     showBubble(pick(food.sounds), 1400);
     await cat.eat(1.3);
+    cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
 
     earn('bowl');
     const prevSatiety = state.satiety;
@@ -1023,6 +1050,7 @@ async function handleFood(foodId, btn) {
     }
 
     cat.react(satietyGain > 0 ? 'Joy' : 'Shy', satietyGain > 0 ? 1 : 0.7);
+    washAfterMeal = !reduced.matches;
     const head = cat.getHeadWorldPosition(new THREE.Vector3());
     spawnHearts(head, 4);
     if (satietyGain > 0) spawnStars(head, 6);
@@ -1041,24 +1069,17 @@ function handleBowl() {
   if (!cat || busy) return;
   markInteracted();
   stopToyPlay();
+  hideBubble();
+  roomMenuUI.open('careBtn');
+  inspectRoom('bowl', byId('actionTray'));
+  room.bounceBowl();
   audio.meow();
-
-  const target = ROOM_LAYOUT.catAtBowl;
-  const pos = cat.group.position;
-  const faceYaw = Math.atan2(ROOM_LAYOUT.bowl.x - pos.x, ROOM_LAYOUT.bowl.z - pos.z);
-  const atBowl = Math.hypot(target.x - pos.x, target.z - pos.z) < 0.08;
-
-  if (atBowl) {
-    cat.faceYaw(faceYaw);
-    showBubble('Мяу! Я уже у мисочки! 🐾', 1500);
-    return;
-  }
-  cat.moveTo(target.x, target.z, { speed: 3.0, faceYaw });
-  showBubble(pick(BOWL_PHRASES), 1500);
 }
 
-function handlePet() {
+function handlePet(hit,found=false) {
   if (!cat) return;
+  const waking = cat.sleeping;
+  const part=cat.touchPart(hit);
   const welcome=greeting(read(readingKey));
   meet(true);
   markInteracted();
@@ -1066,7 +1087,12 @@ function handlePet() {
   audio.purr();
   earn('mobile');
   cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
-  cat.react('Hug');
+  if (waking) stretchAfterSleep();
+  else {
+    if(found)cat.react('Laugh');
+    else cat.reactToTouch(part);
+    inspectRoom('kitten', null, 2.75);
+  }
 
   const head = cat.getHeadWorldPosition(new THREE.Vector3());
   spawnHearts(head, 7);
@@ -1075,7 +1101,8 @@ function handlePet() {
   state.mood = clamp(state.mood + 6, 0, 100);
   saveState();
   renderMeters({ bumpMood: true });
-  showBubble(welcome.stage&&welcome.stroked?welcome.reply:pick(PET_PHRASES), 1800);
+  const reply=found?'Ку-ку! Вот я! 😸':{ear:'Мур-р, за ушком!',belly:'Щекотно! 😸',tail:'Вот мой хвостик!'}[part];
+  showBubble(reply || (welcome.stage&&welcome.stroked?welcome.reply:pick(PET_PHRASES)), 1800);
 }
 
 function handleDress(btn) {
@@ -1088,6 +1115,8 @@ function handleDress(btn) {
   const isOn = state.equipped[slot] === itemId;
   const next = isOn ? null : itemId;
   setEquipped(slot, next);
+  cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
+  inspectRoom('kitten', null, 2.75);
 
   const head = cat.getHeadWorldPosition(new THREE.Vector3());
   if (next) {
@@ -1218,7 +1247,7 @@ function pickInteractive(clientX, clientY) {
   camera.updateMatrixWorld();
   raycaster.setFromCamera(pointerNdc, camera);
   const targets=outdoors?[...yard.outside,...places.targets,cat.group,yard.butterfly]:
-    [places.door,places.areas[area],cat.group,...(room.bowlGroup.visible?[room.bowlHit]:[]),...(area==='hall'?yard.inside:[])];
+    [places.door,room.clock,places.areas[area],cat.group,...(room.bowlGroup.visible?[room.bowlHit]:[]),...(area==='hall'?yard.inside:[])];
   if(mail?.dock.visible)targets.push(mail.dock);
   if(atlas)targets.push(...atlas.targets);
   if(walk)targets.push(...walk.targets);
@@ -1237,18 +1266,47 @@ function pickInteractive(clientX, clientY) {
       node = node.parent;
     }
   }
+  // На общем плане расширяем маленькие цели только над пустым местом.
+  const playingBall=curiosity?.offered||curiosity?.fetching;
+  if (!walk?.busy && getPxPerUnit() < (playingBall?70:48)) {
+    cat.getHeadWorldPosition(tmpHead);
+    tmpHead.y -= .49;
+    const center = worldToScreen(tmpHead);
+    const nearby=[['cat',center]];
+    if(!outdoors)nearby.push(['clock',worldToScreen(room.clock.position)]);
+    if(!outdoors&&area==='hall'){
+      if(playingBall)nearby.push(['roll',worldToScreen(rolling.ball.position)]);
+      nearby.push(['cinema',worldToScreen(places.tv.localToWorld(tmpHead.set(-.103,0,.158)))]);
+      nearby.push(['perch',worldToScreen(room.tower.localToWorld(tmpHead.set(0,1.52,0)))],
+        ['window',worldToScreen(tmpHead.set(.55,2.58,-3.84))]);
+      for(const [object,y,z] of [[room.wardrobe,.78,.34],[room.toybox,.61,.16],[room.bowlGroup,.46,0],[room.bed,.45,0]]){
+        nearby.push([object===room.bowlGroup?'bowl':object.userData.interactive,worldToScreen(object.localToWorld(tmpHead.set(0,y,z)))]);
+      }
+      for(const {obj} of walk.starters())nearby.push([obj.userData.interactive,worldToScreen(tmpHead.copy(obj.position).setY(.45))]);
+    }
+    let best=null,dist=Infinity;
+    for(const [id,p] of nearby){
+      const x=Math.abs(clientX-p.x),y=Math.abs(clientY-p.y);
+      if(x<=22&&y<=22&&x*x+y*y<dist){best=id;dist=x*x+y*y}
+    }
+    return best;
+  }
   return null;
 }
 
-function handleTap(clientX, clientY) {
+function handleTap(clientX, clientY,down) {
   const kind = pickInteractive(clientX, clientY);
   if(mail?.active){mail.touch(kind,raycaster);return}
   if(atlas?.occupied){atlas.touch(kind,raycaster);return}
   if(busy||catching||toyPointer.id!==null)return;
+  if(perch.active && (kind==='cat'||kind==='perch')){perch.descend();return}
+  if((kind==='roll'||down.ball)&&curiosity.offered){roll();return}
+  if(kind==='cat'&&down.wasHiding){handlePet(pickedHit,true);return}
+  if(wishes.touch(kind,clientX,clientY))return;
   if(walk?.touch(kind,raycaster,pickedHit))return;
-  runAction(kind)
+  runAction(kind,pickedHit)
 }
-function runAction(kind){
+function runAction(kind,hit){
   if(atlas?.touch(kind,raycaster))return;
   if(kind==='playPost')mail.play();
   else if(kind==='postbox')mail.open();
@@ -1262,6 +1320,9 @@ function runAction(kind){
   else if(kind==='cinema')cinema.show();
   else if(kind?.startsWith('premiere:'))cinema.show(Number(kind.slice(9)));
   else if(kind?.startsWith('myBook:'))cinema.readBook(Number(kind.slice(7)));
+  else if(kind==='clock'){
+    markInteracted();hideBubble();wardrobe('time');
+  }
   else if(kind==='activity')activity();
   else if(['swing','slide','sand','plant'].includes(kind))playground(kind);
   else if(kind==='water')waterGarden();
@@ -1277,7 +1338,18 @@ function runAction(kind){
   else if(kind?.startsWith('say:'))sayLetter(kind.slice(4));
   else if (kind === 'fly') catchFly();
   else if(kind==='roll') roll();
-  else if (kind === 'cat') handlePet();
+  else if(kind==='wardrobe'||kind==='toybox'){
+    markInteracted();stopToyPlay();hideBubble();
+    if(kind==='wardrobe'){
+      roomMenuUI.open('dressBtn');
+      inspectRoom(kind, byId('actionTray'));
+    }else{
+      walk.chooseToy(true);
+      if(byId('pickToy').open)inspectRoom(kind, byId('pickToy'));
+    }
+  }
+  else if(kind==='nap')restKitten();
+  else if (kind === 'cat') handlePet(hit);
   else if (kind === 'bowl') handleBowl();
 }
 
@@ -1351,11 +1423,20 @@ let hovering = false;
 let lastHoverAt = 0;
 
 function wireCanvas() {
+  // Тап уже обработан на pointerup. Не посылать следом синтетический
+  // клик на игрушку из только что открывшегося под пальцем окна.
+  canvas.addEventListener('touchend',event=>{
+    if(event.cancelable)event.preventDefault();
+  },{passive:false});
   canvas.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    if(pointerState||event.isPrimary===false){pointerState=null;canvas.classList.remove('is-dragging');return}
+    if(pointerState||event.isPrimary===false){
+      world.interruptFocus();pointerState=null;canvas.classList.remove('is-dragging');return
+    }
     pointerState = {
       id: event.pointerId,
+      ball: curiosity.offered&&pickInteractive(event.clientX,event.clientY)==='roll',
+      wasHiding: cat._activeActionName.startsWith('Peek'),
       x: event.clientX,
       y: event.clientY,
       moved: false,
@@ -1370,7 +1451,10 @@ function wireCanvas() {
     if (pointerState) {
       if (event.pointerId === pointerState.id) {
         const dist = Math.hypot(event.clientX - pointerState.x, event.clientY - pointerState.y);
-        if (dist > 9) pointerState.moved = true;
+        if (dist > 9 && !pointerState.moved) {
+          pointerState.moved = true;
+          world.interruptFocus();
+        }
       }
       return;
     }
@@ -1393,7 +1477,7 @@ function wireCanvas() {
     if (cancelled || down.moved||Math.hypot(event.clientX-down.x,event.clientY-down.y)>9) return;
     if (performance.now() - down.time > 700) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    handleTap(event.clientX, event.clientY);
+    handleTap(event.clientX, event.clientY,down);
   };
 
   canvas.addEventListener('pointerup', (event) => endPointer(event, false));
@@ -1458,7 +1542,7 @@ function onToyPointerUp(event) {
 }
 
 function onToyPointerDown(event) {
-  if (walk?.busy||atlas?.occupied||mail?.active||!toy || !cat || event.target !== canvas) return;
+  if (wishes?.active||walk?.busy||atlas?.occupied||mail?.active||!toy || !cat || event.target !== canvas) return;
   if (event.pointerType === 'mouse' && event.button !== 0) return;
   if (busy || toyPointer.id !== null) return;
   if (!setToyPointerNdc(event)) return;
@@ -1503,12 +1587,15 @@ function wireToy() {
   window.addEventListener('pointerdown', onToyPointerDown, true);
 }
 
+const earnedParcels=[];
 function earn(id) {
   const gift = gifts.find(item => item[0] === id);
   if (state.progress[id] >= gift[4]) return;
   if (++state.progress[id] === gift[4]) {
-      openParcel([gift]);
-    showToast('🎁 ' + gift[2] + ' — открой подарки!');
+    // Награда уже доступна. Не закрывать анимацию котёнка диалогом.
+    earnedParcels.push(gift);
+    starsPill.setAttribute('aria-label','Открыть новые подарки');
+    showToast('🎁 ' + gift[2]);
     starsPill.classList.add('has-gift');
     spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.84,0)), 5);
   }
@@ -1516,15 +1603,18 @@ function earn(id) {
   if (byId('collection').open) renderCollection();
 }
 
-let life,quietTime=0,greeted=false,bringing=false,tab='all',walkIndex=0;
+let life,quietTime=0,greeted=false,tab='all',walkIndex=0;
 const panel=()=>byId('collection');
-const buttons=[['all','Все'],['wear','Наряды'],['play','Игрушки'],['home','Комната'],['garden','Двор'],['weather','Погода'],['album','Память']];
+const times=[['morning','🌅','Утро'],['day','☀️','День'],['evening','🌇','Вечер'],['night','🌙','Ночь'],['auto','🕒','По часам']];
+const buttons=[['all','Все'],['wear','Наряды'],['play','Игры и трюки'],['home','Комната'],['garden','Двор'],['weather','Погода'],['album','Память']];
 const extras=[['cap','🧢','Кепка'],['crown','👑','Корона'],['bow','🎀','Бантик'],['daisy','🌼','Панама садовника']];
 function wardrobe(next='all'){
   if(busy||catching)return;
   world.endTrick(true);
-  stopToyPlay();tab=next;renderCollection();
-  starsPill.classList.remove('has-gift');
+  stopToyPlay();tab=next;
+  panel().querySelector('details').open=false;
+  renderCollection();
+  if(!earnedParcels.length)starsPill.classList.remove('has-gift');
   if(!panel().open)panel().showModal();
   world.setPaused(true);
   panel().scrollTop=0;
@@ -1552,12 +1642,46 @@ function remember(text,picture=false){
 }
 function renderCollection(){
   const tabs=byId('giftTabs'),list=byId('gifts');tabs.replaceChildren();list.replaceChildren();
+  panel().querySelector('details').hidden = tab==='time';
+  list.classList.toggle('time-options',tab==='time');
+  if(tab==='time'){
+    byId('giftTitle').textContent='Время суток';
+    for(const [id,icon,label] of times){
+      const option=tile(list,label,'',()=>{life.choose('time',id);panel().close()},(life.prefs.time||'auto')===id);
+      const pic=document.createElement('span');
+      pic.textContent=icon;pic.setAttribute('aria-hidden','true');
+      option.prepend(pic);
+    }
+    return;
+  }
   byId('giftTitle').textContent=tab==='all'?'Мои подарки':buttons.find(b=>b[0]===tab)[1];
   for(const [id,title] of buttons){
     const b=document.createElement('button');b.textContent=title;b.setAttribute('aria-pressed',String(id===tab));b.onclick=()=>wardrobe(id);tabs.append(b);
   }
   const shortcuts={all:['✨ Мои приключения','map'],home:['🛋 Обустроить','sets'],wear:['🎭 Костюмы','wear'],play:['🧸 Новые игрушки','toys'],garden:['🌿 Прогулки','garden'],album:['🏅 Мои успехи','album']};
   const action=shortcuts[tab];
+  if(tab==='play'){
+    const tricks=[['Hello','👋','Помахать'],['Hug','🤗','Обняться'],['Laugh','😸','Посмеяться']];
+    if(!reduced.matches)tricks.push(['Catch','🏐','Бросить мяч'],['Jump','🐾','Прыгнуть']);
+    for(const [clip,icon,label] of tricks){
+      if(!cat.hasGesture(clip))continue;
+      const b=tile(list,label,'',()=>{
+        panel().close();markInteracted();cat.cancelWalk();hideBubble();
+        cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
+        cat.gesture(clip);
+        if(!reduced.matches)world.focusTrick(cat.group.position,clip);
+      });
+      const symbol=document.createElement('span');symbol.textContent=icon;b.prepend(symbol);
+    }
+    tile(list,'🎣 Удочка','Играть',()=>{panel().close();toyButtons[0].click()});
+    for(const [id,title] of [['Wash','🫧 Умыться'],['Scratch','🐾 Почесать ушко'],['Stretch','☀ Потянуться']])
+      tile(list,title,'Попробовать',()=>{
+        panel().close();markInteracted();cat.cancelWalk();hideBubble();
+        cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
+        cat.gesture(id);
+        inspectRoom('kitten',null,2.85);
+      });
+  }
   if(action)tile(list,action[0],'Открыть →',()=>{panel().close();atlas.open(action[1])});
   if(tab==='all'||tab==='play'){
     tile(list,'📬 Почта котёнка','Подарки из игр',()=>{panel().close();mail.open()});
@@ -1580,11 +1704,15 @@ function renderCollection(){
     return;
   }
   if(tab==='weather'){
+    const [,icon,name]=times.find(([key])=>key===life.prefs.time)||times.at(-1);
+    tile(list,icon+' '+name,'Время суток',()=>wardrobe('time'));
     for(const [id,title] of [['auto','📅 Календарь'],['spring','🌸 Весна'],['summer','☀ Лето'],['autumn','🍁 Осень'],['winter','❄ Зима']]){
       tile(list,title,'Время года',()=>{life.choose('season',id);life.choose('weather','auto');panel().close()},(life.prefs.season||'auto')===id);
     }
-    for(const [key,value,label] of [['time','auto','🕒 По часам'],['weather','auto','🍂 По сезону'],['time','day','☀️ День'],['time','night','🌙 Ночь'],['weather','clear','🌤 Ясно'],['weather','rain','🌧 Дождь'],['weather','snow','❄️ Снег']]){
-      tile(list,label,key==='time'?'Время суток':outdoors?'Во дворе':'За окном',()=>{
+    for(const [key,value,label] of [
+      ['weather','auto','🍂 По сезону'],['weather','clear','🌤 Ясно'],['weather','rain','🌧 Дождь'],['weather','snow','❄️ Снег']
+    ]){
+      tile(list,label,outdoors?'Во дворе':'За окном',()=>{
         life.choose(key,value);panel().close();
       },(life.prefs[key]||'auto')===value);
     }
@@ -1609,10 +1737,6 @@ function renderCollection(){
   }
   if(tab==='all'||tab==='wear'){
     if (read('watered', false)) loadGardenHat();
-    if(tab==='wear'){
-      for(const [id,title] of [['Wash','🫧 Умыться'],['Scratch','🐾 Почесать ушко'],['Stretch','☀ Потянуться']])
-        tile(list,title,'Попробовать',()=>{panel().close();markInteracted();cat.cancelWalk();cat.gesture(id)});
-    }
     for(const [id,icon,label] of extras){
       const slot=ACCESSORY_ITEMS[id].slot,on=state.equipped[slot]===id;
       const locked=id==='daisy'&&!read('watered',false);
@@ -1621,20 +1745,6 @@ function renderCollection(){
         panel().close();markInteracted();setEquipped(slot,on?null:id);cat.react(on?'Shy':'Proud',.74);audio.chime(false);
       },on);
       const symbol=document.createElement('span');symbol.textContent=icon;b.prepend(symbol);
-    }
-  }
-  if(tab==='play'){
-    tile(list,'🎣 Удочка','Играть',()=>{panel().close();toyButtons[0].click()});
-    const tricks=[['Hello','👋 Помахать лапкой'],['Hug','🤗 Обняться'],['Laugh','😸 Посмеяться']];
-    if(!reduced.matches)tricks.push(['Catch','🏐 Подбросить мяч'],['Jump','🐾 Подпрыгнуть']);
-    for(const [clip,label] of tricks){
-      if(!cat.hasGesture(clip))continue;
-      tile(list,label,'Показать',()=>{
-        panel().close();markInteracted();cat.cancelWalk();hideBubble();
-        cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
-        cat.gesture(clip);
-        if(!reduced.matches)world.focusTrick(cat.group.position,clip);
-      });
     }
   }
   const unlocks=document.createElement('div');fillGifts(unlocks);
@@ -1671,11 +1781,20 @@ function feedPond(){
   cat.moveTo(1.34,1.73,{speed:2,faceYaw:.93});showBubble('Рыбки, обед! 🐟');
 }
 let sleepClose=false;
+function stretchAfterSleep(){
+  cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
+  if(reduced.matches)return;
+  cat.gesture('Stretch');
+  inspectRoom('kitten',null,2.85);
+}
 async function restKitten(){
   if(busy||catching)return;
   if(cat.sleeping||cat.bedtime){
+    const waking=cat.sleeping;
     if(cat.bedtime)cat.cancelWalk();
-    markInteracted();cat.gesture('Stretch');showBubble('Мур-р!');return
+    markInteracted();
+    if(waking){stretchAfterSleep();audio.purr();showBubble('Мур-р!')}
+    return
   }
   stopToyPlay();if(outdoors||!room.bed.visible)switchPlace(false,'bedroom');markInteracted();
   hideBubble();cat.bedtime=true;
@@ -1733,16 +1852,19 @@ function celebrateReading(){
   return true;
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let steps=[],welcome,interrupted=false;
-function stopWelcome(){
+let steps=[],welcome,interrupted=false,entrance=[],doorPause=0;
+function stopWelcome(keepBall=false){
+  if(curiosity?.offered&&chasing>0)stopToyPlay();
+  curiosity?.cancel(keepBall===true);
   interrupted=true;
+  entrance=[];
   if(steps.length){
     steps.length=0;
     if(cat?._move?.autonomous)cat.cancelWalk();
   }
   clearDiscovery();
 }
-function welcomeHome(){
+function welcomeHome(dt){
   if(!greeted){
     greeted=true;
     if(currentProfile()!==profile)return;
@@ -1751,7 +1873,13 @@ function welcomeHome(){
     if(interrupted||hasInteracted||outdoors||area!=='hall')return;
     steps=welcomeSteps({search:location.search,familiar:welcome.familiar,
       garden:!!gardenMoment,parcel:mail.pending&&newParcelWaiting(),reduced:reduced.matches});
+    if(entrance.length&&!reduced.matches){
+      steps.unshift(...entrance);
+      entrance=[];
+      doorPause=.72;
+    }
   }
+  if(doorPause>0){doorPause-=dt;return}
   if(!steps.length||bubble.visible||cat.state!=='idle')return;
   if(currentProfile()!==profile||outdoors||area!=='hall')return stopWelcome();
   const action=takeStep(steps,cat,walk,reduced.matches);
@@ -1779,41 +1907,24 @@ function welcomeHome(){
 }
 function companion(dt,t){
   life.update(dt,t,outdoors);
-  const sleep=byId('sleepBtn'),label=cat.sleeping||cat.bedtime?'☀ Встать':'🌙 Спать';
-  if(sleep.textContent!==label)sleep.textContent=label;
-  if(walk?.protects){
+  const asleep=cat.sleeping||cat.bedtime;
+  labelAction('sleepBtn',asleep?'☀️':'🌙',asleep?'Встать':'Спать');
+  if(walk?.protects||wishes.active||roomMenuUI.visible||perch.active||windowWatch.active){
     audio.atmosphere(dt,cat.state==='walk',outdoors,life.weather,life.night);
     return
   }
   habits(dt);
   if(places.riding||cat.habit||!roomVisible||busy||catching||cat.bedtime||cat.sleeping||toy.isPlaying||chasing>0||document.hidden)return;
   if(document.querySelector('dialog[open]'))return;
-  if(!greeted||steps.length){welcomeHome();return}
+  if(!greeted||steps.length){welcomeHome(dt);return}
   if(gardenChanged&&gardenMoment&&!bubble.visible&&cat.state==='idle')celebrateGarden();
-  if(bringing){
-    const p=cat.group.position;
-    rolling.ball.position.set(p.x+.49*Math.sin(cat.group.rotation.y),.72,p.z+.49*Math.cos(cat.group.rotation.y));
-    return;
-  }
-  if(cat.state!=='idle')return;
+  if(cat.state!=='idle'||curiosity.active)return;
   quietTime+=dt;
   if(outdoors&&quietTime>7){
     quietTime=0;const [x,z]=[[-1.4,-1.1],[.85,1.36],[-1.13,1.75],[.56,-1.4]][walkIndex++%4];
     cat.moveTo(x,z,{speed:1.55,faceYaw:.7});return;
   }
-  if(!outdoors&&quietTime>6&&!cat._outing&&rolling.ball.visible&&!life.night&&!invited){
-    invited=true;const p=rolling.ball.position;
-    cat.moveTo(p.x,p.z,{speed:2.1,faceYaw:.65}).then(ok=>{
-      if(!ok||outdoors||busy||cat.bedtime||!rolling.ball.visible||toy.isPlaying)return;
-      bringing=true;
-      cat.moveTo(.12,1.28,{speed:1.8,faceYaw:.65}).then(arrived=>{
-        if(!bringing)return;
-        bringing=false;if(arrived){rolling.reset(state.extra.yarn?'yarn':'ball');showBubble('Поиграем?',2800)}
-      });
-    });
-  }
 }
-let invited=false;
 
 
 function fillGifts(list) {
@@ -1857,26 +1968,29 @@ function switchPlace(next,key='hall'){
   yard.garden.visible=next;
   playProps.group.visible=!next&&key==='hall';
   byId('doIt').hidden=next||key==='hall'||key==='bedroom';
-  byId('doIt').textContent=rooms[key][2];
+  byId('doIt').textContent=rooms[key][0]+' '+rooms[key][2];
   if(!next&&key!=='hall')audio.pop(390);
   decorate();
   document.body.classList.toggle('outside',next);
   hideBubble();
-  byId('albumBtn').textContent=next?'🌳 Буквы':'📚 Полка';
-  byId('exit').textContent=next?'🏠 Домой':'🌳 Во двор';
+  labelAction('albumBtn',next?'🌳':'📚',next?'Буквы':'Полка');
+  labelAction('exit',next?'🏠':'🌳',next?'Домой':'Во двор');
+  labelAction('toAtlas',next?'🌿':'🗺️',next?'Прогулки':'Карта');
+  labelAction('houseBtn',next?'🌷':'🛋️',next?'Уход':'Мебель');
   byId('hunt').hidden=!next;
   byId('sleepBtn').hidden=next;
-  byId('wardrobe').textContent=next?'🌷 Уход':'👕 Шкаф';
-  document.querySelector('.brand__title').textContent=next?'Двор котёнка':key==='hall'?'Комната котёнка':rooms[key][1];
+  byId('bunnyStory').hidden=next||key!=='hall';
+  document.querySelector('.brand__title').textContent=next?'Во дворе':rooms[key][1];
   cat.moveTo(0,.35,{speed:3,faceYaw:ROOM_LAYOUT.catFacingYaw});
-  world.resetCamera(false);
+  world.resetCamera(reduced.matches);
   if(next)showBubble('Лови бабочку! 🦋');
   scheduleLayoutHud();
 }
 function roll(){
   if(!rolling.ball.visible||busy||catching)return;
   stopToyPlay();
-  markInteracted();
+  markInteracted(false,curiosity.offered);
+  hideBubble();
   rolling.kick(cat);
   chasing=4;
   audio.pop(565);
@@ -1912,7 +2026,7 @@ function decorate(){
   places.enter(area);places.lamp.visible=!!extra.lamp&&['hall','bedroom'].includes(area);
   rolling.reset(extra.yarn?'yarn':extra.ball||area==='games'?'ball':null);
   byId('kick').hidden=!rolling.ball.visible;
-  byId('kick').textContent=extra.yarn?'🧶 Катить':'⚽ Играть';
+  labelAction('kick',extra.yarn?'🧶':'⚽',extra.yarn?'Клубок':'Мяч');
   toy.star.visible=!!extra.rod;
   toy.original.forEach(m=>m.visible=!extra.rod);
 }
@@ -2039,7 +2153,7 @@ function showAlbum(type,showPrizes=false){
   if(!dialog.open)dialog.showModal();
   if(showPrizes)body.querySelector('.career-prizes')?.scrollIntoView({block:'center'});
 }
-let mail,atlas,walk,cinema;
+let mail,cinema,atlas,walk,wishes,curiosity,roomMenuUI,perch,windowWatch;
 let places,area='hall',habitClock=0,habitIndex=0;
 function roomMenu(){
   if(busy||catching)return;
@@ -2047,15 +2161,18 @@ function roomMenu(){
   body.replaceChildren();
   const title=document.createElement('h2');title.textContent='Куда пойдём?';body.append(title);
   cinema.button(body,dialog);
+  const list=document.createElement('div');list.className='room-list';body.append(list);
+  for(const [id,[icon,label]] of Object.entries(rooms)){
+    const b=document.createElement('button'),symbol=document.createElement('span');
+    symbol.setAttribute('aria-hidden','true');symbol.textContent=icon;
+    b.append(symbol,label);b.dataset.room=id;
+    b.setAttribute('aria-pressed',String(!outdoors&&area===id));
+    b.onclick=()=>{dialog.close();switchPlace(false,id)};
+    list.append(b);
+  }
   for(const [key,text] of [['map','🗺 Карта'],['sets','🛋 Обустроить']]){
     const b=document.createElement('button');b.textContent=text;
     b.onclick=()=>{dialog.close();atlas.open(key)};body.append(b)
-  }
-  for(const [id,[icon,label]] of Object.entries(rooms)){
-    const b=document.createElement('button');b.textContent=icon+' '+label;
-    b.setAttribute('aria-pressed',String(!outdoors&&area===id));
-    b.onclick=()=>{dialog.close();switchPlace(false,id)};
-    body.append(b);
   }
   dialog.showModal();
 }
@@ -2125,17 +2242,27 @@ function homeSetup(){
       }
     }
   });
-  window.addEventListener('pointerdown',stopWelcome,true);
+  places.areas.hall.add(room.wardrobe,room.toybox);
+  // Предложенный мяч остаётся на месте до проверки цели на pointerup.
+  window.addEventListener('pointerdown',e=>{
+    const early=curiosity?.fetching&&e.target===canvas&&pickInteractive(e.clientX,e.clientY)==='roll';
+    stopWelcome(e.target===canvas&&curiosity?.offered||early);
+  },true);
   window.addEventListener('keydown',stopWelcome,true);
   reduced.addEventListener?.('change',()=>{
     if(!reduced.matches)return;
+    curiosity?.cancel();
+    washAfterMeal=false;
+    perch?.cancel();
+    windowWatch?.cancel();
+    world.releaseDetail(true);
     world.endTrick(true);
     if(cat.habit==='Jump'||cat.habit==='Catch')cat.habit=null;
     if(steps.length&&cat._move?.autonomous)cat.cancelWalk();
   });
   byId('doors').onclick=roomMenu;byId('doIt').onclick=activity;
   canvas.addEventListener('pointermove',e=>{
-    if(e.buttons||e.pointerType==='touch')return;
+    if(e.buttons||e.pointerType==='touch'||windowWatch?.active||curiosity?.active)return;
     const rect=canvas.getBoundingClientRect();
     const p=worldToScreen(cat.getHeadWorldPosition(tmpHead));
     cat.gaze={x:clamp((e.clientX-rect.left-p.x)/220,-1,1),y:clamp((e.clientY-rect.top-p.y)/200,-1,1)};
@@ -2145,7 +2272,14 @@ function homeSetup(){
 }
 function habits(dt){
   audio.atmosphere(dt,cat.state==='walk',outdoors,life.weather,life.night);
+  if(curiosity.active){habitClock=0;return}
   if(!roomVisible||steps.length||bubble.visible||busy||cat.sleeping||cat.bedtime||places.riding||cat.state!=='idle'||toy.isPlaying||cat.habit||document.hidden||document.querySelector('dialog[open]'))return;
+  if(washAfterMeal){
+    washAfterMeal=false;
+    habitClock=0;
+    cat.gesture('Wash');
+    return;
+  }
   habitClock+=dt;
   if(habitClock>8){
     habitClock=0;
@@ -2176,13 +2310,19 @@ function initWorlds(){
   window.addEventListener('pageshow',e=>{if(e.persisted)refreshGarden()});
   life=createLife(world,room,yard);
   homeSetup();
+  perch=createPerch({cat, tower:room.tower, audio, reduced, release:()=>world.releaseDetail(reduced.matches)});
+  windowWatch=createWindowWatch({cat,room,life,places,reduced});
   window.addEventListener('pet:parcel',e=>openParcel(e.detail));
   arrange();
   byId('sleepBtn').onclick=restKitten;
-  byId('wardrobe').onclick=()=>wardrobe(outdoors?'garden':'wear');
+  byId('wardrobe').onclick=()=>wardrobe('wear');
+  byId('houseBtn').onclick=()=>wardrobe(outdoors?'garden':'home');
+  byId('tricksBtn').onclick=()=>wardrobe('play');
+  byId('friendsBtn').onclick=()=>atlas.open('friends');
+  byId('petBtn').onclick=()=>{if(!busy&&!catching)handlePet()};
   if (state.equipped.head === 'daisy') loadGardenHat();
   window.addEventListener('focus',()=>{
-    if(roomVisible&&greeted&&!steps.length&&!bubble.visible&&!busy&&!cat.sleeping&&cat.state==='idle'
+    if(roomVisible&&greeted&&!steps.length&&!bubble.visible&&!busy&&!cat.sleeping&&cat.state==='idle'&&!perch.active&&!windowWatch.active
       &&!mail?.active&&!atlas?.occupied&&!walk?.protects&&currentProfile()===profile&&!document.querySelector('dialog[open]'))celebrateLetters();
   });
   rolling=makeToy(world.scene);
@@ -2236,9 +2376,35 @@ function initWorlds(){
   walk=makeWalk({
     world,cat,room,yard,props:playProps,atlas,mail,rolling,bubble:showBubble,tip:showToast,stars:spawnStars,audio,
     zone:()=>outdoors?'garden':area,rooms:roomMenu,action:runAction,sleep:restKitten,
+    jumpToPerch(){
+      if(perch.start())inspectRoom('perch',null,7.3);
+      else {audio.purr();showBubble('Точу коготки!')}
+    },
+    watchWindow(){
+      const visitor=windowWatch.start();
+      if(visitor==='bird')audio.squeak(847);
+      if(visitor)inspectRoom('window',null,4.6);
+    },
     rollName:()=>state.extra.yarn?'Клубок':'Мяч',roll,
     ready:()=>loaderHidden&&!busy&&!catching&&!mail.active&&!atlas.occupied&&toyPointer.id===null,
-    prepare:()=>{stopToyPlay();invited=true;markInteracted(true);cat.cancelWalk();hideBubble()}
+    prepare:()=>{stopToyPlay();markInteracted(true);cat.cancelWalk();hideBubble()}
+  });
+  curiosity=createCuriosity(cat,walk,{
+    rolling,offer:createBallOffer(cat,rolling),offerDistance,
+    peek:createPeekaboo(cat),hidingPlaces,
+    invite:()=>showBubble(state.extra.yarn?'Поиграем? 🧶':'Поиграем? ⚽',3500)
+  });
+  entrance=enterByDoor(cat,walk,location.search,reduced.matches);
+  prevCatPos.copy(cat.group.position);
+  wishes=createWishes({
+    world,cat,room,walk,bulbs:places.details.hallBulbs,life,reduced,audio,
+    project:worldToScreen,unit:getPxPerUnit,layout:layoutHud,hearts:spawnHearts,
+    top:()=>hudTop.getBoundingClientRect().bottom,
+    ready:()=>loaderHidden&&!busy&&!catching&&!outdoors&&area==='hall'&&!mail.active&&!atlas.occupied&&toyPointer.id===null,
+    prepare(keepWalk){
+      roomMenuUI.close();stopToyPlay();markInteracted(keepWalk);cat.cancelWalk();hideBubble();
+    },
+    respond:need=>need==='food'?handleBowl():handlePet()
   });
   const zoom=factor=>{sleepClose=false;world.zoomBy(factor);audio.pop(factor>1?641:464)};
   byId('near').onclick=()=>zoom(1.235);
@@ -2264,7 +2430,7 @@ function initWorlds(){
 function updateWorlds(dt,t){
   if(roomVisible&&!outdoors&&area==='hall'&&!document.querySelector('dialog[open]'))guests.update(dt,t);
   if(outdoors)yard.update(t);
-  if(!walk?.frozen)rolling.update(dt);
+  if(!walk?.frozen&&!curiosity.carrying)rolling.update(dt);
   if(chasing>0){
     chasing-=dt;
     const p=rolling.ball.position;
@@ -2284,9 +2450,17 @@ function updateWorlds(dt,t){
 
 
 function wireHud() {
+  roomMenuUI=wireRoomMenu();
   initWorlds();
   panel().addEventListener('close', () => world.setPaused(panel().open||byId('homeCinema').open));
   starsPill.onclick = () => {
+    if(busy||catching)return;
+    if(earnedParcels.length){
+      starsPill.classList.remove('has-gift');
+      starsPill.setAttribute('aria-label','Мои подарки');
+      openParcel(earnedParcels.splice(0));
+      return;
+    }
     wardrobe();
   };
   foodButtons.forEach((btn) => {
@@ -2302,7 +2476,7 @@ function wireHud() {
   soundBtn.addEventListener('click', handleSoundToggle);
 
   viewResetBtn.addEventListener('click', () => {
-    sleepClose=false;world.resetCamera(false);
+    sleepClose=false;world.resetCamera(reduced.matches);
     audio.pop(480);
   });
 
@@ -2335,7 +2509,6 @@ function wireLayout() {
     const ro = new ResizeObserver(scheduleLayoutHud);
     ro.observe(hudTop);
     ro.observe(hudDock);
-    ro.observe(document.querySelector('.places'));
   }
   document.fonts?.ready?.then(scheduleLayoutHud).catch(() => {});
   window.setTimeout(scheduleLayoutHud, 300);
@@ -2398,19 +2571,45 @@ function frame(dt, time) {
     mail.update(dt);
     life.update(dt,time,outdoors);
   }else if(!byId('postOffice').open&&!atlas?.occupied&&!byId('atlas').open)companion(dt,time);
-  atlas?.tick(dt,time,!mail?.active&&!walk?.protects&&!busy&&!catching&&!document.querySelector('dialog[open]')&&!toy.isPlaying&&!places.riding);
+  const calm=!mail?.active&&!walk?.protects&&!perch.active&&!windowWatch.active&&!busy&&!catching&&!document.querySelector('dialog[open]')&&!toy.isPlaying&&!places.riding&&!wishes.active&&!roomMenuUI.visible;
+  atlas?.tick(dt,time,calm&&!curiosity.active);
   cat.night=life.night;
   updateWorlds(dt,time);
-  if(!outdoors)room.update(dt, time);
+  if(!outdoors){
+    room.update(dt, time, life.prefs.time);
+    room.updateFurniture(dt,!byId('dressTray').hidden,byId('pickToy').open,yard.shelf);
+  }
   if (toy) {
     toy.update(dt);
     updateToyPlay(dt);
   }
-  if(!roomVisible||steps.length)cat.idleTime=0;
+  if(!roomVisible||steps.length||wishes.active||roomMenuUI.visible||curiosity.active)cat.idleTime=0;
+  // В маленькой диораме силуэт должен читаться до первого нажатия.
+  // Для сна, поездок и сцен с заданными позами сохраняем исходный размер рига.
+  const atHome = !outdoors && area==='hall' && !cat.sleeping && !cat.bedtime &&
+    !wishes.active && !atlas.occupied && !mail.active;
+  const size = atHome ? (window.innerWidth <= 760 || window.innerHeight <= 500 ? 1.21 : 1.12) : 1;
+  cat.group.scale.setScalar(reduced.matches ? size : THREE.MathUtils.damp(cat.group.scale.x,size,9,dt));
+  // Случайная прогулка не двигает камеру и не включает звук. Сохраняем
+  // время покоя, чтобы котёнок мог после неё уйти на лежанку как обычно.
+  const autoWindow=cat._move?.watchWindow;
+  if(windowWatch.active){
+    windowWatch.update(dt);
+    cat.idleTime=Math.min(cat.idleTime,life.night?9:27);
+    if(!windowWatch.active)cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
+  }
   cat.update(dt);
+  if(autoWindow && !cat._move && calm && !reduced.matches && area==='hall')windowWatch.start();
+  perch.update(dt);
   if(!cat.habit)world.endTrick();
-  places.tick(dt,time,cat,outdoors);
+  places.tick(dt,time,cat,outdoors,life.dreaming,life.twilight);
   walk?.update(dt,time);
+  const available=calm&&roomVisible&&!outdoors&&area==='hall'&&!atlas.occupied&&!steps.length
+    &&greeted&&!cat.sleeping&&!cat.bedtime&&!chasing&&!windowWatch.active&&!document.hidden;
+  const free=available&&!bubble.visible&&!cat.habit&&cat.state==='idle';
+  const need=state.satiety<=35?'food':state.mood<=40?'pet':null;
+  if(available&&(curiosity.active||free&&!need&&!washAfterMeal))curiosity.update(dt,reduced.matches);
+  wishes.update(dt,free&&!curiosity.active,need);
   if(!sleepClose&&!mail?.active&&!atlas?.occupied)world.trackKitten(cat.group.position,dt);
   if (!mail?.active&&playProps && !outdoors&&area==='hall') {
     playProps.update(dt);

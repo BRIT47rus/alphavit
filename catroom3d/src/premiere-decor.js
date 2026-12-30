@@ -54,7 +54,8 @@ export function premiereDecor({hall,yard,group,box,ball}){
   }
   function trophies(){
     // Fit between the wall postbox and the television, below the movable shelf.
-    const rail=group(hall,-3.69,1.16,.674);
+    const rail=group(hall,-3.69,1.16,.48);
+    rail.scale.setScalar(.77);
     rail.name='CreativeAwards';
     rail.rotation.y=Math.PI/2;
     rail.userData.interactive='careerPrizes';

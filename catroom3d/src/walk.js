@@ -5,6 +5,7 @@ import {toysByRoom,labels,plush,textile} from './cozy.js';
 import {makePreviews,paw,ring} from './toymaker.js';
 import {cardFor} from './post.js';
 import {playthings} from './passport.js';
+import {handCenter} from './offer-ball.js';
 
 const $=id=>document.getElementById(id);
 const up=new T.Vector3(0,1,0),floor=new T.Plane(up,-.05);
@@ -101,16 +102,27 @@ export function makeWalk(ctx){
    for(const pin of atlas.editor.pins)if(pin!==except?.pin)walls.push(bounds(pin.x,pin.z,.56));
    return walls
  }
- // An invitation is optional. Stay put rather than detouring around a child's toys.
- function canVisit(goal){
-   if(zone()!=='hall'||busy()||calm>0||chooser.open)return false;
+ function visitWalls(except){
    sync();
    const walls=obstacles();
+   if(room.bed.visible)walls.push(bounds(room.bed.position.x,room.bed.position.z,.94,1.08));
    for(const {obj,prop,pin} of items()){
-     if(pin||!obj.visible)continue;
-     walls.push(bounds(obj.position.x,obj.position.z,prop?prop.hitRadius+.55:.63));
+     if(pin||!obj.visible||obj===except)continue;
+     const radius=prop?prop.hitRadius+(prop.label==='block'?.45:.55):.63;
+     walls.push(bounds(obj.position.x,obj.position.z,radius));
    }
-   return clear(cat.group.position,goal,walls);
+   return walls
+ }
+ function canVisit(goal){
+   return zone()==='hall'&&!busy()&&calm<=0&&!chooser.open&&clear(cat.group.position,goal,visitWalls())
+ }
+ // Для самостоятельных прогулок точка назначения важна. Если она занята,
+ // не подменяем её ближайшим местом, где лапки уже не достанут до игрушки.
+ function visitPath(goal,from=cat.group.position,except){
+   if(zone()!=='hall'||busy()||calm>0||chooser.open)return [];
+   const walls=visitWalls(except);
+   if(distance(nearest(goal,walls),goal)>.001)return [];
+   return route(from,goal,walls)
  }
  function stopPath(){
    walking=false;job++;cat.cancelWalk();mark.visible=false;dotMesh.count=0
@@ -139,9 +151,13 @@ export function makeWalk(ctx){
    }
    dotMesh.count=k;dotMesh.instanceMatrix.needsUpdate=true
  }
- function walkTo(goal,yaw,onArrive){
+ function walkTo(goal,yaw,onArrive,avoidToys=false){
    stopPath();ctx.prepare();calm=4;
-   const path=route(cat.group.position,goal,obstacles(held));
+   const walls=obstacles(held);
+   if(avoidToys)for(const {obj,pin} of items()){
+     if(!pin&&obj.visible)walls.push(bounds(obj.position.x,obj.position.z,.68))
+   }
+   const path=route(cat.group.position,goal,walls);
    if(!path.length){cancel();tip('Выбери свободное место');return}
    const last=path.at(-1),token=job;
    display(path,last);walking=true;
@@ -170,9 +186,7 @@ export function makeWalk(ctx){
    }
    walkTo(spot,Math.atan2(at.x-spot.x,at.z-spot.z),action)
  }
- function pick(item){
-   if(!ctx.ready()||!item)return;
-   cancel();ctx.prepare();
+ function grip(item){
    const {obj,prop}=item;
    if(item.key==='roll')rolling.stop();
    const orig={pos:obj.position.clone(),quat:obj.quaternion.clone(),scale:obj.scale.clone(),state:prop?.state};
@@ -184,22 +198,45 @@ export function makeWalk(ctx){
    const box=new T.Box3().setFromObject(obj),size=box.getSize(new T.Vector3());
    const center=obj.worldToLocal(box.getCenter(new T.Vector3()));
    const ratio=short(.59/Math.max(.1,size.x,size.y,size.z),.27,1.11);
-   held={...item,center,orig,ratio,stage:'approach'};
-   approach(orig.pos,()=>{
+   return {...item,center,orig,ratio}
+ }
+ function pick(item,onHold){
+   if(!ctx.ready()||!item)return;
+   cancel();ctx.prepare();
+   held={...grip(item),stage:'approach',onHold};
+   approach(held.orig.pos,()=>{
      if(!held)return;
-     held.stage='lifting';phase=0;step={from:orig.pos.clone(),put:false};
+     held.stage='lifting';phase=0;step={put:false};
      if(item.shadow)item.shadow.visible=false;
      audio.pop(511)
    },.73,item)
  }
  function holding(){
    held.stage='holding';step=null;cat.faceYaw(world.controls.getAzimuthalAngle());
+   audio.pop(704);stars(held.obj.position.clone(),3);
+   if(held.onHold)return held.onHold();
    bar.hidden=false;document.body.classList.add('carrying');
    $('pawTitle').textContent=held.title;
+   bar.querySelector('small').textContent=holdingBunny()?'На лежанку или на пол':'Нажми на пол';
    $('pawPlay').hidden=!held.play&&held.key!=='roll';
    $('pawPlay').textContent=held.key==='roll'?'Катить':'Играть';
-   audio.pop(704);stars(held.obj.position.clone(),3);
-   bubble('Куда положить?',1680)
+   if(!holdingBunny())bubble('Куда положить?',1680)
+ }
+ function starters(){sync();return cache.get(current)||[]}
+ function holdingBunny(){return current==='hall'&&held?.type==='bunny'&&held.stage==='holding'}
+ // На время истории игрушка остаётся в held. Отмена и пробуждение
+ // восстанавливают её точную позу без записи временного места в pawToys.
+ function tuckBunny(done){
+   if(!holdingBunny())return;
+   bar.hidden=true;document.body.classList.remove('carrying');
+   held.stage='returning';
+   const {x,z}=room.bed.position;
+   const to=new T.Vector3(x-.17,.518,z+.62);
+   const side=x>1.8?-1:1;
+   walkTo({x:x+side*1.35,z:z+.14},-side*1.18,()=>{
+     held.stage='lowering';phase=0;
+     step={put:true,to,tuck:done}
+   })
  }
  function put(at){
    if(!held||step||held.stage==='approach')return;
@@ -218,6 +255,12 @@ export function makeWalk(ctx){
  function completeDrop(){
    const {obj,orig,type,pin,prop,shadow}=held;
    const at=step.to;
+   if(step.tuck){
+     const done=step.tuck;
+     held.stage='tucked';step=null;cat.hug=cat.reach=bending=0;
+     audio.pop(395);stars(at,4);done();
+     return
+   }
    obj.position.copy(at);obj.quaternion.copy(orig.quat);obj.scale.copy(orig.scale);
    if(type||prop){
      const key=zone();saved[key]={...saved[key],[type||held.key]:[at.x,at.z]};
@@ -232,8 +275,7 @@ export function makeWalk(ctx){
    cat.faceYaw(world.controls.getAzimuthalAngle());calm=9
  }
  function pose(dt){
-   if(!held||held.stage==='approach')return;
-   const {obj,orig,ratio,center}=held;
+   if(!held||held.stage==='approach'||held.stage==='tucked')return;
    let blend=1;
    if(step){
      phase=Math.min(1,phase+dt/(gentle.matches?.14:.716));
@@ -241,24 +283,42 @@ export function makeWalk(ctx){
      blend=step.put?1-u:u;bending=gentle.matches?0:Math.sin(Math.PI*phase);
    }
    cat.reach=bending;cat.hug=step?Math.min(1,blend+bending*.655):1;
-   cat.motion.updateWorldMatrix(true,false);
-   if(!cat.softPaws?.contact(hand))cat.motion.localToWorld(hand.set(0,.71,.536));
-   else{
-     // Keep the toy between the paws and a little forward, clear of the muzzle.
-     offset.set(0,.042,.109).applyQuaternion(cat.group.quaternion);
-     hand.add(offset)
-   }
-   const poseScale=1+(ratio-1)*blend;
-   obj.scale.copy(orig.scale).multiplyScalar(poseScale);
-   rot.copy(cat.group.quaternion);
-   obj.quaternion.copy(orig.quat).slerp(rot,blend);
-   offset.copy(center).multiply(obj.scale).applyQuaternion(obj.quaternion);
-   hand.sub(offset);
-   obj.position.copy(step?.put?step.to:orig.pos).lerp(hand,blend);
-   if(!gentle.matches&&step)obj.position.y+=.129*bending;
+   inPaws(held,blend,bending,step?.put?step.to:held.orig.pos,step?.tuck);
    if(step&&phase===1){
      if(step.put)completeDrop();
      else{bending=0;cat.reach=0;holding()}
+   }
+ }
+ function inPaws({obj,orig,ratio,center},blend,bend,from,tuck){
+   handCenter(cat,hand,offset);
+   const restScale=tuck ? .74 : 1;
+   const poseScale=restScale+(ratio-restScale)*blend;
+   obj.scale.copy(orig.scale).multiplyScalar(poseScale);
+   rot.copy(cat.group.quaternion);
+   if(tuck)obj.rotation.set(-.42,.42,.04);
+   else obj.quaternion.copy(orig.quat);
+   obj.quaternion.slerp(rot,blend);
+   offset.copy(center).multiply(obj.scale).applyQuaternion(obj.quaternion);
+   hand.sub(offset);
+   obj.position.copy(from).lerp(hand,blend);
+   if(!gentle.matches)obj.position.y+=.129*bend;
+ }
+ // Та же поза, что при ручном переносе, без панели и записи в профиль.
+ function cuddle(item){
+   const toy=grip(item),{obj,shadow,orig}=toy;
+   shadow.visible=false;
+   return {
+     pose(blend){
+       const bend=Math.sin(Math.PI*blend);
+       cat.reach=bend;
+       cat.hug=Math.min(1,blend+bend*.655);
+       inPaws(toy,blend,bend,orig.pos,false)
+     },
+     cancel(){
+       obj.position.copy(orig.pos);obj.quaternion.copy(orig.quat);obj.scale.copy(orig.scale);
+       shadow.visible=true;
+       cat.hug=cat.reach=0;
+     }
    }
  }
  function update(dt,t){
@@ -276,7 +336,7 @@ export function makeWalk(ctx){
    if(!walking)dotMesh.count=0;
    pose(dt,t)
  }
- const fixedActions=new Set(['nap','perch','window','activity','door','picture','tree','shelf','postbox','mail','playPost']);
+ const fixedActions=new Set(['nap','activity','door','picture','tree','shelf','postbox','mail','playPost']);
  function touch(kind,ray,hit){
    if(!ctx.ready()||atlas.occupied||mail.active)return false;
    sync();
@@ -295,12 +355,18 @@ export function makeWalk(ctx){
      if(found){pick(found);return true}
    }
    if(held||walking)cancel();
+   if(kind==='window'){
+     walkTo({x:.56,z:-2.22},Math.PI,ctx.watchWindow,true);
+     return true
+   }
+   if(kind==='perch'){
+     walkTo({x:2.27,z:-2.02},2.27,ctx.jumpToPerch,true);
+     return true
+   }
    if(kind&&hit&&(fixedActions.has(kind)||kind.startsWith('pin:'))){
      if(kind==='nap'){ctx.sleep();return true}
      const pos=hit.point.clone();
      if(kind==='door'){walkTo({x:-2.03,z:-2.99},Math.PI,ctx.rooms);return true}
-     if(kind==='window'){walkTo({x:.56,z:-2.336},Math.PI,()=>{bubble(cat.night?'Звёзды!':'Вижу птичку!',1800);audio.squeak(847)});return true}
-     if(kind==='perch'){walkTo({x:2.86,z:-2.01},2.89,()=>{cat.gesture('Scratch');audio.purr();bubble('Точу коготки!')});return true}
      if(kind==='activity'&&zone()==='bedroom'){ctx.sleep();return true}
      if(kind==='activity'&&zone()==='games'&&pos.x<-.8){
        walkTo({x:-1.71,z:.36},-1.75,()=>{cat.celebrate(.64);audio.purr();bubble('Привет, мишка!')});return true
@@ -319,8 +385,9 @@ export function makeWalk(ctx){
    put({x:p.x+.79*Math.sin(a),z:p.z+.79*Math.cos(a)})
  }
  function previewId(it){return it.key==='roll'?'roll:'+it.title:it.key}
- function chooseToy(){
+ function chooseToy(fromChest=false){
    if(!ctx.ready())return;
+   chooser.classList.toggle('from-chest',fromChest);
    sync();list.replaceChildren();
    for(const it of items()){
      const btn=document.createElement('button');btn.type='button';
@@ -330,7 +397,7 @@ export function makeWalk(ctx){
    }
    chooser.showModal()
  }
- $('chooseToy').onclick=chooseToy;
+ $('chooseToy').onclick=()=>chooseToy();
  $('closePick').onclick=()=>chooser.close();
  $('pawDrop').onclick=putHere;
  $('pawCancel').onclick=()=>{cancel();bubble('Вернул на место!')};
@@ -340,7 +407,9 @@ export function makeWalk(ctx){
    if(key==='roll')ctx.roll();else ctx.action(key)
  };
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&busy()&&!document.querySelector('dialog[open]'))cancel()});
- return {touch,update,cancel,canVisit,scene,get busy(){return busy()},get protects(){return busy()||chooser.open||calm>0},
+ return {touch,update,cancel,canVisit,visitPath,cuddle,scene,starters,chooseToy,tuckBunny,holdingBunny,
+   pickBunny:onHold=>pick(starters().find(it=>it.type==='bunny'),onHold),
+   get busy(){return busy()},get protects(){return busy()||chooser.open||calm>0},
    get frozen(){return held?.key==='roll'},
    get targets(){return [loose,...(zone()==='hall'?[props.group,tower]:[]),...(zone()==='garden'?[]:[windowFrame,room.bed])]}
  }

@@ -1,9 +1,33 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
-import {curtainGone,takeStep,welcomeSteps} from '../src/arrival.js';
+import {curtainGone,enterByDoor,takeStep,welcomeSteps} from '../src/arrival.js';
 import {greeting} from '../src/pet-memory.js';
-import {clear,furniture,bounds} from '../src/footpath.js';
+import {clear,furniture,bounds,route,nearest,distance} from '../src/footpath.js';
+
+test('От двери к ковру вокруг кубиков. Занятый проход, целевые ссылки и уменьшенное движение',()=>{
+  const walls=[...furniture('hall'),bounds(-1.75,-2.15,.77)];
+  const cat={state:'idle',group:{position:{x:-.05,z:.48}},moveTo(x,z,options){
+    assert.ok(options.autonomous);
+    assert.ok(clear(this.group.position,{x,z},walls));
+    this.group.position={x,z};
+  }};
+  const walk={visitPath:(to,from)=>distance(nearest(to,walls),to)>.001?[]:route(from,to,walls)};
+  const start={...cat.group.position};
+  assert.deepEqual(enterByDoor(cat,walk,'?mail=garden',false),[]);
+  assert.deepEqual(enterByDoor(cat,walk,'?cinema=1',false),[]);
+  assert.deepEqual(enterByDoor(cat,walk,'',true),[]);
+  assert.deepEqual(cat.group.position,start);
+  const steps=enterByDoor(cat,walk,'',false);
+  assert.ok(steps.length>=2);
+  const door={...cat.group.position};
+  assert.ok(door.z<-3&&Math.abs(door.x+2.03)<.55);
+  while(steps.length)takeStep(steps,cat,walk,false);
+  assert.deepEqual(cat.group.position,start);
+  walls.push(bounds(door.x,door.z,.63));
+  assert.deepEqual(enterByDoor(cat,walk,'',false),[]);
+  assert.deepEqual(cat.group.position,start);
+});
 
 test('Реплика ждёт исчезновения загрузчика. Вечная анимация внутри не блокирует встречу',async()=>{
   let end,visible=false;

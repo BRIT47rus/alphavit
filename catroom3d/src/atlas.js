@@ -178,15 +178,17 @@ export function buildAtlas(ctx){
    if(editor.editing)next='sets';
    tab=Object.hasOwn(tabs,next)?next:'map';
    const p=passport();
-   $('atlasTitle').textContent=tab==='map'?'Мои приключения':tabs[tab];
+   $('atlasTitle').textContent=tab==='map'?'Карта приключений':tabs[tab];
    $('atlasScore').textContent=p.letters+' из 33 букв　·　'+p.prizes.length+' из '+gameCount+' игр';
    nav.replaceChildren();body.replaceChildren();
+   nav.parentElement.open=false;
+   nav.parentElement.hidden=editor.editing;
    if(!editor.editing)for(const [id,label] of Object.entries(tabs)){
      const b=btn(label,()=>open(id));b.setAttribute('aria-pressed',String(id===tab));nav.append(b)
    }
    if(!dialog.open)dialog.showModal();
    ({map,garden,friends:pals,sets:decorate,wear:collection,toys:collection,words,album:success})[tab](p,tab);
-   body.scrollTop=0;
+   body.scrollTop=0;dialog.scrollTop=0;
  }
  function diploma(){
    if(passport().letters<33)return;

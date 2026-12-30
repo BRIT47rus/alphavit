@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createRenderDensity } from './render-density.js';
+import { detailFrame } from './framing.js';
 
 /**
  * Изометрическая сцена комнаты: ортографическая камера, тёплый свет,
@@ -111,12 +112,17 @@ export function createScene(canvas) {
   const defaultPosition = positionFromSpherical(defaultTarget, DEFAULT_VIEW.radius, DEFAULT_VIEW.azimuth, DEFAULT_VIEW.polar);
   let resetTween = null;
   let trickView = null;
+  let detail = null;
   let framedZoom;
 
+  function interruptFocus() {
+    resetTween = trickView = detail = null;
+  }
   controls.addEventListener('start', () => {
-    resetTween = null;
-    trickView = null;
+    // OrbitControls посылает start даже при коротком тапе по котёнку.
+    if (!detail && !resetTween?.returnDetail) interruptFocus();
   });
+  canvas.addEventListener('wheel', interruptFocus, {passive:true});
 
   function applyFrustum() {
     const width = Math.max(1, window.innerWidth);
@@ -125,12 +131,8 @@ export function createScene(canvas) {
     const freeCenterY = insets.top + freeHeight / 2;
     const shiftY = freeCenterY - height / 2;
     // pxPerUnit — масштаб мира в пикселях; комната вписывается и по ширине, и в свободную высоту.
-    const portrait=height>width&&width<=760;
-    const sidebar=width>760||height<=560&&!portrait;
-    const margin=insets.normal&&sidebar?(width>760?194:149):0;
-    const playWidth=Math.max(width*.64,width-margin);
-    const topDown=portrait?9.94:11.86;
-    const pxPerUnit = Math.max(8,Math.min(freeHeight/(insets.normal?9.12:FIT.height),playWidth/(insets.normal?topDown:FIT.width)));
+    const fitWidth = insets.home && width < height ? 11 : insets.normal ? 11.95 : FIT.width;
+    const pxPerUnit = Math.max(8,Math.min(freeHeight/(insets.normal?10.42:FIT.height),width/fitWidth));
     const halfHeight = height / (2 * pxPerUnit);
     const halfWidth = (width * halfHeight) / height;
     // HUD offsets are screen distances. An orthographic zoom would multiply
@@ -138,10 +140,8 @@ export function createScene(canvas) {
     framedZoom=camera.zoom;
     const hudScale = insets.normal ? framedZoom : 1;
     const verticalShift = (shiftY / pxPerUnit + (insets.normal?.32:SCENE_VERTICAL_OFFSET)) / hudScale;
-    const shiftX=margin?(margin>150?42:25)/(pxPerUnit*hudScale):0;
-
-    camera.left = -halfWidth-shiftX;
-    camera.right = halfWidth-shiftX;
+    camera.left = -halfWidth;
+    camera.right = halfWidth;
     camera.top = halfHeight + verticalShift;
     camera.bottom = -halfHeight + verticalShift;
     camera.updateProjectionMatrix();
@@ -178,16 +178,58 @@ export function createScene(canvas) {
 
   function setInsets(next = {}) {
     insets.normal=!!next.normal;
+    insets.home=!!next.home;
     insets.top = Math.max(0, Number(next.top) || 0);
     insets.bottom = Math.max(0, Number(next.bottom) || 0);
     applyFrustum();
+    if (detail) frameDetail(true);
     requestDraw();
   }
 
-  /** Плавно возвращает камеру в стартовый ракурс. */
+  function pose() {
+    return {toPosition: camera.position.clone(), toTarget: controls.target.clone(), toZoom: camera.zoom};
+  }
+  function moveTo(view, duration) {
+    resetTween={elapsed:0,duration,fromPosition:camera.position.clone(),
+      fromTarget:controls.target.clone(),fromZoom:camera.zoom,...view};
+  }
+  function frameDetail(resize = false) {
+    const {name, point, panel} = detail;
+    const unit = window.innerHeight / (camera.top - camera.bottom);
+    const {zoom, azimuth, polar, right, up} = detailFrame(name, window.innerWidth, window.innerHeight,
+      insets, unit, panel?.getBoundingClientRect());
+    const target = point.clone();
+    // Оси вправо и вверх в плоскости ортокамеры.
+    target.x += right * Math.cos(azimuth) - up * Math.cos(polar) * Math.sin(azimuth);
+    target.z -= right * Math.sin(azimuth) + up * Math.cos(polar) * Math.cos(azimuth);
+    target.y += up * Math.sin(polar);
+    moveTo({toTarget:target, toPosition:positionFromSpherical(target,DEFAULT_VIEW.radius,azimuth,polar),
+      toZoom:zoom}, resize ? .28 : .68);
+  }
+  function focusDetail(name, point, panel = null, seconds = 0) {
+    const origin = detail?.origin || resetTween?.returnDetail || resetTween?.returnView || trickView ||
+      (resetTween?.reset ? {toPosition:defaultPosition, toTarget:defaultTarget, toZoom:DEFAULT_VIEW.zoom} : pose());
+    trickView = null;
+    detail = {name, point, panel, seconds, origin};
+    frameDetail();
+  }
+  function releaseDetail(immediate = false) {
+    const origin = detail?.origin || (immediate && resetTween?.returnDetail);
+    if (!origin) return;
+    detail = null;
+    if (immediate) {
+      resetTween = null;
+      camera.position.copy(origin.toPosition);
+      controls.target.copy(origin.toTarget);
+      camera.zoom = origin.toZoom;
+      controls.update();
+      applyFrustum();
+    } else moveTo({...origin, returnDetail:origin}, .58);
+  }
+
   const offset=new THREE.Vector3(),desired=new THREE.Vector3();
   function trackKitten(p,dt){
-    if(resetTween||trickView||!insets.normal||!controls.enabled)return;
+    if(resetTween||detail||trickView||!insets.normal||!controls.enabled)return;
     const close=THREE.MathUtils.smoothstep(camera.zoom,1.015,1.96);
     desired.copy(defaultTarget);
     if(close>0){
@@ -202,15 +244,15 @@ export function createScene(canvas) {
     camera.updateMatrixWorld()
   }
   function zoomBy(factor){
-    trickView=null;
-    resetTween=null;
+    interruptFocus();
     camera.zoom=THREE.MathUtils.clamp(camera.zoom*factor,controls.minZoom,2.38);
     camera.updateProjectionMatrix();controls.update()
   }
   // Only an explicitly selected trick gets a close-up. The child can still
   // rotate or zoom, in which case that new framing takes precedence.
   function focusTrick(at,clip){
-    trickView={toTarget:controls.target.clone(),toPosition:camera.position.clone(),toZoom:camera.zoom};
+    trickView=detail?.origin || resetTween?.returnDetail || pose();
+    detail=null;
     const target=at.clone();
     const portrait=window.innerWidth<=760&&window.innerHeight>window.innerWidth;
     target.y+=portrait?.68:.99;
@@ -236,6 +278,7 @@ export function createScene(canvas) {
     trickView=null;
   }
   function focusTrip(){
+    detail=null;
     trickView=null;
     resetTween=null;
     const target=new THREE.Vector3(0,.42,0);
@@ -245,6 +288,7 @@ export function createScene(canvas) {
     camera.updateProjectionMatrix();controls.update();
   }
   function focusMail(at,instant){
+    detail=null;
     trickView=null;
     const target=new THREE.Vector3(at.x-.76,.58,at.z+.61);
     const position=positionFromSpherical(target,DEFAULT_VIEW.radius,.68,1.14);
@@ -257,6 +301,7 @@ export function createScene(canvas) {
       fromTarget:controls.target.clone(),fromZoom:camera.zoom,toPosition:position,toTarget:target,toZoom:zoom};
   }
   function focusBed(bed){
+    detail=null;
     trickView=null;
     const target=new THREE.Vector3(bed.x,.45,bed.z);
     resetTween={elapsed:0,duration:1.55,fromPosition:camera.position.clone(),
@@ -264,7 +309,26 @@ export function createScene(canvas) {
       toPosition:positionFromSpherical(target,DEFAULT_VIEW.radius,.87,.79),
       toTarget:target,toZoom:window.innerWidth<650?3.5:2.86};
   }
+  // Both the kitten and the next object stay in frame, even after redecorating.
+  function storyView(first, second, limit, immediate){
+    detail=null;
+    const target=first.clone().lerp(second,.5);
+    const span=first.distanceTo(second);
+    const zoom=Math.min(limit,10.4/(3.5+span));
+    const position=positionFromSpherical(target,DEFAULT_VIEW.radius,.55,1.04);
+    trickView=null;
+    if(immediate){
+      resetTween=null;
+      camera.position.copy(position);controls.target.copy(target);
+      camera.zoom=zoom;controls.update();applyFrustum();
+    }else{
+      resetTween={elapsed:0,duration:.72,fromPosition:camera.position.clone(),
+        fromTarget:controls.target.clone(),fromZoom:camera.zoom,
+        toTarget:target,toPosition:position,toZoom:zoom};
+    }
+  }
   function resetCamera(immediate = false) {
+    detail=null;
     trickView=null;
     if (immediate) {
       resetTween = null;
@@ -276,6 +340,7 @@ export function createScene(canvas) {
       return;
     }
     resetTween = {
+      reset: true,
       elapsed: 0,
       duration: 0.55,
       fromPosition: camera.position.clone(),
@@ -338,6 +403,10 @@ export function createScene(canvas) {
 
     controls.update();
 
+    if (detail) {
+      const {panel} = detail;
+      if (panel ? panel.hidden || panel.open === false : (detail.seconds -= dt) <= 0) releaseDetail();
+    }
     if (resetTween) {
       resetTween.elapsed += dt;
       const t = Math.min(1, resetTween.elapsed / resetTween.duration);
@@ -345,7 +414,8 @@ export function createScene(canvas) {
       camera.position.lerpVectors(resetTween.fromPosition, resetTween.toPosition||defaultPosition, k);
       controls.target.lerpVectors(resetTween.fromTarget, resetTween.toTarget||defaultTarget, k);
       camera.zoom = THREE.MathUtils.lerp(resetTween.fromZoom, resetTween.toZoom||DEFAULT_VIEW.zoom, k);
-      camera.updateProjectionMatrix();
+      camera.lookAt(controls.target);
+      applyFrustum();
       if (t >= 1) resetTween = null;
     }
 
@@ -372,6 +442,7 @@ export function createScene(canvas) {
     window.removeEventListener('resize', resize);
     window.visualViewport?.removeEventListener('resize', resize);
     document.removeEventListener('visibilitychange', handleVisibility);
+    canvas.removeEventListener('wheel', interruptFocus);
     controls.dispose();
     renderer.dispose();
   }
@@ -385,7 +456,8 @@ export function createScene(canvas) {
     canvas,
     resize,
     setInsets,
-    zoomBy,trackKitten,resetCamera,focusBed,focusMail,focusTrip,focusTrick,endTrick,
+    zoomBy,trackKitten,resetCamera,focusBed,focusMail,focusTrip,focusTrick,endTrick,storyView,
+    focusDetail,releaseDetail,interruptFocus,
     start,
     stop,
     setPaused,

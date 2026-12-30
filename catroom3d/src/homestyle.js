@@ -146,27 +146,45 @@ export function furnish({areas,group,ball,box,mesh,bear,garden,sand,plot}){
   for(const s of [-1,1]){
     ball(bird,navy,s*.093,.415,.253,.039);
     ball(bird,white,s*.093+.01,.426,.289,.012);
-    ball(bird,teal,s*.191,.216,-.062,.062,.116,.19).rotation.x=.472;
+    const wing=ball(bird,teal,s*.191,.216,-.062,.062,.116,.19);
+    wing.rotation.x=.472;
+    wing.name='Wing';
   }
   ball(bird,gold,0,.344,.277,.087,.046,.09);
   ball(bird,blue,0,.23,-.241,.097,.052,.214).rotation.x=.64;
   bird.userData.interactive='bird';
   box(plot,wood,0,.12,.475,.59,.31,.069);paw(plot,milk,0,.071,.524,.078);
   // Decorative bulbs light up after dusk, with no extra real-time lights.
-  const bulbs=[];
+  const bulbs=[],halos=new Map(),haloCanvas=document.createElement('canvas');
+  haloCanvas.width=haloCanvas.height=64;
+  const paint=haloCanvas.getContext('2d'),glow=paint.createRadialGradient(32,32,1,32,32,32);
+  glow.addColorStop(0,'rgba(255,244,185,.97)');
+  glow.addColorStop(.32,'rgba(255,215,145,.58)');
+  glow.addColorStop(.68,'rgba(255,182,114,.14)');
+  glow.addColorStop(1,'rgba(255,164,88,0)');
+  paint.fillStyle=glow;paint.fillRect(0,0,64,64);
+  const haloMap=new T.CanvasTexture(haloCanvas);haloMap.colorSpace=T.SRGBColorSpace;
+  const haloGeometry=new T.PlaneGeometry(.76,.76);
+  const haloMaterial=new T.MeshBasicMaterial({map:haloMap,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
+  const offset=new T.Matrix4(),tint=new T.Color();
   for(const parent of [hall,attic,bed,games]){
     const string=group(parent,-3.84,3.77,.54);string.rotation.y=Math.PI/2;
+    const halo=new T.InstancedMesh(haloGeometry,haloMaterial,10);
+    halo.userData.noHit=true;string.add(halo);halos.set(parent,halo);
     let last;
     for(let i=0;i<10;i++){
       const x=-3.09+i*.65,y=.093*Math.cos(i*Math.PI/4.5);
       if(last)box(string,wood,x-.325,(last.y+y)/2,0,Math.hypot(.65,y-last.y),.023,.023).rotation.z=Math.atan2(y-last.y,.65);
       const bulb=ball(string,[gold,pink,teal,milk][i%4],x,y-.08,.012,.079,.108,.073);
       bulb.material=bulb.material.clone();bulb.material.emissive.copy(bulb.material.color);
+      halo.setMatrixAt(i,offset.makeTranslation(x,y-.08,.003));
+      halo.setColorAt(i,tint.setScalar(1).lerp(bulb.material.color,.48));
       last={y};bulbs.push(bulb);
     }
   }
   let hop=0;
-  return {bird,letterBox,chirp(){hop=1},tick(t,dt,current,out,night){
+  const hallBulbs=bulbs.filter(m=>m.parent.parent===hall);
+  return {bird,letterBox,hallBulbs,haloMap,chirp(){hop=1},tick(t,dt,current,out,twilight,dreaming){
     const time=reduced.matches?0:t;
     if(out){
       hop=Math.max(0,hop-dt*.72);
@@ -174,13 +192,20 @@ export function furnish({areas,group,ball,box,mesh,bear,garden,sand,plot}){
       bird.rotation.y=.92+.57*Math.sin(time*(hop?4:1));
       bird.rotation.z=.12*Math.sin(time*2);return
     }
-    for(const [i,m] of bulbs.entries())if(m.parent.parent===areas[current])m.material.emissiveIntensity=night?.87+.19*Math.sin(time+i):.08;
+    const string=halos.get(areas[current]);
+    if(string){
+      string.visible=!dreaming&&twilight>.01;
+      haloMaterial.opacity=.88*twilight;
+      for(const [i,m] of bulbs.entries())if(m.parent.parent===areas[current]){
+        m.material.emissiveIntensity=dreaming?0:.08+twilight*(1.34+.16*Math.sin(time+i));
+      }
+    }
     if(current==='kitchen')steam.forEach((m,i)=>{
       const p=(time*.52+i*.2)%1;m.position.set(1.37+.156*Math.sin(i+time),1.92+p*.93,-3.18);
       m.scale.setScalar(.117*Math.sin(Math.PI*p));
     });
     if(current==='bedroom'){
-      moonGlow.emissiveIntensity=night?1:.13;
+      moonGlow.emissiveIntensity=.13+.87*twilight;
       mobile.rotation.z=.089*Math.sin(time*1.41);
       hanging.forEach((m,i)=>m.rotation.y=.69*Math.sin(time*1.24+i));
     }

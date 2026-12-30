@@ -1,0 +1,104 @@
+/* Облачка живут над сценой. Только сама подсказка и цель принимают касания. */
+#wishes {position:absolute;inset:0;pointer-events:none;z-index:12}
+.hud:has(#wishes:not([hidden])) .room-prompt {display:none}
+#wishes [hidden],#wishes[hidden] {display:none!important}
+#wishes button {position:absolute;pointer-events:auto;cursor:pointer;min-width:44px;min-height:44px}
+#wishCloud, #storyAgain {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--paper);color:var(--ink);border:2px solid white;
+  box-shadow:0 4px 0 #e7bb94,0 8px 18px #6f322734;
+  font:900 clamp(15px,2.4vmin,22px)/1.1 var(--font);letter-spacing:-.02em;
+  border-radius:99px;white-space:nowrap;padding:4px 17px 4px 8px;
+}
+#wishCloud {transform:translate(-50%,-100%);z-index:2}
+#wishCloud svg {display:block;width:clamp(36px,6.6vmin,64px);aspect-ratio:1}
+#wishCloud svg>g {display:none}
+[data-wish="rabbit"] .wish-rabbit,[data-wish="bed"] .wish-bed,[data-wish="lights"] .wish-lights {display:inline!important}
+#wishIcon {font-size:30px}
+#wishIcon:empty,#wishCloud:has(#wishIcon:not(:empty)) svg {display:none}
+#wishCloud::before,#wishCloud::after {
+  content:"";position:absolute;left:45%;top:100%;width:14px;height:14px;
+  border-radius:50%;background:var(--paper);box-shadow:0 3px 1px #e8b890;
+}
+#wishCloud::after {left:54%;width:7px;height:7px;top:calc(100% + 15px)}
+#wishTarget {
+  transform:translate(-50%,-50%);border-radius:50%;background:none;
+  padding:0;border:0;--gold:#ffdf72;
+}
+#wishTarget::after {
+  content:"";position:absolute;left:2%;right:2%;bottom:-1%;height:25%;border-radius:50%;
+  border:3px solid #fff9b3;border-top-color:transparent;
+  box-shadow:0 0 11px 3px var(--gold),inset 0 0 8px var(--gold);
+  mask-image:radial-gradient(ellipse 42% 65% at 50% 0%,transparent 84%,black);
+}
+[data-wish="bed"] #wishTarget::after {
+  inset:1%;height:auto;transform:rotate(-22deg);
+  border-top-color:#fff9b3;mask-image:none;
+}
+#wishTarget i {
+  position:absolute;display:block;width:clamp(14px,3vmin,26px);aspect-ratio:1;
+  filter:drop-shadow(0 0 5px #ffbd23) drop-shadow(0 0 1px #985c0f);
+}
+#wishTarget i::before {
+  content:"";position:absolute;inset:0;background:#fffcc1;
+  clip-path:polygon(50% 0,62% 35%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 35%);
+}
+#wishTarget i:first-child {left:-9%;top:14%}
+#wishTarget i:nth-child(2) {right:0;top:-9%}
+#wishTarget i:last-child {right:-16%;top:46%}
+[data-wish="lights"] #wishTarget::after {display:none}
+#wishes .bulb-glow {
+  position:absolute;width:clamp(11px,2.5vmin,24px);aspect-ratio:.86;transform:translate(-50%,-50%);
+  border-radius:50%;background:#fffae2;
+  box-shadow:0 0 6px 3px #fff3a0,0 0 18px 10px #ffbd429e;
+}
+#wishTrail i {
+  position:absolute;width:clamp(14px,3.8vmin,27px);aspect-ratio:1;
+  filter:drop-shadow(0 1px 2px #703811);transform:translate(-50%,-50%) rotate(var(--angle));
+}
+#wishTrail i::after,#wishTrail i::before {
+  content:"";position:absolute;top:50%;left:18%;width:64%;height:47%;
+  background:#fff3b7;border-radius:70% 70% 52% 52%;
+}
+#wishTrail i::before {
+  top:0;left:37%;height:31%;width:26%;border-radius:50%;
+  box-shadow:calc(-1 * clamp(5px,1.26vmin,9px)) 2px #fff3b7,clamp(5px,1.26vmin,9px) 2px #fff3b7;
+}
+.bedtime-story :is(#hudTop,#hudDock,.camera-tools,.room-prompt,#pawBar,#catBubble,#toast) {display:none!important}
+.hud:has(dialog[open]) #wishes,body:is(.travelling,.show-post,.arranging) #wishes {display:none}
+#storyExit {top:calc(var(--safe-top) + 10px);left:calc(var(--safe-left) + 12px);z-index:3;font:900 28px var(--font)}
+#storyAgain {bottom:calc(var(--safe-bottom) + 16px);left:50%;transform:translateX(-50%);padding:6px 22px 6px 14px}
+#storyAgain span {font-size:29px;color:var(--teal)}
+.bunny-dream #wishes {background:radial-gradient(ellipse 55% 61% at 50% 54%,#ffa14309 5%,#38276a50 41%,#151955c7 85%,#151c50de)}
+.bunny-dream #wishes::before,.bunny-dream #wishes::after {
+  content:"";position:absolute;top:0;left:0;width:3px;height:3px;border-radius:50%;
+  background:#fff7ce;box-shadow:6vw 23dvh #fff7ce,12vw 10dvh #fff7ce,31vw 9dvh #fff7ce,
+    39vw 22dvh #fff7ce,63vw 9dvh #fff7ce,76vw 34dvh #fff7ce,90vw 16dvh #fff7ce,
+    94vw 57dvh #fff7ce,20vw 76dvh #fff7ce,13vw 53dvh #fff7ce,84vw 83dvh #fff7ce;
+  filter:drop-shadow(0 0 4px #ffd26b);
+}
+.bunny-dream #wishes::after {transform:translate(6vw,8dvh);opacity:.5;width:2px;height:2px}
+#starBunny {
+  width:clamp(76px,25vmin,240px);aspect-ratio:1;left:16%;top:13%;transform:rotate(-16deg);
+  color:#fff9c9;padding:0;background:none;
+  filter:drop-shadow(0 0 4px #ffcf69) drop-shadow(0 0 8px #ffb44c);
+}
+#starBunny svg {width:100%;display:block}
+@media (orientation:portrait) {#starBunny{top:17%;left:10%;width:29vw}}
+@media (max-height:420px) {
+  #wishCloud {font-size:14px;padding-block:2px}
+  #wishCloud svg {width:34px}
+  #storyAgain {left:auto;right:12px;transform:none;bottom:10px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #wishTarget i {animation:wish-shine 2.2s ease-in-out infinite}
+  #wishTarget i:nth-child(2){animation-delay:-.65s}
+  #wishTarget i:last-child {animation-delay:-1.3s}
+  #wishTrail i {animation:wish-appear .32s ease-out both;animation-delay:var(--delay)}
+  #starBunny,#storyAgain,.bunny-dream #wishes {animation:wish-appear 1s ease-out both}
+  #wishCloud {animation:wish-float 3s ease-in-out infinite}
+  .bulb-glow {animation:wish-shine 1.9s infinite;animation-delay:var(--delay)}
+}
+@keyframes wish-shine {0%,100%{scale:.76;opacity:.63}50%{scale:1.04;opacity:1}}
+@keyframes wish-appear {from{opacity:0}to{opacity:1}}
+@keyframes wish-float {50%{translate:0 -4px}}

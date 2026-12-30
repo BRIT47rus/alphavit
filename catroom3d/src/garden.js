@@ -272,7 +272,14 @@ export function createGarden(scene,room){
     for(const s of [-1,1])oval(chair,0x9176cb,s*.62,.69,0,.18,.28,.59);
   }
   if(papers){
-    const desk=group(room,-3.29,0,2.67);
+    // У художника шкафчик становится тумбой под столом.
+    const wardrobe=room.getObjectByName('Wardrobe');
+    const desk=group(room,-3.29,0,3.04);
+    if(wardrobe){
+      wardrobe.position.set(-3.13,.02,desk.position.z);
+      wardrobe.rotation.y=Math.PI/2;
+      wardrobe.scale.set(.93,.47,1);
+    }
     box(desk,wood,0,.77,0,1.02,.12,1.63);
     for(const x of [-.39,.39])for(const z of [-.68,.68])box(desk,wood,x,.37,z,.11,.74,.11);
     for(let i=0;i<Math.min(papers,7);i++)oval(desk,[yellow,0xfd927a,leaf][i%3],.517,.77,-.61+i*.199,.01,.059,.059);
@@ -324,18 +331,43 @@ export function createGarden(scene,room){
     }};
 }
 
+// Восемь цветных долек и светлые полюса. Общая геометрия без текстуры,
+// при качении полосы показывают направление вращения даже на общем плане.
+function beachBall(){
+  const shape=new T.SphereGeometry(.317,32,16).toNonIndexed();
+  const uv=shape.attributes.uv,paint=new Float32Array(uv.count*3);
+  const palette=[0xfff3ce,0xfa635e,0xfff3ce,0x32b8c2,0xfff3ce,0xffaf24,0xfff3ce,0x459cde].map(c=>new T.Color(c));
+  for(let i=0;i<uv.count;i+=3){
+    const u=(uv.getX(i)+uv.getX(i+1)+uv.getX(i+2))/3;
+    const v=(uv.getY(i)+uv.getY(i+1)+uv.getY(i+2))/3;
+    const color=v<.08||v>.92?palette[0]:palette[Math.floor(u*8)];
+    for(let n=i;n<i+3;n++)color.toArray(paint,n*3);
+  }
+  shape.setAttribute('color',new T.BufferAttribute(paint,3));
+  return new T.Mesh(shape,new T.MeshPhongMaterial({vertexColors:true,shininess:24}));
+}
+
 export function makeToy(scene){
   const ball=group(scene);ball.visible=false;
-  const core=oval(ball,0xf77898,0,0,0,.305);
+  const yarn=group(ball);
+  let striped;
+  oval(yarn,0xf77898,0,0,0,.305);
   for(let i=0;i<9;i++){
-    const loop=mesh(ball,new T.TorusGeometry(.298,.019,6,32),0xffd49e,0,0,0);
+    const loop=mesh(yarn,new T.TorusGeometry(.298,.019,6,32),0xffd49e,0,0,0);
     loop.rotation.set(i*.27,i*.56,.8);
   }
   ball.userData.interactive='roll';
   const velocity=new T.Vector3(), delta=new T.Vector3();
   return {ball,stop(){velocity.set(0,0,0)},reset(id){
     ball.visible=!!id;ball.position.set(1.34,.36,1.86);
-    core.material=colors.get(id==='yarn'?0xf77898:0x4ab8d8);velocity.set(0,0,0);
+    if(id==='ball'&&!striped){
+      striped=beachBall();
+      striped.rotation.z=-.49;
+      ball.add(striped);
+    }
+    if(striped)striped.visible=id==='ball';
+    yarn.visible=id==='yarn';
+    velocity.set(0,0,0);
   },kick(cat){
     delta.subVectors(ball.position,cat.group.position);delta.y=0;
     if(delta.lengthSq()<.01)delta.set(1,0,1);
@@ -345,7 +377,7 @@ export function makeToy(scene){
     if(!ball.visible)return;
     const p=ball.position;
     p.addScaledVector(velocity,dt);
-    velocity.y-=9*dt;
+    if(p.y>.36||velocity.y)velocity.y-=9*dt;
     if(p.y<.36){p.y=.36;velocity.y=Math.abs(velocity.y)>.65?-velocity.y*.48:0;}
     for(const k of ['x','z']){
       velocity[k]*=Math.exp(-1.3*dt);

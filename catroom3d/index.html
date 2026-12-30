@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="./src/reader-pet.css">
   <link rel="stylesheet" href="./src/playroom.css">
   <link rel="stylesheet" href="./src/cinema.css">
+  <link rel="stylesheet" href="./src/wishes.css">
 </head>
 <body>
   <div id="app" class="app">
@@ -45,25 +46,16 @@
 
     <div id="hud" class="hud">
       <header id="hudTop" class="hud-top">
-        <div class="brand card">
-          <span class="brand__badge" aria-hidden="true">
-            <svg viewBox="0 0 64 64" focusable="false">
-              <path d="M13 27 11 11l15 8.5c3.8-1.3 8.2-1.3 12 0L53 11l-2 16c2.7 3.6 4.2 7.8 4.2 12.4C55.2 50.6 45 58 32 58S8.8 50.6 8.8 39.4C8.8 34.8 10.3 30.6 13 27Z" fill="#F8B266"/>
-              <path d="M15.5 16.5 21 27.5l-6.4-3.9z" fill="#FFA1B3"/>
-              <path d="M48.5 16.5 43 27.5l6.4-3.9z" fill="#FFA1B3"/>
-              <ellipse cx="32" cy="40" rx="10" ry="7" fill="#FFF3E3"/>
-              <circle cx="23" cy="35" r="3.7" fill="#3A2924"/>
-              <circle cx="41" cy="35" r="3.7" fill="#3A2924"/>
-              <circle cx="21.8" cy="33.8" r="1.25" fill="#fff"/>
-              <circle cx="39.8" cy="33.8" r="1.25" fill="#fff"/>
-              <path d="M29.4 39.4c0-1.3 1.1-2.2 2.6-2.2s2.6.9 2.6 2.2c0 1.2-1.2 2.3-2.6 2.3s-2.6-1.1-2.6-2.3z" fill="#FF8FA3"/>
-              <path d="M27 43.8c1.2 1.6 2.8 2.4 5 2.4s3.8-.8 5-2.4" fill="none" stroke="#6C4133" stroke-width="1.8" stroke-linecap="round"/>
-              <path d="M32 28.5v3.3M27.5 29.3l1 2.6M36.5 29.3l-1 2.6" stroke="#DD8A48" stroke-width="2" stroke-linecap="round" fill="none"/>
-            </svg>
-          </span>
-          <div class="brand__text">
-            <span class="brand__kicker">Буквоша</span>
-            <h1 class="brand__title">Комната котёнка</h1>
+        <div class="location">
+          <a id="portal" class="icon-btn card" href="/igry/" aria-label="К играм" title="К играм">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5l-7 7 7 7M5 12h15"/></svg>
+          </a>
+          <div class="brand card">
+            <span class="brand__badge" aria-hidden="true"></span>
+            <div class="brand__text">
+              <span class="brand__kicker">Буквоша</span>
+              <h1 class="brand__title">Гостиная</h1>
+            </div>
           </div>
         </div>
 
@@ -105,12 +97,26 @@
         </div>
 
         <div class="top-actions">
-          <button class="stars card" id="starsPill" aria-haspopup="dialog" title="Мои подарки">
+          <button class="stars card" id="starsPill" aria-haspopup="dialog" title="Мои подарки" aria-label="Мои подарки" aria-describedby="starsValue">
             <svg class="stars__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M12 2.4l2.95 6 6.6.95-4.78 4.66 1.13 6.57L12 17.47 6.1 20.58l1.13-6.57L2.45 9.35l6.6-.95L12 2.4z" fill="currentColor" stroke="#E89B1C" stroke-width="1.2" stroke-linejoin="round"/>
               <path d="M12 5.3l1.75 3.56 3.93.57-2.84 2.77.67 3.9L12 14.2l-3.51 1.9.67-3.9-2.84-2.77 3.93-.57L12 5.3z" fill="#FFE38F" opacity=".75"/>
             </svg>
-            <span class="stars__value" id="starsValue">100</span><span aria-label="Мои подарки">🎁</span>
+            <span class="stars__value" id="starsValue">100</span>
+            <svg class="gift-icon" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M16 12C-2 11 10-7 16 12c6-19 18-1 0 0" fill="#fff2b0" stroke="#e35368" stroke-width="3"/>
+              <rect x="4" y="12" width="24" height="17" rx="4" fill="#f3a133"/>
+              <rect x="2" y="10" width="28" height="7" rx="2.5" fill="#ffd355"/>
+              <path fill="#ef586a" d="M13 10h6v19h-6z"/>
+            </svg>
+          </button>
+          <button id="postButton" class="icon-btn card" aria-haspopup="dialog" aria-label="Почта котёнка" title="Почта котёнка">
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <rect x="2" y="7" width="32" height="23" rx="5" fill="#ffc352" stroke="#b65d2e" stroke-width="1.7"/>
+              <path d="M4 28l14-12 14 12" fill="#ffe297" stroke="#de8b38" stroke-width="1.7"/>
+              <path d="M3 10l12 10q3 2 6 0l12-10" fill="#fff3bf" stroke="#b65d2e" stroke-width="1.7"/>
+              <path d="M18 17c-4-5-10 1 0 7 10-6 4-12 0-7" fill="#ef536b" stroke="#cf4550"/>
+            </svg>
           </button>
           <button class="icon-btn card" id="soundBtn" type="button" aria-label="Выключить звук" aria-pressed="true">
             <svg class="icon icon--sound-on" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -125,30 +131,87 @@
         </div>
       </header>
 
-      <nav class="places" aria-label="Прогулка">
-        <a id="portal" href="/igry/" aria-label="К играм">‹ Игры</a>
-        <button id="postButton" aria-haspopup="dialog">📬 Почта</button>
-        <button id="chooseToy" aria-haspopup="dialog"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><ellipse cx="6" cy="12" rx="3.3" ry="4.6" transform="rotate(-25 6 12)"/><ellipse cx="13" cy="7" rx="3.3" ry="4.4"/><ellipse cx="21" cy="8" rx="3.3" ry="4.7" transform="rotate(13 21 8)"/><ellipse cx="27" cy="14" rx="3" ry="4.4" transform="rotate(28 27 14)"/><path d="M7 22Q10 14 16 14Q20 14 25 22C28 28 23 30 18 28Q16 27 13 28C6 31 4 26 7 22Z"/></svg>Взять</button>
-        <button id="toAtlas" aria-haspopup="dialog">✨ Мир</button>
-        <button id="doors">🚪 Комнаты</button>
+      <div class="room-prompt">
+        <div class="hint" id="hint">
+          <span class="hint__hand" aria-hidden="true">👆</span>
+          <span>Коснись котёнка или игрушки</span>
+        </div>
         <button id="doIt" hidden></button>
-        <button id="exit">🌳 Во двор</button>
-        <button id="hunt" hidden>🦋 Лови</button>
-        <button id="albumBtn">📚 Полка</button>
-        <button id="wardrobe">👕 Шкаф</button>
-        <button id="sleepBtn">🌙 Спать</button>
-        <button id="kick" hidden>🧶 Катить</button>
-      </nav>
-      <div class="hint" id="hint">
-        <span class="hint__hand" aria-hidden="true">👆</span>
-        <span>Нажми на пол или игрушку</span>
+        <button id="hunt" hidden>🦋 Лови бабочку</button>
       </div>
 
       <div class="cat-bubble" id="catBubble" role="status" aria-live="polite"></div>
+      <div id="wishes" hidden>
+        <button id="wishCloud" hidden>
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <g class="wish-rabbit" fill="#ffe5be" stroke="#b8775c" stroke-width="1.7">
+              <ellipse cx="25" cy="21" rx="8" ry="18" transform="rotate(-17 25 21)"/>
+              <ellipse cx="55" cy="21" rx="8" ry="18" transform="rotate(17 55 21)"/>
+              <path d="M22 13l5 15m30-15-5 15" stroke="#ef9a95" stroke-width="7" stroke-linecap="round"/>
+              <ellipse cx="40" cy="59" rx="21" ry="16" fill="#9957a1" stroke="#77437d"/>
+              <circle cx="21" cy="68" r="9"/><circle cx="59" cy="68" r="9"/>
+              <ellipse cx="40" cy="40" rx="26" ry="19"/>
+              <g stroke="none">
+                <g fill="#382947"><circle cx="30" cy="42" r="4"/><circle cx="50" cy="42" r="4"/></g>
+                <g fill="#fffdf3"><circle cx="31" cy="41" r="1.3"/><circle cx="51" cy="41" r="1.3"/></g>
+                <g fill="#ee9988"><ellipse cx="22" cy="48" rx="5" ry="3"/><ellipse cx="58" cy="48" rx="5" ry="3"/></g>
+                <ellipse cx="40" cy="47" rx="4" ry="3" fill="#c16062"/>
+                <ellipse cx="40" cy="69" rx="5" ry="3.7"/><circle cx="35" cy="63" r="1.8"/><circle cx="40" cy="62" r="2"/><circle cx="45" cy="63" r="1.8"/>
+              </g>
+            </g>
+            <g class="wish-bed" transform="rotate(-17 40 40)" stroke-width="2">
+              <ellipse cx="40" cy="49" rx="37" ry="23" fill="#4a9e85" stroke="#378472"/>
+              <ellipse cx="40" cy="42" rx="37" ry="23" fill="#98d4b8" stroke="#468f80"/>
+              <ellipse cx="40" cy="40" rx="29" ry="16" fill="#fff0d6" stroke="#78b299"/>
+              <path d="M50 15l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="#ffce54" stroke="#de983b"/>
+              <path d="M4 42Q12 36 26 36L41 51Q34 57 33 71Q7 66 4 50Z" fill="#ffdbbb" stroke="#d58a70"/>
+              <path d="M11 40Q13 57 33 62 M19 38Q24 49 37 54 M12 60Q13 51 28 40 M23 66Q23 52 35 46" fill="none" stroke="#ee7756" stroke-width="5"/>
+            </g>
+            <g class="wish-lights" stroke-width="3" stroke-linecap="round">
+              <path d="M4 19Q40 52 76 19M14 28v13m26-5v16m26-24v13" stroke="#80555a" stroke-width="5" fill="none"/>
+              <ellipse cx="14" cy="46" rx="10" ry="13" fill="#ffcd53" stroke="#d2882d"/>
+              <ellipse cx="40" cy="58" rx="10" ry="13" fill="#ff947f" stroke="#df634a"/>
+              <ellipse cx="66" cy="46" rx="10" ry="13" fill="#60d9c6" stroke="#2e9886"/>
+              <path d="M10 41v5m26 7v5m26-17v5" stroke-width="4" stroke="#fff9dc"/>
+            </g>
+          </svg>
+          <span id="wishIcon" aria-hidden="true"></span>
+          <span id="wishText" aria-live="polite"></span>
+        </button>
+        <button id="wishTarget" hidden><i></i><i></i><i></i></button>
+        <div id="wishTrail" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
+        <button id="storyExit" class="icon-btn card" aria-label="Вернуться в комнату" hidden>×</button>
+        <button id="starBunny" aria-label="Погладить звёздного зайку" hidden>
+          <svg viewBox="0 0 160 160" aria-hidden="true">
+            <path d="M30 98 52 72 39 33 49 11 67 34 74 66 90 66 103 29 121 13 126 36 111 74 134 99 128 126 101 142 62 142 34 125Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <g fill="currentColor">
+              <circle cx="30" cy="98" r="4"/><circle cx="52" cy="72" r="4"/>
+              <circle cx="39" cy="33" r="3"/><circle cx="49" cy="11" r="5"/>
+              <circle cx="67" cy="34" r="3"/><circle cx="74" cy="66" r="3"/>
+              <circle cx="90" cy="66" r="3"/><circle cx="103" cy="29" r="3"/>
+              <circle cx="121" cy="13" r="5"/><circle cx="126" cy="36" r="3"/>
+              <circle cx="111" cy="74" r="3"/><circle cx="134" cy="99" r="5"/>
+              <circle cx="128" cy="126" r="4"/><circle cx="101" cy="142" r="4"/>
+              <circle cx="62" cy="142" r="3"/><circle cx="34" cy="125" r="3"/>
+              <path d="M76 116Q74 112 82 112T88 116L82 121Z"/>
+            </g>
+            <path d="M54 104q6 8 13 0m30 0q6 8 13 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4"/>
+          </svg>
+        </button>
+        <button id="storyAgain" class="card" hidden><span aria-hidden="true">↻</span>Ещё раз</button>
+      </div>
 
-      <div id="viewTools" role="group" aria-label="Масштаб комнаты">
-        <button id="near" aria-label="Приблизить" title="Ближе">+</button>
-        <button id="far" aria-label="Отдалить" title="Дальше">−</button>
+      <div class="camera-tools">
+        <button id="cameraBtn" class="icon-btn card" aria-label="Управление камерой" title="Камера" aria-controls="viewTools" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5.5 5.5M7.5 10.5h6M10.5 7.5v6"/>
+          </svg>
+        </button>
+        <div id="viewTools" class="card" role="group" aria-label="Масштаб комнаты" hidden>
+          <button id="near" aria-label="Приблизить" title="Ближе">+</button>
+          <button id="far" aria-label="Отдалить" title="Дальше">−</button>
+          <button id="viewResetBtn" aria-label="Сбросить ракурс камеры" title="Сбросить ракурс">↺</button>
+        </div>
       </div>
       <div id="pawBar" role="group" aria-label="Игрушка в лапках" hidden>
         <div><strong id="pawTitle"></strong><small>Нажми на пол</small></div>
@@ -162,23 +225,67 @@
       </dialog>
 
 
-      <button class="view-reset card" id="viewResetBtn" type="button" aria-label="Сбросить ракурс камеры">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M4.2 8.6h3.1l1.3-2.1h6.8l1.3 2.1h3.1c.9 0 1.6.7 1.6 1.6v7.1c0 .9-.7 1.6-1.6 1.6H4.2c-.9 0-1.6-.7-1.6-1.6v-7.1c0-.9.7-1.6 1.6-1.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-          <circle cx="12" cy="13.6" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/>
-          <path d="M17.4 6.2a7.9 7.9 0 0 1 2.7 3.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          <path d="M19.2 5.1l1 4.3-4.2-.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span>Вид</span>
-      </button>
+      <footer id="hudDock" aria-label="Действия в комнате">
+        <button id="menuBtn" class="card" aria-controls="roomMenu" aria-expanded="false">
+          <svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true">
+            <rect x="1" y="1" width="15" height="15" rx="5" fill="#ffae4f"/>
+            <rect x="20" y="1" width="15" height="15" rx="5" fill="#43bfaa"/>
+            <rect x="1" y="20" width="15" height="15" rx="5" fill="#b895f2"/>
+            <rect x="20" y="20" width="15" height="15" rx="5" fill="#72bff4"/>
+          </svg>
+          Меню
+        </button>
+        <nav id="roomMenu" class="room-menu card" aria-label="Чем займёмся?" hidden>
+          <button class="category" id="careBtn" aria-controls="careTray" aria-expanded="false">
+            <svg viewBox="0 0 64 54" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+              <g transform="rotate(-13 32 21)" stroke="#276894" stroke-width="2.4">
+                <path d="M15 20Q7 19 5 12q-4 9 2 14l-2 8q6 0 11-6 13 9 31-4Q36 5 15 20Z" fill="#63c7e9"/>
+                <path d="M24 15l4-7 7 6M34 16q-5 5 0 11" fill="#3399cc"/>
+                <circle cx="39" cy="21" r="1.8" fill="#23506b" stroke="none"/>
+              </g>
+              <path d="M42 8c-6-8-17 1 0 12C59 9 48 0 42 8Z" fill="#f45360" stroke="#bb3944" stroke-width="2" transform="translate(5,-2)"/>
+              <path d="M8 27h48l-4 17q-1 4-6 4H18q-5 0-6-4Z" fill="#fc7150" stroke="#aa4934" stroke-width="2.5"/>
+              <rect x="5" y="23" width="54" height="9" rx="4.5" fill="#ffa260" stroke="#aa4934" stroke-width="2.5"/>
+              <path d="M12 26h15" stroke="#ffe8b7" stroke-width="3"/>
+              <g fill="#fff5c8"><ellipse cx="32" cy="41" rx="4.5" ry="3.3"/><circle cx="26" cy="38" r="1.7"/><circle cx="31" cy="35.5" r="1.7"/><circle cx="36" cy="36.5" r="1.7"/></g>
+            </svg>
+            Забота
+          </button>
+          <button class="category" id="playBtn" aria-controls="playTray" aria-expanded="false">
+            <svg viewBox="0 0 64 54" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M36 44c17 10 10-13 24-7" stroke="#ae3858" stroke-width="4" fill="none"/>
+              <circle cx="29" cy="26" r="22" fill="#ff7895" stroke="#a83154" stroke-width="2.6"/>
+              <path d="M8 21Q24 19 37 6M8 28Q27 26 43 10M10 35Q33 31 48 16M19 33l-4 9M28 30l-6 16M35 32l-5 15M28 29q13 4 17 11M36 25q9 3 13 8M43 20q4 1 8 5" fill="none" stroke="#ca3e68" stroke-width="2.8"/>
+              <path d="M14 16l9-5M14 23l10-3M16 29l8-2" stroke="#ffd0ce" stroke-width="3"/>
+              <path d="M52 2l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#ffe169" stroke="#cc8523" stroke-width="1.6"/>
+            </svg>
+            Играть
+          </button>
+          <button class="category" id="dressBtn" aria-controls="dressTray" aria-expanded="false">
+            <svg viewBox="0 0 64 54" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 6L11 10 3 23l13 6 3-5-2 21q15 6 30 0l-2-21 3 5 13-6-8-13-12-4Z" fill="#ac87f5" stroke="#634192" stroke-width="2.6"/>
+              <path d="M24 6c1 10 15 10 16 0q-8 3-16 0Z" fill="#fff2df" stroke="#634192" stroke-width="2"/>
+              <path d="M8 20l8 4M56 20l-8 4M21 41q11 3 22 0" fill="none" stroke="#e5ceff" stroke-width="3.2"/>
+              <path d="M32 23c-7-10-19 1 0 13 19-12 7-23 0-13Z" fill="#ffdf61" stroke="#924c72" stroke-width="1.8"/>
+            </svg>
+            Наряды
+          </button>
+          <button class="category" id="placesBtn" aria-controls="placesTray" aria-expanded="false">
+            <svg viewBox="0 0 64 54" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M7 17l16-6 17 6 15-6 6 32-19 6-20-6-19 6Z" fill="#a3dc75" stroke="#3b7654" stroke-width="2.4"/>
+              <path d="M23 12l-1 30 19 6-1-30Z" fill="#ffebae"/>
+              <path d="M10 39q6-19 17-11t15 5" fill="none" stroke="#508859" stroke-dasharray="3 5" stroke-width="3.5"/>
+              <path d="M45 33C16 9 43-5 54 7q10 10-9 26Z" fill="#ff7159" stroke="#ac423a" stroke-width="2.4"/>
+              <circle cx="45" cy="15.5" r="5" fill="#fff5d8" stroke="#c65341" stroke-width="1.6"/>
+            </svg>
+            Места
+          </button>
+          <button id="menuClose" aria-label="Закрыть меню">×</button>
+        </nav>
 
-      <footer class="hud-dock" id="hudDock" aria-label="Покормить и нарядить котёнка">
-        <section class="dock-group card" aria-label="Еда">
-          <div class="dock-title">
-            <span class="dock-title__emoji" aria-hidden="true">🍽️</span>
-            <span>Покорми</span>
-          </div>
-          <div class="dock-items">
+        <div id="actionTray" class="card" hidden>
+          <button id="trayClose" aria-label="Закрыть панель">×</button>
+          <section id="careTray" aria-labelledby="careBtn" hidden>
             <button class="toy-btn toy-btn--food" type="button" data-food="fish" aria-label="Покормить рыбкой">
               <span class="toy-btn__emoji" aria-hidden="true">🐟</span>
               <span class="toy-btn__label">Рыбка</span>
@@ -191,30 +298,18 @@
               <span class="toy-btn__emoji" aria-hidden="true">🍎</span>
               <span class="toy-btn__label">Яблоко</span>
             </button>
-          </div>
-        </section>
-
-        <div class="dock-divider" aria-hidden="true"></div>
-
-        <section class="dock-group card" aria-label="Вещи">
-          <div class="dock-title">
-            <span class="dock-title__emoji" aria-hidden="true">🎣</span>
-            <span>Играть</span>
-          </div>
-          <div class="dock-items">
-            <button class="toy-btn toy-btn--tool" type="button" aria-label="Взять удочку">
-              <span class="toy-btn__emoji" aria-hidden="true">🎣</span>
-              <span class="toy-btn__label">Удочка</span>
-            </button>
-          </div>
-        </section>
-
-        <section class="dock-group card" aria-label="Одежда">
-          <div class="dock-title">
-            <span class="dock-title__emoji" aria-hidden="true">✨</span>
-            <span>Наряди</span>
-          </div>
-          <div class="dock-items">
+            <button id="petBtn"><span aria-hidden="true">🫶</span>Погладить</button>
+            <button id="sleepBtn"><span aria-hidden="true">🌙</span>Спать</button>
+          </section>
+          <section id="playTray" aria-labelledby="playBtn" hidden>
+            <button id="bunnyStory"><span aria-hidden="true">🐰</span>Сон зайки</button>
+            <button id="chooseToy" aria-haspopup="dialog"><span aria-hidden="true">🧸</span>Игрушки</button>
+            <button class="toy-btn toy-btn--tool" aria-label="Играть с удочкой"><span aria-hidden="true">🎣</span>Удочка</button>
+            <button id="tricksBtn" aria-haspopup="dialog"><span aria-hidden="true">🐾</span>Трюки</button>
+            <button id="friendsBtn" aria-haspopup="dialog"><span aria-hidden="true">🐰</span>Друзья</button>
+            <button id="kick" hidden><span aria-hidden="true">🧶</span>Катить</button>
+          </section>
+          <section id="dressTray" aria-labelledby="dressBtn" hidden>
             <button class="toy-btn toy-btn--dress" type="button" data-slot="head" data-item="cap" aria-pressed="false" aria-label="Надеть кепку">
               <span class="toy-btn__emoji" aria-hidden="true">🧢</span>
               <span class="toy-btn__label">Кепка</span>
@@ -230,8 +325,16 @@
               <span class="toy-btn__label">Бантик</span>
               <span class="toy-btn__check" aria-hidden="true">✓</span>
             </button>
-          </div>
-        </section>
+            <button id="wardrobe" aria-haspopup="dialog"><span aria-hidden="true">👕</span>Шкаф</button>
+          </section>
+          <section id="placesTray" aria-labelledby="placesBtn" hidden>
+            <button id="doors" aria-haspopup="dialog"><span aria-hidden="true">🚪</span>Комнаты</button>
+            <button id="exit"><span aria-hidden="true">🌳</span>Во двор</button>
+            <button id="toAtlas" aria-haspopup="dialog"><span aria-hidden="true">🗺️</span>Карта</button>
+            <button id="albumBtn" aria-haspopup="dialog"><span aria-hidden="true">📚</span>Полка</button>
+            <button id="houseBtn" aria-haspopup="dialog"><span aria-hidden="true">🛋️</span>Мебель</button>
+          </section>
+        </div>
       </footer>
     </div>
 
@@ -266,7 +369,10 @@
 
     <dialog id="atlas" aria-labelledby="atlasTitle" class="voyage">
       <header><div><h2 id="atlasTitle">Мои приключения</h2><p id="atlasScore"></p></div><button id="atlasClose" aria-label="Закрыть приключения">×</button></header>
-      <nav id="atlasNav" aria-label="Разделы приключений"></nav>
+      <details class="section-picker">
+        <summary>Все разделы</summary>
+        <nav id="atlasNav" aria-label="Разделы приключений"></nav>
+      </details>
       <div id="atlasBody"></div>
     </dialog>
     <div id="travelHud" class="voyage" hidden>
@@ -292,7 +398,10 @@
     <dialog id="collection" aria-labelledby="giftTitle">
       <form method="dialog"><button aria-label="Закрыть">×</button></form>
       <h2 id="giftTitle">Мои подарки</h2>
-      <nav id="giftTabs" aria-label="Разделы шкафа"></nav>
+      <details class="section-picker">
+        <summary>Все разделы шкафа</summary>
+        <nav id="giftTabs" aria-label="Разделы шкафа"></nav>
+      </details>
       <div id="gifts"></div>
     </dialog>
     <div id="toast"  class="toast" role="status" aria-live="polite"></div>

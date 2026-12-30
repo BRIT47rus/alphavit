@@ -1,6 +1,7 @@
 import {read,write,currentProfile,profile} from './book.js';
 import {gardenKeepsakes,gardenUrl,sproutUrl,sproutTitle} from './garden-keepsakes.js';
 import {gardenCard,openMail,unopened} from './site-post.js';
+import {dayCycle} from './day-cycle.js';
 
 // The same controls remain available if the browser cannot create a WebGL context.
 export function gardenCorner({onFlower,weather,post}={}){
@@ -27,9 +28,9 @@ export function gardenCorner({onFlower,weather,post}={}){
   const flowers=new Map();
   function display(){
     const {flower,owl}=gardenKeepsakes(),prefs=read('climate');
-    const hour=new Date().getHours(),month=new Date().getMonth();
+    const month=new Date().getMonth();
     const season=prefs.season&&prefs.season!=='auto'?prefs.season:['winter','spring','summer','autumn'][Math.floor(((month+1)%12)/3)];
-    const night=prefs.time==='night'||(prefs.time!=='day'&&(hour<7||hour>=20));
+    const night=dayCycle(prefs.time).phase==='night';
     const sky=prefs.weather&&prefs.weather!=='auto'?prefs.weather:season==='winter'?'snow':season==='autumn'?'rain':'clear';
     pane.classList.toggle('dark',night);
     pane.replaceChildren();
@@ -59,7 +60,7 @@ export function gardenCorner({onFlower,weather,post}={}){
   }
   if(weather)add('☀️ Погода',weather);
   else{
-    for(const [field,value,name] of [['time','day','☀️ День'],['time','night','🌙 Ночь'],['weather','rain','🌧️ Дождь'],['weather','snow','❄️ Снег'],['weather','clear','🌤 Ясно']]){
+    for(const [field,value,name] of [['time','morning','🌅 Утро'],['time','day','☀️ День'],['time','evening','🌇 Вечер'],['time','night','🌙 Ночь'],['weather','rain','🌧️ Дождь'],['weather','snow','❄️ Снег'],['weather','clear','🌤 Ясно']]){
       add(name,()=>{write('climate',{...read('climate'),[field]:value});display()});
     }
     add('По календарю',()=>{write('climate',{});display()});
