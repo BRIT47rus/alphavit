@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useId, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
 import { APP_THEME, FIGURE_COLORS as c } from '../../utils/theme';
@@ -8,6 +8,7 @@ import type { Landscape } from '../../data/gameArt';
 import { PuppyHat, PuppyPatch, puppyFur } from './PuppyArt';
 import { HeldBone, RaisedPaw, YawningMouth } from './PetGestures';
 import { POSE_MS, PUPPY_MOTION, type PetCue } from './petMotion';
+import CastFrames from './CastFrames';
 
 export type CharacterKind = 'cat' | 'dog' | 'ghost';
 export type CharacterState = 'idle' | 'walk' | 'run' | 'happy' | 'sad' |
@@ -15,6 +16,8 @@ export type CharacterState = 'idle' | 'walk' | 'run' | 'happy' | 'sad' |
 
 type Props = {
   kind: CharacterKind;
+  /** Только спасённый щенок. У патрульных свои имена и приметы. */
+  companion?: boolean;
   state?: CharacterState;
   cue?: PetCue;
   size: number;
@@ -27,6 +30,7 @@ type Props = {
   lookY?: number;
   /** Испуг не останавливает шаги или прыжок. */
   scared?: boolean;
+  delighted?: boolean;
   sneaking?: boolean;
   alert?: boolean;
   night?: boolean;
@@ -502,7 +506,7 @@ const Tail = memo(function Tail({ cat, cold, coat, world, puffed }: {
 function AdventureSprite({
   kind, state = 'idle', size, reduceMotion = false, facing = 1, skin = 'none',
   coat: explicitCoat, lookX = 0, lookY = 0, scared = false, world = 'meadow', sneaking = false,
-  night = false, alert = false, landing = false, cue: requestedCue,
+  night = false, alert = false, landing = false, delighted = false, cue: requestedCue, companion = false,
 }: Props) {
   const cycle = useRef(new Animated.Value(0)).current;
   const [blink, setBlink] = useState(false);
@@ -510,6 +514,11 @@ function AdventureSprite({
   const cat = kind === 'cat';
   const savedCoat = useCatCoat(cat && !explicitCoat);
   const coat = explicitCoat ?? savedCoat;
+  const [unavailable, setUnavailable] = useState(false);
+  const fallback = useCallback(() => setUnavailable(true), []);
+  const actor = unavailable ? null
+    : cat && coat === 'ginger' && skin === 'none' ? 'Bukwosha'
+    : kind === 'dog' && companion ? 'Bublik' : null;
   const cold = state === 'frozen';
   const startled = state === 'startled' || (cat && scared && (state === 'walk' || state === 'run' || state === 'idle'));
   const run = state === 'run' || state === 'chase' || (state === 'walk' && startled);
@@ -518,6 +527,7 @@ function AdventureSprite({
   const cue = still && requestedCue !== 'treat' ? undefined : requestedCue;
   const sniff = state === 'sniff' && cue !== 'scratch';
   const grooming = cue === 'wash';
+  const stretching = cue === 'stretch';
   const notice = cue === 'notice';
   const yawning = cue === 'yawn';
   const scratching = cue === 'scratch';
@@ -530,13 +540,16 @@ function AdventureSprite({
   const happy = state === 'happy';
   const watching = (alert || sneaking) && !startled && !rest && !happy && !cold && !jumping;
   const costume = cat ? skin : 'none';
-  const canBlink = !ghost && !still && !startled && !cue && (state === 'idle' || state === 'walk');
+  const canBlink = !actor && !ghost && !still && !startled && !cue && (state === 'idle' || state === 'walk');
+  // В атласе движение уже записано. Второй цикл нужен только там, где
+  // поверх него появляются подсказки, след от шага или сердечко.
+  const animateOverlay = !actor || happy || delighted || watching || (cat && steps) || sniff;
   const half = poseMs || (run ? 160 : steps ? sneaking ? 335 : cat ? 245 : puppy.stepMs
     : sniff ? puppy.sniffMs : treating ? 260 : happy ? 380 : startled ? 210 : watching ? 480 : ghost ? 950 : 1350);
 
   useEffect(() => {
     cycle.setValue(0);
-    if (still || jumping) return;
+    if (still || jumping || !animateOverlay) return;
     if (poseMs) {
       const pose = Animated.timing(cycle, {
         toValue: 1, duration: poseMs, easing: Easing.linear, useNativeDriver: true, isInteraction: false,
@@ -550,7 +563,7 @@ function AdventureSprite({
     const loop = Animated.loop(Animated.sequence([tween(1), tween(0)]));
     loop.start();
     return () => loop.stop();
-  }, [cycle, still, jumping, half, poseMs]);
+  }, [cycle, still, jumping, half, poseMs, animateOverlay]);
 
   useEffect(() => {
     if (!canBlink) return;
@@ -584,7 +597,9 @@ function AdventureSprite({
   const bodyScale = rest ? 0.81 : jumping ? (landing ? 0.94 : 1.06) : sneaking ? 0.86 : 1;
   // Две опоры за цикл. В момент смены лап тело опускается, при
   // отталкивании приподнимается. Используем общий ритм без новых таймеров.
-  const bounce = still || jumping ? bodyY
+  const bounce = actor ? (sneaking ? bodyY : 0)
+    : still || jumping ? bodyY
+    : stretching ? shift([0, .28, .74, 1], [0, -3, -3, 0])
     : yawning ? shift([0, 0.22, 0.58, 0.88, 1], [0, 2, -4, 1, 0])
     : scratching ? shift([0, 0.2, 0.8, 1], [0, 4, 4, 0])
     : grooming ? shift([0, 0.2, 0.75, 1], [0, 3, 1, 0])
@@ -601,6 +616,7 @@ function AdventureSprite({
     : sniff && !still ? shift([0, 0.45, 1], [lookX, 5 * lookX, 3 * lookX])
     : size * lookX * 0.027;
   const headY = yawning ? shift([0, 0.18, 0.5, 0.74, 0.9, 1], [0, 3, -6, -6, 2, 0])
+    : stretching ? shift([0, .32, .62, .82, 1], [0, 14, 17, -1, 0])
     : grooming ? shift([0, 0.18, 0.34, 0.55, 0.77, 1], [0, 4, 0, 3, 0, 0])
     : scratching ? shift([0, 0.2, 0.8, 1], [0, 5, 4, 0])
     : notice ? shift([0, 0.27, 0.54, 1], [6.5, -4, -2, 6.5])
@@ -613,6 +629,7 @@ function AdventureSprite({
     : scratching ? turn([0, 0.15, 0.26, 0.39, 0.51, 0.64, 0.76, 1], [0, -12, -5, -12, -5, -12, -5, 0])
     : watching && cat ? `${lookX * 6}deg` : tilt(happy ? 4 : !cat && (steps || sniff) ? puppy.lean : 1.5);
   const tailTilt = still ? '0deg' : jumping ? (landing ? '-31deg' : '14deg')
+    : stretching ? turn([0, .3, .53, .69, 1], [0, -37, -28, -35, 0])
     : notice ? turn([0, 0.23, 0.55, 1], [5, 25, 32, 10])
     : cat && startled ? turn([0, 0.64, 1], [7, 28, 21])
     : cat && watching ? turn([0, 0.64, 0.85, 1], [10, 28, 12, 24])
@@ -641,7 +658,12 @@ function AdventureSprite({
       )}
       <Animated.View style={[styles.layer, {
         opacity: state === 'fade' ? (still ? 0.42 : scalar(0.35, 0.61)) : 1,
-        transform: [
+        transform: actor ? [
+          { translateX: lookX * size * 0.021 },
+          { translateY: bounce },
+          { rotate: `${lookX * (watching ? 6 : 3)}deg` },
+          { scaleY: sneaking ? 0.92 : landing ? 0.94 : 1 - lookY * 0.025 },
+        ] : [
           { translateX: notice ? shift([0, 0.4, 0.74, 1], [0, -lookX * 6, -lookX * 4, 0]) : 0 },
           { translateY: bounce },
           { rotate: still ? '0deg' : jumping ? (landing ? '6deg' : '-7deg') : tilt(happy ? 5 : steps ? 3 : 1) },
@@ -650,6 +672,10 @@ function AdventureSprite({
       }]}>
         {ghost ? <Ghost state={state} /> : (
           <>
+            {actor ? (
+              <CastFrames actor={actor} size={size} still={still} state={state} cue={cue}
+                scared={scared} watching={watching} delighted={delighted} landing={landing} onError={fallback} />
+            ) : <>
             <Animated.View style={[styles.tail, { transform: [
               { translateX: -size * 0.12 }, { translateY: size * 0.06 },
               { rotate: tailTilt },
@@ -663,6 +689,12 @@ function AdventureSprite({
               <Animated.View key={x} style={[styles.layer, notice ? {
                 transform: [{ translateY: i === (lookX < 0 ? 0 : 1)
                   ? shift([0, 0.32, 0.68, 1], [0, -16, -12, 0]) : 0 }],
+              } : stretching ? {
+                transform: [
+                  { translateX: shift([0, .26, .64, .89, 1], [0, i ? 6 : -6, i ? 8 : -8, 0, 0]) },
+                  { translateY: shift([0, .24, .67, 1], [0, 7, 8, 0]) },
+                  { scaleY: scalar(1, 1.05) },
+                ],
               } : yawning ? {
                 transform: [
                   { translateX: shift([0, 0.38, 0.73, 1], [0, i ? 10 : -10, i ? 11 : -11, 0]) },
@@ -682,13 +714,15 @@ function AdventureSprite({
             <Animated.View style={[styles.layer, { transform: [
               { translateX: headX }, { translateY: headY }, { rotate: headTilt },
             ] }]}>
-              <Head cat={cat} skin={costume} coat={coat} state={startled ? 'startled' : state} cue={cue} blink={canBlink && blink}
+              <Head cat={cat} skin={costume} coat={coat} state={startled ? 'startled' : delighted ? 'happy' : state} cue={cue}
+                blink={stretching || (canBlink && blink)}
                 lookX={lookX} lookY={lookY} world={world} sneaking={sneaking} watching={watching} night={night} />
               {yawning && <YawningMouth progress={cycle} size={size} />}
             </Animated.View>
             {(grooming || scratching) && <RaisedPaw progress={cycle} size={size} cat={cat}
               fur={cat ? coats[coat].fur[1] : puppyFur[world].fur[1]} />}
             {treating && <HeldBone progress={cycle} size={size} still={still} />}
+            </>}
             {watching && cat && (
               <Animated.View style={[styles.layer, !still && { opacity: scalar(0.55, 1) }]}>
                 <Svg width="100%" height="100%" viewBox={BOX}>
@@ -716,7 +750,7 @@ function AdventureSprite({
                 </Svg>
               </Animated.View>
             )}
-            {happy && (
+            {(happy || (actor && delighted)) && (
               <Animated.View style={[styles.layer, !still && { transform: [{ translateY: scalar(0, -size * 0.07) }] }]}>
                 <Svg width="100%" height="100%" viewBox={BOX}>
                   <Path d="M87 8 C78 -2 69 11 87 22 C105 11 96 -2 87 8Z" fill={c.ribbon} stroke={WHITE} strokeWidth={2} />

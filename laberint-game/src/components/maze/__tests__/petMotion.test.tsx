@@ -41,6 +41,10 @@ describe('Паузы котёнка на игровом поле', () => {
     expect(cue).toBe('yawn');
     wait(POSE_MS.yawn);
     expect(cue).toBeUndefined();
+    wait(1300);
+    expect(cue).toBe('stretch');
+    change('busy');
+    expect(cue).toBeUndefined();
   });
 
   test('при появлении щенка сразу прекращает умываться и реагирует один раз', () => {

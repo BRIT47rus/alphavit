@@ -178,6 +178,24 @@ export default function MazeRunScreen() {
   const friendGoneRef = useRef(false);
   const friendXRef = useRef(0);
   const friendAnim = useRef(new Animated.Value(0)).current;
+  // Бублик шагает на ящик и обратно синхронно с горизонтальным движением.
+  // Не меняем расстояние до кота, время защиты и коллизии на трассе.
+  const friendLift = useMemo(() => {
+    const inputRange = [0];
+    const outputRange = [0];
+    for (const block of level.platforms) {
+      if (block.kind !== 'block') continue;
+      const left = block.x;
+      const right = left + block.w;
+      const rise = block.h * cell;
+      inputRange.push(...[left - 1.1, left - 0.62, left - 0.28, left + 0.12,
+        right - 0.12, right + 0.28, right + 0.62, right + 1.1].map(x => x * cell));
+      outputRange.push(0, -rise * 0.8, -rise * 1.12, -rise, -rise, -rise * 1.12, -rise * 0.8, 0);
+    }
+    inputRange.push(level.width * cell);
+    outputRange.push(0);
+    return friendAnim.interpolate({ inputRange, outputRange, extrapolate: 'clamp' });
+  }, [friendAnim, cell, level]);
 
   const runnerRef = useRef<RunnerState>(createRunner(level));
   const padRef = useRef(newPadInput());
@@ -1063,11 +1081,12 @@ export default function MazeRunScreen() {
                         height: cell,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        transform: [{ translateX: friendAnim }],
+                        transform: [{ translateX: friendAnim }, { translateY: friendLift }, { scaleX: catFacing }],
                       }}
                     >
-                      <AdventureSprite kind="dog" size={cell * 0.72} reduceMotion={still} state="walk" />
-                      <Text style={{ position: 'absolute', top: -cell * 0.12, fontSize: cell * 0.32 }}>💚</Text>
+                      <AdventureSprite kind="dog" companion size={cell} reduceMotion={still}
+                        state={catState === 'idle' ? 'idle' : 'run'} />
+                      <Text style={{ position: 'absolute', top: -cell * 0.11, left: 0, fontSize: cell * 0.27 }}>💚</Text>
                     </Animated.View>
                   ) : (
                     <View
@@ -1082,9 +1101,9 @@ export default function MazeRunScreen() {
                         justifyContent: 'center',
                       }}
                     >
-                      <AdventureSprite kind="dog" size={cell * 0.8} reduceMotion={still} />
+                      <AdventureSprite kind="dog" companion size={cell} state="sniff" reduceMotion={still} />
                       <Text style={{ position: 'absolute', bottom: -cell * 0.03, fontSize: cell * 0.48 }}>🧺</Text>
-                      <Text style={{ position: 'absolute', top: -cell * 0.16, fontSize: cell * 0.32 }}>💚</Text>
+                      <Text style={{ position: 'absolute', top: -cell * 0.11, left: 0, fontSize: cell * 0.27 }}>💚</Text>
                     </View>
                   )
                 )}
@@ -1165,7 +1184,7 @@ export default function MazeRunScreen() {
               </View>
               <Text style={styles.overlayHint}>Держи ↗ для бега с прыжками. {level.world.tip}!</Text>
               {!compact && <BadgeLabel symbol="🧲" size={18} style={styles.overlayHint}>
-                Собери слоги и добеги до звезды!{level.friend ? ' Щенок защитит от пса.' : ''} Магнит притягивает монеты.
+                Собери слоги и добеги до звезды!{level.friend ? ' Щенок Бублик защитит от пса.' : ''} Магнит притягивает монеты.
               </BadgeLabel>}
               {!r.isMobilePhone && <Text style={styles.overlaySubHint}>Бег ← →    •    Прыжок ↑ или пробел</Text>}
               <View style={styles.actions}>

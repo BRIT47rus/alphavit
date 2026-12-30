@@ -1,21 +1,22 @@
 import { useEffect, useState } from 'react';
 import type { Landscape } from '../../data/gameArt';
 
-export type PetCue = 'wash' | 'yawn' | 'notice' | 'scratch' | 'fetch' | 'treat';
+export type PetCue = 'wash' | 'yawn' | 'stretch' | 'notice' | 'scratch' | 'fetch' | 'treat';
 
 /** Длительность показа на поле. В пробуждении всего 900 мс. */
-export const POSE_MS = { wash: 2200, yawn: 1640, notice: 460, scratch: 860 } as const;
+export const POSE_MS = { wash: 2200, yawn: 1640, stretch: 1630, notice: 460, scratch: 860 } as const;
 
 const quietMoments = [
   { cue: 'wash', wait: 2300 },
   { cue: 'yawn', wait: 2700 },
+  { cue: 'stretch', wait: 1300 },
 ] as const;
 
 /** Только у игрового котёнка. Один таймер на смену позы. Движение,
  * появление щенка и пауза сразу возвращают управление обычному спрайту. */
 export function useKittenMoment(mode: 'quiet' | 'watch' | 'busy') {
   const [previous, setPrevious] = useState(mode);
-  const [pose, setPose] = useState<'wash' | 'yawn' | 'notice' | undefined>(mode === 'watch' ? 'notice' : undefined);
+  const [pose, setPose] = useState<typeof quietMoments[number]['cue'] | 'notice' | undefined>(mode === 'watch' ? 'notice' : undefined);
   // При смене режима первый кадр сразу показывает нужную позу.
   if (previous !== mode) {
     setPrevious(mode);
