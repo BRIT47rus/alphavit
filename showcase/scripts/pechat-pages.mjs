@@ -764,7 +764,7 @@ const sylTablePage = (site, t, idx, poemsNote) => {
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Слоги с буквой ${t.vowel}</h1>
-        <p class="lead">Найдите пару <strong>${task.start}</strong> на листе и отгадайте слово. Под таблицей есть <a href="#guess">загадка с ответом</a> и подсказки для чтения вдвоём.</p>
+        <p class="lead">Найдите пару <b>${task.start}</b> на листе и отгадайте слово. Под таблицей есть <a href="#guess">загадка с ответом</a> и подсказки для чтения вдвоём.</p>
       </div>
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">

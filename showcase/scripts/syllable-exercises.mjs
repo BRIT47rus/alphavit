@@ -48,10 +48,10 @@ export function exercise(letter) {
   if (!start.includes(letter) || !forPractice(start[0], start[1])) throw new Error('Нет сочетания на листе ' + letter);
   const word = start + end;
   return { start, word, question, html: `        <h2 id="guess">Какое слово начинается с «${start}»?</h2>
-        <p>Найдите <strong>${start}</strong> в таблице и прочитайте вместе. ${question}</p>
+        <p>Найдите <b>${start}</b> в таблице и прочитайте вместе. ${question}</p>
         <details class="disclosure">
-          <summary>Проверить ответ</summary>
-          <div class="disclosure__body"><p><strong>${start} + ${end} = ${word}</strong></p>
+          <summary class="btn btn--outline">Проверить ответ <span class="disclosure__chevron" aria-hidden="true">⌄</span></summary>
+          <div class="disclosure__body"><p><b>${start} + ${end} = ${word}</b></p>
             <p>Прикройте рукой первые две буквы. Попросите ребёнка найти их на листе и прочитать слово целиком.</p></div>
         </details>` };
 }

@@ -44,7 +44,7 @@ const consonantPage = (site, letter, idx) => {
   const task = exercise(letter);
   const vowels = ALL_VOWELS.filter(v => forPractice(letter, v));
   const title = `Слоги с буквой ${letter}: таблица и слова — А4 | Буквоша`;
-  const description = `Слоги с буквой ${letter} для детей на листе А4. Найдите ${task.start}, соберите слово «${task.word.toLowerCase()}» и проверьте ответ. Слова для чтения вслух вместе — ${c.words.start.slice(0, 3).join(', ')}.`;
+  const description = `Слоги с буквой ${letter} для детей на листе А4. Найдите ${task.start}, соберите слово «${task.word.toLowerCase()}» и проверьте ответ. Прочитайте вместе три слова — ${c.words.start.slice(0, 3).join(', ')}.`;
   const items = [HOME, SECTION, { name: 'Слоги', url: SLOGI_BASE }, { name: `Слоги с буквой ${letter}`, url }];
   const prev = SLOGI_CONSONANT_ORDER[idx - 1];
   const next = SLOGI_CONSONANT_ORDER[idx + 1];
@@ -84,7 +84,7 @@ ${faq.map((f) => `        <details class="disclosure">
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>Слоги с буквой ${letter}</h1>
-        <p class="lead">Начните с пары <strong>${task.start}</strong> и отгадайте слово. На листе можно обводить знакомые сочетания. Под ним есть <a href="#guess">загадка с ответом</a> и слова для чтения.</p>
+        <p class="lead">Начните с пары <b>${task.start}</b> и отгадайте слово. На листе можно обводить знакомые сочетания. Под ним есть <a href="#guess">загадка с ответом</a> и слова для чтения.</p>
         <div class="btn-row">
           <a class="btn btn-cta" href="${PIANO}" target="_blank" rel="noopener" data-game-link>▶ Слоговое пианино</a>
           <a class="btn btn--outline" href="${CUBES}" target="_blank" rel="noopener" data-game-link>🧊 Кубики Зайцева</a>
