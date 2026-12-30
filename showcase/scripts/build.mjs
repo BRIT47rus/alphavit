@@ -20,6 +20,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { skazkiPages } from './skazki-pages.mjs';
+import { taleSources } from './tale-editor.mjs';
 import { spellingPages } from './word-pages.mjs';
 import { readingAssets } from '../src/scripts/reading-plan.js';
 import { scriptWeight } from './page-weight.mjs';
@@ -210,6 +211,17 @@ const ASSET_SOURCES = {
   '/css/family-awards.css': 'styles/family-awards.css',
   '/css/family-dashboard.css': 'styles/family-dashboard.css',
   '/css/studio.css': 'styles/studio.css',
+  '/css/family-profile.css': 'styles/family-profile.css',
+  '/js/family-profile.js': 'scripts/family-profile.js',
+  '/css/studio-stats.css': 'styles/studio-stats.css',
+  '/js/studio-stats.js': 'scripts/studio-stats.js',
+  '/css/studio-passes.css': 'styles/studio-passes.css',
+  '/js/studio-passes.js': 'scripts/studio-passes.js',
+  '/css/studio-tales.css': 'styles/studio-tales.css',
+  '/js/studio-tales.js': 'scripts/studio-tales.js',
+  '/css/studio-notices.css': 'styles/studio-notices.css',
+  '/js/studio-notices.js': 'scripts/studio-notices.js',
+  '/css/public-tales.css': 'styles/public-tales.css',
   '/css/public-content.css': 'styles/public-content.css',
   '/js/studio.js': 'scripts/studio.js',
   '/js/visits.js': 'scripts/visits.js',
@@ -268,6 +280,7 @@ ASSET_VER['/css/pechat-tiles.css'] = '?v=' + crypto.createHash('sha1').update(ti
 const readingModules = ['reading-plan.js', 'reading-diary.js', 'weekly-recap.js', 'reader.js', 'world.js', 'library.js', 'adventure-plan.js', 'adventure-motion.js', 'adventure.js', 'portal.js', 'home-return.js', 'word-garden.js', 'garden-tale.js', 'garden-visit.js'];
 readingModules.push('kitten.js', 'keepsake-flight.js', 'lesson-picker.js', 'lesson-practice.js', 'lesson-plan.js', 'lesson.js');
 readingModules.push('garden-magic.js');
+readingModules.push('public-tales.js');
 readingModules.push('memory-book.js', 'memory-pages.js', 'memory-paper.js', 'memory-pdf.js');
 const petRoot = path.resolve(SHOWCASE, '..', 'catroom3d');
 const room = readRoomVersion(petRoot);
@@ -1582,8 +1595,9 @@ for (const page of PAGES) {
     html = html.replace('</body>', '  <script src="/js/theme.js" defer></script>\n</body>');
     if (html.includes('<!--HEADER-->')) {
       const cards = html.includes('data-public-content=');
+      if (page.url.startsWith('/skazki/')) html = html.replace('</head>', '  <link rel="stylesheet" href="/css/public-tales.css">\n</head>');
       if (cards) html = html.replace('</head>', '  <link rel="stylesheet" href="/css/public-content.css">\n</head>');
-      const attrs = ' data-visits="/js/visits.js"' + (cards ? ' data-updates="/js/public-content.js"' : '');
+      const attrs = ' data-visits="/js/visits.js" data-personal="/js/family-profile.js"' + (cards ? ' data-updates="/js/public-content.js"' : '');
       html = html.replace('</body>', '  <script src="/js/account.js" data-sync="/js/family-sync.js"' + attrs + ' defer></script>\n</body>');
     }
   }
@@ -2053,6 +2067,7 @@ write(path.join(DIST,'upravlenie/index.html'), bust(office));
 /* Статический индекс поиска: грузится только на /poisk/, обновляется каждой
    сборкой (SW отдаст свежую версию при первом заходе, офлайн - из кэша). */
 write(path.join(DIST, 'js', 'tales.json'), JSON.stringify(TALES));
+write(path.join(DIST, 'js', 'tale-sources.json'), JSON.stringify(taleSources()));
 write(path.join(DIST, 'js', 'search-index.js'), 'window.BUKWOSHA_SEARCH=' + JSON.stringify({ pages: SEARCH_ROWS }) + ';\n');
 
 /* ── 3. Стили, скрипты, ассеты ── */

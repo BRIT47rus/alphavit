@@ -9,7 +9,7 @@ try {
     $user = auth_require_user();
     auth_require_csrf();
     session_write_close();
-    $request = studio_request(16384);
+    $request = studio_request(196608);
     auth_json(200, studio_dispatch(auth_db(), $user, $request, auth_config()));
 } catch (StudioError $e) {
     auth_json($e->getCode(), ['error' => $e->getMessage()]);

@@ -51,9 +51,46 @@ test('Guests and ordinary members see only the access prompt. No studio requests
     assert.equal($('#desk').hidden,true);
     assert.equal($('#login').hidden,!!auth.authenticated);
     assert.ok($('meta[name=robots]').content.includes('noindex'));
-    assert.equal($('script[src]').getAttribute('src'),'/js/studio.js');
-    assert.equal($('script[src] ~ script'),null);
+    assert.deepEqual(Array.from($('body').querySelectorAll('script[src]'),script=>script.getAttribute('src')),
+      ['stats','passes','tales','notices'].map(key=>'/js/studio-'+key+'.js').concat('/js/studio.js'));
   }
+});
+
+test('Notices require confirmation, preserve edits on cancel and close securely if access ends',async t=>{
+  let allowed = true, items = [];
+  const {$,window,click,fill,calls} = await open(t,{mutate:body=>{
+    if (!allowed) return failure(403,'forbidden');
+    if (body.action === 'notices.send') items = [{id:5,...body.draft,active:true,publishedAt:1760000000,reads:0}];
+    if (body.action === 'notices.archive') items[0].active = false;
+    return ok({items});
+  }});
+  window.eval(read('scripts/studio-notices.js'));
+  await click('#to-notices');
+  fill('#notices [name=title]','Познакомьтесь с котёнком');
+  fill('#notices [name=body]','Попробуйте найти спрятанное письмо.');
+  fill('#notices [name=href]','//invalid/');
+  fill('#notices [name=cta]','К котёнку');
+  await click('#notices [type=submit]');
+  assert.equal($('#notices .st-preview a').hidden,true);
+  assert.equal(calls.at(-1).body.action,'notices.list');
+  fill('#notices [name=href]','/kot/');
+  window.confirm = () => false;
+  await click('#to-content');
+  await click('#notices [type=submit]');
+  assert.equal($('#notices').hidden,false);
+  assert.equal(calls.at(-1).body.action,'notices.list');
+  window.confirm = () => true;
+  await click('#notices [type=submit]');
+  assert.equal(calls.at(-1).body.action,'notices.send');
+  assert.equal(calls.at(-1).options.headers['X-Bukwosha-CSRF'],'test');
+  assert.equal($('#notices [data-list] h4').textContent,'Познакомьтесь с котёнком');
+  await click('#notices article button');
+  assert.equal(calls.at(-1).body.action,'notices.archive');
+  assert.ok($('#notices [data-archive] h4'));
+  allowed = false;
+  await click('#notices [data-reload]');
+  assert.equal($('#desk').hidden,true);
+  assert.equal($('#notices').textContent,'');
 });
 
 test('Owner sees a filtered activity list, with CSRF and no HTML from visitor labels',async t=>{

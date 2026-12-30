@@ -154,8 +154,10 @@ body[data-studio] {
 }
 @media (max-width: 540px) {
   .st-header .st-back { margin-left: 0; padding: 6px 0; }
-  .st-nav { margin-top: 14px; }
-  .st-nav a { margin-left: 0; }
+  .st-nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin-top: 14px; }
+  .st-nav button { padding-inline: 4px; font-size: .91rem; gap: 5px; }
+  .st-nav svg { width: 18px; }
+  .st-nav a { margin: auto; grid-column: 1/-1; }
   .st-title { margin: 14px 0; }
   .st-link-fields { grid-template-columns: minmax(0,1fr); }
   .st-total img { display: none; }

@@ -235,6 +235,24 @@ function studio_dispatch(PDO $db, int $user, array $request, array $config): arr
         throw new StudioError('forbidden', 403);
     }
     $action = $request['action'] ?? null;
+    // Only these modules are reachable, after the same identity and role checks.
+    $area = is_string($action) ? explode('.', $action, 2)[0] : '';
+    if ($area === 'stats') {
+        require_once __DIR__ . '/studio-stats.php';
+        return studio_stats_dispatch($db, $user, $request, $config);
+    }
+    if ($area === 'passes') {
+        require_once __DIR__ . '/studio-passes.php';
+        return studio_passes_dispatch($db, $user, $request, $config);
+    }
+    if ($area === 'tales') {
+        require_once __DIR__ . '/studio-tales.php';
+        return studio_tales_dispatch($db, $user, $request, $config);
+    }
+    if ($area === 'notices') {
+        require_once __DIR__ . '/studio-notices.php';
+        return studio_notices_dispatch($db, $user, $request, $config);
+    }
     if ($action === 'overview') return studio_overview($db, $user, $config);
     if ($action === 'list') return ['items' => studio_items($db)];
     if (!in_array($action, ['save','publish','unpublish','delete'], true)) throw new StudioError('invalid', 400);

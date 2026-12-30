@@ -10,6 +10,10 @@
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/studio.css">
+  <link rel="stylesheet" href="/css/studio-stats.css">
+  <link rel="stylesheet" href="/css/studio-passes.css">
+  <link rel="stylesheet" href="/css/studio-tales.css">
+  <link rel="stylesheet" href="/css/studio-notices.css">
 </head>
 <body data-studio>
   <header class="st-header">
@@ -36,12 +40,28 @@
         <button type="button" id="to-content" aria-controls="content" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M8 16l1-4L19 2l3 3L12 15z"/></svg>Материалы
         </button>
+        <button type="button" id="to-stats" aria-controls="stats" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19L9 11l4 3 8-10m-6 0h6v6"/></svg>Аналитика
+        </button>
+        <button type="button" id="to-passes" aria-controls="passes" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3ZM3 10h18M7 15h3m6-2v4m-2-2h4"/></svg>Подписки
+        </button>
+        <button type="button" id="to-tales" aria-controls="tales" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6q-5-4-10-1v14q5-3 10 1 5-4 10-1V5q-5-3-10 1v14"/></svg>Сказки
+        </button>
+        <button type="button" id="to-notices" aria-controls="notices" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2ZM3 6l9 7 9-7"/></svg>Объявления
+        </button>
         <a id="moderation" href="/sovet-roditeley/#moderate" hidden>На проверке <b id="pending"></b> ↗</a>
       </nav>
       <div class="st-alert st-row" id="notice" hidden>
         <span role="alert" id="error"></span>
         <button type="button" id="refresh">Обновить</button>
       </div>
+      <section id="stats" aria-label="Аналитика" hidden></section>
+      <section id="passes" aria-label="Подписки" hidden></section>
+      <section id="tales" aria-label="Сказки" hidden></section>
+      <section id="notices" aria-label="Объявления" hidden></section>
       <section id="overview" aria-labelledby="overview-title">
         <div class="st-title">
           <h2 id="overview-title">Сейчас на сайте</h2>
@@ -158,6 +178,10 @@
     </div>
   </main>
   <!--STUDIO-SEEDS-->
+  <script defer src="/js/studio-stats.js"></script>
+  <script defer src="/js/studio-passes.js"></script>
+  <script defer src="/js/studio-tales.js"></script>
+  <script defer src="/js/studio-notices.js"></script>
   <script defer src="/js/studio.js"></script>
 </body>
 </html>

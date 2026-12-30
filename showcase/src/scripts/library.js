@@ -2,12 +2,14 @@ import {read,award,profile,currentProfile,suffix} from '/kot/src/book.js';
 import {shelfTitles,sproutTitle,sproutUrl} from '/kot/src/garden-keepsakes.js';
 import {adventureKey} from '/kot/src/map-friends.js';
 import {toShelf} from './keepsake-flight.js';
+import {applyTaleEdits,newTales} from './public-tales.js';
 export async function start({$,path,node,button,link,panel,hero,note,save}){
   const shelf=read('shelf'),resume=read('resume',null);
   if(path==='/skazki/'){
     const box=panel('Выбери книгу'),tabs=node('div','mw-line'),grid=node('div','mw-covers');
     if(resume?.path?.startsWith('/skazki/'))box.append(link('📖 Продолжить · '+resume.title,resume.path+'#read'));
     box.append(tabs,grid);hero.before(box);
+    newTales({hero:box,node,button,link,panel,note});
     const stories=await fetch('/js/tales.json').then(r=>r.json()).catch(()=>[]);
     // The personalised garden story lives outside the public tales catalogue.
     const sprout={path:sproutUrl,title:sproutTitle,cover:'/img/adventure/photo.webp',thumb:'/img/adventure/pusha.webp'};
@@ -56,7 +58,9 @@ export async function start({$,path,node,button,link,panel,hero,note,save}){
     story.after(row);
     hero.append(row.cloneNode(true));
   }
-  const title=$('main h1').textContent.trim(),paras=[...story.querySelectorAll(':scope > p:not([class]), :scope > p.fsent')];
+  const title=$('main h1').textContent.trim();
+  await applyTaleEdits(story,path,title);
+  const paras=[...story.querySelectorAll(':scope > p:not([class]), :scope > p.fsent, :scope > p.verse')];
   let index=resume?.path===path?Math.min(resume.index||0,Math.max(0,paras.length-1)):0;
   const top=node('div','mw mw-line'), bottom=node('div','mw mw-line'),cat=node('img','mw-cat');
   cat.src='/img/logo-360.webp';cat.alt='Буквоша слушает';

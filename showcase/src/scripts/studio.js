@@ -36,8 +36,25 @@
   const payload = data => Object.fromEntries(fields.map(key => [key, normal(data[key])]));
   const read = () => Object.fromEntries(fields.map(key => [key, normal($(key).value)]));
   const equal = (a,b) => fields.every(key => a[key] === b[key]);
-  const modified = () => current && !equal(read(), initial);
-  const leave = () => !busy && (!modified() || confirm('Уйти без сохранения изменений в форме?'));
+  const modules = ['stats','passes','tales','notices'];
+  const sections = ['overview','content',...modules];
+  const panels = {};
+  const modified = () => panels[tab]?.dirty() || (current && !equal(read(), initial));
+  const writing = () => busy || panels[tab]?.busy();
+  const leave = () => !writing() && (!modified() || confirm('Уйти без сохранения изменений в форме?'));
+
+  async function panelRequest(body) {
+    const id = generation;
+    if (!token || !String(body.action).startsWith(tab+'.')) throw Error('Inactive panel');
+    try {
+      const data = await request(body);
+      if (id !== generation) throw Error('Inactive panel');
+      return data;
+    } catch (error) {
+      if (id === generation) deny(error);
+      throw error;
+    }
+  }
   const date = seconds => new Date(seconds * 1000).toLocaleString('ru-RU', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   const count = num => typeof num === 'number' ? num.toLocaleString('ru-RU') : '—';
 
@@ -55,6 +72,11 @@
     ++generation;
     clearTimeout(timer);
     token = stats = null;
+    for (const key of modules) {
+      panels[key]?.reset();
+      visible(key, false);
+      $('to-'+key).setAttribute('aria-pressed','false');
+    }
     entries = [];
     saving(false);
     resetView();
@@ -182,6 +204,17 @@
     clearTimeout(timer);
     const id = ++generation;
     const live = tab === 'overview';
+    if (modules.includes(tab)) {
+      $('refresh').disabled = false;
+      notice();
+      try {
+        panels[tab] ||= window.BukwoshaStudioPanels[tab]($(tab), panelRequest);
+        await panels[tab].load();
+      } catch (error) {
+        if (id === generation && !deny(error)) notice(failures.unavailable);
+      }
+      return;
+    }
     $('reload').disabled = $('refresh').disabled = true;
     if (!live) {
       visible('workspace', false);
@@ -215,9 +248,10 @@
   }
   function navigate(next) {
     if (tab === next || !leave()) return;
+    panels[tab]?.reset();
     resetView();
     tab = next;
-    for (const section of ['overview','content']) {
+    for (const section of sections) {
       $('to-'+section).setAttribute('aria-pressed',String(section === tab));
       visible(section, section === tab);
     }
@@ -405,8 +439,7 @@
   }
 
   $('filter').onchange = showOnline;
-  $('to-overview').onclick = () => navigate('overview');
-  $('to-content').onclick = () => navigate('content');
+  for (const key of sections) $('to-'+key).onclick = () => navigate(key);
   $('retry').onclick = () => location.reload();
   $('refresh').onclick = () => { if (leave()) { resetView(); load(); } };
   $('reload').onclick = () => load();
@@ -457,7 +490,7 @@
     if (event.key === 'bukwosha_account_changed') recheck();
   });
   window.addEventListener('beforeunload', event => {
-    if (modified() || busy) {
+    if (modified() || writing()) {
       event.preventDefault();
       event.returnValue = '';
     }
