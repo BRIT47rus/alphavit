@@ -1,4 +1,4 @@
-import { Animated } from 'react-native';
+import { Animated, Platform } from 'react-native';
 import { APP_THEME } from './theme';
 import { alphabetFor } from '../data/alphabetByLang';
 import type { Lang } from '../i18n/language';
@@ -56,6 +56,10 @@ export function nextBubbleId(): number {
 function randomLetter(target: string, forceTarget: boolean, lang: Lang): string {
   if (forceTarget) return target;
   const alphabet = alphabetFor(lang).ALPHABET;
+  if (Platform.OS === 'web') {
+    const otherLetters = alphabet.filter(letter => letter !== target);
+    return otherLetters[Math.floor(Math.random() * otherLetters.length)];
+  }
   let l = target;
   while (l === target) {
     l = alphabet[Math.floor(Math.random() * alphabet.length)];
@@ -80,6 +84,8 @@ export type SpawnOptions = {
   /** Базовая скорость (уже с учётом уровня) */
   speed: number;
   allowEnemy: boolean;
+  /** Веб: в учебном раунде даже отвлекающие буквы остаются обычными. */
+  lettersOnly?: boolean;
 };
 
 export function createBubble(o: SpawnOptions): Bubble {
@@ -95,7 +101,9 @@ export function createBubble(o: SpawnOptions): Bubble {
     const ty = Math.random() * maxY;
     let minDist = Infinity;
     for (const p of o.excluded) {
-      const d = Math.hypot(tx - p.x, ty - p.y);
+      // В excluded лежат центры, а tx и ty обозначают левый верхний угол.
+      const radius = Platform.OS === 'web' ? o.bubbleSize / 2 : 0;
+      const d = Math.hypot(tx + radius - p.x, ty + radius - p.y);
       if (d < minDist) minDist = d;
     }
     if (minDist > best) {
@@ -115,7 +123,7 @@ export function createBubble(o: SpawnOptions): Bubble {
   if (rand < 0.1) type = 'bonus';
   else if (rand < 0.18 && o.allowEnemy) type = 'enemy';
   // Цель задания ВСЕГДА обычный шарик - иначе её нельзя лопнуть как правильную
-  if (letter === o.target) type = 'normal';
+  if (letter === o.target || (Platform.OS === 'web' && o.lettersOnly)) type = 'normal';
 
   const size =
     type === 'bonus' ? o.bubbleSize * 0.7 : type === 'enemy' ? o.bubbleSize * 0.9 : o.bubbleSize;
@@ -195,6 +203,42 @@ export type StepOptions = {
   dt: number;
 };
 
+/** При нехватке места под два отступа ставим объект посередине. */
+function fitAxis(value: number, span: number, margin = 0): number {
+  const room = Math.max(0, span);
+  const inset = Math.min(margin, room / 2);
+  return Math.max(inset, Math.min(value, room - inset));
+}
+
+/** На вебе поле меняет размер без перезапуска раунда. У единственного
+ * магнита оставляем место для полной орбиты и переносим вместе с ним цели. */
+function fitWebMagnet(bubbles: Bubble[], o: StepOptions) {
+  const magnet = bubbles.find((b) => b.type === 'magnet' && !b.isPopping);
+  if (!magnet) return;
+  let margin = 0;
+  for (const b of bubbles) {
+    if (b.isTarget) margin = Math.max(margin, b.size + 2);
+  }
+  const oldX = magnet.x;
+  const oldY = magnet.y;
+  magnet.x = fitAxis(oldX, o.screenW - magnet.size, margin);
+  magnet.y = fitAxis(oldY, o.fieldH - magnet.size, margin);
+  for (const b of bubbles) {
+    if (b.isPopping || b.isInflating) continue;
+    if (b.magnetPull) {
+      b.magnetPull.x = magnet.x + magnet.size / 2;
+      b.magnetPull.y = magnet.y + magnet.size / 2;
+    }
+    if (!b.magnetStuck || b.magnetId !== magnet.id) continue;
+    const x = fitAxis(b.x + (magnet.x - oldX), o.screenW - b.size);
+    const y = fitAxis(b.y + (magnet.y - oldY), o.fieldH - b.size);
+    if (x === b.x && y === b.y) continue;
+    b.x = x;
+    b.y = y;
+    b.pos.setValue({ x, y });
+  }
+}
+
 /** Найти свободное место вокруг магнита для прилипшего шарика */
 function findFreeSlot(
   magnet: Bubble,
@@ -208,7 +252,8 @@ function findFreeSlot(
 
   // Find all bubbles stuck to this magnet
   const stuckBubbles = allBubbles.filter(
-    (b) => b.magnetStuck && b.magnetId === magnet.id,
+    (b) => b.magnetStuck && b.magnetId === magnet.id &&
+      (Platform.OS !== 'web' || (b !== bubble && !b.isPopping)),
   );
 
   if (stuckBubbles.length === 0) {
@@ -266,6 +311,8 @@ function findFreeSlot(
 
 /** Один шаг физики. Скорости не зависят от частоты кадров - умножаем на dt. */
 export function stepBubbles(bubbles: Bubble[], o: StepOptions) {
+  const web = Platform.OS === 'web';
+  if (web) fitWebMagnet(bubbles, o);
   // Надувающийся шарик (праздник раунда) вне физики: он замирает на месте,
   // его translate анимирует BubbleView, а pos больше никто не переписывает.
   const active = bubbles.filter((b) => !b.isPopping && !b.magnetStuck && !b.isInflating);
@@ -370,9 +417,19 @@ export function stepBubbles(bubbles: Bubble[], o: StepOptions) {
   }
 
   // Молния и магнитные шарики не участвуют в столкновениях - они «вне» физики
-  resolveCollisions(active.filter((b) => b.type !== 'lightning' && b.type !== 'magnet' && !b.magnetPull));
+  resolveCollisions(active.filter((b) =>
+    b.type !== 'lightning' && b.type !== 'magnet' && !b.magnetPull && !(web && b.magnetStuck),
+  ));
 
   for (const b of active) {
+    // После поворота или столкновения край мог сдвинуться за границу.
+    // Молния по-прежнему может улететь вверх.
+    if (web) {
+      b.x = fitAxis(b.x, o.screenW - b.size);
+      b.y = b.type === 'lightning'
+        ? Math.min(b.y, Math.max(0, o.fieldH - b.size))
+        : fitAxis(b.y, o.fieldH - b.size);
+    }
     b.pos.setValue({ x: b.x, y: b.y });
   }
 }

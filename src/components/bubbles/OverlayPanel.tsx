@@ -1,7 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
+import { BubblePause } from './BubblePanels.web';
 
 export type OverlayAction = {
   label: string;
@@ -14,11 +15,15 @@ type Props = {
   emoji: string;
   title: string;
   actions: OverlayAction[];
+  onCollection?: () => void;
 };
 
 /** Большая панель поверх игры: пауза и «отдохни». Крупные кнопки для детей. */
-export default function OverlayPanel({ visible, emoji, title, actions }: Props) {
+export default function OverlayPanel({ visible, emoji, title, actions, onCollection }: Props) {
   if (!visible) return null;
+  if (Platform.OS === 'web' && onCollection) {
+    return <BubblePause title={title} actions={actions} onCollection={onCollection}/>;
+  }
   return (
     <View style={styles.overlay} accessibilityViewIsModal>
       <View style={styles.card}>
