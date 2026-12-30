@@ -32,3 +32,34 @@
   .cin-grid { grid-template-columns: minmax(0,1fr); }
   #theatre [data-theatre-periods] button { font-size: .9rem; flex: 1; }
 }
+#theatre .cin-journey { padding-block: 4px; margin-bottom: 12px; }
+#theatre .cin-journey summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 900; }
+#theatre [data-theatre-journey] { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; }
+#theatre [data-theatre-journey] div { background:var(--sky); padding: 12px; box-shadow:none; }
+#theatre [data-theatre-journey] [data-theatre-metric] { font-size: 1.4rem; }
+#theatre [data-theatre-journey] div:nth-child(3) { background:var(--sun); }
+#theatre .cin-grid button { line-height:1.3; text-align:left; }
+#theatre .cin-calendar { margin-top: 14px; }
+#theatre [data-active-event] { padding: 12px; background: var(--mint); border-radius: var(--radius-md); color: var(--ink); }
+#theatre [data-task-preview] { grid-column: 1/-1; margin: 0 0 12px; padding-left: 12px; border-left: 4px solid var(--accent-blue-dark); color: var(--ink); }
+#theatre [data-week] label { min-width: 0; }
+#theatre [data-week] select { text-overflow: ellipsis; }
+#theatre [data-holiday] { padding: 14px 0 20px; border-top: 1px solid var(--line); }
+#theatre [data-holiday] .st-row { justify-content: space-between; margin-bottom: 10px; }
+#theatre [data-holiday] button { color: var(--accent-red-dark); }
+#theatre .cin-event-fields { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+#theatre .cin-event-fields label { font-weight: 800; min-width: 0; }
+#theatre .cin-event-fields label:first-child { grid-column: span 2; }
+#theatre .cin-event-fields :is(input,select) { display: block; margin-top: 6px; text-overflow: ellipsis; }
+@media (max-width: 980px) {
+  #theatre .cin-event-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #theatre [data-theatre-journey] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #theatre [data-theatre-journey] div:nth-child(3) { grid-row: 3; grid-column: 1/-1; }
+}
+@media (max-width: 540px) {
+  #theatre .cin-event-fields { grid-template-columns: minmax(0,1fr); }
+  #theatre .cin-event-fields label:first-child { grid-column: auto; }
+  #theatre .st-numbers div { padding: 12px; }
+  #theatre .st-numbers dt { font-size: .93rem; }
+  #theatre .cin-journey { padding-inline: 8px; }
+}

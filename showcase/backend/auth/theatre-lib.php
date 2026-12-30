@@ -5,7 +5,24 @@ require_once __DIR__ . '/studio-lib.php';
 const THEATRE_ACTORS = ['cat','bunny','fox','owl','panda','bear'];
 const THEATRE_SCENES = ['forest','sea','night','winter'];
 const THEATRE_COSTUMES = ['none','crown','hat','bow'];
-const THEATRE_COUNTERS = ['play','video','gif','book'];
+const THEATRE_COUNTERS = ['play','video','gif','book','savefilm','savebook','drawing','namefilm','guest','member','login','cloud'];
+const THEATRE_TASKS = [
+    'default'=>'По сюжету',
+    'together'=>'Нарисуйте две дорожки так, чтобы друзья встретились в центре.',
+    'surprise'=>'Покажите, как один друг готовит сюрприз для другого.',
+    'chase'=>'Пусть один друг догонит другого, а потом они поменяются местами.',
+    'mirror'=>'Пусть один герой придумает танец, а второй повторит его.',
+    'jump'=>'Покажите, как друзья перепрыгивают через лужу и встречаются.',
+];
+const THEATRE_HOLIDAYS = [
+    'newyear'=>'Новогодняя премьера','spring'=>'Праздник весны','friends'=>'День друзей',
+    'summer'=>'Летние каникулы','school'=>'День знаний','family'=>'Семейный праздник',
+    'winter'=>'Зимние чудеса','autumn'=>'Золотая осень',
+];
+const THEATRE_DEFAULTS = [
+    'task'=>'default','bonus'=>'none','events'=>[],
+    'features'=>['name'=>true,'drawing'=>true,'adapt'=>true],
+];
 const THEATRE_LIMIT = 32768;
 
 // *.sql is intentionally excluded from FTP. These three fixed statements match theatre.sql.
@@ -89,16 +106,52 @@ function theatre_choices(mixed $items, array $allowed, int $min, int $max): void
     theatre_assert(count(array_unique($items))===count($items));
 }
 
-function theatre_config(mixed $config): array
+function theatre_challenge(array $choice, array $scenes): void
 {
-    theatre_keys($config,['actors','scenes','weekly','gift']);
+    theatre_assert(in_array($choice['weekly'],$scenes,true));
+    theatre_assert(in_array($choice['gift'],THEATRE_COSTUMES,true));
+    theatre_assert(in_array($choice['bonus'],['none','stage','friend'],true));
+    theatre_assert(in_array($choice['task'],array_keys(THEATRE_TASKS),true));
+}
+
+function theatre_date(mixed $date): void
+{
+    theatre_assert(is_string($date) && preg_match('/^20\d\d-\d\d-\d\d$/D',$date)===1);
+    [$y,$m,$d]=array_map('intval',explode('-',$date));
+    theatre_assert(checkdate($m,$d,$y));
+}
+
+// Keep reading the original four-field config, including a publish from a cached editor.
+function theatre_config(mixed $config, array $previous=THEATRE_DEFAULTS): array
+{
+    $keys=['actors','scenes','weekly','gift'];
+    if (is_array($config) && count($config)===4) {
+        theatre_keys($config,$keys);
+        $config+=array_intersect_key($previous,THEATRE_DEFAULTS);
+    }
+    theatre_keys($config,[...$keys,...array_keys(THEATRE_DEFAULTS)]);
     theatre_choices($config['actors'],THEATRE_ACTORS,2,6);
     theatre_choices($config['scenes'],THEATRE_SCENES,1,4);
     // Guests must still have a scene and a complete cast after publication.
     theatre_assert(count(array_intersect($config['actors'],['cat','bunny','fox','owl']))>=2);
     theatre_assert((bool)array_intersect($config['scenes'],['forest','sea','night']));
-    theatre_assert(in_array($config['weekly'],$config['scenes'],true));
-    theatre_assert(in_array($config['gift'],THEATRE_COSTUMES,true));
+    theatre_challenge($config,$config['scenes']);
+    theatre_keys($config['features'],array_keys(THEATRE_DEFAULTS['features']));
+    foreach ($config['features'] as $enabled) theatre_assert(is_bool($enabled));
+    theatre_list($config['events'],0,6);
+    $checked=[];
+    foreach ($config['events'] as $event) {
+        theatre_keys($event,['title','start','end','weekly','task','gift','bonus']);
+        theatre_assert(in_array($event['title'],array_keys(THEATRE_HOLIDAYS),true));
+        theatre_challenge($event,$config['scenes']);
+        theatre_date($event['start']);
+        theatre_date($event['end']);
+        theatre_assert($event['start']<=$event['end']);
+        foreach ($checked as $other) {
+            theatre_assert($other['end']<$event['start'] || $event['end']<$other['start']);
+        }
+        $checked[]=$event;
+    }
     return $config;
 }
 
@@ -106,14 +159,34 @@ function theatre_settings(PDO $db): array
 {
     $row=$db->query('SELECT revision,config_json FROM bukwosha_theatre_settings WHERE id=1')->fetch();
     $config=$row ? theatre_config(theatre_decode($row['config_json'])) :
-        ['actors'=>THEATRE_ACTORS,'scenes'=>THEATRE_SCENES,'weekly'=>'forest','gift'=>'none'];
+        ['actors'=>THEATRE_ACTORS,'scenes'=>THEATRE_SCENES,'weekly'=>'forest','gift'=>'none']+THEATRE_DEFAULTS;
     return ['revision'=>(int)($row['revision'] ?? 0),'config'=>$config];
+}
+
+// Only the active choices belong on a public page. No drafts or future dates.
+function theatre_current(array $config, string $today): array
+{
+    $choice=$config;
+    $eventLabel='';
+    foreach ($config['events'] as $event) {
+        if ($event['start']<=$today && $today<=$event['end']) {
+            $choice=$event;
+            $eventLabel=THEATRE_HOLIDAYS[$event['title']];
+            break;
+        }
+    }
+    return [
+        'actors'=>$config['actors'],'scenes'=>$config['scenes'],'features'=>$config['features'],
+        'weekly'=>$choice['weekly'],'gift'=>$choice['gift'],'bonus'=>$choice['bonus'],
+        'taskLabel'=>$choice['task']==='default'?'':THEATRE_TASKS[$choice['task']],
+        'eventLabel'=>$eventLabel,
+    ];
 }
 
 function theatre_public(PDO $db): array
 {
     if (!theatre_ready($db)) return ['enabled'=>false];
-    return ['enabled'=>true,'config'=>theatre_settings($db)['config']];
+    return ['enabled'=>true,'config'=>theatre_current(theatre_settings($db)['config'],theatre_today()->format('Y-m-d'))];
 }
 
 function theatre_scene(mixed $scene): void
@@ -124,6 +197,15 @@ function theatre_scene(mixed $scene): void
         theatre_assert(is_int($scene['phrase']) && $scene['phrase']>=0 && $scene['phrase']<=11);
     }
     if (isset($scene['costumes'])) $keys[]='costumes';
+    if (isset($scene['style'])) {
+        $keys[]='style';
+        theatre_assert($scene['style']==='stage');
+    }
+    if (isset($scene['friend'])) {
+        $keys[]='friend';
+        $keys[]='friendSlot';
+        theatre_assert($scene['friend']==='spark' && in_array($scene['friendSlot']??null,[0,1],true));
+    }
     theatre_keys($scene,$keys);
     theatre_assert(in_array($scene['scene'],THEATRE_SCENES,true));
     theatre_assert(in_array($scene['effect'],['stars','hearts','bubbles'],true));
@@ -241,12 +323,12 @@ function theatre_count(PDO $db, array $request, array $config): array
     return ['ok'=>true];
 }
 
-function theatre_totals(PDO $db): array
+function theatre_totals(PDO $db, DateTimeImmutable $today): array
 {
-    $today=theatre_today();
     $totals=[];
     $dates=[];
-    foreach ([1,7,30] as $n) {
+    $periods=[1,7,30];
+    foreach ($periods as $n) {
         $dates[$n]=$today->modify('-'.($n-1).' days')->format('Y-m-d');
         $totals[$n]=array_fill_keys(THEATRE_COUNTERS,0);
     }
@@ -258,6 +340,20 @@ function theatre_totals(PDO $db): array
             if ($row['counted_on']>=$date) $totals[$days][$row['counter']]+=(int)$row['amount'];
         }
     }
+    // Anonymous workshop events cannot be attributed to an account. Show all-site
+    // registrations separately, using the same Moscow calendar and no identity data.
+    $stamp=$db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'
+        ? 'UNIX_TIMESTAMP(created_at)' : "CAST(strftime('%s',created_at) AS INTEGER)";
+    $query=$db->prepare("SELECT COUNT(CASE WHEN stamp>=? THEN 1 END),
+        COUNT(CASE WHEN stamp>=? THEN 1 END), COUNT(*)
+        FROM (SELECT $stamp AS stamp FROM bukwosha_auth_users) u WHERE stamp>=? AND stamp<?");
+    foreach ($periods as $i=>$n) {
+        $query->bindValue($i+1,$today->modify('-'.($n-1).' days')->getTimestamp(),PDO::PARAM_INT);
+    }
+    $query->bindValue(4,$today->modify('+1 day')->getTimestamp(),PDO::PARAM_INT);
+    $query->execute();
+    $counts=$query->fetch(PDO::FETCH_NUM);
+    foreach ($periods as $i=>$n) $totals[$n]['registrations']=(int)$counts[$i];
     return $totals;
 }
 
@@ -286,12 +382,14 @@ function theatre_admin(PDO $db, int $user, array $request, array $config): array
         theatre_keys($request,['action','revision','config']);
         $rev=$request['revision'];
         theatre_assert(is_int($rev) && $rev>=0);
-        $values=theatre_config($request['config']);
+        $values=theatre_config($request['config'],theatre_settings($db)['config']);
         theatre_write($db,$rev,
             'INSERT INTO bukwosha_theatre_settings (config_json,id,revision) VALUES (?,1,1)',
             'UPDATE bukwosha_theatre_settings SET config_json=?,revision=revision+1 WHERE id=1 AND revision=?',
             json_encode($values,JSON_THROW_ON_ERROR),[]);
     }
-    return ['ready'=>true,'tracking'=>studio_tracking($config),'totals'=>theatre_totals($db)]
+    $today=theatre_today();
+    return ['ready'=>true,'tracking'=>studio_tracking($config),'totals'=>theatre_totals($db,$today),
+        'today'=>$today->format('Y-m-d'),'tasks'=>THEATRE_TASKS,'holidays'=>THEATRE_HOLIDAYS]
         + theatre_settings($db);
 }

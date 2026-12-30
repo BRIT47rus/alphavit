@@ -9,11 +9,13 @@ const source=read('scripts/studio-theatre.js');
 const setup={
   actors:['cat','bunny','fox','owl','panda','bear'],
   scenes:['forest','sea','night','winter'],
-  weekly:'forest',gift:'none',
+  weekly:'forest',gift:'none',features:{name:true,drawing:true,adapt:true},task:'default',bonus:'none',events:[],
 };
 const response=(revision=1,config=setup)=>({
-  ready:true,revision,config,tracking:true,
-  totals:Object.fromEntries([1,7,30].map(days=>[days,{play:days*2,gif:days,video:0,book:1}])),
+  ready:true,revision,config,tracking:true,today:'2026-12-30',
+  tasks:{default:'Обычное',jump:'Прыжки'},holidays:{newyear:'Новогодняя премьера'},
+  totals:Object.fromEntries([1,7,30].map(days=>[days,{play:days*2,gif:days,video:0,book:1,
+    savefilm:days,savebook:1,drawing:2,namefilm:3,guest:11,member:8,login:2,registrations:1,cloud:2}])),
 });
 function tools(t,request) {
   const {window}=new JSDOM(read('pages/upravlenie.html'),{runScripts:'outside-only',url:'https://bukwosha.ru/upravlenie/'});
@@ -131,4 +133,42 @@ test('late responses cannot repopulate a closed studio',async t=>{
   finish(response());
   await pending;
   assert.equal(find('#theatre').textContent,'');
+});
+
+test('holiday schedule, bonus, presets, tools and aggregate journey',async t=>{
+  const calls=[];
+  const {panel,find,click,select,window}=tools(t,async req=>{
+    calls.push(JSON.parse(JSON.stringify(req)));
+    return req.action==='theatre.load'?response():response(2,req.config);
+  });
+  await panel.load();
+  assert.equal(find('[data-theatre-metric=registrations]').textContent,'1');
+  await click('[data-period="30"]');
+  assert.equal(find('[data-theatre-metric=savefilm]').textContent,'30');
+  select('task','jump');
+  select('bonus','friend');
+  await click('[data-feature=name]');
+  await click('[data-add-event]');
+  await click('[data-add-event]');
+  assert.match(find('[data-theatre-issue]').textContent,/пересекаются/);
+  assert.equal(find('[data-theatre-publish]').disabled,true);
+  await click('[data-holiday] button');
+  select('end','2026-12-29');
+  assert.match(find('[data-theatre-issue]').textContent,/раньше/);
+  select('end','2027-01-01');
+  const weekly=find('[data-holiday] [name=weekly]');
+  weekly.value='sea';
+  weekly.dispatchEvent(new window.Event('change',{bubbles:true}));
+  await click('[data-scenes=sea]');
+  assert.match(find('[data-theatre-issue]').textContent,/Событие/);
+  await click('[data-scenes=sea]');
+  await click('[data-theatre-publish]');
+  assert.deepEqual(calls.at(-1).config,{...setup,features:{...setup.features,name:false},task:'jump',bonus:'friend',
+    events:[{title:'newyear',start:'2026-12-30',end:'2027-01-01',weekly:'sea',task:'jump',gift:'none',bonus:'friend'}]});
+  assert.equal(panel.dirty(),false);
+  assert.match(find('[data-active-event]').textContent,/Новогодняя/);
+  await click('[data-holiday] button');
+  await click('[data-theatre-restore]');
+  assert.equal(find('[data-holiday] [name=weekly]').value,'sea');
+  assert.equal(panel.dirty(),false);
 });

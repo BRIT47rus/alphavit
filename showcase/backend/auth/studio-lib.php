@@ -26,7 +26,18 @@ function studio_request(int $max): array
     $body = file_get_contents('php://input', false, null, 0, $max + 1);
     if ($body === false || strlen($body) > $max) throw new StudioError('invalid', 413);
     $value = json_decode($body, true, 4);
+    // One extra level for the objects in config.events. Other actions keep the
+    // original depth limit, including user-facing endpoints sharing this parser.
+    if (json_last_error() === JSON_ERROR_DEPTH) {
+        $value = json_decode($body, true, 5);
+        if (($value['action'] ?? null) !== 'theatre.publish') throw new StudioError('invalid', 400);
+    }
     if (!is_array($value)) throw new StudioError('invalid', 400);
+    if (($value['action'] ?? null) === 'theatre.publish') {
+        require_once __DIR__ . '/theatre-lib.php';
+        // Preserve the difference between [] and {} in calendar and catalogue lists.
+        return theatre_decode($body);
+    }
     return $value;
 }
 

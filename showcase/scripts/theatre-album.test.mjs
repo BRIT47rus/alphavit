@@ -153,8 +153,8 @@ test('conflict reloads the remote revision without overwriting newer books, retr
 const php=String.raw`
 require 'theatre-lib.php';
 $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
-$db->exec('CREATE TABLE bukwosha_auth_users (id INTEGER PRIMARY KEY)');
-$db->exec('INSERT INTO bukwosha_auth_users VALUES (1),(2)');
+$db->exec('CREATE TABLE bukwosha_auth_users (id INTEGER PRIMARY KEY, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)');
+$db->exec('INSERT INTO bukwosha_auth_users (id) VALUES (1),(2)');
 $admin=['site_admin_ids'=>[1],'presence_enabled'=>true];
 studio_dispatch($db,1,['action'=>'theatre.setup','confirmed'=>true],$admin);
 foreach(json_decode(stream_get_contents(STDIN),true,4,JSON_THROW_ON_ERROR) as $raw) {
