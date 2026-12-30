@@ -4,6 +4,39 @@ declare(strict_types=1);
 // Only these website records may cross devices. No browser dump, game snapshot,
 // answers to the age questionnaire, custom words, payment data, recordings or names.
 const SITE_MAX_BYTES = 57344;
+
+function site_story(mixed $path): bool
+{
+    return is_string($path) && strlen($path) <= 144
+        && (bool) preg_match('~^/skazki/(?:[a-z0-9-]+/){1,5}$~D', $path);
+}
+
+// Only catalogue keys cross devices. Titles, cover URLs and the age quiz stay local.
+function site_extra(string $key, mixed $value): bool
+{
+    if ($key === 'bukwosha_goal') return in_array($value, [2, 3, 5, 7], true);
+    if (!is_array($value)) return false;
+    if ($key === 'resume') {
+        return count($value) === 2 && site_story($value['path'] ?? null)
+            && is_int($value['index'] ?? null) && $value['index'] >= 0 && $value['index'] <= 9999;
+    }
+    if (!array_is_list($value) || count($value) > ($key === 'shelf' ? 350 : 64)) return false;
+    foreach ($value as $item) {
+        if ($key === 'shelf') {
+            if ($item !== '/priklyucheniya/#rostok' && !site_story($item)) return false;
+        } elseif (!is_string($item) || !preg_match('~^[a-z0-9-]{1,60}/?$~D', $item)) return false;
+    }
+    return count(array_unique($value)) === count($value);
+}
+
+// Tabs loaded before the update only know the original four records per profile.
+function site_merge_legacy(array $request, array $current): array
+{
+    foreach ($current as $key => $raw) {
+        if (preg_match('/^(?:petFav|shelf|resume|bukwosha_goal)(?:_[123])?$/D', $key)) $request[$key] = $raw;
+    }
+    return $request;
+}
 function site_value(mixed $value): bool
 {
     if (is_array($value)) {
@@ -25,8 +58,12 @@ function site_encode(mixed $data): ?string
 {
     if (!is_array($data)) return null;
     foreach ($data as $name => $raw) {
-        if (!preg_match('/^bukwosha_(treker|daily|tropa|adventure_v1)(?:_[123])?$/D', (string) $name, $match)
-            || !is_string($raw)) return null;
+        if (!is_string($raw)) return null;
+        if (preg_match('/^(petFav|shelf|resume|bukwosha_goal)(?:_[123])?$/D', (string) $name, $match)) {
+            if (!site_extra($match[1], json_decode($raw, true, 5))) return null;
+            continue;
+        }
+        if (!preg_match('/^bukwosha_(treker|daily|tropa|adventure_v1)(?:_[123])?$/D', (string) $name, $match)) return null;
         $value = json_decode($raw, true, 12);
         if (!is_array($value) || !site_value($value)) return null;
         if ($match[1] === 'daily' && !is_array($value['days'] ?? null)) return null;

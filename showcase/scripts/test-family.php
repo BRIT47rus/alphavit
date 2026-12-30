@@ -5,6 +5,7 @@ require __DIR__ . '/../backend/auth/site-lib.php';
 require __DIR__ . '/../backend/payment/lib.php';
 require __DIR__ . '/../backend/payment/devices.php';
 require __DIR__ . '/../backend/auth/plus-lib.php';
+require __DIR__ . '/../backend/auth/registration.php';
 
 function check_case(bool $ok, string $test): void
 {
@@ -29,6 +30,10 @@ CREATE TABLE paid_users(access_code TEXT, yookassa_payment_id TEXT, status TEXT,
 CREATE TABLE device_activations(access_code TEXT, device_id TEXT, UNIQUE(access_code, device_id));');
 
 $snapshot = [
+    'shelf_1' => '["/skazki/po-slogam/repka/","/priklyucheniya/#rostok"]',
+    'resume_1' => '{"path":"/skazki/po-slogam/repka/","index":8}',
+    'petFav_2' => '["study","laberint/"]',
+    'bukwosha_goal' => '5',
     'bukwosha_treker' => '{"А":null,"Ё":"2026-12-30"}',
     'bukwosha_daily_1' => '{"days":{"2026-12-29":"letter"},"streak3":true}',
     'bukwosha_tropa_2' => '{"v":1,"started":true,"steps":{"play":true,"read":true},"items":["bowl","book"],"pending":null}',
@@ -36,6 +41,24 @@ $snapshot = [
 ];
 $json = site_encode($snapshot);
 check_case($json !== null, 'valid profile records');
+check_case(site_merge_legacy([], $snapshot) === array_slice($snapshot, 0, 4), 'old tabs keep newer profile keys');
+foreach ([
+    ['petFav','["../user"]'], ['resume','{"path":"//other.ru/","index":1}'],
+    ['resume','{"path":"/skazki/name/","title":"secret","index":0}'],
+    ['resume','{"path":"/skazki/name/","index":-1}'], ['shelf','["/skazki/../"]'],
+    ['shelf_4','[]'], ['shelf','["/skazki/x/?mail=a"]'], ['bukwosha_goal_1','1'],
+] as [$name,$raw]) check_case(site_encode([$name=>$raw]) === null, 'invalid item '.$name);
+
+$sent = [];
+$fakeMail = function (...$mail) use (&$sent) { $sent[] = $mail; return true; };
+$first = str_repeat('a',32);
+auth_registration_notice(['client_secret'=>'never-send'], $first, $first, $fakeMail);
+auth_registration_notice([], str_repeat('b',32), $first, $fakeMail);
+auth_registration_notice(['registration_mail_to'=>''], $first, $first, $fakeMail);
+check_case(count($sent) === 1 && $sent[0][0] === 'bukwosha@mail.ru', 'notification recipient');
+$body = base64_decode($sent[0][2], true);
+check_case(str_contains($body, 'Яндекс ID') && !str_contains($body, 'never-send')
+    && !str_contains($body, '@') && !str_contains($body, $first), 'anonymous first-login mail only');
 foreach (['bukwosha_treker_4','bukwosha_treker_extra','bukvosha_subscription','@alphabet_progress','bukwosha_voice','bukwosha_lesson'] as $name) {
     check_case(site_encode([$name=>'{}']) === null, 'unexpected key ' . $name);
 }

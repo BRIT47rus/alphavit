@@ -35,7 +35,11 @@ export async function start({$,path,node,button,link,panel,hero,note,save}){
     for(const n of stories.length?[0,3,5,10,15,-1]:[-1]){
       const b=button(n===0?'Все':n===-1?'Моя полка':'До '+n+' мин',()=>draw(n,b));tabs.append(b);
     }
-    const redraw=()=>draw(active,tabs.querySelector('[aria-pressed=true]')||tabs.firstChild);
+    if(location.hash==='#my-shelf'){
+      active=-1;
+      box.scrollIntoView({block:'start'});
+    }
+    const redraw=()=>draw(active,tabs.querySelector('[aria-pressed=true]')||(active===-1?tabs.lastChild:tabs.firstChild));
     window.addEventListener('pageshow',event=>{if(event.persisted)redraw()});
     window.addEventListener('storage',event=>{
       if(!event.key||event.key==='shelf'+suffix||event.key===adventureKey+suffix||event.key==='bukwosha_family')redraw();
@@ -61,7 +65,13 @@ export async function start({$,path,node,button,link,panel,hero,note,save}){
   });
   const bookmark=button('🔖 Закладка',()=>{
     if(!paged){const near=paras.findIndex(p=>p.getBoundingClientRect().bottom>=100);index=near<0?paras.length-1:near}
-    if(save('resume',{path,title,index}))bookmark.textContent='✓ Закладка сохранена';
+    if(save('resume',{path,title,index})){
+      bookmark.textContent='✓ Закладка сохранена';
+      if(!top.querySelector('.family-tip')){
+        const hint=link('Читать с этого места на другом устройстве','/roditelyam/#login');
+        hint.classList.add('family-tip');top.append(hint);
+      }
+    }
   });
   let paged=false;
   const prev=button('← Назад',()=>turn(-1)),next=button('Дальше →',()=>turn(1)),indicator=node('span');

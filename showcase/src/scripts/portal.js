@@ -62,6 +62,7 @@ const cards=visibleGames.map(([id,title,category,min],i)=>{
   like.onclick=()=>{
     fav=fav.includes(id)?fav.filter(x=>x!==id):[...fav,id];
     write('petFav',fav);refresh();
+    document.dispatchEvent(new window.Event('family:progress'));
   };
   return tile;
 });
@@ -168,6 +169,10 @@ if(catalog){
       document.querySelectorAll('#pet-filters button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
       refresh();
     };
+  }
+  if(location.hash==='#favorites'){
+    const liked=[...document.querySelectorAll('#pet-filters button')].find(b=>b.textContent.trim()==='Любимые');
+    if(liked){liked.click();$('#pet-filters').scrollIntoView({block:'start'});}
   }
   $('#pet-age').onchange=e=>{age=Number(e.target.value);refresh();};
   $('#show-all-games').onclick=()=>{

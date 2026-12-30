@@ -25,6 +25,79 @@ label,
 }
 .family-link[data-attention]::after { content: '!'; background: var(--accent-yellow); }
 .family-panel { scroll-margin-block-start: 16px; }
+.family-invite, .family-picks a, .family-perks li, .family-week {
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent-blue) 11%, var(--bg-card));
+}
+.family-invite {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 20px auto;
+  padding: 18px 22px;
+  text-decoration: none;
+  max-width: 100%;
+}
+.family-invite img { object-fit: contain; flex: none; }
+.family-invite strong, .family-perks strong, .family-picks b { display: block; font-size: 1.08rem; }
+.family-invite b { flex: none; color: var(--accent-blue-dark); text-decoration: underline; margin-left: auto; }
+.family-tip { font-size: .96rem; color: var(--text-secondary); }
+.family-signed .family-tip, .kid-view .family-tip { display: none; }
+.family-perks, .family-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+}
+.family-perks li, .family-picks a { display: block; padding: 16px; overflow-wrap: anywhere; }
+.family-perks li:nth-child(2), .family-picks a:nth-child(2) { background: color-mix(in srgb,var(--accent-coral) 12%,var(--bg-card)); }
+.family-perks li:last-child, .family-picks a:last-child { background: color-mix(in srgb,var(--accent-yellow) 21%,var(--bg-card)); }
+.family-perks .action-icon, .family-picks .action-icon { width: 36px; height: 36px; display: block; margin-bottom: 6px; }
+.family-picks a { text-decoration: none; }
+.family-picks small { font-size: .94rem; text-decoration: underline; text-underline-offset: .15em; }
+.family-picks a:hover, .family-invite:hover { outline: 2px solid var(--accent-blue); }
+.family-profile, .family-goals, .family-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.family-profile { justify-content: space-between; margin-top: 12px; }
+.family-profile a { display: inline-flex; min-height: 44px; align-items: center; }
+.family-week { padding: clamp(12px,3vw,24px); background: color-mix(in srgb,var(--accent-green) 10%,var(--bg-card)); }
+.family-week h3 { margin: 0 0 12px; }
+.family-goals button {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 800;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 2px solid color-mix(in srgb,var(--accent-blue) 38%,var(--bg-card));
+  border-radius: var(--radius-round);
+  cursor: pointer;
+}
+.family-goals button[aria-pressed="true"] { border-color: var(--accent-blue-dark); background: color-mix(in srgb,var(--accent-blue) 22%,var(--bg-card)); }
+.family-goals button[aria-pressed="true"]::before { content: '✓ '; }
+.family-week-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; list-style: none; margin: 16px 0 8px; padding: 0; }
+.family-week-days li { text-align: center; font-weight: 700; font-size: .9rem; }
+.family-week-days b { display: grid; place-items: center; background: var(--bg-card); border-radius: var(--radius-md); min-height: 44px; font-size: 1.1rem; }
+.family-week-days .is-done b { background: color-mix(in srgb,var(--accent-yellow) 65%,var(--bg-card)); font-size: 1.34rem; }
+.family-week [data-week-score] { font-weight: 800; margin: 8px 0; }
+.family-actions { margin-top: 12px; }
+@media (max-width: 650px) {
+  .family-perks, .family-picks { grid-template-columns: 1fr; gap: 8px; }
+  .family-perks li, .family-picks a { padding: 12px 12px 12px 58px; position: relative; }
+  .family-perks .action-icon, .family-picks .action-icon { position: absolute; top: 14px; left: 12px; }
+  .family-invite { display: grid; grid-template-columns: 44px 1fr; padding: 14px; gap: 10px; }
+  .family-invite img { width: 44px; height: 48px; }
+  .family-invite b { grid-column: 2; margin-left: 0; }
+  .family-week-days { gap: 3px; }
+  .family-goals button { flex: 1 0 41%; padding-inline: 5px; }
+}
 .family-panel [hidden], .family-bind[hidden] { display: none; }
 .family-intro, .family-bind, .family-card h3 {
   display: flex;

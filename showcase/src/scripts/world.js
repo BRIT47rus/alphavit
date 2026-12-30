@@ -29,7 +29,10 @@ function pop(title){
 }
 function save(k,v){
   write(k,v);
-  if(JSON.stringify(read(k,null))===JSON.stringify(v))return true;
+  if(JSON.stringify(read(k,null))===JSON.stringify(v)){
+    if(k==='shelf'||k==='resume')document.dispatchEvent(new window.Event('family:progress'));
+    return true;
+  }
   pop('Не удалось сохранить').append(note('Проверьте доступ к хранилищу браузера и свободное место.'));return false;
 }
 function celebrate(at){
@@ -252,7 +255,8 @@ function mail(){
 }
 function parents(){
   const stats=progress(),marks=read('bukwosha_treker'),known=Array.isArray(marks)?marks:Object.keys(marks);
-  const box=panel('Семейный кабинет'), profiles=node('div','mw-line');
+  const box=panel('Профили и календарь'), profiles=node('div','mw-line');
+  box.id='profiles';
   ['Котёнок','Лисёнок','Зайчонок','Мишка'].forEach((label,i)=>{
     const b=button(label,()=>{
       try{
@@ -293,7 +297,7 @@ function parents(){
   const hard=Object.keys(stats.miss).filter(l=>/^[А-ЯЁ]$/.test(l)&&Number.isInteger(stats.miss[l])&&stats.miss[l]>0).sort((a,b)=>stats.miss[b]-stats.miss[a]).slice(0,3);
   const repeat=hard[0]||stats.known.find(l=>!known.includes(l))||'А';
   const weekDays=days.filter(x=>dates.has(x)).length;
-  box.append(profiles,note('Четыре профиля на этом устройстве. После смены профиля обновите другие открытые вкладки. Аккаунт и рекорды игр остаются общими.'),
+  box.append(profiles,note('На другом устройстве выберите того же зверька. У каждого своя полка и свои занятия. Аккаунт и рекорды игр общие.'),
     node('h3','','Дней с занятиями за неделю — '+weekDays),calendar,note('Последние 28 дней · зелёным отмечены дни занятий.'),
     node('h3','','Выберите букву для занятия'),chart,note('Жёлтые — познакомились, зелёные — уверенно узнаём по отметкам взрослого. Всего знакомых букв '+stats.letters+', отмечено '+known.length+'.'),
     note('Сказок на полке — '+Object.keys(read('shelf')).length+'. Бумажных заданий — '+Object.keys(read('works')).length+'. Рисунков — '+Object.keys(read('artwork')).length+'.'),
@@ -301,7 +305,7 @@ function parents(){
   const links=node('div','mw-line');links.append(link('Повторить «'+repeat+'»',practice(repeat)),link('Отметить знакомые буквы','/treker-bukv/'),link('План на неделю','/plan-na-nedelyu/'),link('Подбор занятия','/podbor/'),link('Подробный отчёт','/otchet/'),button('Печать сводки',()=>{
     document.body.classList.add('mw-print');window.print();document.body.classList.remove('mw-print');
   }));
-  box.classList.add('mw-report');box.append(links);report(box);hero.after(box);
+  box.classList.add('mw-report');box.append(links);report(box);($('#login')||hero).after(box);
 }
 if(page && !$('[data-reader],[data-adventure]')){
   if(path==='/roditelyam/'||path==='/otchet/'){

@@ -60,7 +60,7 @@
       { "@type": "Question", "name": "С чего начать занятия с ребёнком?", "acceptedAnswer": { "@type": "Answer", "text": "Ответьте на три вопроса в подборке занятий или выберите ситуацию в навигаторе «Что делать, если…». Оба инструмента за минуту предложат один посильный шаг: игру, лист для печати или сказку." } },
       { "@type": "Question", "name": "Сколько времени занимать с ребёнком?", "acceptedAnswer": { "@type": "Answer", "text": "Достаточно 5–15 минут в день: одно задание, игра или лист для печати. Короткие занятия чаще длинных редких тренировок." } },
       { "@type": "Question", "name": "Нужна ли регистрация?", "acceptedAnswer": { "@type": "Answer", "text": "Играть можно без регистрации. После входа через Яндекс ID отметки о занятиях можно переносить между устройствами." } },
-      { "@type": "Question", "name": "Где хранится мой прогресс и отметки?", "acceptedAnswer": { "@type": "Answer", "text": "У гостя отметки остаются в браузере. После входа буквы, задания дня, Тропа и Сад слов сохраняются в семейном кабинете." } },
+      { "@type": "Question", "name": "Где хранится мой прогресс и отметки?", "acceptedAnswer": { "@type": "Answer", "text": "У гостя отметки остаются в браузере. После входа в семейном кабинете сохраняются буквы, задания дня, Тропа, Сад слов, любимые игры, полка сказок, закладка и цель на неделю. На другом устройстве войдите с тем же Яндекс ID и выберите того же зверька." } },
       { "@type": "Question", "name": "Заменяет ли это занятия со специалистом?", "acceptedAnswer": { "@type": "Answer", "text": "Нет. Подборки и советы помогают выбрать домашнее занятие, но не заменяют консультацию педагога, логопеда или врача." } }
     ]
   }
@@ -123,14 +123,45 @@
           <img src="/img/mascot/cat-peek-top-star-d1.webp" width="88" height="88" loading="lazy" alt="">
           <div>
             <h2 id="account-title" data-account-title>Семейный кабинет</h2>
-            <p data-account-status role="status">Войдите, чтобы продолжить занятия на другом устройстве и проверить подписку.</p>
+            <p data-account-status role="status">Начните сказку на телефоне и продолжите с той же страницы на планшете.</p>
           </div>
         </div>
         <div data-account-guest>
+          <ul class="family-perks">
+            <li><!--ICON:book--><strong>Своя полка</strong>Закладка и прочитанные сказки у каждого ребёнка свои.</li>
+            <li><!--ICON:heart--><strong>Любимые игры</strong>Нажмите сердечко, чтобы быстро найти игру на другом устройстве.</li>
+            <li><!--ICON:star--><strong>Открытка недели</strong>Выберите цель и соберите на открытке первые успехи.</li>
+          </ul>
+          <p>Всё это бесплатно, без подписки. Достаточно одного Яндекс ID родителя для четырёх детских профилей.</p>
           <a class="btn family-yandex" data-account-login href="https://bukwosha.ru/auth/yandex/start.php?return_to=site"><span aria-hidden="true">Я</span>Войти через Яндекс ID</a>
           <p class="subscribe__note">Вход для родителей. Можно заниматься и без регистрации. <a href="/privacy/">Как храним данные</a></p>
         </div>
         <div data-account-member hidden>
+          <div class="family-tools" data-family-tools="/js/family-tools.js" hidden>
+            <div class="family-profile"><strong data-active-child></strong><a href="#profiles" data-switch-child>Выбрать профиль</a></div>
+            <div class="family-picks">
+              <a data-continue-book href="/skazki/"><!--ICON:book--><span><b>Сказка на вечер</b><small>Выбрать сказку</small></span></a>
+              <a data-my-games href="/igry/"><!--ICON:heart--><span><b>Любимые игры</b><small>Выбрать игру</small></span></a>
+              <a data-my-books href="/skazki/"><!--ICON:star--><span><b>Моя полка</b><small>Добавить сказку</small></span></a>
+            </div>
+            <section class="family-week" aria-labelledby="family-week-title">
+              <h3 id="family-week-title">Сколько дней позанимаемся?</h3>
+              <div class="family-goals" role="group" aria-label="Цель на семь дней">
+                <button type="button" data-days="2">2 дня</button>
+                <button type="button" data-days="3">3 дня</button>
+                <button type="button" data-days="5">5 дней</button>
+                <button type="button" data-days="7">7 дней</button>
+              </div>
+              <ol class="family-week-days" data-week-days aria-label="Последние семь дней"></ol>
+              <p data-week-score role="status"></p>
+              <p class="subscribe__note">Засчитываем дни за последнюю неделю, когда вы отмечали буквы, выполняли задание дня, проходили Тропу или собирали слова в саду. Дни могут идти с перерывами.</p>
+              <div class="family-actions">
+                <a class="btn" href="/zadanie-na-segodnya/" data-next-day>Задание дня</a>
+                <button type="button" class="btn btn--outline" hidden data-week-card>Скачать открытку</button>
+              </div>
+              <p role="status" data-card-note hidden></p>
+            </section>
+          </div>
           <div class="family-grid">
             <div class="family-card">
               <h3><!--ICON:book--> Наши занятия</h3>
@@ -152,7 +183,7 @@
               <a href="/subscription/#activate" data-plus-code>У меня есть код</a>
             </div>
           </div>
-          <p class="subscribe__note">Сохраняем буквы, задания дня, Тропу и Сад слов для каждого детского профиля. У игры «Азбука» своё сохранение. После выхода локальные отметки останутся в этом браузере.</p>
+          <p class="subscribe__note">На другом устройстве войдите с тем же Яндекс ID и выберите того же зверька. Полка, закладка, избранное, цель и отметки появятся в его профиле. У игры «Азбука» своё сохранение. После выхода локальные отметки останутся в этом браузере.</p>
           <div class="btn-row">
             <a class="btn" href="/podbor/">Выбрать занятие</a>
             <button type="button" class="btn btn--outline" data-account-logout>Выйти</button>
@@ -440,6 +471,7 @@
           <li>Подборки и советы помогают выбрать домашнее занятие, но не заменяют консультацию педагога, логопеда или врача.</li>
         </ul>
         <p>Играть можно без регистрации. После входа через Яндекс ID отметки о занятиях можно переносить между устройствами. <a href="#login">Открыть семейный кабинет</a></p>
+        <details><summary>Где хранится прогресс?</summary><p>У гостя отметки остаются в браузере. После входа в семейном кабинете сохраняются буквы, задания дня, Тропа, Сад слов, любимые игры, полка сказок, закладка и цель на неделю. На другом устройстве войдите с тем же Яндекс ID и выберите того же зверька.</p></details>
       </section>
 
       <section class="section-card" aria-labelledby="next">

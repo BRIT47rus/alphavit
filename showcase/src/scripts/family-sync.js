@@ -1,9 +1,34 @@
 // Website profiles have their own revision stream. Never send the game save,
 // account credentials, child names, age questionnaire, recordings or all of localStorage.
 const metaKey = 'bukwosha_site_sync_v1';
-const keys = ['', '_1', '_2', '_3'].flatMap(suffix =>
+const profiles = ['', '_1', '_2', '_3'];
+const keys = profiles.flatMap(suffix =>
   ['treker', 'daily', 'tropa', 'adventure_v1'].map(id => 'bukwosha_' + id + suffix));
+keys.push(...profiles.flatMap(s => ['shelf', 'resume', 'petFav', 'bukwosha_goal'].map(k => k + s)));
 const asText = data => JSON.stringify(data, keys);
+const story = path => typeof path === 'string' && path.length <= 144 && /^\/skazki\/(?:[a-z0-9-]+\/){1,5}$/.test(path);
+const sprout = '/priklyucheniya/#rostok';
+
+// Keep catalogue titles out of the account. Rebuild them from this site's own list.
+export function unpack(data, tales) {
+  const books = new Map(tales.filter(t => story(t.path)).map(t => [t.path, t.title]));
+  books.set(sprout, 'Зелёный носик');
+  const title = path => books.get(path) || 'Сказка';
+  const local = {};
+  for (const key of keys) {
+    if (!Object.hasOwn(data, key)) continue;
+    if (typeof data[key] !== 'string') throw Error('Invalid save');
+    const value = JSON.parse(data[key]);
+    if (key.startsWith('shelf')) {
+      if (!Array.isArray(value) || !value.every(path => path === sprout || story(path))) throw Error('Invalid shelf');
+      local[key] = JSON.stringify(Object.fromEntries(value.map(path => [path, title(path)])));
+    } else if (key.startsWith('resume')) {
+      if (!story(value.path) || !Number.isInteger(value.index) || value.index < 0) throw Error('Invalid bookmark');
+      local[key] = JSON.stringify({ path: value.path, title: title(value.path), index: value.index });
+    } else local[key] = data[key];
+  }
+  return local;
+}
 
 export function collect(storage) {
   const data = {};
@@ -11,7 +36,28 @@ export function collect(storage) {
     const raw = storage.getItem(key);
     if (!raw) continue;
     const value = JSON.parse(raw);
+    if (key.startsWith('bukwosha_goal')) {
+      if ([2,3,5,7].includes(value)) data[key] = raw;
+      continue;
+    }
     if (!value || typeof value !== 'object') continue;
+    if (key.startsWith('shelf')) {
+      const paths = Object.keys(value).filter(p => p === sprout || story(p));
+      if (paths.length) data[key] = JSON.stringify(paths);
+      continue;
+    }
+    if (key.startsWith('resume')) {
+      if (story(value.path) && Number.isInteger(value.index) && value.index >= 0 && value.index <= 9999) {
+        data[key] = JSON.stringify({path: value.path, index: value.index});
+      }
+      continue;
+    }
+    if (key.startsWith('petFav')) {
+      const ids = Array.isArray(value) ? [...new Set(value.map(x => x === '/raskraski/' ? 'coloring' : x)
+        .filter(x => typeof x === 'string' && /^[a-z0-9-]{1,60}\/?$/.test(x)))] : [];
+      if (ids.length) data[key] = JSON.stringify(ids);
+      continue;
+    }
     // Do not turn a new browser's automatic empty Tropa/day into a conflict.
     if (key.startsWith('bukwosha_tropa') && !value.started && !value.totalBumps && !value.items?.length) continue;
     if (key.startsWith('bukwosha_treker') && !Object.keys(value).length) continue;
@@ -41,10 +87,13 @@ function metrics(data, suffix) {
   const days = Object.keys(read('daily').days || {}).length;
   const steps = read('tropa').totalBumps || 0;
   const garden = read('adventure_v1').garden?.results?.length || 0;
-  return [['Буквы', letters + '/33'], ['Дни занятий', days], ['Шаги Тропы', steps], ['Сад слов', garden + '/6']];
+  return [['Буквы', letters + '/33'], ['Задания дня', days], ['Шаги Тропы', steps], ['Сад слов', garden + '/6']];
 }
 function summary(data, suffix) {
-  return metrics(data, suffix).map(([label, amount]) => label + ' ' + amount).join(' · ');
+  const books = JSON.parse(data['shelf'+suffix] || '[]').length;
+  const games = JSON.parse(data['petFav'+suffix] || '[]').length;
+  return metrics(data, suffix).map(([label, amount]) => label + ' ' + amount).join(' · ')
+    + ' · Книги ' + books + ' · Любимые игры ' + games + (data['resume'+suffix] ? ' · Есть закладка' : '');
 }
 
 export function startSync(owner, post) {
@@ -63,8 +112,17 @@ export function startSync(owner, post) {
     link.setAttribute('aria-label', link.title);
   };
   const suffix = ['1','2','3'].includes(localStorage.getItem('bukwosha_family')) ? '_' + localStorage.getItem('bukwosha_family') : '';
+  const tools = $('family-tools');
+  let paint;
+  if (tools) import(tools.dataset.familyTools).then(module => {
+    if (!stopped) {
+      paint = module.start(tools, suffix);
+      paint(collect(localStorage));
+    }
+  }).catch(() => { tools.hidden = true; });
   const read = () => {
     const data = collect(localStorage);
+    paint?.(data);
     const stats = $('account-stats');
     if (stats) stats.replaceChildren(...metrics(data, suffix).map(([label, value]) => {
       const row = document.createElement('div');
@@ -85,18 +143,22 @@ export function startSync(owner, post) {
     if (localStorage.getItem(metaKey) !== next) localStorage.setItem(metaKey, next);
     status(rev ? 'Сохранено в кабинете' : 'Новые занятия сохранятся автоматически');
   }
-  function restore(cloud) {
-    // All keys are fixed. An empty remote slot may represent an intentional reset.
-    for (const key of keys) {
-      if (Object.hasOwn(cloud.data, key)) {
-        if (typeof cloud.data[key] !== 'string') throw Error('Invalid save');
-        JSON.parse(cloud.data[key]);
-      }
+  async function restore(cloud) {
+    const snapshot = asText(collect(localStorage));
+    const previous = localStorage.getItem(metaKey);
+    let tales = [];
+    if (Object.keys(cloud.data).some(key => /^(shelf|resume)/.test(key))) {
+      const response = await fetch('/js/tales.json', {signal: window.AbortSignal?.timeout?.(9000)});
+      if (!response.ok) throw Error('Catalogue unavailable');
+      tales = await response.json();
     }
+    if (stopped) return;
+    if (previous !== localStorage.getItem(metaKey) || snapshot !== asText(collect(localStorage))) return conflict(cloud);
+    const local = unpack(cloud.data, tales);
     const before = keys.map(key => localStorage.getItem(key));
     try {
       for (const key of keys) {
-        if (cloud.data[key]) localStorage.setItem(key, cloud.data[key]);
+        if (local[key]) localStorage.setItem(key, local[key]);
         else localStorage.removeItem(key);
       }
       saved(asText(read()), cloud.revision);
@@ -120,7 +182,8 @@ export function startSync(owner, post) {
         waiting = false;
         box.hidden = true;
         if (button.dataset.syncUse === 'cloud') {
-          try { restore(cloud); } catch { failure(); }
+          waiting = true;
+          restore(cloud).catch(() => { waiting = false; failure(); });
         } else {
           revision = cloud.revision;
           base = asText(cloud.data);
@@ -146,12 +209,18 @@ export function startSync(owner, post) {
     const sent = asText(data);
     if (sent === base) return;
     const last = metadata();
+    // Clearing all browser data is not a request to delete the cloud copy.
+    // The individual reset controls leave this metadata intact.
+    if (!explicit && !last && revision > 0 && sent === '{}') {
+      if (!keepalive) return sync(true, false, false);
+      return;
+    }
     if (!explicit && last && (last.owner !== owner || last.revision > revision)) {
       if (last.owner !== owner) throw Error('Account changed');
       return sync(true, false, false);
     }
     status('Сохраняем…');
-    const result = await post({ action: 'save', revision, data }, keepalive);
+    const result = await post({ action: 'save', revision, data, format: 2 }, keepalive);
     if (result.revision !== revision + 1) throw Error('Invalid revision');
     saved(sent, result.revision);
     if (asText(read()) !== sent) pending = true;
@@ -186,6 +255,7 @@ export function startSync(owner, post) {
   window.addEventListener('pagehide', () => run(false, true));
   document.addEventListener('visibilitychange', () => run(!document.hidden, document.hidden));
   window.addEventListener('storage', e => {
+    if (e.key === 'bukwosha_family') { stopped = true; location.reload(); return; }
     if (e.key === metaKey && !busy && !waiting) run(true);
   });
   run(true);

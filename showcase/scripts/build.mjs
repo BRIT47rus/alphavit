@@ -219,6 +219,7 @@ const ASSET_SOURCES = {
   '/js/parent-navigator.js': 'scripts/parent-navigator.js',
   '/js/account.js': 'scripts/account.js',
   '/js/family-sync.js': 'scripts/family-sync.js',
+  '/js/family-tools.js': 'scripts/family-tools.js',
   '/js/kvest-naydi-klad.js': 'scripts/kvest-naydi-klad.js',
   '/js/dz.js': 'scripts/dz.js',
   '/js/maze-word.js': 'scripts/maze-word.js',

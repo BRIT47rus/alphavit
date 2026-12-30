@@ -15,7 +15,11 @@ try {
     $db = auth_db();
     if (($request['action'] ?? '') === 'load') auth_json(200, site_read($db, $user));
     $revision = $request['revision'] ?? null;
-    $json = site_encode($request['data'] ?? null);
+    $data = $request['data'] ?? null;
+    if (is_array($data) && ($request['format'] ?? 1) === 1 && is_int($revision) && $revision > 0) {
+        $data = site_merge_legacy($data, (array) site_read($db, $user)['data']);
+    }
+    $json = site_encode($data);
     if (($request['action'] ?? '') !== 'save' || !is_int($revision) || $revision < 0 || $json === null) {
         auth_json(400, ['error' => 'snapshot']);
     }
