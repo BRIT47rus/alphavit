@@ -2270,6 +2270,7 @@ const lastmodFor = (page) => {
   }
   if (page.url.startsWith('/pechat/propisi/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/scripts/propisi-art.mjs', 'showcase/src/data/propisi.mjs');
   if (page.url.startsWith('/pechat/labirinty/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/src/data/letterMazes.mjs');
+  if (page.url.startsWith('/pechat/volshebnaya-bukva/')) files.push('showcase/scripts/volshebnaya-bukva-pages.mjs', 'showcase/src/data/volshebnaya-bukva.mjs');
   if (/^\/pechat\/slogi\/(?:$|(?:slogi-|tablitsa-|sklady-zayceva))/.test(page.url)) {
     files.push('showcase/scripts/syllable-exercises.mjs');
     if (page.url.startsWith('/pechat/slogi/slogi-')) files.push('showcase/scripts/slogi-pages.mjs');
