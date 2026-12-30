@@ -1,4 +1,5 @@
 import { medals, planDates } from './family-milestones.js';
+import { changeDay, planFor } from './family-lessons.js';
 // The week is based only on dated learning records that can travel with this profile.
 const dayNames = ['вс','пн','вт','ср','чт','пт','сб'];
 const children = ['Котёнок','Лисёнок','Зайчонок','Мишка'];
@@ -16,9 +17,23 @@ export function week(data, suffix, now = new Date()) {
   const trail = read('bukwosha_tropa');
   const garden = read('bukwosha_adventure_v1')?.garden;
   const list = a => Array.isArray(a) ? a : [];
-  const activity = new Set([...Object.values(letters), ...Object.keys(daily),
-    ...list(trail?.completedDays), trail?.lastDone, ...list(garden?.dates), ...planDates(read('bukwosha_weekplan'), now)]);
-  for (const day of dates) day.done = activity.has(day.key);
+  const trailDays = new Set([...list(trail?.completedDays),trail?.lastDone]);
+  const plan = planDates(read('bukwosha_weekplan'), now);
+  let latest = '';
+  for (const day of dates) {
+    const key = day.key;
+    const alphabet = Object.keys(letters).filter(l => /^[А-ЯЁ]$/.test(l) && letters[l] === key);
+    const events = [
+      alphabet.length > 6 ? 'отмечено букв — '+alphabet.length
+        : alphabet.length && (alphabet.length === 1 ? 'буква ' : 'буквы ') + alphabet.join(', '),
+      Object.hasOwn(daily,key) && 'задание дня',
+      trailDays.has(key) && 'Тропа',
+      list(garden?.dates).includes(key) && 'Сад слов',
+      plan.includes(key) && 'занятие по плану',
+    ].filter(Boolean);
+    day.done = events.length > 0;
+    if (day.done) latest = (day === dates[6] ? 'Сегодня' : short(key))+' — '+events.join(' · ');
+  }
   const recent = key => dates.some(d => d.key === key);
   const goal = read('bukwosha_goal');
   return {
@@ -26,28 +41,78 @@ export function week(data, suffix, now = new Date()) {
     letters:Object.entries(letters).filter(([letter, day]) => /^[А-ЯЁ]$/.test(letter) && recent(day)).map(([letter]) => letter),
     words:list(garden?.dates).filter(recent).length, tasks:Object.keys(daily).filter(recent).length,
     stories:list(read('shelf')).length, games:list(read('petFav')).length, resume:read('resume'),
-    child:children[Number(suffix.slice(1)) || 0],
+    child:children[Number(suffix.slice(1)) || 0], latest,
   };
 }
 
 export function start(root, suffix) {
+  const doc = root.ownerDocument, win = doc.defaultView;
   const $ = q => root.querySelector(q);
   const score = $('[data-week-score]'), card = $('[data-week-card]'), note = $('[data-card-note]');
   const choices = [...root.querySelectorAll('[data-days]')];
-  let model, rendered;
-  const paint = data => {
-    const w = week(data, suffix);
-    const items = medals(data, suffix);
+  const planKey = 'bukwosha_weekplan'+suffix, goalKey = 'bukwosha_goal'+suffix;
+  const action = $('[data-next-day]'), finish = $('[data-finish-day]'), notice = $('[data-today-notice]');
+  const active = () => (Number(win.localStorage.getItem('bukwosha_family')) || 0) === (Number(suffix.slice(1)) || 0);
+  let model, rendered, plan, source;
+
+  function today() {
+    const day = plan.days.find(d => d.date === plan.today);
+    const future = !day;
+    const done = !!day?.done;
+    const task = day?.task;
+    const optional = !day?.planned || model.dates[6].done;
+    const upcoming = plan.days.find(d => d.planned && d.date > plan.today);
+    $('[data-today-label]').textContent = future ? 'План с '+short(plan.state.start)
+      : done ? 'В плане отмечено дней · '+plan.count
+      : 'Сегодня · '+task.minutes+' мин'+(optional ? ' по желанию' : ' по плану');
+    $('#family-today-title').textContent = future ? 'Неделя ещё не началась'
+      : done ? 'На сегодня всё!' : task.title;
+    $('[data-today-hint]').textContent = future ? 'На этом устройстве ещё '+short(plan.today)+'. Задания уже можно открыть.'
+      : !done ? task.hint
+      : upcoming ? 'Дальше по плану · '+short(upcoming.date)+' · '+upcoming.task.title
+      : 'Можно отдохнуть или выбрать другое занятие в календаре.';
+    action.href = future || done ? '/plan-na-nedelyu/#family-plan' : task.url;
+    action.textContent = future || done ? 'Посмотреть неделю' : task.action;
+    finish.hidden = future;
+    finish.textContent = done ? 'Снять отметку' : '✓ Выполнили';
+    $('.family-today').classList.toggle('is-done',done);
+    notice.textContent = '';
+  }
+
+  function sticker(items) {
     const earned = items.filter(item => item.earned).length;
-    const signature = JSON.stringify([w,earned]);
+    const next = items.filter(item => !item.earned)
+      .sort((a,b) => (a.goal-a.current)-(b.goal-b.current) || b.current-a.current)[0];
+    const count = next ? next.current : earned, target = next ? next.goal : items.length;
+    $('[data-earned-total]').textContent = 'Наклейки · '+earned+' из '+items.length;
+    $('[data-sticker-art]').src = (next || items.at(-1)).src;
+    $('[data-sticker-caption]').textContent = next ? 'Следующая наклейка' : 'Коллекция собрана';
+    $('#family-sticker-title').textContent = next ? next.label : 'Все наклейки ваши!';
+    const bar = $('[data-sticker-progress]');
+    bar.max = target;
+    bar.value = count;
+    $('[data-sticker-count]').textContent = count+' из '+target;
+    const link = $('[data-sticker-link]');
+    link.href = next ? next.href : '/otchet/#family-awards';
+    link.textContent = next ? next.hint : 'Открыть лист для печати';
+  }
+
+  const paint = data => {
+    source = data;
+    const now = new Date();
+    const w = week(data, suffix, now);
+    const items = medals(data, suffix, now);
+    plan = planFor(data,suffix,now);
+    const signature = JSON.stringify([w,items,plan]);
     if (rendered === signature) return;
     rendered = signature;
     model = w;
-    $('[data-earned-total]').textContent = earned ? 'Наклейки · '+earned+' из '+items.length : 'Как получить наклейку';
+    today();
+    sticker(items);
     $('[data-active-child]').textContent = 'Профиль «' + w.child + '»';
     const book = $('[data-continue-book]');
     if (w.resume && /^\/skazki\/(?:[a-z0-9-]+\/){1,5}$/.test(w.resume.path)) {
-      const title = JSON.parse(localStorage.getItem('resume'+suffix) || 'null')?.title;
+      const title = JSON.parse(win.localStorage.getItem('resume'+suffix) || 'null')?.title;
       book.href = w.resume.path + '#read';
       book.querySelector('b').textContent = 'К закладке';
       book.querySelector('small').textContent = title || 'Продолжить сказку';
@@ -63,7 +128,7 @@ export function start(root, suffix) {
     shelf.querySelector('small').textContent = w.stories ? 'Прочитано · ' + w.stories : 'Добавить сказку';
     for (const button of choices) button.setAttribute('aria-pressed', String(+button.dataset.days === w.goal));
     $('[data-week-days]').replaceChildren(...w.dates.map(day => {
-      const item = document.createElement('li'), mark = document.createElement('b');
+      const item = doc.createElement('li'), mark = doc.createElement('b');
       mark.textContent = day.done ? '★' : day.date;
       if (day.done) item.className = 'is-done';
       item.setAttribute('aria-label', short(day.key) + (day.done ? ' — занимались' : ' — без отметки'));
@@ -71,21 +136,50 @@ export function start(root, suffix) {
       return item;
     }));
     const reached = w.count >= w.goal;
-    score.textContent = (reached ? 'Цель достигнута! Занимались ' + w.count + (w.count < 5 ? ' дня. ' : ' дней. ') : 'Дней с занятиями — ' + w.count + ' из ' + w.goal + '. ')
-      + (w.count ? 'Открытка готова!' : 'После первого занятия здесь появится открытка.');
+    score.textContent = (reached ? 'Цель достигнута! ' : '')+'Дней с занятиями за неделю — '+w.count+(reached ? '.' : ' из '+w.goal+'.');
+    $('[data-week-last]').textContent = w.latest || 'После первого занятия можно скачать открытку.';
     card.hidden = !w.count;
-    const action = $('[data-next-day]');
-    const done = w.dates[6].done;
-    action.href = done ? (w.resume ? book.href : '/priklyucheniya/#sad') : '/zadanie-na-segodnya/';
-    action.textContent = done ? (w.resume ? 'Продолжить чтение' : 'В Сад слов') : 'Задание дня';
   };
+
+  function save(key, value) {
+    if (win.localStorage.getItem(key) === value) return;
+    win.localStorage.setItem(key,value);
+    paint({...source,[key]:value});
+    doc.dispatchEvent(new win.Event('family:progress'));
+  }
+
+  function changeToday(mode) {
+    try {
+      if (!active()) {
+        notice.textContent = 'Профиль изменился. Обновите страницу.';
+        return false;
+      }
+      const live = {...source,[planKey]:win.localStorage.getItem(planKey)};
+      const current = planFor(live,suffix);
+      if (current.today !== plan.today || JSON.stringify(current.state) !== JSON.stringify(plan.state)) {
+        paint(live);
+        notice.textContent = 'План изменился. Проверьте задание и нажмите ещё раз.';
+        return false;
+      }
+      const index = current.days.findIndex(day => day.date === current.today);
+      if (index < 0 || (mode === 'start' && current.days[index].done)) return true;
+      save(planKey,JSON.stringify(changeDay(current.state,index,mode,current.today)));
+      if (mode === 'done') notice.textContent = current.days[index].done ? 'Отметка снята.' : 'День отмечен в плане.';
+      return true;
+    } catch {
+      notice.textContent = 'Не удалось сохранить день. Проверьте хранилище браузера.';
+      return mode === 'start';
+    }
+  }
+  action.onclick = e => { if (!changeToday('start')) e.preventDefault(); };
+  finish.onclick = () => changeToday('done');
   choices.forEach(button => button.onclick = () => {
     try {
-      localStorage.setItem('bukwosha_goal' + suffix, button.dataset.days);
-      document.dispatchEvent(new window.Event('family:progress'));
-      choices.forEach(b => b.setAttribute('aria-pressed', String(button === b)));
-      score.textContent = 'Сохраняем цель…';
-      rendered = null;
+      if (!active()) {
+        score.textContent = 'Профиль изменился. Обновите страницу.';
+        return;
+      }
+      save(goalKey,button.dataset.days);
     } catch { score.textContent = 'Не удалось сохранить цель. Проверьте доступ к хранилищу браузера.'; }
   });
   card.onclick = async () => {

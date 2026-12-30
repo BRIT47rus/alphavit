@@ -263,29 +263,46 @@ function parents(){
       try{
         localStorage.setItem('bukwosha_family',String(i));
         if(location.hostname.endsWith('bukwosha.ru'))document.cookie='bukwosha_family='+i+'; Domain=bukwosha.ru; Path=/; Max-Age=31536000; Secure; SameSite=Lax';
+        if(location.hash==='#profiles' && document.documentElement.classList.contains('family-signed')) {
+          history.replaceState(null,'','#login');
+        }
         location.reload();
       }catch{pop('Профиль недоступен').append(note('Разрешите хранение данных в браузере.'))}
     });
     b.setAttribute('aria-pressed',String(profile===i));profiles.append(b);
   });
-  const calendar=node('div','mw-calendar'), chart=node('div','mw-chart');
-  // The garden can be the only activity that day. Count dated first attempts
-  // in the family calendar without granting extra game rewards.
-  const {garden,magic}=read(adventureKey);
-  const dates=new Set(stats.dates);
-  for(const date of planDates(read('bukwosha_weekplan'))) dates.add(date);
-  for(const entry of Object.values(restoreMagic(magic)))if(entry.date)dates.add(entry.date);
-  if(Array.isArray(garden?.dates)){
-    const {count}=gardenKeepsakes(garden);
-    for(const date of garden.dates.slice(0,count))dates.add(date);
+  const weekTitle=node('h3'), calendar=node('div','mw-calendar'), chart=node('div','mw-chart');
+  // Only refresh the calendar. Rebuilding the whole report would discard the
+  // open birthday form, profile buttons and keyboard focus after a plan edit.
+  function drawCalendar(snapshot){
+    const {garden,magic}=read(adventureKey);
+    const dates=new Set([...snapshot.dates,...Object.values(read('bukwosha_treker')),
+      read('bukwosha_tropa').lastDone,...planDates(read('bukwosha_weekplan'))]);
+    for(const entry of Object.values(restoreMagic(magic)))if(entry.date)dates.add(entry.date);
+    if(Array.isArray(garden?.dates)){
+      const {count}=gardenKeepsakes(garden);
+      for(const date of garden.dates.slice(0,count))dates.add(date);
+    }
+    let weekDays=0;
+    const days=[];
+    for(let i=27;i>=0;i--){
+      const d=new Date();d.setDate(d.getDate()-i);
+      const done=dates.has(today(d));
+      const day=node('span',done?'mw-on':'',String(d.getDate()));
+      day.title=d.toLocaleDateString('ru-RU')+(done?' · занимались':'');
+      days.push(day);
+      if(i<7 && done)weekDays++;
+    }
+    weekTitle.textContent='Дней с занятиями за неделю — '+weekDays;
+    calendar.replaceChildren(...days);
   }
-  const days=[];
-  for(let i=27;i>=0;i--){
-    const d=new Date();d.setDate(d.getDate()-i);const key=today(d);
-    const day=node('span',dates.has(key)?'mw-on':'',String(d.getDate()));
-    day.title=d.toLocaleDateString('ru-RU')+(dates.has(key)?' · занимались':'');calendar.append(day);
-    if(i<7)days.push(key);
-  }
+  drawCalendar(stats);
+  const refreshCalendar=()=>{if(currentProfile()===profile)drawCalendar(progress())};
+  document.addEventListener('family:progress',refreshCalendar);
+  window.addEventListener('pageshow',e=>{if(e.persisted)refreshCalendar()});
+  const calendarKeys=['bukwosha_treker','bukwosha_tropa','bukwosha_weekplan','bukwosha_daily','bukwosha_pet_v1',adventureKey]
+    .map(key=>key+(profile?'_'+profile:''));
+  window.addEventListener('storage',e=>{if(!e.key||calendarKeys.includes(e.key))refreshCalendar()});
   const alphabet='АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
   const slugs='a b v g d e yo zh z i j k l m n o p r s t u f kh ts ch sh shch tvyordyj-znak y myagkij-znak eh yu ya'.split(' ');
   const practice=l=>'/bukva/'+slugs[alphabet.indexOf(l)]+'/';
@@ -298,9 +315,8 @@ function parents(){
   }
   const hard=Object.keys(stats.miss).filter(l=>/^[А-ЯЁ]$/.test(l)&&Number.isInteger(stats.miss[l])&&stats.miss[l]>0).sort((a,b)=>stats.miss[b]-stats.miss[a]).slice(0,3);
   const repeat=hard[0]||stats.known.find(l=>!known.includes(l))||'А';
-  const weekDays=days.filter(x=>dates.has(x)).length;
   box.append(profiles,note('На другом устройстве выберите того же зверька. У каждого своя полка и свои занятия. Аккаунт и рекорды игр общие.'),
-    node('h3','','Дней с занятиями за неделю — '+weekDays),calendar,note('Последние 28 дней · зелёным отмечены дни занятий.'),
+    weekTitle,calendar,note('Последние 28 дней · зелёным отмечены дни занятий.'),
     node('h3','','Выберите букву для занятия'),chart,note('Жёлтые — познакомились, зелёные — уверенно узнаём по отметкам взрослого. Всего знакомых букв '+stats.letters+', отмечено '+known.length+'.'),
     note('Сказок на полке — '+Object.keys(read('shelf')).length+'. Бумажных заданий — '+Object.keys(read('works')).length+'. Рисунков — '+Object.keys(read('artwork')).length+'.'),
     note(hard.length?'Стоит повторить по ошибкам в «Найди букву» — '+hard.join(', '):'Сегодня попробуйте найти букву «'+repeat+'» в любимой сказке.'));

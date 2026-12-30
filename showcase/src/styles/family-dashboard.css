@@ -1,0 +1,133 @@
+/* Only the family cabinet. Its actual content width is narrower than the page. */
+.family-panel {
+  container: cabinet / inline-size;
+  overflow-wrap: anywhere;
+}
+.family-signed .family-panel .family-intro img { width: 64px; height: 64px; }
+.family-signed .family-panel .family-intro p, .family-save p {
+  font-size: .94rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+.family-management { display: flex; flex-wrap: wrap; column-gap: 12px; }
+.family-management a:not([hidden]), .family-sticker a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 800;
+  color: var(--accent-blue-dark);
+  text-underline-offset: .18em;
+}
+.family-save { margin-block: 8px 0; }
+.family-save:has([data-sync-conflict]:not([hidden])), .family-save:has([data-sync-retry]:not([hidden])) {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+}
+.family-save [data-sync-compare], .family-save .btn { margin-block-start: 10px; }
+.family-panel .family-profile { margin: 4px 0 8px; }
+.family-today {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 23%;
+  align-items: end;
+  background: linear-gradient(115deg,color-mix(in srgb,var(--accent-blue) 15%,var(--bg-card)),color-mix(in srgb,var(--accent-green) 16%,var(--bg-card)));
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.family-today.is-done {
+  background: linear-gradient(115deg,color-mix(in srgb,var(--accent-green) 17%,var(--bg-card)),color-mix(in srgb,var(--accent-yellow) 18%,var(--bg-card)));
+}
+.family-today > div { padding: clamp(14px, 3vw, 22px); }
+.family-today img { width: 100%; height: 160px; object-fit: contain; object-position: bottom; }
+.family-tools .family-caption {
+  margin: 0;
+  font-weight: 900;
+  font-size: .94rem;
+  color: var(--accent-blue-dark);
+}
+.family-today h3, .family-sticker h3 {
+  margin: 4px 0 8px;
+  font-weight: 900;
+  line-height: 1.18;
+  font-size: clamp(1.25rem,3vw,1.55rem);
+}
+.family-today [data-today-hint], .family-week [data-week-last] { margin: 0; }
+.family-today [data-today-notice] { margin: 8px 0 0; font-weight: 700; font-size: .94rem; }
+.family-today [data-today-notice]:empty { margin: 0; }
+.family-tools .family-picks { gap: 8px; }
+.family-tools .family-picks a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 13px 10px;
+  border-radius: var(--radius-md);
+  line-height: 1.26;
+}
+.family-tools .family-picks .action-icon { position: static; width: 30px; height: 30px; margin: 0; flex: none; }
+.family-tools .family-picks span { min-width: 0; }
+.family-tools .family-picks b { font-size: 1rem; }
+.family-tools .family-picks small { display: block; font-size: .875rem; margin-top: 4px; }
+.family-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.family-progress .family-week, .family-sticker { padding: 16px; }
+.family-progress .family-goals { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; }
+.family-progress .family-goals button { font-size: .94rem; padding-inline: 2px; }
+.family-week [data-week-last] { font-size: .94rem; }
+.family-week [data-week-card] { margin-top: 12px; }
+.family-sticker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb,var(--accent-yellow) 16%,var(--bg-card));
+}
+.family-sticker [data-sticker-art] {
+  width: 88px;
+  height: 88px;
+  padding-top: 8px;
+  object-fit: contain;
+  object-position: bottom;
+  background: color-mix(in srgb,var(--accent-yellow) 45%,var(--bg-card));
+  border-radius: var(--radius-round);
+  margin-bottom: 10px;
+}
+.family-sticker h3 { font-size: 1.22rem; }
+.family-sticker progress { width: min(100%,175px); height: 14px; accent-color: var(--btn-green-bg); }
+.family-sticker [data-sticker-count] { font-weight: 900; font-size: .94rem; }
+.family-sticker a { margin-top: 4px; justify-content: center; font-size: 1rem; }
+.family-help summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 800; }
+.family-help p { font-size: .95rem; }
+.family-panel button:focus-visible, .family-panel a:focus-visible, .family-help summary:focus-visible {
+  outline: 3px solid var(--accent-blue-dark);
+  outline-offset: 2px;
+}
+@container cabinet (max-width: 605px) {
+  .family-today { grid-template-columns: minmax(0,1fr); }
+  .family-today img { display: none; }
+  .family-tools .family-picks { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .family-progress { grid-template-columns: minmax(0,1fr); }
+  .family-sticker { display: grid; grid-template-columns: 80px minmax(0,1fr); text-align: left; column-gap: 12px; }
+  .family-sticker [data-sticker-art] { grid-row: 1/5; margin: 0; width: 80px; height: 80px; }
+  .family-sticker a { grid-column: 1 / -1; }
+}
+@container cabinet (max-width: 380px) {
+  .family-signed .family-panel .family-intro img { width: 52px; height: 52px; }
+  .family-tools .family-picks { grid-template-columns: minmax(0,1fr); gap: 5px; }
+  .family-tools .family-picks a { padding: 9px 12px; }
+  .family-tools .family-picks small { margin-top: 1px; }
+  .family-profile a { font-size: .94rem; }
+  .family-panel .family-profile { gap: 0 8px; }
+  .family-progress .family-week, .family-sticker { padding: 12px; }
+  .family-progress .family-goals { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .family-progress .family-week-days { gap: 3px; }
+  .family-sticker { grid-template-columns: 60px minmax(0,1fr); }
+  .family-sticker [data-sticker-art] { width: 60px; height: 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .family-panel .btn { transition: none; transform: none; }
+}
