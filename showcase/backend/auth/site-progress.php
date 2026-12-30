@@ -16,8 +16,10 @@ try {
     if (($request['action'] ?? '') === 'load') auth_json(200, site_read($db, $user));
     $revision = $request['revision'] ?? null;
     $data = $request['data'] ?? null;
-    if (is_array($data) && ($request['format'] ?? 1) === 1 && is_int($revision) && $revision > 0) {
-        $data = site_merge_legacy($data, (array) site_read($db, $user)['data']);
+    $format = $request['format'] ?? 1;
+    if (!in_array($format, [1, 2, 3], true)) auth_json(400, ['error' => 'format']);
+    if (is_array($data) && $format < 3 && is_int($revision) && $revision > 0) {
+        $data = site_merge_legacy($data, (array) site_read($db, $user)['data'], $format);
     }
     $json = site_encode($data);
     if (($request['action'] ?? '') !== 'save' || !is_int($revision) || $revision < 0 || $json === null) {

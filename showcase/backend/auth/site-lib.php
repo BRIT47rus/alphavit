@@ -14,6 +14,7 @@ function site_story(mixed $path): bool
 // Only catalogue keys cross devices. Titles, cover URLs and the age quiz stay local.
 function site_extra(string $key, mixed $value): bool
 {
+    if ($key === 'bukwosha_weekplan') return site_plan($value);
     if ($key === 'bukwosha_goal') return in_array($value, [2, 3, 5, 7], true);
     if (!is_array($value)) return false;
     if ($key === 'resume') {
@@ -29,11 +30,34 @@ function site_extra(string $key, mixed $value): bool
     return count(array_unique($value)) === count($value);
 }
 
-// Tabs loaded before the update only know the original four records per profile.
-function site_merge_legacy(array $request, array $current): array
+function site_day(mixed $value): bool
+{
+    return is_string($value) && (bool) preg_match('/^(\d{4})-(\d\d)-(\d\d)$/D', $value, $match)
+        && checkdate((int) $match[2], (int) $match[3], (int) $match[1]);
+}
+
+function site_plan(mixed $plan): bool
+{
+    if (!is_array($plan) || count($plan) !== 3 || !site_day($plan['start'] ?? null)) return false;
+    $days = $plan['days'] ?? null;
+    $past = $plan['history'] ?? null;
+    if (!is_array($days) || !array_is_list($days) || count($days) !== 7
+        || !is_array($past) || !array_is_list($past) || count($past) > 60) return false;
+    foreach ($days as $mark) if (!is_int($mark) || $mark < 0 || $mark > 3) return false;
+    $previous = '';
+    foreach ($past as $day) {
+        if (!site_day($day) || $day >= $plan['start'] || $day <= $previous) return false;
+        $previous = $day;
+    }
+    return true;
+}
+
+// Older tabs must never erase records introduced in later site versions.
+function site_merge_legacy(array $request, array $current, int $format = 1): array
 {
     foreach ($current as $key => $raw) {
-        if (preg_match('/^(?:petFav|shelf|resume|bukwosha_goal)(?:_[123])?$/D', $key)) $request[$key] = $raw;
+        if (($format < 2 && preg_match('/^(?:petFav|shelf|resume|bukwosha_goal)(?:_[123])?$/D', $key))
+            || ($format < 3 && preg_match('/^bukwosha_weekplan(?:_[123])?$/D', $key))) $request[$key] = $raw;
     }
     return $request;
 }
@@ -59,7 +83,7 @@ function site_encode(mixed $data): ?string
     if (!is_array($data)) return null;
     foreach ($data as $name => $raw) {
         if (!is_string($raw)) return null;
-        if (preg_match('/^(petFav|shelf|resume|bukwosha_goal)(?:_[123])?$/D', (string) $name, $match)) {
+        if (preg_match('/^(petFav|shelf|resume|bukwosha_goal|bukwosha_weekplan)(?:_[123])?$/D', (string) $name, $match)) {
             if (!site_extra($match[1], json_decode($raw, true, 5))) return null;
             continue;
         }

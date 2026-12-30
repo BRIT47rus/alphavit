@@ -42,6 +42,16 @@ $snapshot = [
 $json = site_encode($snapshot);
 check_case($json !== null, 'valid profile records');
 check_case(site_merge_legacy([], $snapshot) === array_slice($snapshot, 0, 4), 'old tabs keep newer profile keys');
+$week = ['start'=>'2026-12-29','days'=>[2,3,1,0,0,0,0],'history'=>['2026-12-28']];
+$weekSave = ['bukwosha_weekplan_3'=>json_encode($week)];
+check_case(site_encode($weekSave) !== null, 'valid weekly plan');
+check_case(site_merge_legacy([], $snapshot+$weekSave, 2) === $weekSave, 'v2 cannot wipe the weekly plan');
+check_case(site_merge_legacy([], $snapshot+$weekSave, 3) === [], 'v3 can clear a plan');
+foreach ([
+  ['start'=>'2026-02-29'],['start'=>'2026-13-01'],['history'=>['2026-12-30']],
+  ['history'=>['2026-12-01','2026-12-01']],['history'=>['2026-12-02','2026-12-01']],
+  ['child'=>'not allowed'],['days'=>[1,1,1]],['days'=>[0,0,0,0,0,0,'2']],['days'=>[0,0,0,0,0,0,4]],
+] as $bad) check_case(site_encode(['bukwosha_weekplan'=>json_encode($bad+$week)])===null,'malformed weekly plan rejected');
 foreach ([
     ['petFav','["../user"]'], ['resume','{"path":"//other.ru/","index":1}'],
     ['resume','{"path":"/skazki/name/","title":"secret","index":0}'],
