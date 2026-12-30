@@ -1,9 +1,9 @@
-import { petWin, petArtwork } from '../utils/petRewards';
+import { petWin } from '../utils/petRewards';
+import { ColoringStudio } from '../components/coloring/ColoringStudio.web';
 /**
  * Холст раскраски: контурная картинка + штрихи пальцем выбранным цветом.
  *
- * Механика (PanResponder + react-native-svg, как у «Рисовалки»/draw-letter -
- * работает и на web, и в Android-сборке):
+ * На вебе за холст отвечает ColoringStudio. Нативная механика:
  *  - Слои холста: 1) SVG-штрихи ребёнка, 2) ПОВЕРХ - контурная картинка с
  *    mixBlendMode: 'multiply' (RN >= 0.76 на iOS/Android, RNW - CSS
  *    mix-blend-mode). Multiply: белый фон webp «пропускает» штрихи,
@@ -19,7 +19,6 @@ import { petWin, petArtwork } from '../utils/petRewards';
  */
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  Image as RNImage,
   PanResponder,
   Platform,
   SafeAreaView,
@@ -33,6 +32,7 @@ import { useSkiaLoaded } from '../components/vocab/skiaLoad';
 import SkiaErrorBoundary from '../components/skia/SkiaErrorBoundary';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { trainerLetterFromRoute } from '../utils/trainer';
 import ScreenBackground from '../components/ScreenBackground';
 import MascotPeek from '../components/mascot/MascotPeek';
 import BackButton from '../components/BackButton';
@@ -79,15 +79,21 @@ const MIN_POINT_STEP = 0.005;
 const EDGE_SLACK = 0.03;
 
 export default function ColoringCanvasScreen() {
+  const params = useLocalSearchParams<{ id?: string; trainer?: string; letter?: string }>();
+  const { id } = params;
+  const item = COLORING_PAGES.find(page => page.id === id);
+  if (Platform.OS === 'web' && item?.isAvailable && item.image != null && item.title) {
+    const trainer = trainerLetterFromRoute(params) === item.letter;
+    return <ColoringStudio key={item.id} page={item} trainer={trainer}/>;
+  }
+  return <NativeCanvas id={id} item={item}/>;
+}
+
+function NativeCanvas({ id, item }: { id?: string; item?: ColoringPage }) {
   const r = useResponsive();
   const { schedule, clearAll } = useTimers();
   const haptic = useSafeHaptic();
 
-  const params = useLocalSearchParams<{ id?: string }>();
-  const item: ColoringPage | undefined = useMemo(
-    () => COLORING_PAGES.find((page) => page.id === params.id),
-    [params.id],
-  );
   const ready = Boolean(item && item.isAvailable && item.image != null && item.title);
   const reduceMotion = useReduceMotion();
 
@@ -187,7 +193,7 @@ export default function ColoringCanvasScreen() {
     useCallback(() => {
       refreshSoundSettings();
       // Разметка цели Метрики: вход в раскрашивание (название холста)
-      ymReachGoal('open_coloring', { id: letterRef.current || params.id || '' });
+      ymReachGoal('open_coloring', { id: letterRef.current || id || '' });
       schedule(() => {
         const letter = letterRef.current;
         const title = titleRef.current;
@@ -206,7 +212,7 @@ export default function ColoringCanvasScreen() {
         stopWordSound();
         stopActionSound();
       };
-    }, [clearAll, schedule, params.id]),
+    }, [clearAll, schedule, id]),
   );
 
   // ─── Инструменты ─────────────────────────────────────────
@@ -295,65 +301,6 @@ export default function ColoringCanvasScreen() {
   boardSizeRef.current = boardSize;
 
   // ─── «Готово»: праздник + сохранение картинки ────────────
-  /**
-   * Web: собрать PNG программно - белый фон, SVG-штрихи (строка SVG),
-   * поверх - контурная webp с globalCompositeOperation='multiply'
-   * (то же смешивание, что на экране). Скачивание bukwosha-raskraska.png.
-   */
-  const savePictureWeb = useCallback(async (): Promise<void> => {
-    if (!item || item.image == null) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = boardSize;
-    canvas.height = boardSize;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('canvas 2d unavailable');
-    ctx.fillStyle = APP_THEME.white;
-    ctx.fillRect(0, 0, boardSize, boardSize);
-
-    const loadImage = (src: string): Promise<HTMLImageElement> =>
-      new Promise((resolve, reject) => {
-        const img = new window.Image();
-        img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error('image load failed'));
-        img.src = src;
-      });
-
-    // Штрихи - из state (та же геометрия, что рисует Svg на экране)
-    const allStrokes: Stroke[] = live ? [...strokes, live] : strokes;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${boardSize}" height="${boardSize}">${allStrokes
-      .map(
-        (stroke) =>
-          `<path d="${stroke.pts
-            .map(
-              (p, i) =>
-                `${i === 0 ? 'M' : 'L'}${(p.x * boardSize).toFixed(1)} ${(p.y * boardSize).toFixed(1)}`,
-            )
-            .join(' ')}" stroke="${stroke.color}" stroke-width="${Math.max(
-            6,
-            Math.round(stroke.w * boardSize),
-          )}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
-      )
-      .join('')}</svg>`;
-    ctx.drawImage(await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`), 0, 0);
-
-    // Контур поверх штрихов - тем же multiply, что на экране
-    ctx.globalCompositeOperation = 'multiply';
-    const uri = RNImage.resolveAssetSource(item.image).uri;
-    if (!uri) throw new Error('no image uri');
-    ctx.drawImage(await loadImage(uri), 0, 0, boardSize, boardSize);
-
-    if (strokesRef.current.length > 0) petArtwork(canvas);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('toBlob failed');
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'bukwosha-raskraska.png';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 3000);
-  }, [item, boardSize, strokes, live]);
 
   /**
    * Android: скриншот области холста (react-native-view-shot) -> PNG во
@@ -393,7 +340,7 @@ export default function ColoringCanvasScreen() {
     // Похвала записью (molodec есть в assets/audio/actions - как в draw-letter)
     voiceRef.current = playVoiceSequence([{ kind: 'action', key: 'molodec' }]);
     setSaving(true);
-    const finish = Platform.OS === 'web' ? savePictureWeb() : savePictureNative();
+    const finish = savePictureNative();
     void finish
       .then(() => {
         showKidAlert('Готово!', 'Рисунок сохранён 🎉', [{ text: 'Хорошо' }]);
@@ -404,7 +351,7 @@ export default function ColoringCanvasScreen() {
         ]);
       })
       .finally(() => setSaving(false));
-  }, [saving, haptic, item, savePictureWeb, savePictureNative]);
+  }, [saving, haptic, item, savePictureNative]);
 
   // Штрихи в SVG: нормализованные точки × размер холста
   const pathNodes = useMemo(

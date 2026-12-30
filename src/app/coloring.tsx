@@ -5,13 +5,14 @@
  * доступны (isAvailable: true), остальные показаны заглушками «Скоро 🔒».
  * Тап по доступной карточке - переход на холст /coloring-canvas?id=<id>.
  *
- * Сетка: r.gridColumns(2) - 2 колонки на телефоне, 3 на large-phone,
- * 4 на планшете/вебе. Озвучка входа - TTS через playVoiceSequence:
+ * Веб-альбом с локальными миниатюрами рисует PaintGallery.
+ * При входе звучит запись названия через playVoiceSequence:
  * гейт «первый тап уже был» встроен, prefetch-монтирование из меню молчит
  * (правило 16 Web/Яндекс).
  */
 import React, { useCallback, useMemo, useState } from 'react';
 import {
+  Platform,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -35,6 +36,7 @@ import { playSfx, refreshSoundSettings } from '../utils/sounds';
 import { playVoiceSequence, cancelVoiceSequence } from '../utils/voiceSequence';
 import { useTimers } from '../hooks/useTimers';
 import { RSY_SIDE_ID } from '../utils/rsyConfig';
+import { PaintGallery } from '../components/coloring/PaintGallery.web';
 
 /** Карточка доступна: файл есть, предмет назван (у заглушек title пустой). */
 function isPageReady(page: ColoringPage): boolean {
@@ -102,6 +104,17 @@ export default function ColoringListScreen() {
     return out;
   }, [columns]);
 
+  if (Platform.OS === 'web') {
+    return (
+      <div style={{ display:'flex', flex:1, flexDirection:'column', minHeight:0, overflow:'clip' }}>
+        <ScreenBackground preset="coloring" style={{ overflow:'visible' }} paused={!screenFocused} decorActive={screenFocused}>
+          <SafeAreaView style={styles.safeArea}>
+            <PaintGallery width={r.width} height={r.height} focused={screenFocused} onSelect={handlePress}/>
+          </SafeAreaView>
+        </ScreenBackground>
+      </div>
+    );
+  }
   return (
     <ScreenBackground preset="coloring" paused={!screenFocused} decorActive={screenFocused}>
       <SafeAreaView style={styles.safeArea}>
