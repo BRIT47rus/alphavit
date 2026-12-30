@@ -1,5 +1,9 @@
 # Иллюстрации «Буквоши»
 
+## Таблицы слогов на сайте, 30.12.2026
+
+Десять миниатюр `showcase/src/assets/pechat/preview/slogi-tablitsa-*.webp` обновлены по листам с заданиями. После сборки каталога их переснимает `node scripts/pechat-previews.mjs --type=slogi` из `showcase/`. Шесть значков разделов рисуются прямо в HTML из `showcase/scripts/button-icons.mjs`.
+
 ## Лабиринты, 29.12.2026
 
 Иконка и заставка лежат в `laberint-game/assets/images/`. Для главной, каталога и страницы игры используем `showcase/src/assets/logos/laberint-kitten.png` из `laberint-game/public/maze-touch.png`. Обложка ссылок `showcase/src/assets/og/og-laberint.jpg` совпадает с `laberint-game/public/maze-cover.jpg`. Шесть игровых кадров без баннеров лежат в `showcase/src/assets/screens/laberint/`. [Оригиналы и описание](laberint-game/release/ART.md).
