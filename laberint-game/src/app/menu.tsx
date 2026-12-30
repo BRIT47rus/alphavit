@@ -10,14 +10,14 @@ import { ymReachGoal } from '../utils/metrikaGame';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import GradientBackground from '../components/GradientBackground';
 import { PracticePanel } from '../components/maze/ListeningStop';
 import MusicButton from '../components/MusicButton';
 import BrandTitle from '../components/BrandTitle';
 import { stageTheme, LEVELS, dailyLevel, dateKey, firstUncompleted, stageLevels, type LevelInfo } from '../data/levels';
 import { RUN_SENTENCES, dailyRun, runWorld } from '../data/wordMaze';
-import { TREASURES, waitingChest } from '../data/house';
+import { waitingChest } from '../data/house';
 import { CottageIcon } from '../components/house/RoomArt';
 import CoatChooser from '../components/maze/CoatChooser';
 import { CAT_SKINS, isSkinUnlocked, nextLockedSkin, totalStars, type CatSkinId } from '../data/catSkins';
@@ -33,6 +33,8 @@ import {
   type Difficulty, type AwardId,
 } from '../utils/storage';
 import ToyIcon from '../components/maze/ToyIcon';
+import BackButton from '../components/BackButton';
+import { AtlasIcon } from '../components/map/IslandArt';
 import JourneyMap from '../components/JourneyMap';
 import AdventureSprite from '../components/maze/AdventureSprite';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -91,6 +93,8 @@ export default function MenuScreen() {
    *  - число - конкретный мир, выбранный тапом по карточке мира;
    *  - `'all'` - все 30 букв (кнопка «🗺️ Все»).
    */
+  const { panel: section } = useLocalSearchParams<{ panel?: string }>();
+  const panel = section === 'levels' || section === 'more' ? section : 'home';
   const [stageFilter, setStageFilter] = useState<number | null | 'all'>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** Простой замок для родителей: без верного ответа настройки не открыть. */
@@ -266,14 +270,18 @@ export default function MenuScreen() {
   const dailyIsDone = dailyDone === dateKey();
   const availableHeight = r.height - menuBannerHeight(r, 850);
   const compact = r.width < 610 || availableHeight < 745;
-  const narrow = r.width < 485;
+  const short = availableHeight < 405;
+  const showSideBySide = short && r.width >= 480;
+  const petSize = Math.round(Math.max(80, Math.min(244, r.width * 0.53, availableHeight * 0.36)));
+  const gap = Math.min(24, Math.max(6, Math.floor(availableHeight * .029)));
+  const openPanel = (next: typeof panel) => { playSfx('click'); router.setParams({ panel: next }); };
   const gift = waitingChest(completed, chests);
   const starsTotal = totalStars(stars);
   const nextSkin = nextLockedSkin(starsTotal);
   const allDone = completed.size >= LEVELS.length;
   /**
    * Стадия, чьи карточки сейчас в сетке. По умолчанию («авто») - мир
-   * следующего непройденного уровня: ребёнок открывает меню и сразу видит
+   * следующего непройденного уровня: ребёнок открывает «Уровни» и видит
    * свои шесть букв, а не все 30 и длинный скролл. Алфавит пройден - все.
    */
   const gridStage: number | null =
@@ -302,81 +310,108 @@ export default function MenuScreen() {
       <SafeAreaView style={styles.safe}>
         {!settingsOpen ? (
           <View style={styles.safe}>
-            <ScrollView contentContainerStyle={styles.center} key="journey">
-              <View style={[styles.content, { gap: compact ? 6 : 18 }]}>
-                <View style={styles.bar}>
-                  <Pressable onPress={() => { playSfx('click'); setSettingsGateOpen(true); }}
-                    accessibilityRole="button" accessibilityLabel="Показать настройки для родителей (с вопросом)"
-                    style={styles.gear}>
-                    <BadgeIcon symbol="⚙️" size={28} />
-                  </Pressable>
-                  <BrandTitle size={Math.min(62, (r.width - 126) / 7.6, r.height * 0.085)} showSlogan={false} />
-                  <MusicButton size={46} />
-                </View>
-                <View style={styles.playRow}>
-                  <Pressable onPress={petCat} accessibilityRole="button" accessibilityLabel="Погладить котика">
-                    <AdventureSprite kind="cat" skin={catSkin} state={petting ? 'happy' : 'idle'}
-                      size={compact ? Math.min(82, r.width * 0.19) : 126} reduceMotion={reduceMotion} />
-                    {petting && <Animated.View pointerEvents="none" style={[styles.petHeart, {
-                      opacity: petAnim.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
-                      transform: [{ translateY: petAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }],
-                    }]}><BadgeIcon symbol="💖" size={25} /></Animated.View>}
-                  </Pressable>
-                  <Animated.View style={{ transform: [{ scale: playPulse }] }}>
-                    <Pressable onPress={() => startLevel(target)} accessibilityRole="button"
-                      accessibilityLabel={`Играть: буква ${target.letter}, слово ${target.word}`}
-                      style={({ pressed }) => [styles.play, pressed && styles.pressed]}>
-                      <LinearGradient colors={[APP_THEME.brightGold, APP_THEME.honey]} style={[styles.playFace, { width: compact ? Math.min(185, Math.max(136, r.width - 172)) : 265 }]}>
-                        <BadgeLabel symbol="▶" size={compact ? 24 : 32} style={[styles.playTitle, { fontSize: compact ? 26 : 36 }]}>Играть</BadgeLabel>
-                        <Text numberOfLines={1} style={[styles.playSub, r.width < 367 && { fontSize: 12 }]}>{allDone && stageFilter === null ? 'Лабиринт дня' : `Уровень ${target.number} · ${target.word}`}</Text>
-                      </LinearGradient>
+            <ScrollView contentContainerStyle={styles.center} key={panel}>
+              {panel === 'home' ? (
+                <View style={[styles.content, { gap }]}>
+                  <View style={styles.bar}>
+                    <Pressable onPress={() => { playSfx('click'); setSettingsGateOpen(true); }}
+                      accessibilityRole="button" accessibilityLabel="Показать настройки для родителей (с вопросом)"
+                      style={styles.gear}>
+                      <BadgeIcon symbol="⚙️" size={28} />
                     </Pressable>
-                  </Animated.View>
-                  <LightButton launch size={compact ? 51 : 74} onPress={() => startLevel(target, false, true)} />
+                    <BrandTitle size={Math.min(62, (r.width - 126) / 7.6, r.height * 0.085)} showSlogan={false} />
+                    <MusicButton size={46} />
+                  </View>
+                  <View style={[styles.hero, { gap: short ? 6 : gap }, showSideBySide && styles.horizontal]}>
+                    <Pressable onPress={petCat} accessibilityRole="button" accessibilityLabel="Погладить котика">
+                      <AdventureSprite kind="cat" skin={catSkin} state={petting ? 'happy' : 'idle'}
+                        size={petSize} reduceMotion={reduceMotion} />
+                      {petting && <Animated.View pointerEvents="none" style={[styles.petHeart, {
+                        opacity: petAnim.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
+                        transform: [{ translateY: petAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }],
+                      }]}><BadgeIcon symbol="💖" size={25} /></Animated.View>}
+                    </Pressable>
+                    <View style={styles.playRow}>
+                      <Animated.View style={{ transform: [{ scale: playPulse }] }}>
+                        <Pressable onPress={() => startLevel(target)} accessibilityRole="button"
+                          accessibilityLabel={`Играть: буква ${target.letter}, слово ${target.word}`}
+                          style={({ pressed }) => [styles.play, pressed && styles.pressed]}>
+                          <LinearGradient colors={[APP_THEME.brightGold, APP_THEME.honey]} style={[styles.playFace, { width: compact ? Math.min(219, r.width - 126) : 262 }]}>
+                            <BadgeLabel symbol="▶" size={compact ? 24 : 32} style={[styles.playTitle, { fontSize: compact ? 26 : 36 }]}>Играть</BadgeLabel>
+                            <Text numberOfLines={1} style={[styles.playSub, r.width < 367 && { fontSize: 12 }]}>{allDone && stageFilter === null ? 'Лабиринт дня' : `Уровень ${target.number}`}</Text>
+                          </LinearGradient>
+                        </Pressable>
+                      </Animated.View>
+                      <LightButton launch size={compact ? 56 : 68} onPress={() => startLevel(target, false, true)} />
+                    </View>
+                  </View>
+                  <View style={styles.dock}>
+                    <Pressable onPress={() => openPanel('levels')} accessibilityLabel="Выбрать уровень" accessibilityRole="button"
+                      style={({ pressed }) => [styles.mode, pressed && styles.pressed]}>
+                      <AtlasIcon size={32} />
+                      <Text style={styles.modeLabel}>Уровни</Text>
+                    </Pressable>
+                    <Pressable onPress={() => { if (navUnlockAt()) { playSfx('click'); router.push('/house'); } }}
+                      accessibilityLabel={gift ? 'Открыть домик котика, ждёт сундук' : 'Открыть домик котика'} accessibilityRole="button"
+                      style={({ pressed }) => [styles.mode, { backgroundColor: gift ? APP_THEME.brightGold : APP_THEME.surfaceLight }, pressed && styles.pressed]}>
+                      {gift ? <ToyIcon kind="gift" size={32} /> : <CottageIcon size={32} />}
+                      <Text style={styles.modeLabel}>Домик</Text>
+                    </Pressable>
+                    <Pressable onPress={() => openPanel('more')} accessibilityLabel="Ещё игры и альбом" accessibilityRole="button"
+                      style={({ pressed }) => [styles.mode, pressed && styles.pressed]}>
+                      <View style={styles.dots}>
+                        {[0, 1, 2].map(n => <View key={n} style={styles.dot} />)}
+                      </View>
+                      <Text style={styles.modeLabel}>Ещё</Text>
+                    </Pressable>
+                  </View>
                 </View>
-                <JourneyMap stage={gridStage} completed={completed} stars={stars} target={target} skin={catSkin} voice={voiceEnabled}
-                  onPlay={startLevel} onSelect={index => { playSfx('click'); ymReachGoal('world_select', { stage: index ?? 'auto' }); setStageFilter(index); }} />
-                <View style={[styles.dock, narrow && { gap: 4 }]}>
-                  <Pressable onPress={() => {
-                    if (!navUnlockAt()) return;
-                    playSfx('click');
-                    router.push('/expedition');
-                  }} accessibilityRole="button" accessibilityLabel="Экспедиция. Пять новых миров и конструктор"
-                    style={({ pressed }) => [styles.mode, { backgroundColor: APP_THEME.brightGold }, pressed && styles.pressed]}>
-                    <Balloon size={34} />
-                    <Text style={[styles.modeLabel, narrow && styles.narrowLabel]}>{r.width < 610 ? 'Миры' : 'Экспедиция'}</Text>
-                    {!narrow && <Text style={styles.small}>{extraWon ? extraWon + '/30' : '5 миров · 30 игр'}</Text>}
-                  </Pressable>
-                  <Pressable onPress={() => { if (navUnlockAt()) { playSfx('click'); router.push('/house'); } }}
-                    accessibilityLabel={gift ? 'Открыть домик котика, ждёт сундук' : 'Открыть домик котика'} accessibilityRole="button"
-                    style={({ pressed }) => [styles.mode, { backgroundColor: gift ? APP_THEME.brightGold : APP_THEME.surfaceLight }, pressed && styles.pressed]}>
-                    {gift ? <ToyIcon kind="gift" size={32} /> : <CottageIcon size={32} />}
-                    <Text style={[styles.modeLabel, narrow && styles.narrowLabel]}>Домик</Text>
-                    {!narrow && <Text style={styles.small}>{gift ? 'Сундук!' : `${chests.length}/${TREASURES.length}`}</Text>}
-                  </Pressable>
-                  <Pressable onPress={() => { if (navUnlockAt()) { playSfx('click'); router.push('/album'); } }}
-                    accessibilityLabel="Открыть альбом слов" accessibilityRole="button"
-                    style={({ pressed }) => [styles.mode, pressed && styles.pressed]}>
-                    <ToyIcon kind="album" size={32} />
-                    <Text style={[styles.modeLabel, narrow && styles.narrowLabel]}>Альбом</Text>
-                    {!narrow && <View style={styles.modeTotal}><Text style={styles.small}>{completed.size}/{LEVELS.length} ·</Text><BadgeLabel symbol="⭐" style={styles.small} size={13}>{starsTotal}</BadgeLabel></View>}
-                  </Pressable>
-                  <Pressable onPress={() => { ymReachGoal('daily_open'); startLevel(daily); }} accessibilityRole="button"
-                    accessibilityLabel={`Лабиринт дня. ${dailyIsDone ? 'Сегодня пройден' : riddleFor(daily.slug) ?? daily.word}`}
-                    style={({ pressed }) => [styles.mode, { backgroundColor: APP_THEME.parchment }, pressed && styles.pressed]}>
-                    {dailyIsDone ? <BadgeIcon symbol="✅" size={32} /> : <ToyIcon kind="gift" size={32} />}
-                    <Text style={[styles.modeLabel, narrow && styles.narrowLabel, r.width < 370 && { fontSize: 11 }]}>{compact ? 'Загадка' : 'Лабиринт дня'}</Text>
-                    {!narrow && <BadgeLabel symbol={dailyIsDone ? '🔥' : undefined} size={14} numberOfLines={2} style={styles.small}>{dailyIsDone ? `Лапка в домике · ${streakAlive}` : compact ? 'Разгадать' : riddleFor(daily.slug)}</BadgeLabel>}
-                  </Pressable>
-                  <Pressable onPress={() => { playSfx('click'); ymReachGoal('run_picker'); setRunPickerOpen(true); }} accessibilityRole="button"
-                    accessibilityLabel={`Словарный лабиринт: пройдено ${runCompleted.size} из ${RUN_SENTENCES.length} предложений. Выбрать предложение`}
-                    style={({ pressed }) => [styles.mode, { backgroundColor: APP_THEME.softMint }, pressed && styles.pressed]}>
-                    <ToyIcon kind="run" size={32} />
-                    <Text style={[styles.modeLabel, narrow && styles.narrowLabel]}>{compact || r.width < 710 ? 'Забег' : 'Словарный забег'}</Text>
-                    {!narrow && <View style={styles.modeTotal}><Text style={styles.small}>{runCompleted.size}/{RUN_SENTENCES.length} ·</Text><BadgeLabel symbol="⭐" style={styles.small} size={13}>{runStarTotal}</BadgeLabel></View>}
-                  </Pressable>
+              ) : (
+                <View style={[styles.content, { gap }]}>
+                  <View style={styles.panelHeader}>
+                    <BackButton size={46} noBack label="Назад в главное меню" onPress={() => openPanel('home')} />
+                    <Text style={styles.panelHeading}>{panel === 'levels' ? 'Уровни' : 'Ещё'}</Text>
+                  </View>
+                  {panel === 'levels' ? (
+                    <JourneyMap stage={gridStage} completed={completed} stars={stars} target={target} skin={catSkin} voice={voiceEnabled}
+                      onPlay={startLevel} onSelect={index => { playSfx('click'); ymReachGoal('world_select', { stage: index ?? 'auto' }); setStageFilter(index); }} />
+                  ) : (
+                    <View style={styles.options}>
+                      <Pressable onPress={() => {
+                        if (!navUnlockAt()) return;
+                        playSfx('click');
+                        router.push('/expedition');
+                      }} accessibilityRole="button" accessibilityLabel="Экспедиция. Пять новых миров и конструктор"
+                        style={({ pressed }) => [styles.option, { backgroundColor: APP_THEME.brightGold }, pressed && styles.pressed]}>
+                        <Balloon size={34} />
+                        <Text style={styles.modeLabel}>Экспедиция</Text>
+                        {!short && <Text style={styles.small}>{extraWon ? extraWon + '/30' : '5 миров · 30 игр'}</Text>}
+                      </Pressable>
+                      <Pressable onPress={() => { if (navUnlockAt()) { playSfx('click'); router.push('/album'); } }}
+                        accessibilityLabel="Открыть альбом слов" accessibilityRole="button"
+                        style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
+                        <ToyIcon kind="album" size={32} />
+                        <Text style={styles.modeLabel}>Альбом</Text>
+                        {!short && <View style={styles.modeTotal}><Text style={styles.small}>{completed.size}/{LEVELS.length} ·</Text><BadgeLabel symbol="⭐" style={styles.small} size={13}>{starsTotal}</BadgeLabel></View>}
+                      </Pressable>
+                      <Pressable onPress={() => { ymReachGoal('daily_open'); startLevel(daily); }} accessibilityRole="button"
+                        accessibilityLabel={`Лабиринт дня. ${dailyIsDone ? 'Сегодня пройден' : riddleFor(daily.slug) ?? daily.word}`}
+                        style={({ pressed }) => [styles.option, { backgroundColor: APP_THEME.parchment }, pressed && styles.pressed]}>
+                        {dailyIsDone ? <BadgeIcon symbol="✅" size={32} /> : <ToyIcon kind="gift" size={32} />}
+                        <Text style={styles.modeLabel}>Лабиринт дня</Text>
+                        {!short && <BadgeLabel symbol={dailyIsDone ? '🔥' : undefined} size={14} numberOfLines={2} style={styles.small}>{dailyIsDone ? `Лапка в домике · ${streakAlive}` : compact ? 'Разгадать' : riddleFor(daily.slug)}</BadgeLabel>}
+                      </Pressable>
+                      <Pressable onPress={() => { playSfx('click'); ymReachGoal('run_picker'); setRunPickerOpen(true); }} accessibilityRole="button"
+                        accessibilityLabel={`Словарный лабиринт: пройдено ${runCompleted.size} из ${RUN_SENTENCES.length} предложений. Выбрать предложение`}
+                        style={({ pressed }) => [styles.option, { backgroundColor: APP_THEME.softMint }, pressed && styles.pressed]}>
+                        <ToyIcon kind="run" size={32} />
+                        <Text style={styles.modeLabel}>{compact ? 'Забег' : 'Словарный забег'}</Text>
+                        {!short && <View style={styles.modeTotal}><Text style={styles.small}>{runCompleted.size}/{RUN_SENTENCES.length} ·</Text><BadgeLabel symbol="⭐" style={styles.small} size={13}>{runStarTotal}</BadgeLabel></View>}
+                      </Pressable>
+                    </View>
+                  )}
                 </View>
-              </View>
+              )}
             </ScrollView>
             <MenuBanner contentWidth={850} />
           </View>
@@ -785,13 +820,24 @@ const styles = StyleSheet.create({
   playSub: { fontSize: 14, fontWeight: '800', color: APP_THEME.cocoa },
   petHeart: { position: 'absolute', top: 0, right: 0 },
   pressed: { transform: [{ scale: 0.95 }] },
-  dock: { width: '100%', maxWidth: 710, flexDirection: 'row', gap: 8 },
+  hero: { alignItems: 'center', justifyContent: 'center' },
+  horizontal: { flexDirection: 'row', gap: 16 },
+  dock: { width: '100%', maxWidth: 414, flexDirection: 'row', gap: 10 },
+  dots: { flexDirection: 'row', gap: 4, alignItems: 'center', height: 32 },
+  dot: { width: 9, height: 9, borderRadius: SIZES.radiusRound, backgroundColor: APP_THEME.lagoon },
+  panelHeader: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  panelHeading: { color: APP_THEME.lagoonEdge, backgroundColor: APP_THEME.mazePaper,
+    fontSize: 21, fontWeight: '900', paddingHorizontal: 18, paddingVertical: 8,
+    borderRadius: SIZES.radiusRound, overflow: 'hidden' },
+  options: { width: '100%', maxWidth: 490, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
+  option: { width: '47%', alignItems: 'center', justifyContent: 'center', backgroundColor: APP_THEME.shell,
+    padding: 10, gap: 5, borderColor: APP_THEME.surface, borderWidth: 2, borderBottomWidth: 5,
+    borderRadius: SIZES.radiusLg, ...SIZES.shadowMd },
   mode: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: APP_THEME.shell,
     paddingHorizontal: 2, paddingVertical: 5, borderColor: APP_THEME.surface, borderWidth: 2, borderBottomWidth: 5,
     borderRadius: SIZES.radiusLg, ...SIZES.shadowMd },
   modeTotal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
   modeLabel: { fontWeight: '900', fontSize: 15, textAlign: 'center', color: APP_THEME.lagoonEdge },
-  narrowLabel: { fontSize: 12 },
   small: { fontSize: 12, fontWeight: '600', textAlign: 'center', color: APP_THEME.lagoon },
   close: { alignSelf: 'center', marginTop: 6, backgroundColor: APP_THEME.parchment, padding: 14, borderRadius: SIZES.radiusLg, ...SIZES.shadowMd },
   wardrobeHeader: {

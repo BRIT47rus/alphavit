@@ -26,7 +26,7 @@ export function ChoosePower({ dog, selected, pick, low }: {
   dog: boolean; selected: Power; pick: (id: Power) => void; low: boolean;
 }) {
   return <View style={[s.choice, low && s.line]}>
-    <View style={s.line}>
+    <View style={[s.line, { flexWrap: 'wrap', maxWidth: '100%' }]}>
       {availablePowers(dog).map(id => {
         const chosen = id === selected;
         const { label, hint } = powers[id];
@@ -56,7 +56,7 @@ export function PowerButton({ selected, seconds, spent, disabled, activate }: {
   </Pressable>;
 }
 const s = StyleSheet.create({
-  choice: { alignItems: 'center', gap: 3, marginVertical: 5 },
+  choice: { maxWidth: '100%', alignItems: 'center', gap: 3, marginVertical: 5 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 4, justifyContent: 'center' },
   option: { width: 58, minHeight: 47, alignItems: 'center', justifyContent: 'center', backgroundColor: t.shell, borderWidth: 2, borderColor: t.borderWarm, borderRadius: SIZES.radiusMd },
   selected: { backgroundColor: t.brightGold, borderColor: t.toffee },

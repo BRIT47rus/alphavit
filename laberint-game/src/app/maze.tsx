@@ -38,8 +38,8 @@ import GradientBackground from '../components/GradientBackground';
 import MazeCat, { PawTrail } from '../components/maze/MazeCat';
 import CatAura from '../components/maze/CatAura';
 import ToyIcon, { type ToyKind } from '../components/maze/ToyIcon';
-import { worldField, worldSecrets, WORLD_HINT, tunnelExit, terrainSpeed, type Tile } from '../utils/worldPlay';
-import WorldTiles, { WorldIcon } from '../components/maze/WorldTiles';
+import { worldField, worldSecrets, WORLD_HINT, tunnelExit, terrainSpeed } from '../utils/worldPlay';
+import WorldTiles from '../components/maze/WorldTiles';
 import MechanismGate from '../components/maze/MechanismGate';
 import { prepareMechanism, passageGuide, passageMessages, type Mechanism } from '../utils/mazeMechanism';
 import MazeBoardArt from '../components/maze/MazeBoardArt';
@@ -75,7 +75,6 @@ import MazeHud from '../components/maze/MazeHud';
 import { LEVELS, dailyLevel, dateKey, levelBySlug, nextLevel, STAGES, isStageComplete, stageOfLevelNumber, stageTheme, FIRST_DOG_LEVEL_NUMBER, type LevelInfo, type StageInfo } from '../data/levels';
 import { catSkinById } from '../data/catSkins';
 import { AWARD_META } from '../data/awards';
-import { riddleFor } from '../data/riddles';
 import { SECRET_WORDS, secretWordsUnlocked } from '../data/secretWords';
 import { WORD_ART } from '../data/wordImages';
 import { WORD_DECOR } from '../data/levelDecor';
@@ -171,7 +170,6 @@ import { hasWordRhymeVoice, playRhymeVoice, playWordRhymeVoice } from '../utils/
 type Phase = 'ready' | 'playing' | 'won' | 'caught' | 'gate' | 'finale';
 
 const STICK_KEY = '@laberint_joystick';
-const worldEmblem = { meadow: 'butterfly', forest: 'firefly', space: 'asteroid', castle: 'lever', winter: 'drift', candy: 'spring' } satisfies Record<string, Tile>;
 const cellKey = (c: Cell) => `${c.x},${c.y}`;
 
 // Метаданные наград живут в data/awards.ts - та же полка показывается в альбоме.
@@ -533,6 +531,7 @@ export default function MazeScreen() {
   const interest = useRef<{ at: Point; ms: number; kind: 'sound' | 'paw' } | null>(null);
   const sniffCooldown = useRef(0);
   const [investigating, setInvestigating] = useState<'sound' | 'paw' | false>(false);
+  const [powerOpen, setPowerOpen] = useState(false);
   const [power, setPower] = useState<Power>('magnet');
   const cast = useRef<Cast | null>(null);
   const [powerSpent, setPowerSpent] = useState(false);
@@ -849,9 +848,9 @@ export default function MazeScreen() {
   // не влезает - кнопки занимают ~300 px, слоты ещё ~270 px.
   const slotsInline = r.width >= 675 || low;
   const slotsRowH = slotsInline ? 0 : 44;
-  const widthAvail = r.width - (low ? (withStick ? 208 : 162) : 24);
+  const widthAvail = r.width - (low ? (withStick ? 208 : 162) : portraitNow ? 12 : 24);
   // Сохраняем геометрию во время появления и исчезновения подсказки.
-  const heightAvail = r.height - topBarH - slotsRowH - (low ? 16 : withStick ? 172 : 124);
+  const heightAvail = r.height - topBarH - slotsRowH - (low ? 16 : withStick ? 172 : portraitNow ? 116 : 124);
   const frame = mazeLayout(maze.size, widthAvail, heightAvail, r.isMobilePhone, overview, columns);
   const { side: boardSide, boardWidth, cell } = frame;
   /** Смещение (левый верх) фишки по её центру в координатах клеток. */
@@ -1023,6 +1022,7 @@ export default function MazeScreen() {
       setDogModeBoth('patrol');
       setFlyLetter(null);
       setCollectBurst(null);
+      setRewardToast(null);
       setHintVisible(false);
       hintOpacity.setValue(0);
       setShowGuide(false);
@@ -1093,6 +1093,7 @@ export default function MazeScreen() {
   if (prevSlug !== level.slug) {
     setPrevSlug(level.slug);
     setSelectedLight(null);
+    setPowerOpen(false);
     setPower('magnet');
     setPortrait(portraitNow);
     setPhoneWide(r.isMobilePhone && !portraitNow);
@@ -2587,7 +2588,7 @@ export default function MazeScreen() {
           height={topBarH}
           power={phase === 'playing' && <PowerButton selected={power} activate={activatePower}
             seconds={secondsLeft} spent={powerSpent} disabled={paused || !!aim} />}
-          hearts={lives}
+          hearts={dogOn && phase !== 'ready' ? lives : undefined}
           badges={[
             ...(shieldOn ? ['🫧'] : []),
             ...(speedBoostOn ? ['🐟'] : []),
@@ -2601,7 +2602,7 @@ export default function MazeScreen() {
             if (paused) resumeGame();
             else pauseGame();
           }}
-          identity={
+          identity={phase !== 'ready' && (
             <Pressable
               onPress={() => { playSfx('click'); if (voiceEnabled) playLetterVoice(level.letter); }}
               accessibilityRole="button"
@@ -2628,9 +2629,9 @@ export default function MazeScreen() {
                 {level.letter}
               </Text>
             </Pressable>
-          }
+          )}
           extra={
-            slotsInline ? (
+            slotsInline && phase !== 'ready' ? (
               <Pressable
                 ref={slotsWrapRef}
                 onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
@@ -2648,7 +2649,7 @@ export default function MazeScreen() {
             ) : null
           }
         />
-        {!slotsInline && (
+        {!slotsInline && phase !== 'ready' && (
           <Pressable
             ref={slotsRowRef}
             onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
@@ -3104,7 +3105,7 @@ export default function MazeScreen() {
             )}
 
             {/* Комбо: быстрый сбор букв подряд - «искры» и рывок скорости */}
-            {comboFlash && (
+            {comboFlash && !portraitNow && (
               <Animated.View
                 pointerEvents="none"
                 style={[
@@ -3125,6 +3126,7 @@ export default function MazeScreen() {
             {paused && !aim && !listening && phase === 'playing' && (
               <PauseOverlay
                 mode="maze"
+                worldTip={WORLD_HINT[landscape]}
                 controls={{ value: controls, onChange: value => {
                   chooseControls(value);
                   if (value.mode !== controls.mode) setOverview(value.mode === 'draw');
@@ -3158,16 +3160,24 @@ export default function MazeScreen() {
         {phase === 'playing' && !low && (
           <View style={styles.status}>
             {mapToggle}
-            <Animated.View pointerEvents="none" style={[styles.guideChip, !aim && hintVisible && { opacity: hintOpacity }]}>
-              <TipLabel style={styles.guideText} numberOfLines={1}>
-                {aim ? 'Куда прыгнем?' : activePower && !hintVisible ? powers[activePower].label + ' · ' + secondsLeft + ' с' : hidden === 'box' ? '📦 Ты в укрытии!' : hidden && dogOn ? '🌿 Ты в укрытии!' : hintVisible ? `Осталось букв: ${lettersLeft}` : currentIdx < 0 ? '⭐ К звезде!' :
-                  guideFrom ? 'Иди за привидением!' : sniff ? 'Иди по лапкам!' :
-                  !collectedCount && (drawing || swiping) ? (r.width < 480
-                    ? drawing ? 'Рисуй от котика' : 'Веди пальцем' : directions[controls.mode]) :
-                  showGuide && !collectedCount ? (frame.canZoom ? 'К золотой букве!' : 'Веди котика к золотой букве') :
-                  `Найди ${level.word[currentIdx]?.toUpperCase()}  ·  ${collectedCount} из ${level.word.length}`}
-              </TipLabel>
-            </Animated.View>
+            <View pointerEvents="none" style={portraitNow ? styles.phoneGuide : { flexShrink: 1 }}>
+              <Animated.View style={[styles.guideChip, portraitNow && styles.phoneChip, !aim && hintVisible && { opacity: hintOpacity }]}>
+                <TipLabel style={[styles.guideText, { flexShrink: 1 }]} numberOfLines={1}
+                  accessibilityLabel={portraitNow && rewardToast && !aim && !hintVisible
+                    ? rewardToast.title + '. ' + rewardToast.sub : undefined}>
+                  {aim ? 'Куда прыгнем?' : portraitNow && rewardToast && !hintVisible ? rewardToast.title :
+                    activePower && !hintVisible ? powers[activePower].label + ' · ' + secondsLeft + ' с' : hidden === 'box' ? '📦 Ты в укрытии!' : hidden && dogOn ? '🌿 Ты в укрытии!' : hintVisible ? `Осталось букв: ${lettersLeft}` : currentIdx < 0 ? '⭐ К звезде!' :
+                    guideFrom ? 'Иди за привидением!' : sniff ? 'Иди по лапкам!' :
+                    !collectedCount && (drawing || swiping) ? (r.width < 480
+                      ? drawing ? 'Рисуй от котика' : 'Веди пальцем' : directions[controls.mode]) :
+                    showGuide && !collectedCount ? (frame.canZoom ? 'К золотой букве!' : 'Веди котика к золотой букве') :
+                    `Найди ${level.word[currentIdx]?.toUpperCase()}`}
+                </TipLabel>
+                {portraitNow && comboFlash && !aim && !hintVisible && (
+                  <Animated.Text style={[styles.guideText, styles.phoneCombo, { opacity: comboAnim }]}>×{comboFlash.value}</Animated.Text>
+                )}
+              </Animated.View>
+            </View>
             {toggleStick}
           </View>
         )}
@@ -3227,14 +3237,6 @@ export default function MazeScreen() {
         {phase === 'ready' && (
           <ScrollView style={[styles.overlayBox, { top: topBarH }]} contentContainerStyle={styles.overlayContent}>
             <View ref={enterCard} style={[CARD_STYLES.base, styles.overlayCard, { padding: low ? 6 : r.width <= 340 ? 10 : SIZES.paddingLg }]}>
-              {!low && <View style={styles.readyStage}>
-                <BadgeLabel symbol={bayName ? undefined : stage.icon} size={17} style={styles.readyStageText}>
-                  {bayName ? 'Тайная бухта · ' + bayName : `${stage.name} · уровень ${level.number} из ${LEVELS.length}`}
-                </BadgeLabel>
-                {!secret && level.slug === dailyLevel().slug && (
-                  <BadgeLabel symbol="🎁" size={16} style={styles.readyDaily} accessibilityLabel="Это лабиринт дня">Лабиринт дня</BadgeLabel>
-                )}
-              </View>}
               <Pressable
                 onPress={() => { playSfx('click'); if (voiceEnabled) playWordVoice(level.slug); }}
                 accessibilityRole="button"
@@ -3252,63 +3254,41 @@ export default function MazeScreen() {
                   <BadgeIcon symbol={art.emoji ?? '✨'} size={low ? 48 : 64} />
                 )}
                 <View style={{ flex: 1 }}>
-                  <BadgeLabel symbol={nightMode ? '🌙' : undefined} size={17} style={styles.readyLabel}>{nightMode ? 'Ночное задание' : 'Собери слово'}</BadgeLabel>
-                  <Text style={[styles.readySyllables, level.word.length >= 7 && { fontSize: 17 }]} accessibilityLabel={`Слово по слогам: ${syllablesLabel}`}>
+                  <Text style={styles.readyLabel}>
+                    {bayName ? 'Тайная бухта' : nightMode ? 'Найди ночью' : 'Собери слово'}
+                  </Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.readySyllables,
+                    { fontSize: Math.min(low ? 25 : 32, Math.floor((Math.min(400, r.width - 154)) / (syllablesLabel.length * .72))) }]}
+                    accessibilityLabel={`Слово по слогам: ${syllablesLabel}`}>
                     {syllablesLabel}
                   </Text>
-                  {!low && riddleFor(level.slug) ? (
-                    <BadgeLabel symbol="💭" size={18} style={styles.readyRiddle}>{riddleFor(level.slug)}</BadgeLabel>
-                  ) : null}
-                  {voiceEnabled && !low && <Text style={styles.readyHint}>Нажми и послушай</Text>}
                 </View>
               </Pressable>
-              {!low && <>
-              <View style={styles.missionRow}>
-                <View style={styles.missionStep}>
-                  <AdventureSprite kind="cat" skin={catSkin.id} size={38} state="idle" reduceMotion={reduceMotion} />
-                  <Text style={styles.missionText}>{freeOrder ? 'Собери буквы' : 'Буквы по порядку'}</Text>
-                </View>
-                <View style={styles.missionStep}>
-                  <PlayIcon kind="star" size={36} />
-                  <Text style={styles.missionText}>{hasFinale ? FINALE_TITLES[stage.index] : 'Дойди до звезды'}</Text>
-                </View>
-                {dogOn && (
-                  <View style={styles.missionStep}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                      <AdventureSprite kind="dog" world={landscape} size={38} state="rest" reduceMotion={reduceMotion} />
-                      {shelter && <HideBox size={32} />}
-                    </View>
-                    <Text style={styles.missionText}>{shelter ? 'Прячься в коробке' : `Пёсик ${nature.name}`}</Text>
-                  </View>
-                )}
-                {nightMode && (
-                  <View style={styles.missionStep}>
-                    <ToyIcon kind="lamp" size={36} />
-                    <Text style={styles.missionText}>Зажигай фонарики</Text>
-                  </View>
-                )}
-                {iceLanes.length > 0 && (
-                  <View style={styles.missionStep}>
-                    <ToyIcon kind="freeze" size={36} />
-                    <Text style={styles.missionText}>На льду скользко!</Text>
-                  </View>
-                )}
-              </View>
-              </>}
-              <ChoosePower dog={dogOn} selected={power} low={low} pick={id => { playSfx('click'); setPower(id); }} />
-              {!low && <View style={styles.worldHint}>
-                <Svg width={34} height={34} viewBox="0 0 40 40">
-                  <WorldIcon tile={worldEmblem[landscape]} />
-                </Svg>
-                <Text style={styles.readyBonus}>{bayName ? 'Тайная бухта · ' + bayName + ' · Иди к звезде' : WORLD_HINT[landscape]}</Text>
-              </View>}
-              <View style={styles.startRow}>
+              {!low && (bayName || hasFinale || nightMode || shelter || iceLanes.length > 0) && (
+                <Text style={styles.missionText}>
+                  {bayName ? bayName + ' · Иди к звезде' : hasFinale ? FINALE_TITLES[stage.index] :
+                    nightMode ? 'Зажигай фонарики' : shelter ? 'Прячься в коробке' : 'На льду скользко!'}
+                </Text>
+              )}
+              <View style={styles.readyTools}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: powerOpen }}
+                  accessibilityLabel={(powerOpen ? 'Свернуть выбор силы. ' : 'Выбор силы. ') + powers[power].label}
+                  onPress={() => { playSfx('click'); setPowerOpen(open => !open); }}
+                  style={({ pressed }) => [styles.powerToggle, pressed && { opacity: .7 }]}>
+                  <PowerIcon id={power} size={26} />
+                  <Text style={styles.powerTitle}>{powers[power].label} {powerOpen ? '▴' : '▾'}</Text>
+                </Pressable>
                 <ControlPicker value={controls} onChange={chooseControls}/>
                 <LightButton day={nightMode} size={48} onPress={() => {
                   playSfx('click');
                   setSelectedLight(!nightMode);
                   ymReachGoal('night_switch', { night: !nightMode, level: level.number });
                 }} />
+              </View>
+              {powerOpen && (
+                <ChoosePower dog={dogOn} selected={power} low={false} pick={id => { playSfx('click'); setPower(id); }} />
+              )}
+              <View style={styles.startRow}>
                 <View style={{ flex: 1 }}>
                   <BigButton
                     label="▶ Погнали!"
@@ -3474,11 +3454,10 @@ export default function MazeScreen() {
           }}
           onAllLetters={() => {
             playSfx('click');
-            if (router.canGoBack()) router.back();
-            else router.replace('/menu');
+            router.dismissTo({ pathname: '/', params: { panel: 'levels' } });
           }}
         />
-        {rewardToast && (
+        {rewardToast && !(portraitNow && phase === 'playing') && (
           <Animated.View
             pointerEvents="none"
             style={[
@@ -3532,6 +3511,12 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   status: { height: 48, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: 6 },
+  phoneCombo: {
+    backgroundColor: APP_THEME.brightGold, paddingHorizontal: SIZES.paddingSm,
+    borderRadius: SIZES.radiusRound, color: APP_THEME.mazeVowelText,
+  },
+  phoneGuide: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  phoneChip: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: SIZES.paddingMd },
   mapRail: { position: 'absolute', top: 52, left: 8, bottom: 0, justifyContent: 'center', alignItems: 'center', gap: 8 },
   wideRail: { left: 3 },
   dock: { minHeight: 62 },
@@ -3656,28 +3641,17 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     borderRadius: SIZES.radiusXl,
   },
-  readyStage: {
-    borderRadius: SIZES.radiusRound,
-    paddingHorizontal: SIZES.paddingMd,
-    paddingVertical: 5,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: SIZES.paddingSm,
+  readyTools: {
+    width: '100%', maxWidth: 345, flexDirection: 'row', justifyContent: 'center',
+    alignItems: 'center', gap: SIZES.paddingSm, marginVertical: SIZES.paddingSm,
   },
-  readyStageText: {
-    color: APP_THEME.goldTextDark,
-    fontWeight: '800',
-    fontSize: 12,
-    textAlign: 'center',
+  powerToggle: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    minHeight: 48, paddingHorizontal: 10, borderRadius: SIZES.radiusRound,
+    backgroundColor: APP_THEME.shell, ...SIZES.shadowSm,
   },
-  readyDaily: {
-    color: APP_THEME.accentBlueDark,
-    fontWeight: '800',
-    fontSize: 12,
-  },
-  startRow: { width: '100%', maxWidth: 345, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  powerTitle: { fontWeight: '800', color: APP_THEME.lagoonEdge, fontSize: 15 },
+  startRow: { width: '100%', maxWidth: 345, flexDirection: 'row', alignItems: 'center' },
   readyWordRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -3698,17 +3672,6 @@ const styles = StyleSheet.create({
     height: 78,
     borderRadius: SIZES.radiusMd,
   },
-  readyHint: {
-    color: APP_THEME.textSecondary,
-    fontSize: 13,
-    marginTop: 4,
-  },
-  readyRiddle: {
-    color: APP_THEME.textMuted,
-    fontSize: 13,
-    fontWeight: '700',
-    marginTop: 4,
-  },
   readySyllables: {
     color: APP_THEME.sloganWarm,
     fontSize: 22,
@@ -3721,47 +3684,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: SIZES.paddingSm,
   },
-  missionRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: SIZES.paddingSm,
-    marginTop: SIZES.paddingMd,
-    marginBottom: SIZES.paddingSm,
-  },
-  missionStep: {
-    alignItems: 'center',
-    minWidth: 78,
-    maxWidth: 110,
-  },
-  missionIcon: { fontSize: 28, lineHeight: 38 },
-  bonusList: {
-    flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center',
-    gap: SIZES.paddingXs, marginVertical: SIZES.paddingSm,
-  },
-  bonusTag: {
-    flexDirection: 'row', gap: 3, alignItems: 'center', borderRadius: SIZES.radiusRound,
-    backgroundColor: APP_THEME.surfaceMuted, paddingHorizontal: 6, paddingVertical: 3,
-  },
-  bonusText: { fontSize: 12, color: APP_THEME.textPrimary, fontWeight: '700' },
   missionText: {
-    color: APP_THEME.textSecondary,
-    fontSize: 11,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginTop: 2,
-  },
-  worldHint: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
-    backgroundColor: APP_THEME.shell, paddingHorizontal: 10, paddingVertical: 3, borderRadius: SIZES.radiusMd,
-  },
-  readyBonus: {
-    flexShrink: 1,
     color: APP_THEME.lagoonEdge,
-    fontSize: 12,
+    fontSize: 15,
+    fontWeight: '800',
     textAlign: 'center',
-    marginBottom: SIZES.paddingMd,
-    fontWeight: '700',
+    marginTop: SIZES.paddingSm,
   },
   caughtDogEmoji: {
     fontSize: 64,

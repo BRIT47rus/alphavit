@@ -14,6 +14,7 @@ type Mode = 'maze' | 'run';
 export default function HowToPlay({
   mode,
   gesture,
+  worldTip,
   dog = false,
   magnet = true,
   hints = true,
@@ -21,6 +22,7 @@ export default function HowToPlay({
 }: {
   mode: Mode;
   gesture?: string;
+  worldTip?: string;
   /** На поле есть пёсик (строка про него). */
   dog?: boolean;
   /** Показывать строку про магнит (только если он включён в настройках). */
@@ -36,6 +38,7 @@ export default function HowToPlay({
           { icon: '👆', text: gesture ?? 'Веди котёнка пальцем или мышкой' },
           { icon: '🔤', text: 'Собирай буквы слова по порядку - они золотые' },
           { icon: '⭐', text: 'Собрал слово - иди к звезде' },
+          ...(worldTip ? [{ icon: '💡', text: worldTip }] : []),
           { icon: '🐾', text: 'Нажми «Прыжок» и выбери стрелку. Лапка на поле даёт ещё один прыжок' },
           // Строки про выключенные настройки вводят в заблуждение: в паузе
           // памятка должна обещать только то, что реально работает сейчас.

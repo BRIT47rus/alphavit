@@ -21,6 +21,7 @@ export default function PauseOverlay({
   hints = true,
   sniff = true,
   controls,
+  worldTip,
   onResume,
   onRestart,
   onMenu,
@@ -33,6 +34,7 @@ export default function PauseOverlay({
   hints?: boolean;
   sniff?: boolean;
   controls?: PickerProps;
+  worldTip?: string;
   onResume: () => void;
   onRestart: () => void;
   onMenu: () => void;
@@ -80,7 +82,7 @@ export default function PauseOverlay({
                 <Text style={styles.toggleText}>{help ? 'Как играть ▴' : 'Как играть ▾'}</Text>
               </Pressable>
             )}
-            {(help || wide) && <HowToPlay mode={mode} gesture={controls && directions[controls.value.mode]} dog={dog} magnet={magnet} hints={hints} sniff={sniff} />}
+            {(help || wide) && <HowToPlay mode={mode} worldTip={worldTip} gesture={controls && directions[controls.value.mode]} dog={dog} magnet={magnet} hints={hints} sniff={sniff} />}
           </View>
         </View>
       </View>

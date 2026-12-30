@@ -155,6 +155,10 @@ function VisibleWinCard({
           >
             {detailsOpen ? (
               <View ref={reveal} style={styles.details}>
+                {summary.stars === 4 && <BadgeLabel symbol="🌟" size={17} style={styles.goal}>Золотая звезда - быстро и без поимок!</BadgeLabel>}
+                {!stageJustCompleted && <BadgeLabel symbol={bayName ? undefined : stage.icon} size={19} style={styles.stageLine}>
+                  {bayName ? `Тайная бухта · ${bayName} найден!` : `Уровень ${level.number} пройден! · ${stage.name}`}
+                </BadgeLabel>}
                 <BadgeLabel symbol="⏱" size={17} style={styles.time}>{formatClock(summary.seconds)} · норматив {formatClock(summary.parSeconds)}</BadgeLabel>
                 {summary.newRecord ? (
                   <BadgeLabel symbol="🎉" size={17} style={styles.record}>Новый рекорд скорости!</BadgeLabel>
@@ -208,7 +212,6 @@ function VisibleWinCard({
                     <View style={styles.wordTexts}>
                       <Text style={[styles.word, compact && { fontSize: level.word.length > 6 ? 18 : 21 }]}>{level.word.toUpperCase()}</Text>
                       <Text style={styles.wordSyllables}>{syllablesLabel}</Text>
-                      {!compact && <Text style={styles.wordHint}>Нажми, чтобы услышать слово</Text>}
                     </View>
                   </Pressable>
                 </Animated.View>
@@ -240,10 +243,6 @@ function VisibleWinCard({
                     );
                   })}
                 </View>
-                {summary.stars === 4 && <BadgeLabel symbol="🌟" size={17} style={styles.goal}>Золотая звезда - быстро и без поимок!</BadgeLabel>}
-                {!stageJustCompleted && <BadgeLabel symbol={bayName ? undefined : stage.icon} size={19} style={styles.stageLine}>
-                  {bayName ? `Тайная бухта · ${bayName} найден!` : `Уровень ${level.number} пройден! · ${stage.name}`}
-                </BadgeLabel>}
                 {stageJustCompleted && (
                   <Pressable
                     onPress={onHouse}
@@ -264,14 +263,16 @@ function VisibleWinCard({
             )}
           </ScrollView>
           <View style={[styles.actions, wide && styles.column]}>
-            <BigButton
-              label={bayName ? '▶ В бухту' : `▶ Дальше: ${next.letter}`}
-              a11y={bayName ? 'Вернуться в Тайную бухту' : `Следующий уровень ${next.letter}, слово ${next.word}`}
-              onPress={onNext}
-            />
+            <View style={{ alignSelf: 'stretch' }}>
+              <BigButton
+                label={bayName ? '▶ В бухту' : '▶ Дальше'}
+                a11y={bayName ? 'Вернуться в Тайную бухту' : `Следующий уровень ${next.letter}, слово ${next.word}`}
+                onPress={onNext}
+              />
+            </View>
             <View style={styles.secondaryRow}>
               <SecondaryButton label="🔁 Ещё раз" a11y="Пройти уровень ещё раз" onPress={onAgain} />
-              <SecondaryButton label="🔤 Все буквы" a11y="Вернуться к выбору буквы" onPress={onAllLetters} />
+              <SecondaryButton label="Уровни" a11y="Вернуться к выбору буквы" onPress={onAllLetters} />
             </View>
             <View style={styles.tools}>
               <Pressable
@@ -294,7 +295,7 @@ function VisibleWinCard({
                 style={({ pressed }) => [styles.rhymeBtn, pressed && styles.pressed]}
               >
                 <BadgeLabel symbol="🎵" size={18} style={styles.rhymeBtnText}>
-                  {compact ? 'Стих' : hasWordRhyme ? `Стих про ${level.word.toLowerCase()}` : `Стих про букву ${level.letter}`}
+                  Стих
                 </BadgeLabel>
               </Pressable>
               <Pressable
@@ -397,11 +398,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     marginTop: 2,
     letterSpacing: 1,
-  },
-  wordHint: {
-    color: APP_THEME.cocoa,
-    fontSize: 13,
-    marginTop: 4,
   },
   rating: {
     flexDirection: 'row',

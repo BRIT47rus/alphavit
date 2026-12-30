@@ -164,13 +164,17 @@ describe('WinCard', () => {
       stageJustCompleted: stage, onHouse,
     });
     const texts = textsOf(tree);
-    expect(texts).toContain('Золотая звезда - быстро и без поимок!');
-    expect(tree.root.findAllByType(BadgeLabel).some(n => n.props.symbol === '🌟')).toBe(true);
+    expect(texts).not.toContain('Золотая звезда - быстро и без поимок!');
+    expect(tree.root.findAll(n => n.props.accessibilityLabel === 'Рейтинг уровня: 4 из 4').length).toBeGreaterThan(0);
     const flat = texts.join(' ').replace(/\s+/g, ' ');
     expect(flat).toContain('Стадия « Первые шаги » пройдена!');
     const chest = tree.root.findAll(n => n.props.accessibilityLabel?.startsWith('Открыть сундук в домике'))[0]!;
     act(() => chest.props.onPress());
     expect(onHouse).toHaveBeenCalledTimes(1);
+    const details = tree.root.findAll(n => n.props.accessibilityLabel === 'Подробности прохождения')[0]!;
+    act(() => details.props.onPress());
+    expect(textsOf(tree)).toContain('Золотая звезда - быстро и без поимок!');
+    expect(tree.root.findAllByType(BadgeLabel).some(n => n.props.symbol === '🌟')).toBe(true);
     act(() => tree.unmount());
   });
 });
