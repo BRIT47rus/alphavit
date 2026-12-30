@@ -154,6 +154,12 @@ Apache с `mod_alias` перенаправляет четыре устаревш
 
 ## Деплой
 
+Для повторной публикации на [bukwosha.ru](https://bukwosha.ru/) откройте
+[Deploy showcase to bukwosha.ru](https://github.com/BRIT47rus/alphavit/actions/workflows/deploy-showcase.yml)
+в GitHub Actions, выберите **Run workflow** и ветку `main`. Дождитесь завершения загрузки
+страниц и серверных файлов. После отмены сборки повторно импортировать уже установленные
+[таблицы кабинета](backend/auth/README.md) не требуется.
+
 Собранный `dist/` — чистая статика, подойдёт любой хостинг:
 
 - **Netlify/Vercel**: build command `npm run build` (из корня `showcase/`),
