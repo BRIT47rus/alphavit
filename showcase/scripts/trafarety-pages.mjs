@@ -185,9 +185,9 @@ const sheetPage = (site, s) => {
       <section class="section-card" aria-labelledby="how">
         <h2 id="how">Что сделать из бумаги</h2>
         ${s.how}
-        ${letterActivity(s)}
         <p><b>Подвеска.</b> Раскрасьте узор по краю. Вырежьте три украшения по пунктиру. Пусть взрослый сделает отверстия в верхних кружках и проденет нитки.</p>
         <p><b>Гирлянда.</b> Вырежьте шесть флажков. Разложите их в ряд, подогните верх каждой детали по серой линии и приклейте отворот с обратной стороны вокруг нити.</p>
+        ${letterActivity(s)}
       </section>
       <section class="section-card" aria-labelledby="more">
         <h2 id="more">${group.title} из бумаги</h2>

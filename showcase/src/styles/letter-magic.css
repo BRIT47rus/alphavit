@@ -47,6 +47,8 @@
   font-weight: 800;
 }
 .word-puzzle summary:is(:hover, :focus-visible) { text-decoration: underline; }
+.word-puzzle details[open] summary span:first-child,
+.word-puzzle details:not([open]) summary span:last-child { display: none; }
 .word-puzzle details p:last-child { margin-bottom: 0; text-align: center; }
 
 /* Общая коллекция на странице буквы и в трекере. */

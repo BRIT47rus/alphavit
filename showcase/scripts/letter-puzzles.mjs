@@ -49,7 +49,7 @@ export function wordPuzzle(letter) {
           <p>${clue}</p>
           <div class="word-puzzle__word">${before}<span class="word-puzzle__gap"><span class="visually-hidden"> пропуск </span></span>${after}</div>
           <details>
-            <summary>Показать ответ</summary>
+            <summary><span>Показать ответ</span><span>Скрыть ответ</span></summary>
             <p class="word-puzzle__word">${before}<mark>${letter}</mark>${after}</p>
             <p>Буква ${letter} стоит ${position} слова «${word.toLowerCase()}».</p>
           </details>
