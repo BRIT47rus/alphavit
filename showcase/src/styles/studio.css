@@ -135,8 +135,9 @@ body[data-studio] {
   .st-total img { width: min(33%, 90px); }
 }
 @media (max-width: 740px) {
-  #areas { flex-wrap: nowrap; overflow-x: auto; padding: 5px 5px 10px; margin-inline: -5px; }
-  #areas button { flex: none; }
+  #areas { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(120px,100%),1fr)); gap: 6px; }
+  #areas button { padding: 7px; gap: 4px; border-radius: var(--radius-md); font-size: .88rem; }
+  #areas b { flex: none; padding-inline: 5px; }
   .st-workspace { grid-template-columns: minmax(0, 1fr); }
   .st-workspace[data-edit] .st-library, #choose { display: none; }
   #back { display: inline-flex; }
