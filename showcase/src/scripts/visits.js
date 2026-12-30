@@ -74,12 +74,58 @@ function preference(win, root) {
   win.addEventListener('storage',e=>{ if (e.key===optOut || !e.key) render(); });
   render();
 }
+// The only information allowed in this request is a fixed catalogue code.
+// It never enters the live feed. Respect the preference even on pagehide.
+function learning(win) {
+  const doc = win.document;
+  const state = doc.documentElement.dataset;
+  let stopped = false;
+  function send(counter) {
+    try {
+      if (stopped || disabled(win) || !win.navigator.onLine || win.localStorage.getItem(optOut)==='1') return;
+      void win.fetch('/auth/learning.php', {
+        method:'POST', headers:{'Content-Type':'application/json'}, credentials:'omit',
+        body:JSON.stringify({counter}), referrerPolicy:'no-referrer', cache:'no-store', keepalive:true,
+      }).catch(()=>{});
+    } catch { /* Optional, including when browser storage is blocked. */ }
+  }
+  win.addEventListener('storage',e=>{ if (e.key==='bukwosha_account_changed') stopped=true; });
+  if (win.location.pathname==='/poisk/') {
+    const submitted = () => {
+      const code=state.searchCounter;
+      delete state.searchCounter;
+      if (code==='search:found' || /^(miss|partial):(all|game|book|paint|trace|print|riddle):(dino|space|animals|auto|robots|unicorn|princess|season|holiday|sea|nature|food|chess|music|english|math|logic|crossword|tongue|sound|syllable|letter|read|other)$/.test(code)) send(code);
+    };
+    doc.addEventListener('search:submitted', submitted);
+    submitted(); // The initial search can finish before /auth/status.php.
+    return;
+  }
+  const ids = ['letters','words','join','garden','seed','fish'];
+  let active;
+  function finish(result) {
+    if (!active || active!==state.lessonTask) return;
+    send('lesson:'+result+':'+active);
+    active=null;
+  }
+  function attempt() {
+    active=ids.includes(state.lessonTask) ? state.lessonTask : null;
+    if (state.lessonDone==='1') finish('done');
+  }
+  doc.addEventListener('lesson:attempt', attempt);
+  doc.addEventListener('lesson:credited', ()=>{ if (state.lessonDone==='1') finish('done'); });
+  win.addEventListener('pagehide', ()=>finish('left'));
+  win.addEventListener('pageshow', e=>{ if (e.persisted && !state.lessonDone) attempt(); });
+  attempt();
+}
+
 export function startVisits(win, account) {
   const doc = win.document;
   const control = doc.querySelector('[data-visit-preference]');
   if (control) return preference(win,control);
   const area = visitArea(win.location.pathname);
-  if (!area || account?.presence !== true || disabled(win) || (account.authenticated && !account.csrf)) return;
+  if (account?.presence !== true || disabled(win) || (account.authenticated && !account.csrf)) return;
+  if (win.location.pathname==='/poisk/' || new URLSearchParams(win.location.search).get('lesson')==='1') learning(win);
+  if (!area) return;
   let timer, active = Date.now(), last = 0, lastAction = 0, activity = 'view', busy = false, stopped = false;
   const headers = {'Content-Type':'application/json'};
   if (account.authenticated) headers['X-Bukwosha-CSRF'] = account.csrf;

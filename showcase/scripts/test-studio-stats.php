@@ -28,8 +28,8 @@ $db = new PDO('sqlite::memory:', null, null, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
 ]);
 $db->exec('PRAGMA foreign_keys=ON');
-$db->exec('CREATE TABLE bukwosha_auth_users (id INTEGER PRIMARY KEY, created_at TIMESTAMP NOT NULL)');
-$db->exec('INSERT INTO bukwosha_auth_users VALUES (1,CURRENT_TIMESTAMP),(2,CURRENT_TIMESTAMP)');
+$db->exec('CREATE TABLE bukwosha_auth_users (id INTEGER PRIMARY KEY, created_at TIMESTAMP NOT NULL, account_key TEXT)');
+$db->exec("INSERT INTO bukwosha_auth_users VALUES (1,CURRENT_TIMESTAMP,'".str_repeat('c',32)."'),(2,CURRENT_TIMESTAMP,'".str_repeat('d',32)."')");
 stats_migration($db, 'studio');
 $config = ['site_admin_ids'=>[1,99], 'presence_enabled'=>true];
 $off = array_replace($config, ['presence_enabled'=>false]);
@@ -82,6 +82,23 @@ foreach ($db->query('SELECT * FROM bukwosha_studio_dedup') as $token) {
     stats_check(array_keys($token)===['token','expires_at'] && strlen($token['token'])===64
         && $token['token']!==hash('sha256',$visitor),'no account or public online key in scratch table');
 }
+foreach (['visit','miss:all:private','partial:private:dino','lesson:done:letters:private','lesson:done',
+    'lesson:left:private','game','search:found:other',null,true,[]] as $code) {
+    stats_fails('invalid', fn()=>studio_learning_record($db,['counter'=>$code],time()));
+}
+stats_fails('invalid',fn()=>studio_learning_record($db,['counter'=>'search:found','user'=>1],time()));
+foreach (['lesson:done:letters','lesson:left:join','lesson:left:join','partial:paint:dino',
+    'miss:paint:dino','miss:all:other','search:found','search:found'] as $code) {
+    studio_learning_record($db,['counter'=>$code],time());
+}
+studio_learning_record($db,['counter'=>'lesson:done:letters'],time()-8*86400);
+$report=$read();
+stats_check($report['days']===$results['days'] && $report['games']===$results['games'],'independent counters');
+stats_check($report['steps'][0]===['title'=>'Дорожка к слогу МА','done'=>0,'left'=>2],'most exits first');
+stats_check($report['steps'][1]['done']===1 && $read(['days'=>30])['steps'][1]['done']===2,'range');
+stats_check($report['search']===['found'=>2,'miss'=>2,'partial'=>1,'topics'=>[
+    ['title'=>'Раскраски · Динозавры','miss'=>1,'partial'=>1],['title'=>'Другие запросы','miss'=>1,'partial'=>0],
+]],'only allowlisted search topics in report');
 // Force the same device across midnight and idle boundaries without using the host timezone.
 $at = strtotime('2026-09-30 20:59:59 UTC');
 $db->exec('DELETE FROM bukwosha_studio_dedup');

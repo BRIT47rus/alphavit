@@ -22,6 +22,12 @@
   const states = {ready:'Подключено',missing:'Нет таблиц',disabled:'Выключено',waiting:'Ожидает'};
   const integer = value => Number.isSafeInteger(value) && value>=0;
   const number = value => value === null ? '—' : value.toLocaleString('ru-RU');
+  const rates = {
+    converted:'Оплатили после регистрации',
+    d1:'Вернулись на следующий день',
+    d7:'Вернулись ровно через неделю',
+  };
+  const percent = new Intl.NumberFormat('ru-RU',{style:'percent',maximumFractionDigits:1});
   const moscow = new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',dateStyle:'short',timeStyle:'short'});
   const el = (tag,text) => {
     const node = document.createElement(tag);
@@ -30,6 +36,11 @@
   };
   function valid(data) {
     return integer(data?.asOf) && integer(data.accounts)
+      && (data.converted==null || (integer(data.converted) && data.converted<=data.accounts))
+      && (data.retention==null || ['d1','d7'].every(day=>{
+        const row = data.retention[day];
+        return integer(row?.families) && integer(row.returned) && row.returned<=row.families;
+      }))
       && Object.keys(indicators).every(key=>integer(data[key]) || data[key]===null)
       && Array.isArray(data.registrations) && [7,30].every((days,i)=>{
         const p = data.registrations[i];
@@ -43,6 +54,12 @@
     for (const {days,current,previous} of data.registrations.slice(0,2)) {
       rows.push(['Регистрации за последние '+days+' суток',current,asOf],
         ['Регистрации за предыдущие '+days+' суток',previous,asOf]);
+    }
+    if (data.converted!=null) rows.push([rates.converted,data.converted,asOf]);
+    for (const day of ['d1','d7']) {
+      const row = data.retention?.[day];
+      if (row?.families) rows.push(['Семьи в расчёте '+day.toUpperCase(),row.families,asOf],
+        [rates[day],row.returned,asOf]);
     }
     rows.unshift(['Показатель','Число семей','Дата и время (МСК)']);
     const csv = '\uFEFF'+rows.map(row=>row.join(';')).join('\r\n')+'\r\n';
@@ -74,6 +91,16 @@
         <p data-summary-status role="status"></p>
         <div data-summary-body hidden>
           <dl class="st-numbers" data-summary-totals></dl>
+          <section class="st-panel sum-rates" hidden>
+            <h3>Подписки и повторные визиты</h3>
+            <dl data-summary-rates></dl>
+            <details>
+              <summary>Как считаем доли</summary>
+              <p>Доля оплативших считается среди всех существующих кабинетов. Учитываем доступные подтверждённые оплаты, привязанные к кабинету и сделанные с момента регистрации. Истёкшие подписки учитываем, подарки пропускаем. Каждая семья входит один раз.</p>
+              <p>Для повторных визитов берём новые семьи за последние 30 календарных дней, у которых учтён визит в день регистрации. Считаем посещения под тем же аккаунтом с любого устройства на следующий день (D1) и через неделю (D7). Учитываем только полностью прошедшие дни по Москве, поэтому число семей для D1 и D7 может различаться.</p>
+              <p>Сбор начинается с подключения счётчика. Визиты с отключённой статистикой пропускаем.</p>
+            </details>
+          </section>
           <div class="sum-columns">
             <section class="st-panel"><h3>Новые семьи</h3>
               <p>Сравниваем число регистраций за два равных периода до момента обновления.</p>
@@ -129,6 +156,27 @@
       }
       return box;
     }
+    function rate(key,data) {
+      const box = el('div','');
+      box.dataset.summaryRate = key;
+      const {families,returned} = key==='converted'
+        ? {families:data.accounts,returned:data.converted} : data.retention?.[key] || {};
+      box.append(el('dt',rates[key]));
+      if (returned==null || !families) {
+        box.append(el('dd',returned==null ? 'Нет данных' : 'Собираем данные'));
+      } else {
+        const value = el('dd','');
+        value.append(el('strong',percent.format(returned/families)),el('span',number(returned)+' из '+number(families)));
+        const rail = el('span','');
+        rail.className = 'sum-rail';
+        const bar = el('i','');
+        bar.style.width = 100*returned/families+'%';
+        rail.append(bar);
+        value.append(rail);
+        box.append(value);
+      }
+      return box;
+    }
     function show(data) {
       find('[data-summary-status]').textContent = 'Обновлено '+moscow.format(new Date(data.asOf*1000))+' МСК';
       find('[data-summary-totals]').replaceChildren(...Object.entries(indicators).map(([key,[title,hint]])=>{
@@ -138,6 +186,8 @@
         return box;
       }));
       find('[data-summary-growth]').replaceChildren(...data.registrations.slice(0,2).map(period));
+      find('.sum-rates').hidden = !('converted' in data || 'retention' in data);
+      find('[data-summary-rates]').replaceChildren(...Object.keys(rates).map(key=>rate(key,data)));
       const ready = [], attention = [];
       for (const [key,[title,missing,other]] of Object.entries(checks)) {
         const state = data.modules[key];

@@ -37,6 +37,26 @@ function studio_summary_modules(PDO $db, array $config): array
     return $modules;
 }
 
+// Count only families enrolled by an actual D0 signal. A day with zero
+// returns is meaningful only once the entire target day (Moscow) has ended.
+function studio_summary_retention(PDO $db, int $asOf): array
+{
+    $today = (new DateTimeImmutable('@'.$asOf))->setTimezone(new DateTimeZone('Europe/Moscow'))->setTime(0,0);
+    $first = $today->modify('-29 days')->format('Y-m-d');
+    $limits = ['d1'=>$today->modify('-2 days')->format('Y-m-d'), 'd7'=>$today->modify('-8 days')->format('Y-m-d')];
+    $rows = studio_query($db, "SELECT counted_on, counter, total FROM bukwosha_studio_daily
+        WHERE counted_on BETWEEN ? AND ? AND counter IN ('family_d0','family_d1','family_d7')", [$first,$limits['d1']]);
+    $totals = ['d1'=>['families'=>0,'returned'=>0], 'd7'=>['families'=>0,'returned'=>0]];
+    foreach ($rows as $row) {
+        foreach ($limits as $day=>$last) {
+            if ($row['counted_on'] > $last) continue;
+            if ($row['counter'] === 'family_d0') $totals[$day]['families'] += (int)$row['total'];
+            if ($row['counter'] === 'family_'.$day) $totals[$day]['returned'] += (int)$row['total'];
+        }
+    }
+    return $totals;
+}
+
 function studio_summary_numbers(PDO $db, array $modules, int $asOf): array
 {
     $mysql = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
@@ -59,7 +79,14 @@ function studio_summary_numbers(PDO $db, array $modules, int $asOf): array
         ['days'=>7,'current'=>$seven,'previous'=>$fourteen-$seven],
         ['days'=>30,'current'=>$thirty,'previous'=>$sixty-$thirty],
     ];
-    $saved = $paid = $expiring = $gifts = null;
+    $saved = $paid = $expiring = $gifts = $converted = $retention = null;
+    if ($modules['stats'] === 'ready') {
+        try {
+            $retention = studio_summary_retention($db, $asOf);
+        } catch (PDOException $e) {
+            // Partial installations should still show the core family totals.
+        }
+    }
     if ($modules['cloud'] === 'ready') {
         $saved = (int)$db->query('SELECT COUNT(*) FROM bukwosha_site_progress')->fetchColumn();
     }
@@ -72,6 +99,18 @@ function studio_summary_numbers(PDO $db, array $modules, int $asOf): array
             WHERE p.status='paid' AND p.access_code IS NOT NULL AND p.expires_at > $date GROUP BY a.user_id";
         [$paid,$expiring] = $query("SELECT COUNT(*), SUM(paid_until <= $date) FROM ($payments) active_payments",
             [$asOf+$week,$asOf]);
+        // A confirmed payment after registration counts once, even after expiry.
+        // A linked code purchased before signup is not a conversion.
+        try {
+            $cutoff = $mysql ? 'FROM_UNIXTIME(?)' : "datetime(?, 'unixepoch')";
+            [$converted] = $query("SELECT COUNT(DISTINCT u.id) FROM bukwosha_auth_users u
+                JOIN bukwosha_account_payments a ON a.user_id=u.id
+                JOIN paid_users p ON a.payment_id=p.yookassa_payment_id
+                WHERE p.status='paid' AND p.access_code IS NOT NULL AND p.paid_at>=u.created_at
+                AND p.paid_at<=$cutoff", [$asOf]);
+        } catch (PDOException $e) {
+            // Payment history needs paid_at. Older schemas can still report access.
+        }
         if ($modules['gifts'] === 'ready') {
             // family_site_gift gives precedence to active payments, including renewals.
             [$gifts] = $query("SELECT COUNT(*) FROM bukwosha_studio_passes g
@@ -81,7 +120,7 @@ function studio_summary_numbers(PDO $db, array $modules, int $asOf): array
                 [$asOf,$asOf,$asOf]);
         }
     }
-    return compact('asOf','accounts','saved','paid','expiring','gifts','registrations','modules');
+    return compact('asOf','accounts','saved','paid','expiring','gifts','registrations','modules','converted','retention');
 }
 
 function studio_summary_dispatch(PDO $db, int $user, array $request, array $config): array

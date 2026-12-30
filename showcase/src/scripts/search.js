@@ -297,7 +297,7 @@
     }
     scored.sort(function (a, b) { return b.score - a.score; });
     if (top) scored.unshift({r:top});
-    return {rows:scored.map(function (x) {return x.r;}), phrase:phrase, corrected:original!==phrase};
+    return {rows:scored.map(function (x) {return x.r;}), phrase:phrase, corrected:original!==phrase, partial:best<words.length};
   }
 
   function thumbnail(r) {
@@ -424,9 +424,37 @@
     if(item.getBoundingClientRect().bottom>window.innerHeight)pick.scrollIntoView?.({block:'start'});
   });
 
-  function run(q) {
+  // Classify locally on explicit searches only. Store just the pending code
+  // until the optional audience module has finished loading.
+  function report(result) {
+    if (!result.phrase) return;
+    var code='search:found';
+    if (!result.rows.length || result.partial) {
+      var formats = {paint:/раскрас/,trace:/пропис/,book:/сказк|сказоч/,game:/игр/,riddle:/загад/,print:/печат/};
+      var topics = {
+        dino:/динозавр/,space:/космос|планет|ракет|космич/,robots:/робот/,unicorn:/единорог/,
+        princess:/принцесс/,auto:/машин|транспорт|автомоб|самолет|поезд|автобус/,
+        animals:/животн|звер|котик|котен|кошк|собак|заяц|зайчик|лисичк|птиц/,
+        season:/времен[а]? года|зим[ауы]|весн|лето|осен/,holiday:/нов[а-я]* год|праздник|день рождения/,
+        sea:/морск|море|рыбк/,nature:/природ|растен|дерев|цветок/,food:/фрукт|овощ|ягод|еда/,
+        chess:/шахмат/,music:/музык|песн|нот[аы]/,english:/англ|english/,
+        math:/математ|цифр|счет|счита|числ|сложени|вычитан/,logic:/логик|логич/,
+        crossword:/кроссворд/,tongue:/скороговор/,sound:/зву[кч]|логопед/,syllable:/слог/,
+        letter:/букв|алфавит|азбук/,read:/чтени|читать/
+      };
+      var match=function (list,other) {
+        return Object.keys(list).find(function (id) {return list[id].test(result.phrase);}) || other;
+      };
+      code=(result.rows.length?'partial:':'miss:')+match(formats,'all')+':'+match(topics,'other');
+    }
+    document.documentElement.dataset.searchCounter=code;
+    document.dispatchEvent(new window.Event('search:submitted'));
+  }
+
+  function run(q, submitted) {
     if (!out) return;
     var result = lookup(q);
+    if (submitted) report(result);
     var matches = result.rows;
     if (q!==lastQuery) {
       selected='';
@@ -500,7 +528,7 @@
   var initial = '';
   try { initial = new URLSearchParams(location.search).get('q') || ''; } catch (e) { /* старые браузеры */ }
   if (input && initial) input.value = initial.slice(0,80);
-  run(input ? input.value : '');
+  run(input ? input.value : '',!!initial);
 
   if (form) {
     form.addEventListener('submit', function (e) {
@@ -511,7 +539,7 @@
         history.replaceState(null, '', v ? '?q=' + encodeURIComponent(v) : location.pathname);
       } catch (e2) { /* приватный режим */ }
       if (typeof window.ym === 'function') window.ym(114364041, 'reachGoal', 'search_submit');
-      run(v);
+      run(v,true);
     });
   }
   if (input) {

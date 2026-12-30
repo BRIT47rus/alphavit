@@ -2,6 +2,14 @@
 #summary .st-numbers { grid-template-columns: repeat(5,minmax(0,1fr)); }
 #summary [data-summary-metric="accounts"] { background: var(--mint); }
 #summary [data-summary-metric="expiring"] { background: var(--sun); }
+#summary .sum-rates { margin-bottom: 16px; }
+#summary [data-summary-rates] { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; }
+#summary .sum-rates dt { font-weight: 800; }
+#summary .sum-rates dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 4px 0 0; }
+#summary .sum-rates strong { font-size: 1.65rem; color: var(--ink); }
+#summary .sum-rail, #summary .sum-rail i { display: block; height: 8px; border-radius: var(--radius-round); }
+#summary .sum-rail { flex-basis: 100%; background: var(--line); }
+#summary .sum-rail i { background: var(--paper-teal); }
 #summary .sum-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start; }
 #summary .st-panel p { margin: 6px 0 12px; color: var(--muted); }
 #summary [data-summary-period] { border-top: 1px solid var(--line); padding-block: 16px; }
@@ -26,6 +34,7 @@
 }
 @media (max-width: 820px) {
   #summary .sum-columns { grid-template-columns: minmax(0,1fr); }
+  #summary [data-summary-rates] { grid-template-columns: minmax(0,1fr); gap: 12px; }
 }
 @media (max-width: 650px) {
   #summary .st-numbers { grid-template-columns: repeat(2,minmax(0,1fr)); }

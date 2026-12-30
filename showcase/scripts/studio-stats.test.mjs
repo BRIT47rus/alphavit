@@ -87,6 +87,22 @@ function panel(t,request) {
   const find = selector=>root.querySelector(selector);
   return {w,root,api,find};
 }
+test('lesson outcomes and search topics reset between periods, support older servers',async t=>{
+  const {api,find,root}=panel(t,async ({days})=>days===30?sample(30):{
+    ...sample(),steps:[{title:'Пуша',done:3,left:1}],
+    search:{found:4,miss:6,partial:1,topics:Array.from({length:6},(_,i)=>({title:'<b>Тема</b> '+i,miss:1,partial:i===0?1:0}))},
+  });
+  await api.load();
+  assert.match(find('[data-stats-steps]').textContent,/Без решения 1 \(25%\)/);
+  assert.match(find('[data-stats-requests]').textContent,/Всего 11/);
+  assert.equal(root.querySelectorAll('[data-stats-topics] li').length,5);
+  assert.equal(find('[data-stats-topics] b b'),null);
+  assert.match(find('[data-stats-insights] details').textContent,/Тема<\/b> 5/);
+  assert.match(find('[data-stats-games] b').textContent,/24,2%/);
+  find('[data-days="30"]').click();
+  await tick();
+  assert.ok(find('[data-stats-insights]').hidden);
+});
 test('chart controls, keyboard, totals, escaping, game list and 30-day period',async t=>{
   const calls=[];
   const {w,root,api,find} = panel(t,async ({action,days})=>{

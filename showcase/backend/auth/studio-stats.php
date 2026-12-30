@@ -33,6 +33,58 @@ function studio_stats_cleanup(PDO $db, int $now): void
         [studio_stats_date($now)->modify('-29 days')->format('Y-m-d')]);
 }
 
+// Allow only fixed catalogue categories. Neither saved counters nor the report
+// can contain a search string, a route, an answer or a family identifier.
+const STUDIO_STEPS = [
+    'letters'=>'Буквы с котёнком', 'words'=>'Книжка с котёнком', 'join'=>'Дорожка к слогу МА',
+    'garden'=>'Мак для Пуши', 'seed'=>'Пуша и маленькое семечко', 'fish'=>'Как рыбка искала маму',
+];
+const STUDIO_SEARCH_TOPICS = [
+    'dino'=>'Динозавры', 'space'=>'Космос', 'animals'=>'Животные', 'auto'=>'Транспорт',
+    'robots'=>'Роботы', 'unicorn'=>'Единороги', 'princess'=>'Принцессы', 'season'=>'Времена года',
+    'holiday'=>'Праздники', 'sea'=>'Море', 'nature'=>'Природа', 'food'=>'Еда',
+    'chess'=>'Шахматы', 'music'=>'Музыка', 'english'=>'Английский', 'math'=>'Математика',
+    'logic'=>'Логика', 'crossword'=>'Кроссворды', 'tongue'=>'Скороговорки', 'sound'=>'Звуки',
+    'syllable'=>'Слоги', 'letter'=>'Буквы', 'read'=>'Чтение', 'other'=>'Другие запросы',
+];
+const STUDIO_FORMATS = [
+    'all'=>'', 'game'=>'Игры', 'book'=>'Сказки', 'paint'=>'Раскраски',
+    'trace'=>'Прописи', 'print'=>'Материалы для печати', 'riddle'=>'Загадки',
+];
+
+function studio_learning_title(string $key): ?string
+{
+    if ($key === 'search:found') return '';
+    [$type,$result,$code] = array_pad(explode(':', $key, 3), 3, '');
+    if ($type === 'lesson' && in_array($result, ['done','left'], true)) return STUDIO_STEPS[$code] ?? null;
+    if (!in_array($type, ['miss','partial'], true) || !isset(STUDIO_FORMATS[$result], STUDIO_SEARCH_TOPICS[$code])) return null;
+    if ($result === 'all') return STUDIO_SEARCH_TOPICS[$code];
+    return STUDIO_FORMATS[$result] . ($code === 'other' ? '' : ' · ' . STUDIO_SEARCH_TOPICS[$code]);
+}
+
+function studio_stats_add(PDO $db, string $day, string $key): void
+{
+    $mysql = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+    $add = 'INSERT INTO bukwosha_studio_daily (counted_on,counter,total) VALUES (?,?,1)'
+        . ($mysql ? ' ON DUPLICATE KEY UPDATE ' : ' ON CONFLICT(counted_on,counter) DO UPDATE SET ')
+        . 'total=total+1';
+    studio_query($db, $add, [$day, $key]);
+}
+
+function studio_learning_record(PDO $db, array $request, int $now): void
+{
+    $key = $request['counter'] ?? null;
+    if (count($request) !== 1 || !is_string($key) || studio_learning_title($key) === null) {
+        throw new StudioError('invalid', 400);
+    }
+    try {
+        studio_stats_cleanup($db, $now);
+        studio_stats_add($db, studio_stats_date($now)->format('Y-m-d'), $key);
+    } catch (PDOException $e) {
+        if (!studio_stats_missing($e)) throw $e;
+    }
+}
+
 // Called only after studio_presence validates the exact visitor, area and activity.
 // A visit keeps the original guest/signed-in classification even after a login.
 function studio_stats_record(PDO $db, int $now, string $visitor, bool $member, ?string $game): void
@@ -42,9 +94,6 @@ function studio_stats_record(PDO $db, int $now, string $visitor, bool $member, ?
     $mysql = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
     $claim = ($mysql ? 'INSERT IGNORE' : 'INSERT OR IGNORE')
         . ' INTO bukwosha_studio_dedup (token,expires_at) VALUES (?,?)';
-    $add = 'INSERT INTO bukwosha_studio_daily (counted_on,counter,total) VALUES (?,?,1)'
-        . ($mysql ? ' ON DUPLICATE KEY UPDATE ' : ' ON CONFLICT(counted_on,counter) DO UPDATE SET ')
-        . 'total=total+1';
     // Keep range deletes out of the counter transaction. Expired tokens cannot
     // suppress the next actual game click, even after a very quiet period.
     studio_stats_cleanup($db, $now);
@@ -57,7 +106,7 @@ function studio_stats_record(PDO $db, int $now, string $visitor, bool $member, ?
     $db->beginTransaction();
     try {
         if (studio_query($db, $claim, [$visit, $now + 900])->rowCount()) {
-            studio_query($db, $add, [$day, $member ? 'members' : 'guests']);
+            studio_stats_add($db, $day, $member ? 'members' : 'guests');
         } else {
             studio_query($db, 'UPDATE bukwosha_studio_dedup SET expires_at=? WHERE token=? AND expires_at<?',
                 [$now + 900, $visit, $now + 840]);
@@ -65,7 +114,7 @@ function studio_stats_record(PDO $db, int $now, string $visitor, bool $member, ?
         if ($game !== null) {
             $token = hash('sha256', 'game:' . $game . ':' . $visitor);
             if (studio_query($db, $claim, [$token, $now + 60])->rowCount()) {
-                studio_query($db, $add, [$day, $game]);
+                studio_stats_add($db, $day, $game);
             }
         }
         $db->commit();
@@ -88,7 +137,12 @@ function studio_stats_signal(PDO $db, ?int $user, array $request, array $config)
     }
     studio_presence($db, $user, $request, $config);
     try {
-        studio_stats_record($db, time(), $request['visitor'], $user !== null, $game);
+        $now = time();
+        studio_stats_record($db, $now, $request['visitor'], $user !== null, $game);
+        if ($user !== null && is_file(__DIR__ . '/studio-retention.php')) {
+            require_once __DIR__ . '/studio-retention.php';
+            studio_retention_visit($db, $user, $now);
+        }
     } catch (PDOException $e) {
         // Optional migration. Live presence already succeeded, including on older installations.
         if (!studio_stats_missing($e)) error_log('[studio] daily counters unavailable');
@@ -128,6 +182,8 @@ function studio_stats_dispatch(PDO $db, int $user, array $request, array $config
         if (!$tracking) return ['tracking'=>false];
         throw new StudioError('stats_setup', 503);
     }
+    $steps = $topics = [];
+    $search = ['found'=>0, 'miss'=>0, 'partial'=>0];
     foreach ($rows as $row) {
         $date = $row['counted_on'];
         $key = $row['counter'];
@@ -138,8 +194,23 @@ function studio_stats_dispatch(PDO $db, int $user, array $request, array $config
             $days[$date]['opens'] += $count;
             $games[$key] ??= ['id'=>$key, 'title'=>STUDIO_GAME_NAMES[$key], 'opens'=>0];
             $games[$key]['opens'] += $count;
+        } elseif ($key === 'search:found') {
+            $search['found'] += $count;
+        } elseif (($title = studio_learning_title($key)) !== null) {
+            [$type,$result,$code] = explode(':', $key);
+            if ($type === 'lesson') {
+                $steps[$code] ??= ['title'=>$title, 'done'=>0, 'left'=>0];
+                $steps[$code][$result] += $count;
+            } else {
+                $search[$type] += $count;
+                $topics[$title] ??= ['title'=>$title, 'miss'=>0, 'partial'=>0];
+                $topics[$title][$type] += $count;
+            }
         }
     }
     usort($games, static fn($a, $b) => ($b['opens'] <=> $a['opens']) ?: strcmp($a['title'], $b['title']));
-    return ['tracking'=>true, 'days'=>array_values($days), 'games'=>$games];
+    usort($steps, static fn($a,$b) => ($b['left'] <=> $a['left']) ?: ($b['done'] <=> $a['done']));
+    usort($topics, static fn($a,$b) => ($b['miss'] <=> $a['miss']) ?: ($b['partial'] <=> $a['partial']));
+    $search['topics'] = $topics;
+    return ['tracking'=>true, 'days'=>array_values($days), 'games'=>$games, 'steps'=>$steps, 'search'=>$search];
 }

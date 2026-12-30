@@ -1,5 +1,6 @@
 (() => {
   const count = n => n.toLocaleString('ru-RU');
+  const share = (n,total) => (total && n/total*100 || 0).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%';
   const shortDate = iso => iso.slice(8) + '.' + iso.slice(5,7);
   const dateFormat = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
   const fullDate = iso => dateFormat.format(new Date(iso+'T00:00:00Z'));
@@ -51,6 +52,22 @@
               <ol data-stats-games></ol>
               <button type="button" data-stats-more hidden>Все игры</button>
             </div>
+          </div>
+          <div class="st-insights" data-stats-insights hidden>
+            <section class="st-panel">
+              <h3>Где прерывают занятие</h3>
+              <p class="st-total" data-stats-solves></p>
+              <ul data-stats-steps></ul>
+              <p>Первые в списке — шаги с наибольшим числом выходов без решения. Выходом считаем уход со страницы, в том числе пропуск или перезагрузку. Позже семья может вернуться и решить задачу.</p>
+            </section>
+            <section class="st-panel">
+              <h3>Чего не хватает в поиске</h3>
+              <p class="st-total" data-stats-requests></p>
+              <p data-stats-misses hidden>У всех запросов есть совпадения.</p>
+              <ul data-stats-topics></ul>
+              <details hidden><summary></summary><ul></ul></details>
+              <p>«Пусто» означает, что результатов нет. «Частично» — совпала только часть слов. Показываем темы из словаря без текста запросов. Учитываем отправку формы и открытие страницы с готовым запросом.</p>
+            </section>
           </div>
           <details class="st-panel">
             <summary>Как считаем визиты и переходы</summary>
@@ -142,21 +159,61 @@
       select(index);
     }
     function rank(expanded = false) {
+      const total = games.reduce((sum,g)=>sum+g.opens,0);
       find('[data-stats-caption]').textContent = games.length
-        ? 'Переходы за ' + period + ' дней' : 'За ' + period + ' дней переходов пока нет.';
+        ? 'Переходы за ' + period + ' дней и доля от общего числа' : 'За ' + period + ' дней переходов пока нет.';
       find('[data-stats-games]').replaceChildren(...games.slice(0,expanded ? games.length : 5).map(game => {
         const row = make('li');
         const rail = make('div');
         const bar = make('i');
         bar.style.width = (100*game.opens/Math.max(1,games[0].opens))+'%';
         rail.append(bar);
-        row.append(make('span',game.title),make('b',count(game.opens)),rail);
+        row.append(make('span',game.title),make('b',count(game.opens)+' · '+share(game.opens,total)),rail);
         return row;
       }));
       const more = find('[data-stats-more]');
       more.hidden = games.length <= 5;
       more.setAttribute('aria-expanded',String(expanded));
       more.textContent = expanded ? 'Свернуть' : 'Все игры · ' + count(games.length);
+    }
+    function breakdown(list,rows,render) {
+      list.replaceChildren(...rows.slice(0,5).map(render));
+      const extra = list.nextElementSibling;
+      extra.hidden = rows.length<=5;
+      extra.querySelector('summary').textContent = 'Ещё тем · '+count(Math.max(0,rows.length-5));
+      extra.open = false;
+      extra.querySelector('ul').replaceChildren(...rows.slice(5).map(render));
+    }
+    function insights(data) {
+      const box = find('[data-stats-insights]');
+      box.hidden = true;
+      const {steps,search} = data;
+      if (!steps || !search) return;
+      const stepList = find('[data-stats-steps]');
+      const left = steps.reduce((n,row)=>n+row.left,0);
+      const done = steps.reduce((n,row)=>n+row.done,0);
+      find('[data-stats-solves]').textContent = done+left
+        ? 'Решено '+count(done)+' · Без решения '+count(left) : 'Пока нет данных о шагах занятия.';
+      stepList.replaceChildren(...steps.map(step=>{
+        const row = make('li');
+        const total = step.done+step.left;
+        const bar = make('span');
+        bar.className = 'st-outcome';
+        bar.style.setProperty('--done',100*step.done/Math.max(1,total)+'%');
+        row.append(make('b',step.title),bar,make('span','Решено '+count(step.done)+' · Без решения '+count(step.left)+' ('+share(step.left,total)+')'));
+        return row;
+      }));
+      const total = search.miss + search.partial + search.found;
+      find('[data-stats-requests]').textContent = total
+        ? 'Всего '+count(total)+' · Пусто '+count(search.miss)+' · Частично '+count(search.partial) : 'Пока нет отправленных запросов.';
+      const misses = find('[data-stats-misses]');
+      misses.hidden = !total || search.topics.length>0;
+      breakdown(find('[data-stats-topics]'),search.topics,topic=>{
+        const row = make('li');
+        row.append(make('b',topic.title),make('span','Пусто '+count(topic.miss)+' · Частично '+count(topic.partial)));
+        return row;
+      });
+      box.hidden = false;
     }
     function reset() {
       ++generation;
@@ -189,6 +246,7 @@
         index = days.length-1;
         draw();
         rank();
+        insights(data);
         body.hidden = false;
         status.hidden = true;
         status.textContent = '';
