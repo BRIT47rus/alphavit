@@ -1,0 +1,152 @@
+/* Лист меняет только масштаб. Подносы с красками остаются за его краями. */
+.studio {
+  @apply flex h-[100dvh] flex-col overflow-hidden;
+  background-image: radial-gradient(circle, rgb(255 255 255 / 55%) 1.4px, transparent 1.6px);
+  background-size: 19px 19px;
+}
+.studio-head {
+  @apply flex shrink-0 items-center justify-between gap-1 bg-white/90 p-1.5 shadow-sm;
+}
+.studio-title { @apply hidden items-center gap-2 leading-tight; }
+.studio-btn {
+  @apply inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border-2
+    border-border-warm/60 bg-white font-black text-text-primary shadow-sm
+    hover:border-accent-blue active:shadow-none disabled:cursor-default disabled:opacity-40;
+}
+.studio-download { @apply border-accent-gold bg-accent-yellow; }
+.studio-head .studio-btn span { display: none; }
+.studio-history { @apply flex gap-1; }
+.studio-workspace {
+  @apply relative mx-auto flex min-h-0 w-full max-w-[1900px] flex-1 items-center gap-2 p-2;
+}
+.studio-desk {
+  @apply grid h-full min-w-0 flex-1 items-center justify-items-center gap-2;
+  grid-template: 'tools page inks' minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  container-type: size;
+}
+.paper-space {
+  grid-area: page;
+  container-type: size;
+  @apply grid h-full w-full place-items-center;
+}
+.studio-sheet {
+  @apply relative rounded-sm bg-white shadow-lg ring-2 ring-border-warm/60;
+}
+.studio-sheet canvas { @apply rounded-sm; }
+.paint-tray {
+  @apply grid place-items-center rounded-lg border-2 border-border-warm/70 bg-white p-1 shadow-md;
+}
+.studio-tools { grid-area: tools; }
+.studio-inks { grid-area: inks; grid-template-columns: repeat(2, auto); }
+.studio-stamps { @apply col-span-full grid grid-cols-2; }
+.paint-option {
+  @apply relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md
+    border-2 border-transparent hover:bg-bg-mid disabled:opacity-40;
+}
+.paint-option[aria-pressed=true] {
+  @apply border-accent-blue bg-bg-mid;
+}
+.paint-option > span {
+  @apply h-8 w-8 rounded-full shadow-sm ring-1 ring-black/10;
+  box-shadow: inset 0 -3px 1px rgb(0 0 0 / 12%), inset 0 3px 1px rgb(255 255 255 / 25%),
+    0 0 0 1px rgb(0 0 0 / 10%);
+}
+.paint-option[aria-pressed=true] > span::after {
+  content: '✓';
+  @apply inline-flex h-full items-center text-xl font-black text-white;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+}
+.rainbow-paint {
+  background: conic-gradient(theme(colors.accent.red), theme(colors.accent.yellow),
+    theme(colors.accent.green), theme(colors.accent.cyan), theme(colors.accent.blue),
+    theme(colors.accent.purple), theme(colors.accent.pink), theme(colors.accent.red));
+}
+.size-picker {
+  @apply grid grid-cols-2 place-items-center p-1;
+}
+.studio-sizes { @apply hidden; }
+.studio-dialog {
+  @apply m-auto max-h-[92dvh] w-[calc(100%-1rem)] overflow-y-auto rounded-xl border-2 border-border-warm bg-white p-0 text-text-primary shadow-xl;
+}
+.studio-dialog::backdrop { @apply bg-text-primary/40 backdrop-blur-sm; }
+
+@media (min-width: 700px) {
+  .studio-head { @apply justify-start gap-3 px-4; }
+  .studio-head .studio-btn { @apply px-2; }
+  .studio-head .studio-btn span { display: inline; }
+  .studio-history { @apply mx-auto gap-2; }
+}
+@media (min-width: 890px) {
+  .studio-title { display: flex; }
+  .studio-head { @apply px-6 py-2; }
+  .studio-head .studio-btn { @apply px-3; }
+}
+@media (min-width: 760px) and (min-height: 600px) {
+  .studio-workspace { @apply gap-4 p-5; }
+  .studio-desk { @apply gap-5; }
+  .studio-sheet { @apply rounded-lg; }
+  .studio-sheet canvas { @apply rounded-lg; }
+  .studio footer .risu-ad-slot__label { @apply mt-[52px]; }
+}
+@media (max-height: 599px) {
+  .studio footer, .studio .risu-ad-slot__label, .studio aside { display: none; }
+}
+/* 240×600 с подписью и полем до шапки. На невысоком экране
+   одновременный показ с нижним баннером перекрыл бы управление. */
+@media (max-height: 809px) {
+  .studio-workspace aside { display: none; }
+}
+@media (min-width: 1280px) and (min-height: 810px) {
+  .studio-workspace:has(aside[aria-hidden=false]) { @apply gap-[72px]; }
+  .studio-workspace aside { @apply self-start mt-[52px]; }
+}
+@media (min-width: 1280px) and (min-height: 810px) and (max-height: 1019px) {
+  .studio footer { display: none; }
+}
+
+/* На телефоне в портрете — два ряда снизу, в ландшафте — по краям. */
+@media (orientation: portrait) {
+  .studio-desk {
+    grid-template: 'page' minmax(0, 1fr) 'tools' auto 'inks' auto / minmax(0, 1fr);
+  }
+  .studio-tools, .studio-inks, .studio-stamps {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+  }
+  .studio-stamps { grid-column: auto; }
+  .paint-tray { @apply flex w-full max-w-3xl justify-evenly; }
+  .studio-stamps { @apply flex w-full justify-evenly; }
+  .studio-inks > button:nth-child(n+6):not(.all-colors) { display: none; }
+  @media (min-width: 370px) {
+    .studio-inks > button:nth-child(6):not(.all-colors) { display: inline-flex; }
+  }
+  @media (min-width: 445px) {
+    .studio-inks > button:nth-child(-n+8):not(.all-colors) { display: inline-flex; }
+  }
+  @media (min-width: 690px) {
+    .studio-inks > button:nth-child(n):not(.all-colors) { display: inline-flex; }
+    .studio-tools .size-picker { display: none; }
+    .studio-sizes { @apply flex gap-2 border-l-2 border-border-warm pl-4; }
+  }
+}
+@media (orientation: landscape) {
+  @container (min-height: 424px) {
+    .studio-sizes { @apply mt-2 grid gap-1 border-t-2 border-border-warm pt-2; }
+    .studio-tools .size-picker { display: none; }
+    .paint-tray { @apply gap-1; }
+  }
+  @container (min-height: 530px) {
+    .paint-tray { @apply gap-2 rounded-xl p-2; }
+    .paint-tray .paint-option { @apply h-14 w-14; }
+    .paint-option > span { @apply h-10 w-10; }
+    .studio-stamps { @apply gap-2; }
+    .studio-tools svg { width: 40px; height: 40px; }
+  }
+  @container (max-height: 327px) {
+    .studio-inks > button:nth-child(n+10):not(.all-colors) { display: none; }
+  }
+  @container (max-height: 231px) {
+    .studio-tools { grid-template-columns: 1fr 1fr; }
+    .studio-inks > button:nth-child(n+6):not(.all-colors) { display: none; }
+  }
+}

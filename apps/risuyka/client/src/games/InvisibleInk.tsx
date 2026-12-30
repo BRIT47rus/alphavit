@@ -72,7 +72,7 @@ export default function InvisibleInk() {
           className="absolute inset-0"
           hidden={phase === 'drawing'}
           pawTrail={phase === 'drawing'}
-          onStrokeEnd={(isEmpty) => setHasDrawing(!isEmpty)}
+          onChange={(engine) => setHasDrawing(!engine.isEmpty())}
         />
       </div>
 

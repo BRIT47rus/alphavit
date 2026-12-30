@@ -10,6 +10,7 @@ import {
 import FriendsPage from './pages/FriendsPage';
 import HomePage from './pages/HomePage';
 import GamePage from './pages/GamePage';
+import StudioPage from './pages/StudioPage';
 import { metrikaHit } from './utils/metrika';
 
 // Базовый путь: game.bukwosha.ru/risuika/
@@ -59,6 +60,7 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/friends" element={<FriendsPage />} />
+        <Route path="/play/free" element={<StudioPage />} />
         <Route path="/play/:mode" element={<GamePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

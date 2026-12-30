@@ -17,6 +17,8 @@ export const THEME = {
   blue: '#4D96FF',
   cyan: '#3BC9DB',
   green: '#6BCB77',
+  grass: '#2E9E6B',
+  yellow: '#FFD93D',
   orange: '#FFA726',
   pink: '#F472B6',
   gold: '#FFB800',

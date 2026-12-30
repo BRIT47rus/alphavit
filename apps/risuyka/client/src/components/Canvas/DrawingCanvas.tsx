@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { DrawingEngine } from '../../canvas/DrawingEngine';
 import { useCanvasStore } from '../../store/useCanvasStore';
-import type { NormalizedStroke } from '../../types';
+import type { NormalizedStroke, StrokeData } from '../../types';
 import { stampDiameter } from '../../constants';
 import { THEME } from '../../utils/theme';
 
@@ -40,6 +40,10 @@ interface DrawingCanvasProps {
   pawTrail?: boolean;
   /** Вызывается после завершения штриха. */
   onStrokeEnd?: (isEmpty: boolean) => void;
+  /** В мастерской лист сохраняет пропорции и разрешение при повороте. */
+  paper?: { width: number; height: number; strokes: StrokeData[] };
+  rainbow?: boolean;
+  onChange?: (engine: DrawingEngine) => void;
 }
 
 interface Paw {
@@ -58,6 +62,9 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
       disabled = false,
       pawTrail = false,
       onStrokeEnd,
+      paper,
+      rainbow,
+      onChange,
     },
     ref
   ) {
@@ -67,7 +74,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
     const pawId = useRef(0);
     const lastPaw = useRef<{ x: number; y: number } | null>(null);
     const pawTimers = useRef<number[]>([]);
-    const drawingRef = useRef(false);
+    const pointer = useRef<number | null>(null);
 
     const { tool, color, size, stamp } = useCanvasStore();
 
@@ -83,7 +90,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
       const radius = Math.max(shownSize / 2, 4);
       const diameter = Math.round(radius * 2 + 6);
       const center = diameter / 2;
-      const fill = tool === 'eraser' ? THEME.surface : color;
+      const fill = tool === 'eraser' ? THEME.surface : rainbow ? THEME.pink : color;
       const ring = tool === 'eraser' ? THEME.textSecondary : THEME.textPrimary;
       const svg =
         `<svg xmlns="http://www.w3.org/2000/svg" width="${diameter}" height="${diameter}">` +
@@ -91,27 +98,29 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
         `stroke="${ring}" stroke-width="1.5"/></svg>`;
 
       return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${center} ${center}, crosshair`;
-    }, [disabled, pawTrail, tool, color, size]);
+    }, [disabled, pawTrail, tool, color, size, rainbow]);
 
     // Инициализация движка и слежение за размером.
     useEffect(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
 
-      const engine = new DrawingEngine(canvas);
+      const engine = new DrawingEngine(canvas, paper);
+      if (paper) engine.replaceStrokes([...paper.strokes]);
       engineRef.current = engine;
 
-      const observer = new ResizeObserver(() => engine.resize());
-      observer.observe(canvas);
+      const observer = paper ? null : new ResizeObserver(() => engine.resize());
+      observer?.observe(canvas);
 
       return () => {
-        observer.disconnect();
+        observer?.disconnect();
+        pointer.current = null;
         engine.destroy();
         engineRef.current = null;
         pawTimers.current.forEach((timer) => window.clearTimeout(timer));
         pawTimers.current = [];
       };
-    }, []);
+    }, [paper]);
 
     useEffect(() => {
       engineRef.current?.setOptions({ hidden, oneLine });
@@ -130,10 +139,12 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
           setPaws([]);
         },
         undo: () => {
-          engineRef.current?.undo();
+          const engine = engineRef.current;
+          if (pointer.current === null && engine?.undo()) onChange?.(engine);
         },
         redo: () => {
-          engineRef.current?.redo();
+          const engine = engineRef.current;
+          if (pointer.current === null && engine?.redo()) onChange?.(engine);
         },
         save: () => engineRef.current?.toDataURL() ?? '',
         isEmpty: () => engineRef.current?.isEmpty() ?? true,
@@ -142,7 +153,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
           setPaws([]);
         },
       }),
-      []
+      [onChange]
     );
 
     const addPaw = (x: number, y: number) => {
@@ -163,11 +174,6 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
       }
     };
 
-    const localPoint = (event: React.PointerEvent<HTMLCanvasElement>) => {
-      const rect = event.currentTarget.getBoundingClientRect();
-      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    };
-
     // Нажатие есть только у стилуса (у пальца/мыши pressure 0 или 0.5 —
     // заглушка, для них толщиной управляет скорость).
     const penPressure = (event: { pointerType: string; pressure: number }): number | undefined =>
@@ -180,23 +186,26 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
 
       // Один палец — один штрих: второй палец или ладонь, лежащая на экране,
       // не должны обрывать уже начатую линию.
-      if (drawingRef.current) return;
+      if (pointer.current !== null) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
 
       event.preventDefault();
-      const { x, y } = localPoint(event);
+      const rect = event.currentTarget.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const scale = paper ? paper.width / rect.width : 1;
       const started = engine.begin(
-        x,
-        y,
+        x * scale,
+        y * scale,
         tool,
-        color,
-        size,
+        rainbow && tool === 'brush' ? 'rainbow' : color,
+        (paper && tool === 'stamp' ? stampDiameter(size) : size) * scale,
         penPressure(event.nativeEvent),
         stamp
       );
       if (!started) return;
 
-      drawingRef.current = true;
+      pointer.current = event.pointerId;
       lastPaw.current = null;
       try {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -215,11 +224,13 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
 
-      if (!drawingRef.current) {
+      if (pointer.current === null) {
         // Лапка-курсор даже до начала штриха.
         if (pawTrail) addPaw(x, y);
         return;
       }
+      if (pointer.current !== event.pointerId) return;
+      const scale = paper ? paper.width / rect.width : 1;
 
       // getCoalescedEvents: браузер отдаёт все промежуточные точки, собранные
       // между кадрами — быстрый жест больше не превращается в ломаную.
@@ -228,14 +239,14 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
       if (samples.length > 0) {
         for (const sample of samples) {
           engine.move(
-            sample.clientX - rect.left,
-            sample.clientY - rect.top,
+            (sample.clientX - rect.left) * scale,
+            (sample.clientY - rect.top) * scale,
             penPressure(sample),
             sample.timeStamp
           );
         }
       } else {
-        engine.move(x, y, penPressure(event.nativeEvent), event.timeStamp);
+        engine.move(x * scale, y * scale, penPressure(event.nativeEvent), event.timeStamp);
       }
 
       if (pawTrail) addPaw(x, y);
@@ -244,13 +255,16 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
     const finishStroke = (event: React.PointerEvent<HTMLCanvasElement>) => {
       const engine = engineRef.current;
       if (!engine) return;
-      if (!drawingRef.current) return;
+      if (pointer.current !== event.pointerId) return;
 
-      drawingRef.current = false;
+      pointer.current = null;
       lastPaw.current = null;
 
       const added = engine.end();
-      if (added) onStrokeEnd?.(engine.isEmpty());
+      if (added) {
+        onChange?.(engine);
+        onStrokeEnd?.(engine.isEmpty());
+      }
 
       try {
         event.currentTarget.releasePointerCapture(event.pointerId);
@@ -272,6 +286,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(
           onPointerMove={handlePointerMove}
           onPointerUp={finishStroke}
           onPointerCancel={finishStroke}
+          onLostPointerCapture={finishStroke}
           aria-label="Холст для рисования"
           role="img"
         />

@@ -51,7 +51,8 @@ export class DrawingEngine {
   /** Offscreen-слой детских штрихов (см. шапку файла). */
   private layer: HTMLCanvasElement;
   private layerCtx: CanvasRenderingContext2D;
-  private layerDirty = true;
+  /** Число уже нанесённых штрихов. −1 означает, что предыдущий слой устарел. */
+  private painted = -1;
 
   /**
    * Служебные канвы для заливки:
@@ -89,8 +90,13 @@ export class DrawingEngine {
   /** Время прошлой точки (мс) и текущая толщина «живой» кисти. */
   private lastTime = 0;
   private liveWidth = 0;
+  private cssPerPixel = 1;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    /** В мастерской лист и штрихи живут в пикселях PNG, CSS меняет только масштаб. */
+    private readonly paper?: { width: number; height: number }
+  ) {
     this.canvas = canvas;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D недоступен');
@@ -125,6 +131,7 @@ export class DrawingEngine {
   setBase(strokes: NormalizedStroke[], color = THEME.pencil): void {
     this.base = strokes;
     this.baseColor = color;
+    this.painted = -1;
     this.scheduleRender();
   }
 
@@ -170,7 +177,7 @@ export class DrawingEngine {
     }
 
     if (changed) {
-      this.layerDirty = true;
+      this.painted = -1;
       this.scheduleRender();
     }
   }
@@ -184,7 +191,7 @@ export class DrawingEngine {
     }
     this.current = null;
     this.redoStack = [];
-    this.layerDirty = true;
+    this.painted = -1;
     this.scheduleRender();
   }
 
@@ -203,7 +210,12 @@ export class DrawingEngine {
     return this.strokes.length === 0;
   }
 
+  canRedo(): boolean {
+    return this.redoStack.length > 0;
+  }
+
   getSize(): { width: number; height: number } {
+    if (this.paper) return this.paper;
     return {
       width: this.canvas.getBoundingClientRect().width || this.canvas.width / this.dpr,
       height: this.canvas.getBoundingClientRect().height || this.canvas.height / this.dpr,
@@ -262,8 +274,8 @@ export class DrawingEngine {
     }
 
     if (tool === 'stamp') {
-      // Толщина-пресет задаёт диаметр штампа.
-      const diameter = stampDiameter(size);
+      // Для фиксированного листа диаметр уже переведён в его пиксели.
+      const diameter = this.paper ? size : stampDiameter(size);
       this.current = { sid: strokeSid, tool, color, size: diameter, stamp, points: [{ x, y }] };
       this.sink?.start(strokeSid, { tool, color, size: diameter });
       this.sink?.points(strokeSid, [{ x, y }]);
@@ -273,6 +285,8 @@ export class DrawingEngine {
 
     // Первая точка — всегда полная толщина (или нажатие стилуса):
     // «перо касается бумаги», дальше линия дышит от скорости.
+    // Скорость жеста измеряется на экране даже при уменьшенном листе.
+    if (this.paper) this.cssPerPixel = this.canvas.getBoundingClientRect().width / this.paper.width;
     if (typeof pressure === 'number' && pressure > 0) {
       this.liveWidth = Math.max(size * 0.3, size * (0.3 + 0.7 * pressure));
     } else {
@@ -318,7 +332,7 @@ export class DrawingEngine {
     const dt = Math.max(1, now - this.lastTime);
     this.lastTime = now;
 
-    this.liveWidth = this.widthAt(this.current.size, dist / dt, pressure);
+    this.liveWidth = this.widthAt(this.current.size, dist * this.cssPerPixel / dt, pressure);
     const point: Point = { x, y, w: this.liveWidth };
     this.current.points.push(point);
     if (this.current.sid) this.sink?.points(this.current.sid, [point]);
@@ -340,7 +354,6 @@ export class DrawingEngine {
     if (stroke.sid) this.bySid.set(stroke.sid, stroke);
     if (this.oneLine) this.usedLine = true;
 
-    this.layerDirty = true;
     this.scheduleRender();
     return true;
   }
@@ -352,7 +365,7 @@ export class DrawingEngine {
     this.current = null;
     this.drawing = false;
     this.usedLine = false;
-    this.layerDirty = true;
+    this.painted = -1;
     this.scheduleRender();
   }
 
@@ -364,7 +377,7 @@ export class DrawingEngine {
       this.redoStack.push(stroke);
     }
     this.usedLine = this.oneLine && this.strokes.length > 0;
-    this.layerDirty = true;
+    this.painted = -1;
     this.scheduleRender();
     return true;
   }
@@ -377,7 +390,6 @@ export class DrawingEngine {
       if (stroke.sid) this.bySid.set(stroke.sid, stroke);
     }
     this.usedLine = this.oneLine && this.strokes.length > 0;
-    this.layerDirty = true;
     this.scheduleRender();
     return true;
   }
@@ -391,7 +403,13 @@ export class DrawingEngine {
   toDataURL(): string {
     // Сбрасываем отложенный кадр: «Сохранить» нажимают между rAF,
     // иначе в PNG может уехать предыдущее состояние.
-    this.render();
+    if (this.raf) {
+      window.cancelAnimationFrame(this.raf);
+      this.raf = 0;
+      this.render();
+    }
+
+    if (this.paper) return this.canvas.toDataURL('image/png');
 
     const temp = document.createElement('canvas');
     temp.width = this.canvas.width;
@@ -405,10 +423,25 @@ export class DrawingEngine {
     return temp.toDataURL('image/png');
   }
 
+  /** Миниатюра для альбома включает только завершённые штрихи. */
+  thumbnail(): string {
+    const { width, height } = this.getSize();
+    const scale = Math.min(1, 240 / Math.max(width, height));
+    const preview = document.createElement('canvas');
+    preview.width = Math.max(1, Math.round(width * scale));
+    preview.height = Math.max(1, Math.round(height * scale));
+    const ctx = preview.getContext('2d');
+    if (!ctx) return '';
+    ctx.scale(preview.width / width, preview.height / height);
+    this.compose(ctx, width, height, null);
+    return preview.toDataURL('image/png');
+  }
+
   // ─── Отрисовка ────────────────────────────────────────────
 
   resize(): void {
-    const rect = this.canvas.getBoundingClientRect();
+    if (this.paper && this.lastSize) return;
+    const rect = this.paper ?? this.canvas.getBoundingClientRect();
     const width = Math.max(1, Math.round(rect.width));
     const height = Math.max(1, Math.round(rect.height));
 
@@ -441,7 +474,7 @@ export class DrawingEngine {
     }
     this.lastSize = { width, height };
 
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = this.paper ? 1 : Math.min(window.devicePixelRatio || 1, 2);
 
     const pixelWidth = Math.round(width * this.dpr);
     const pixelHeight = Math.round(height * this.dpr);
@@ -467,7 +500,7 @@ export class DrawingEngine {
       this.fillMask.width = pixelWidth;
       this.fillMask.height = pixelHeight;
     }
-    this.layerDirty = true;
+    this.painted = -1;
 
     this.render();
   }
@@ -487,45 +520,48 @@ export class DrawingEngine {
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
-
-    // Белый «лист бумаги».
-    ctx.fillStyle = THEME.surface;
-    ctx.fillRect(0, 0, width, height);
-
-    this.drawBase(ctx, width, height);
-
-    // Кэш детских штрихов пересобираем только после их изменения
-    // (commit/undo/redo/clear/resize) — не на каждое движение пальца.
-    if (this.layerDirty) this.renderLayer();
-
-    if (!this.hidden) {
-      ctx.drawImage(this.layer, 0, 0, width, height);
-      if (this.current) this.drawStroke(ctx, this.current);
-    }
-
+    this.compose(ctx, width, height, this.current);
     ctx.restore();
   }
 
-  /** Перерисовать offscreen-слой детских штрихов с нуля. */
-  private renderLayer(): void {
-    const ctx = this.layerCtx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, this.layer.width, this.layer.height);
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-
-    const hasFills = this.strokes.some((stroke) => stroke.tool === 'fill');
-    const { width, height } = this.getSize();
-
-    for (const stroke of this.strokes) {
-      if (stroke.tool === 'fill') {
-        if (!hasFills) continue;
-        this.paintFill(stroke, width, height);
-        continue;
-      }
-      this.drawStroke(ctx, stroke);
+  private compose(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    current: StrokeData | null
+  ): void {
+    if (!this.hidden) {
+      this.renderLayer(width, height);
+      ctx.drawImage(this.layer, 0, 0, width, height);
+      if (current) this.drawStroke(ctx, current);
     }
 
-    this.layerDirty = false;
+    // Бумага и заготовка идут под штрихами даже во время движения ластика.
+    ctx.globalCompositeOperation = 'destination-over';
+    this.drawBase(ctx, width, height);
+    ctx.fillStyle = THEME.surface;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  /** Дорисовываем только новые штрихи. Заливки пересчитываем при смене фона,
+   *  отмене, ресайзе или правке уже нанесённых штрихов в общей комнате. */
+  private renderLayer(width: number, height: number): void {
+    if (this.painted === this.strokes.length) return;
+    const ctx = this.layerCtx;
+    if (this.painted < 0) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, this.layer.width, this.layer.height);
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      this.painted = 0;
+    }
+    for (; this.painted < this.strokes.length; this.painted++) {
+      const stroke = this.strokes[this.painted]!;
+      if (stroke.tool === 'fill') {
+        this.paintFill(stroke, width, height);
+      } else {
+        this.drawStroke(ctx, stroke);
+      }
+    }
   }
 
   /**
@@ -564,18 +600,21 @@ export class DrawingEngine {
     if (!mask) return;
 
     // Маска региона → цвет штриха → на слой (в пикселях устройства).
-    const region = this.fillMaskCtx.createImageData(pw, ph);
     const color = hexToRgb(stroke.color);
-    const out = region.data;
+    // Снимок композита больше не нужен, используем его же байты под маску.
+    const out = image.data;
     for (let i = 0; i < mask.length; i++) {
-      if (!mask[i]) continue;
       const j = i * 4;
+      if (!mask[i]) {
+        out[j + 3] = 0;
+        continue;
+      }
       out[j] = color[0];
       out[j + 1] = color[1];
       out[j + 2] = color[2];
       out[j + 3] = 255;
     }
-    this.fillMaskCtx.putImageData(region, 0, 0);
+    this.fillMaskCtx.putImageData(image, 0, 0);
 
     const ctx = this.layerCtx;
     ctx.save();
@@ -648,8 +687,10 @@ export class DrawingEngine {
 
     ctx.save();
     ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
-    ctx.strokeStyle = stroke.color;
-    ctx.fillStyle = stroke.color;
+    const rainbow = stroke.tool === 'brush' && stroke.color === 'rainbow';
+    const hueStep = this.paper ? 720 / Math.min(this.paper.width, this.paper.height) : 1;
+    let hue = -16;
+    ctx.strokeStyle = ctx.fillStyle = rainbow ? rainbowColor(hue) : stroke.color;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
@@ -679,6 +720,23 @@ export class DrawingEngine {
       const endX = i === points.length - 1 ? point.x : (point.x + points[i + 1]!.x) / 2;
       const endY = i === points.length - 1 ? point.y : (point.y + points[i + 1]!.y) / 2;
 
+      if (rainbow) {
+        // Цвет зависит от пройденного пути на листе, а не от частоты событий.
+        // Даже редкие точки при быстром взмахе соединяем плавным переходом.
+        const delta = Math.hypot(endX - startX, endY - startY) * hueStep;
+        if (delta > 10) {
+          const gradient = ctx.createLinearGradient(startX, startY, endX, endY);
+          const steps = Math.min(48, Math.ceil(delta / 30));
+          for (let j = 0; j <= steps; j++) {
+            gradient.addColorStop(j / steps, rainbowColor(hue + delta * j / steps));
+          }
+          ctx.strokeStyle = gradient;
+        } else {
+          ctx.strokeStyle = rainbowColor(hue + delta / 2);
+        }
+        hue += delta;
+      }
+
       // Толщина берётся в контрольной точке сегмента — там проходит кривая.
       ctx.lineWidth = widthOf(point);
       ctx.beginPath();
@@ -698,6 +756,10 @@ export class DrawingEngine {
 
 /** Точки для курсора-лапки. */
 export type { Point };
+
+function rainbowColor(hue: number): string {
+  return `hsl(${hue}, 88%, 49%)`;
+}
 
 // ─── Заливка: flood fill по композиту ────────────────────────
 
@@ -749,17 +811,18 @@ function floodFillMask(
     while (xl > 0 && !mask[y * width + xl - 1] && matches((y * width + xl - 1) * 4)) xl--;
     while (xr < width - 1 && !mask[y * width + xr + 1] && matches((y * width + xr + 1) * 4)) xr++;
 
-    for (let x = xl; x <= xr; x++) mask[y * width + x] = 1;
+    mask.fill(1, y * width + xl, y * width + xr + 1);
 
-    // Смотрим строки сверху и снизу — туда, где цвет ещё «наш».
-    for (let x = xl; x <= xr; x++) {
-      if (y > 0) {
-        const up = (y - 1) * width + x;
-        if (!mask[up] && matches(up * 4)) stack.push(up);
-      }
-      if (y < height - 1) {
-        const down = (y + 1) * width + x;
-        if (!mask[down] && matches(down * 4)) stack.push(down);
+    // В соседних строках кладём в стек по одному началу отрезка. Иначе
+    // заливка пустого листа накапливает в стеке почти все пиксели холста.
+    for (let row = y - 1; row <= y + 1; row += 2) {
+      if (row < 0 || row >= height) continue;
+      let inRun = false;
+      for (let x = xl; x <= xr; x++) {
+        const index = row * width + x;
+        const inside = !mask[index] && matches(index * 4);
+        if (inside && !inRun) stack.push(index);
+        inRun = inside;
       }
     }
   }

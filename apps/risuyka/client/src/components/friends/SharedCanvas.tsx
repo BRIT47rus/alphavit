@@ -41,7 +41,7 @@ const SharedCanvas = forwardRef<SharedCanvasHandle, SharedCanvasProps>(function 
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<DrawingEngine | null>(null);
-  const drawingRef = useRef(false);
+  const pointer = useRef<number | null>(null);
   const localSeq = useRef(0);
 
   const cursor = useMemo(() => {
@@ -81,6 +81,7 @@ const SharedCanvas = forwardRef<SharedCanvasHandle, SharedCanvasProps>(function 
 
     return () => {
       observer.disconnect();
+      pointer.current = null;
       engine.destroy();
       engineRef.current = null;
     };
@@ -143,7 +144,7 @@ const SharedCanvas = forwardRef<SharedCanvasHandle, SharedCanvasProps>(function 
     if (!canDraw) return;
     const engine = engineRef.current;
     if (!engine) return;
-    if (drawingRef.current) return;
+    if (pointer.current !== null) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
 
     event.preventDefault();
@@ -156,7 +157,7 @@ const SharedCanvas = forwardRef<SharedCanvasHandle, SharedCanvasProps>(function 
 
     if (!engine.begin(x, y, tool, color, size, pressure, undefined, sid)) return;
 
-    drawingRef.current = true;
+    pointer.current = event.pointerId;
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
@@ -166,7 +167,7 @@ const SharedCanvas = forwardRef<SharedCanvasHandle, SharedCanvasProps>(function 
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current;
-    if (!engine || !drawingRef.current) return;
+    if (!engine || pointer.current !== event.pointerId) return;
 
     const rect = event.currentTarget.getBoundingClientRect();
     const samples = event.nativeEvent.getCoalescedEvents?.() ?? [];
@@ -180,8 +181,8 @@ const SharedCanvas = forwardRef<SharedCanvasHandle, SharedCanvasProps>(function 
   };
 
   const finishStroke = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawingRef.current) return;
-    drawingRef.current = false;
+    if (pointer.current !== event.pointerId) return;
+    pointer.current = null;
     engineRef.current?.end();
     try {
       event.currentTarget.releasePointerCapture(event.pointerId);
@@ -199,6 +200,7 @@ const SharedCanvas = forwardRef<SharedCanvasHandle, SharedCanvasProps>(function 
       onPointerMove={handlePointerMove}
       onPointerUp={finishStroke}
       onPointerCancel={finishStroke}
+      onLostPointerCapture={finishStroke}
       role="img"
       aria-label="Общий холст для рисования"
     />

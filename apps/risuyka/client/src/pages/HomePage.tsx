@@ -1,10 +1,13 @@
 /**
- * Главный экран — выбор одного из шести офлайн-режимов.
+ * Мастерская, шесть одиночных игр и комнаты друзей.
  */
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AdSlot from '../components/UI/AdSlot';
+import StudioBanner from '../components/UI/StudioBanner';
+import GameArt from '../components/UI/GameArt';
+import '../styles/drawingHome.css';
 import Logo from '../components/UI/Logo';
 import type { GameModeId } from '../types';
 import { loadProgress, resetProgress } from '../utils/storage';
@@ -13,7 +16,6 @@ import { RTB_BLOCK_LEFT, RTB_BLOCK_RIGHT } from '../utils/ads';
 
 interface ModeInfo {
   id: GameModeId;
-  emoji: string;
   title: string;
   description: string;
   tint: string;
@@ -23,49 +25,43 @@ interface ModeInfo {
 const MODES: ModeInfo[] = [
   {
     id: 'kitten',
-    emoji: '🎨',
     title: 'Котёнок рисует',
-    description: 'Котёнок рисует предмет — угадай, что это. Чем быстрее, тем больше звёзд!',
+    description: 'Угадай, что рисует котёнок, пока он не закончил.',
     tint: 'card-tint-blue',
     age: '2–7 лет',
   },
   {
     id: 'crocodile',
-    emoji: '👨‍👩‍👧',
     title: 'Семейный Крокодил',
-    description: 'Передай устройство: один рисует, другой угадывает вслух.',
+    description: 'Один рисует, остальные угадывают вслух.',
     tint: 'card-tint-green',
     age: 'Для всей семьи',
   },
   {
     id: 'one-line',
-    emoji: '✍️',
     title: 'Одной линией',
-    description: 'Нарисуй слово одним росчерком, не отрывая палец от экрана!',
+    description: 'Нарисуй предмет, не отрывая палец от экрана.',
     tint: 'card-tint-orange',
-    age: 'Весёлый челлендж',
+    age: 'На ловкость',
   },
   {
     id: 'invisible',
-    emoji: '🫥',
     title: 'Невидимые чернила',
-    description: 'Рисуй вслепую — видны только лапки Котёнка. Потом рисунок проявится!',
+    description: 'Иди по следам лапок и прояви свой рисунок.',
     tint: 'card-tint-purple',
-    age: 'Максимум смеха',
+    age: 'На память',
   },
   {
     id: 'complete',
-    emoji: '🖍️',
     title: 'Дорисуй за Котёнком',
-    description: 'Котёнок нарисовал заготовку — преврати её в рыбу, ёлку или мяч!',
+    description: 'Преврати набросок в рыбку, ёлку или мяч.',
     tint: 'card-tint-pink',
     age: 'Творчество',
   },
   {
     id: 'cards',
-    emoji: '🔍',
     title: 'Угадай по 3 деталям',
-    description: 'Рисунок спрятан за 9 карточками. Открывай по одной и угадывай!',
+    description: 'Открывай окошки и угадывай, что за ними.',
     tint: 'card-tint-blue',
     age: '5–7 лет',
   },
@@ -88,101 +84,72 @@ export default function HomePage() {
         <AdSlot blockId={RTB_BLOCK_LEFT} variant="skyscraper" className="hidden xl:block" />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-          <div className="mx-auto flex w-full max-w-5xl flex-col items-center px-1 pb-4 pt-2 sm:pt-4">
-            {/* Шапка: логотип + фраза справа от него (без кота) */}
-            <header className="mb-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-              <Logo size="lg" />
-              <p className="max-w-[260px] rounded-2xl border-[3px] border-border-warm bg-white px-4 py-2 text-center text-sm font-bold text-text-primary shadow-sm sm:text-base">
-                Рисуй, угадывай и фантазируй!
-              </p>
-            </header>
-
-        {/* Статистика */}
-        <div className="mb-6 grid w-full max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="stat-chip">
-            <span className="text-2xl" aria-hidden="true">⭐</span>
-            <span className="stat-value">{progress.stars}</span>
-            <span className="stat-label">звёзд</span>
-          </div>
-          <div className="stat-chip">
-            <span className="text-2xl" aria-hidden="true">🎯</span>
-            <span className="stat-value">{progress.guessed}</span>
-            <span className="stat-label">угадано</span>
-          </div>
-          <div className="stat-chip">
-            <span className="text-2xl" aria-hidden="true">🔥</span>
-            <span className="stat-value">{progress.bestStreak}</span>
-            <span className="stat-label">серия</span>
-          </div>
-          <div className="stat-chip">
-            <span className="text-2xl" aria-hidden="true">🐊</span>
-            <span className="stat-value">{progress.crocodileScore}</span>
-            <span className="stat-label">в Крокодиле</span>
-          </div>
-        </div>
-
-        {/* Режимы */}
-        <h2 className="mb-3 self-start text-xl font-bold text-text-primary sm:self-center">
-          Выбери игру
-        </h2>
-
-        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {MODES.map((mode) => (
-            <Link
-              key={mode.id}
-              to={`/play/${mode.id}`}
-              className={`${mode.tint} group flex flex-col gap-2 no-underline transition-transform hover:-translate-y-1`}
-              aria-label={`${mode.title}. ${mode.description}`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-4xl" aria-hidden="true">
-                  {mode.emoji}
-                </span>
-                <span className="badge-bukvosha shrink-0">{mode.age}</span>
+          <div className="drawing-home">
+            <header className="home-heading">
+              <Logo size="md" />
+              <div className="home-stats">
+                <div className="stat-chip">
+                  <span className="text-2xl" aria-hidden="true">⭐</span>
+                  <span className="stat-value">{progress.stars}</span>
+                  <span className="stat-label">звёзд</span>
+                </div>
+                <div className="stat-chip">
+                  <span className="text-2xl" aria-hidden="true">🎯</span>
+                  <span className="stat-value">{progress.guessed}</span>
+                  <span className="stat-label">угадано</span>
+                </div>
+                <div className="stat-chip">
+                  <span className="text-2xl" aria-hidden="true">🔥</span>
+                  <span className="stat-value">{progress.bestStreak}</span>
+                  <span className="stat-label">серия</span>
+                </div>
+                <div className="stat-chip">
+                  <span className="text-2xl" aria-hidden="true">🐊</span>
+                  <span className="stat-value">{progress.crocodileScore}</span>
+                  <span className="stat-label">в Крокодиле</span>
+                </div>
               </div>
+            </header>
+            <StudioBanner />
 
-              <h3 className="text-lg font-bold text-text-primary">{mode.title}</h3>
-              <p className="text-sm font-medium leading-snug text-text-secondary">
-                {mode.description}
-              </p>
+            <div className="home-modes">
+              <h2 className="font-black">Игры</h2>
+              <Link to="/friends" className="home-friends" aria-label="Играть с друзьями, до 4 человек">
+                <span aria-hidden="true">👫</span> Играть с друзьями
+                <span className="hidden text-sm font-bold sm:inline">до 4 человек</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
 
-              <span className="mt-auto inline-flex items-center gap-1 text-sm font-bold text-accent-blueDark">
-                Играть <span aria-hidden="true">→</span>
-              </span>
-            </Link>
-          ))}
-        </div>
+            <div className="home-games">
+              {MODES.map((mode) => (
+                <Link
+                  key={mode.id}
+                  to={`/play/${mode.id}`}
+                  className={`home-game ${mode.tint}`}
+                  aria-label={`${mode.title}. ${mode.description}`}
+                >
+                  <GameArt mode={mode.id} />
+                  <div className="min-w-0">
+                    <span className="game-age">{mode.age}</span>
+                    <h3>{mode.title}</h3>
+                    <p>{mode.description}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
 
-        {/* Совместная игра: отличается от одиночных режимов — вынесена отдельно */}
-        <Link
-          to="/friends"
-          className="card-bukvosha card-tint-purple mt-3 flex w-full items-center gap-3 no-underline transition-transform hover:-translate-y-1"
-          aria-label="Играть с друзьями. Рисовалка и Крокодил по ссылке, до 4 человек."
-        >
-          <span className="text-4xl" aria-hidden="true">👫</span>
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="text-lg font-bold text-text-primary">Играть с друзьями</span>
-              <span className="badge-bukvosha shrink-0 !bg-accent-purple/20">до 4 друзей</span>
-            </span>
-            <span className="mt-0.5 block text-sm font-medium leading-snug text-text-secondary">
-              Создай комнату и отправь ссылку: рисуйте вместе или играйте в «Крокодила» с чатом.
-            </span>
-          </span>
-          <span className="text-xl font-bold text-accent-blueDark" aria-hidden="true">→</span>
-        </Link>
+            <p className="mt-5 text-center text-sm font-bold text-text-secondary">
+              В мастерской рисунки остаются на устройстве. Для игры с друзьями нужна ссылка на комнату.
+            </p>
 
-        <p className="mt-6 max-w-2xl text-center text-sm font-medium text-text-muted">
-          🛡️ Без интернета, чатов и чужих людей. Только вы, Котёнок и рисунки.
-        </p>
-
-        <button
-          type="button"
-          onClick={() => setAskReset(true)}
-          className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-sm font-bold text-text-muted underline decoration-2 underline-offset-4 transition-colors hover:text-text-secondary"
-        >
-          🧹 Сбросить прогресс
-        </button>
+            <button
+              type="button"
+              onClick={() => setAskReset(true)}
+              className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-sm font-bold text-text-muted underline decoration-2 underline-offset-4 transition-colors hover:text-text-secondary"
+            >
+              🧹 Сбросить прогресс
+            </button>
           </div>
         </div>
 

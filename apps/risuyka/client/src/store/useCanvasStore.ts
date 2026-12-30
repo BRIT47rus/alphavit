@@ -23,7 +23,7 @@ export const useCanvasStore = create<CanvasState>((set) => ({
   size: BRUSH_DEFAULT_SIZE,
   stamp: DEFAULT_STAMP,
   setTool: (tool) => set({ tool }),
-  setColor: (color) => set({ color }),
+  setColor: (color) => set(({ tool }) => ({ color, tool: tool === 'eraser' ? 'brush' : tool })),
   setSize: (size) => set({ size }),
   setStamp: (stamp) => set({ stamp }),
 }));
