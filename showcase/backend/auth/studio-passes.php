@@ -40,6 +40,38 @@ function studio_passes_list(PDO $db, ?int $id, ?int $before = null): array
     return ['items'=>$items, 'more'=>count($rows) > 20, 'deviceLimit'=>MAX_DEVICES_PER_CODE, 'now'=>time()];
 }
 
+// The caller owns the transaction. A claim and the resulting gift must commit
+// together. Both manual and redeemed gifts serialize on the same family row.
+function studio_passes_apply(PDO $db, int $id, ?int $admin, string $action, int $days, ?int $revision): int
+{
+    if (!$db->inTransaction()) throw new LogicException('A gift requires a transaction');
+    if (!in_array($action, ['grant','revoke','promo'], true)
+        || ($action === 'revoke' ? $days !== 0 : $days < 1 || $days > 365)) throw new StudioError('invalid', 400);
+    $lock = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+    if (!studio_query($db, 'SELECT id FROM bukwosha_auth_users WHERE id=?' . $lock, [$id])->fetchColumn()) {
+        throw new StudioError('missing', 404);
+    }
+    $record = studio_passes_list($db, $id);
+    $old = $record['items'][0];
+    $now = $record['now'];
+    $existing = $old['giftUntil'] > $now;
+    if (($action !== 'promo' && $revision !== $old['revision']) || ($action === 'revoke' && !$existing)) {
+        throw new StudioError('conflict', 409);
+    }
+    $operation = $action === 'grant' && $existing ? 'extend' : $action;
+    $from = $until = 0;
+    if ($action !== 'revoke') {
+        $from = $existing ? $old['giftFrom'] : max($now, $old['paidUntil']);
+        $until = max($now, $old['paidUntil'], $old['giftUntil']) + $days * 86400;
+        if ($until >= 3786912000) throw new StudioError('lifetime', 409);
+    }
+    // A single append is both the audit entry and the new effective revision.
+    studio_query($db, 'INSERT INTO bukwosha_studio_passes
+        (user_id,revision,admin_id,operation,gift_days,starts_at,ends_at,issued_at) VALUES (?,?,?,?,?,?,?,?)',
+        [$id,$old['revision']+1,$admin,$operation,$days,$from,$until,$now]);
+    return $until;
+}
+
 function studio_passes_dispatch(PDO $db, int $user, array $request, array $config): array
 {
     if (!studio_admin($config, $user)
@@ -73,27 +105,7 @@ function studio_passes_dispatch(PDO $db, int $user, array $request, array $confi
 
     $db->beginTransaction();
     try {
-        $lock = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
-        if (!studio_query($db, 'SELECT id FROM bukwosha_auth_users WHERE id=?' . $lock, [$id])->fetchColumn()) {
-            throw new StudioError('missing', 404);
-        }
-        $record = studio_passes_list($db, $id);
-        $old = $record['items'][0];
-        $now = $record['now'];
-        $existing = $old['giftUntil'] > $now;
-        if ($revision !== $old['revision'] || (!$grant && !$existing)) throw new StudioError('conflict', 409);
-
-        $operation = $grant ? ($existing ? 'extend' : 'grant') : 'revoke';
-        $from = $until = 0;
-        if ($grant) {
-            $from = $existing ? $old['giftFrom'] : max($now, $old['paidUntil']);
-            $until = max($now, $old['paidUntil'], $old['giftUntil']) + $days * 86400;
-            if ($until >= 3786912000) throw new StudioError('lifetime', 409);
-        }
-        // A single append is both the audit entry and the new effective revision.
-        studio_query($db, 'INSERT INTO bukwosha_studio_passes
-            (user_id,revision,admin_id,operation,gift_days,starts_at,ends_at,issued_at) VALUES (?,?,?,?,?,?,?,?)',
-            [$id,$revision+1,$user,$operation,$days,$from,$until,$now]);
+        studio_passes_apply($db, $id, $user, $grant ? 'grant' : 'revoke', $days, $revision);
         $result = studio_passes_list($db, $id);
         $db->commit();
         return $result;

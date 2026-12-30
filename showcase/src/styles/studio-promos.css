@@ -1,0 +1,27 @@
+#promos [data-promo-status]:empty, #promos [data-promo-copied]:empty { display: none; }
+#promos [data-promo-status] { padding: 12px 16px; background: var(--sun); border-radius: var(--radius-md); font-weight: 800; }
+#promos [data-promo-start] { max-width: 580px; margin: 24px auto; }
+.promo-grid { display: grid; grid-template-columns: 1.1fr 1fr; align-items: start; gap: 16px; }
+.promo-grid fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.promo-grid legend { font-size: 1.25rem; font-weight: 900; }
+.promo-grid label { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; margin-top: 12px; font-weight: 800; }
+.promo-grid input { margin-top: 4px; }
+.promo-grid input:disabled { color: var(--muted); background: var(--sky); }
+.promo-grid small { display: block; margin-top: 5px; font-size: .92rem; color: var(--muted); }
+.promo-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 14px; }
+.promo-grid [data-promo-create] { margin-top: 16px; }
+.promo-grid [data-promo-issued] { margin-top: 16px; padding: 16px; border-radius: var(--radius-md); background: var(--mint); }
+.promo-grid [data-promo-issued] p { margin: 8px 0; }
+.promo-grid [data-promo-code] { display: block; background: var(--bg-card); padding: 12px; border-radius: var(--radius-sm); font: 700 1.05rem/1.5 monospace; overflow-wrap: anywhere; user-select: all; }
+.promo-grid article { padding: 16px 0; border-top: 1px solid var(--line); }
+.promo-grid article .st-row { margin-top: 12px; }
+.promo-grid article button { margin-left: auto; color: var(--accent-red-dark); }
+.promo-count { background: var(--mint); color: var(--paper-teal); padding: 4px 10px; border-radius: var(--radius-round); }
+.promo-grid summary { min-height: 44px; padding: 12px; font-weight: 800; cursor: pointer; background: var(--sky); border-radius: var(--radius-md); }
+@media (max-width: 860px) {
+  .promo-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 420px) {
+  .promo-pair { grid-template-columns: minmax(0,1fr); }
+  .promo-grid button { width: 100%; }
+}

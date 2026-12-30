@@ -41,7 +41,7 @@ function family_plus(PDO $db, int $user, string $action, string $device, ?string
 // A valid payment always keeps its own device checks, even if the dates overlap.
 function family_site_gift(PDO $db, int $user, array $paid): array
 {
-    if (!empty($paid['active']) || isset($paid['error'])) return $paid;
+    if (isset($paid['error'])) return $paid;
     try {
         $statement = $db->prepare('SELECT starts_at, ends_at FROM bukwosha_studio_passes
             WHERE user_id=? ORDER BY revision DESC LIMIT 1');
@@ -53,6 +53,12 @@ function family_site_gift(PDO $db, int $user, array $paid): array
         throw $e;
     }
     $now = time();
+    if (!empty($paid['active'])) {
+        $until = (int)($row['ends_at'] ?? 0) * 1000;
+        // A promised gift must not lift the device limit or move the paid expiry.
+        return $until > max($now * 1000, (int)($paid['expiresAt'] ?? 0))
+            ? $paid + ['giftScheduled'=>true, 'giftExpiresAt'=>$until] : $paid;
+    }
     if (!$row || (int)$row['starts_at'] > $now || (int)$row['ends_at'] <= $now) return $paid;
     $expires = (int)$row['ends_at'] * 1000;
     return ['active'=>true, 'device'=>'enabled', 'expiresAt'=>$expires,

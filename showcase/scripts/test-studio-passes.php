@@ -82,6 +82,9 @@ check_pass(array_column($log,'action') === ['revoke','extend','grant'] &&
     array_column($log,'admin') === [1,1,1] && array_column($log,'days') === [0,2,7], 'audit');
 $afterPaid = $call(['id'=>3]+$grant)['items'][0];
 check_pass($afterPaid['giftFrom'] === $paidUntil && $afterPaid['giftUntil'] === $paidUntil+7*86400, 'scheduled');
+$scheduled = $load(3);
+check_pass($scheduled['giftScheduled'] && $scheduled['giftExpiresAt'] === $afterPaid['giftUntil']*1000
+    && $scheduled['expiresAt'] === $paidUntil*1000 && empty($scheduled['giftActive']), 'pending gift is separate from active payment');
 check_pass($load(3)['device'] === 'limit' && !family_site_gift($db,3,['active'=>false])['active'], 'paid slots preserved');
 $call(['id'=>3,'revision'=>1]+$revoke);
 check_pass($load(3)['device'] === 'limit', 'revocation keeps subscription');
