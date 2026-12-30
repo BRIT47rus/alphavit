@@ -13,7 +13,7 @@
  * Запуск: npm run build (из папки showcase/)
  */
 import { createRequire } from 'node:module';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -2189,17 +2189,24 @@ const INDEXED = PAGES.filter((p) => !p.url.startsWith('/play/') && !CONSOLIDATED
 
 /* Честный lastmod: дата последнего коммита исходника страницы. Датa сборки у всех
    URL одинаковая и роботы перестают воспринимать поле как сигнал (2026-12-01).
-   Для сгенерированных разделов берём дату коммита их data-модуля; если git не
-   отвечает (shallow clone без истории файла) - fallback на дату сборки. */
+   Для сгенерированных разделов берём последнюю дату их исходников.
+   Если история недоступна, пропускаем дату, не подставляя день сборки. */
 const REPO = path.resolve(SHOWCASE, '..');
 const gitLastmodCache = new Map();
 const gitLastmod = (rel) => {
   if (!gitLastmodCache.has(rel)) {
     let d = null;
-    try {
-      d = execSync(`git log -1 --format=%cs -- "${rel}"`, { cwd: REPO, timeout: 10000, encoding: 'utf8' }).trim() || null;
-    } catch {
-      d = null;
+    // Один временный сбой git не должен убирать даты у всей группы листов.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        d = execFileSync('git', ['log', '-1', '--format=%cs', '--', rel], {
+          cwd: REPO, timeout: 10000, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+        }).trim() || null;
+        break;
+      } catch (error) {
+        if (error.code === 'ENOENT') break;
+        if (attempt === 1) console.warn(`WARN: не удалось получить lastmod для ${rel}`);
+      }
     }
     gitLastmodCache.set(rel, d);
   }
