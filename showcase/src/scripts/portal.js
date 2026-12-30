@@ -416,6 +416,7 @@ function mountShowcase(banner){
     updateWeek();
   }
   window.addEventListener('pageshow',checkVisit);
+  document.addEventListener('lesson:restored',checkVisit);
   window.addEventListener('storage',checkVisit);
   window.addEventListener('focus',checkVisit);
   document.querySelector('[data-start-picker]')?.addEventListener('click',()=>personalize());

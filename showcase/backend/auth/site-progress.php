@@ -17,8 +17,8 @@ try {
     $revision = $request['revision'] ?? null;
     $data = $request['data'] ?? null;
     $format = $request['format'] ?? 1;
-    if (!in_array($format, [1, 2, 3], true)) auth_json(400, ['error' => 'format']);
-    if (is_array($data) && $format < 3 && is_int($revision) && $revision > 0) {
+    if (!in_array($format, [1, 2, 3, 4], true)) auth_json(400, ['error' => 'format']);
+    if (is_array($data) && $format < 4 && is_int($revision) && $revision > 0) {
         $data = site_merge_legacy($data, (array) site_read($db, $user)['data'], $format);
     }
     $json = site_encode($data);

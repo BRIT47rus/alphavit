@@ -47,6 +47,21 @@ $weekSave = ['bukwosha_weekplan_3'=>json_encode($week)];
 check_case(site_encode($weekSave) !== null, 'valid weekly plan');
 check_case(site_merge_legacy([], $snapshot+$weekSave, 2) === $weekSave, 'v2 cannot wipe the weekly plan');
 check_case(site_merge_legacy([], $snapshot+$weekSave, 3) === [], 'v3 can clear a plan');
+$routes = ['bukwosha_route'=>'[0,0,0,0]', 'bukwosha_route_1'=>'[3,1,1,1]',
+    'bukwosha_route_2'=>'[4,2,2,5]', 'bukwosha_route_3'=>'[8,2,2,7]'];
+check_case(site_encode($routes) !== null, 'four separate route summaries');
+foreach ([1, 2, 3] as $legacy) {
+    check_case(site_merge_legacy([], $routes, $legacy) === $routes, 'old client keeps every route');
+}
+check_case(site_merge_legacy([], $routes, 4) === [], 'v4 recognises routes');
+foreach (['[0,0,0,0,0]','[1,2,1,0]','[9,0,0,0]','[4,-1,1,0]','[1,0,1,4]','[8,3,1,7]',
+    '[4,0,3,0]','[4,2,0,0]','[4,0,0,1]','[4,1,2,8]','[2,0,1,-1]','[2,0,true,0]','[1.0,0,0,0]',
+    '{"0":0,"1":0,"2":0,"3":0}','{"age":"4-5"}','[1,1,"child",1]','["/page/",0,1,0]'] as $bad) {
+    check_case(site_encode(['bukwosha_route_2'=>$bad]) === null, 'invalid route rejected');
+}
+check_case(site_encode(['bukwosha_route_4'=>'[1,1,1,1]'])===null, 'route slot outside family');
+check_case(site_save($db, 2, 0, site_encode($routes)), 'save routes');
+check_case((array) site_read($db, 2)['data'] === $routes, 'read exact route codes');
 foreach ([
   ['start'=>'2026-02-29'],['start'=>'2026-13-01'],['history'=>['2026-12-30']],
   ['history'=>['2026-12-01','2026-12-01']],['history'=>['2026-12-02','2026-12-01']],
@@ -76,7 +91,7 @@ check_case(site_encode(['bukwosha_daily'=>'{"days":{},"email":"test@example.com"
 check_case(site_encode(['bukwosha_treker'=>'invalid']) === null, 'malformed record');
 check_case(site_save($db, 1, 0, $json), 'first save');
 check_case(!site_save($db, 1, 0, '{}'), 'concurrent first save');
-check_case(site_read($db, 2)['revision'] === 0, 'isolated owners');
+check_case(site_read($db, 2)['revision'] === 1 && (array) site_read($db, 2)['data'] === $routes, 'isolated owners');
 check_case((array) site_read($db, 1)['data'] === $snapshot, 'lossless read');
 check_case(site_save($db, 1, 1, '{}') && !site_save($db, 1, 1, $json), 'stale version rejected');
 check_case(site_read($db, 1)['revision'] === 2, 'revision advanced');

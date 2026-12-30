@@ -129,7 +129,18 @@ test('Подборка по 27 ответам и переходы по закл�
   assert.equal(lessonProgress({...round,step:1,solved:undefined}).index,1);
   assert.equal(lessonProgress(round).complete,true);
   assert.equal(lessonProgress(round).resume,false);
+  localStorage.setItem(key,JSON.stringify({route:6,total:3,step:1,started:true,finished:false,solved:1}));
+  document.dispatchEvent(new window.Event('lesson:restored'));
+  assert.equal($('[data-lesson-start]').hash,'#trainer');
+  assert.equal($('[data-podbor-title]').textContent,'Моё занятие');
+  assert.equal($('[data-podbor-list]').hidden,true);
+  assert.equal($('[data-podbor-form] input:checked'),null);
+  const remoteBefore=localStorage.getItem(key);
+  $('[data-lesson-edit]').click();
+  $('[data-lesson-cancel]').click();
+  assert.equal(localStorage.getItem(key),remoteBefore);
   submit('4-5','some','syl');
+  assert.equal($('[data-podbor-list]').hidden,false);
   follow(steps()[1]);
   assert.equal(location.hash,'#slovo-mak');
   assert.equal(loadLesson().step,1);

@@ -1,5 +1,6 @@
 // Это закладка в занятии. Отметки об успехах остаются в самих играх.
 import {currentProfile,profile,read,write} from '/kot/src/book.js';
+import {routeId,routeSteps,routeTuple} from './lesson-route.js';
 
 export const lessonKey='bukwosha_lesson';
 const letters={icon:'🔤',action:'К буквам',title:'Буквы с котёнком',hint:'Послушайте и найдите букву на карточке.',url:'/skazki/moya-kniga/?level=letters'};
@@ -9,21 +10,16 @@ const garden={icon:'🌺',action:'В сад',title:'Мак для Пуши',hint
 const seed={icon:'🌱',action:'К сказке',title:'Пуша и маленькое семечко',hint:'Послушайте сказку и помогите ростку.',url:'/poleznoe/pusha-i-semechko/#star-story'};
 const fish={icon:'🐟',action:'К сказке',title:'Как рыбка искала маму',hint:'Помогите рыбке собрать слово МАМА.',url:'/poleznoe/rybka-ishchet-mamu/#star-story'};
 
-// Из хранилища берём только ответы и позицию. Все адреса заданы здесь.
+const activities={letters,words,join,garden,seed,fish};
+// На другом устройстве достаточно варианта маршрута. Все адреса заданы здесь.
 export function stepsFor(data){
-  if(!['2-3','4-5','6-7'].includes(data?.age)||!['no','some','all'].includes(data.letters)
-    ||!['no','syl','words'].includes(data.reads))return [];
-  const tiny=data.age==='2-3';
-  if(data.reads==='words')return tiny?[words,seed]:[garden,words,seed];
-  if(data.reads==='syl')return tiny?[garden,seed]:[join,garden,seed];
-  if(data.letters==='all')return tiny?[join,fish]:[letters,join,fish];
-  if(data.letters==='some')return tiny?[letters,seed]:[letters,garden,seed];
-  return tiny?[letters,seed]:[letters,join,seed];
+  return routeSteps(data).map(id=>activities[id]);
 }
 
 export function loadLesson(){
   if(currentProfile()!==profile)return null;
   const data=read(lessonKey,null);
+  if(data?.route!==undefined&&(!routeTuple(data)||data.age!==undefined))return null;
   const total=stepsFor(data).length;
   if(!total||data.total!==total||!Number.isInteger(data.step)||data.step<0||data.step>=total
     ||typeof data.started!=='boolean'||typeof data.finished!=='boolean')return null;
@@ -32,8 +28,12 @@ export function loadLesson(){
 
 export function remember(data){
   if(currentProfile()!==profile)return false;
+  const previous=loadLesson();
   write(lessonKey,data);
-  return JSON.stringify(loadLesson())===JSON.stringify(data);
+  const next=JSON.stringify(data);
+  if(JSON.stringify(loadLesson())!==next)return false;
+  if(JSON.stringify(previous)!==next)document.dispatchEvent(new window.Event('lesson:changed'));
+  return true;
 }
 
 // Номер шага остаётся единственной характеристикой задания в Метрике.
@@ -79,6 +79,7 @@ export function solvedTask(kind){
   if(previous===solved||!remember({...data,solved}))return;
   goal(solvedGoals[data.step]);
   if(solved===(1<<data.total)-1)goal('lesson_complete');
+  return true;
 }
 
 // Маркер отличает запуск из занятия от обычного посещения той же страницы.
@@ -96,7 +97,7 @@ export function bookmark(link,data,index,fromPicker=false){
     }
     // Заново читаем закладку — за время игры могли появиться новые отметки.
     const saved=loadLesson();
-    if(!saved||saved.age!==data.age||saved.letters!==data.letters||saved.reads!==data.reads){
+    if(!saved||routeId(saved)!==routeId(data)){
       link.href='/podbor/#lesson';
       return;
     }

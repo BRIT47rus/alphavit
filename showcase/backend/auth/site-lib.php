@@ -52,12 +52,27 @@ function site_plan(mixed $plan): bool
     return true;
 }
 
+// Only the sequence of tasks and its bookmark, never the age quiz.
+// Wire order matches lesson-route.js and is stable across releases.
+function site_route(string $raw): bool
+{
+    $tuple = json_decode($raw, false, 3);
+    if (!is_array($tuple) || count($tuple) !== 4) return false;
+    foreach ($tuple as $item) if (!is_int($item)) return false;
+    [$route, $step, $state, $solved] = $tuple;
+    if ($route < 0 || $route > 8 || $state < 0 || $state > 2) return false;
+    $total = $route < 4 ? 2 : 3;
+    if ($step < 0 || $step >= $total || $solved < 0 || $solved >= (1 << $total)) return false;
+    return ($state !== 0 || ($step === 0 && $solved === 0)) && json_encode($tuple) === $raw;
+}
+
 // Older tabs must never erase records introduced in later site versions.
 function site_merge_legacy(array $request, array $current, int $format = 1): array
 {
     foreach ($current as $key => $raw) {
         if (($format < 2 && preg_match('/^(?:petFav|shelf|resume|bukwosha_goal)(?:_[123])?$/D', $key))
-            || ($format < 3 && preg_match('/^bukwosha_weekplan(?:_[123])?$/D', $key))) $request[$key] = $raw;
+            || ($format < 3 && preg_match('/^bukwosha_weekplan(?:_[123])?$/D', $key))
+            || ($format < 4 && preg_match('/^bukwosha_route(?:_[123])?$/D', $key))) $request[$key] = $raw;
     }
     return $request;
 }
@@ -83,6 +98,10 @@ function site_encode(mixed $data): ?string
     if (!is_array($data)) return null;
     foreach ($data as $name => $raw) {
         if (!is_string($raw)) return null;
+        if (preg_match('/^bukwosha_route(?:_[123])?$/D', (string) $name)) {
+            if (!site_route($raw)) return null;
+            continue;
+        }
         if (preg_match('/^(petFav|shelf|resume|bukwosha_goal|bukwosha_weekplan)(?:_[123])?$/D', (string) $name, $match)) {
             if (!site_extra($match[1], json_decode($raw, true, 5))) return null;
             continue;

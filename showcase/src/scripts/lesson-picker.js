@@ -29,7 +29,11 @@ function show(data,saved){
   const {steps,done,count,complete,resume,index}=lessonProgress(data);
   const action=resume?'Продолжить':data.finished||complete?'Ещё раз':'Начать';
   const age=document.createElement('span');
-  age.textContent='· '+data.age.replace('-','–')+(data.age==='2-3'?' года':' лет');
+  if(data.age)age.textContent='· '+data.age.replace('-','–')+(data.age==='2-3'?' года':' лет');
+  else age.textContent='· Из кабинета';
+  for(const node of panel.parentElement.querySelectorAll('.lesson-plan h3, [data-podbor-text], [data-podbor-list]')){
+    node.hidden=!data.age;
+  }
   const title=complete?'Все шаги выполнены!':data.finished||count?'Выполнено '+count+' из '+steps.length:
     resume?'Шаг '+(index+1)+' из '+steps.length:'Занятие в '+steps.length+' шага';
   $('[data-lesson-summary]').replaceChildren(title+' ',age);
@@ -66,9 +70,15 @@ function show(data,saved){
 
 function restore(data){
   if(!data)return;
-  for(const name of ['age','letters','reads'])form.elements[name].value=data[name];
-  // Дополнительные материалы доступны и при отказе в сохранении закладки.
-  form.dispatchEvent(new CustomEvent('podbor:restore'));
+  if(data.age){
+    for(const name of ['age','letters','reads'])form.elements[name].value=data[name];
+    form.dispatchEvent(new CustomEvent('podbor:restore'));
+  }else{
+    // У маршрута из кабинета нет анкеты. Не подставляем вымышленные ответы.
+    form.reset();
+    $('[data-podbor-title]').textContent='Моё занятие';
+    result.hidden=false;
+  }
   show(data,!!loadLesson());
 }
 
@@ -102,6 +112,7 @@ function refresh(){
   if(!data)offerPractice();
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+document.addEventListener('lesson:restored',refresh);
 window.addEventListener('storage',e=>{
   if(!e.key||e.key==='bukwosha_family'||e.key===lessonKey+suffix)refresh();
   else if(e.key===practiceKey+suffix||e.key===adventureKey+suffix)offerPractice();

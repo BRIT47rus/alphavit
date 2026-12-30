@@ -299,6 +299,7 @@ ASSET_VER['/css/pechat-tiles.css'] = '?v=' + crypto.createHash('sha1').update(ti
 // импортирующих модулей меняется и при обновлении их зависимостей.
 const readingModules = ['reading-plan.js', 'reading-diary.js', 'weekly-recap.js', 'reader.js', 'world.js', 'library.js', 'adventure-plan.js', 'adventure-motion.js', 'adventure.js', 'portal.js', 'home-return.js', 'word-garden.js', 'garden-tale.js', 'garden-visit.js'];
 readingModules.push('kitten.js', 'keepsake-flight.js', 'lesson-picker.js', 'lesson-practice.js', 'lesson-plan.js', 'lesson.js');
+readingModules.push('lesson-route.js', 'family-sync.js');
 readingModules.push('garden-magic.js');
 readingModules.push('public-tales.js');
 readingModules.push('memory-book.js', 'memory-pages.js', 'memory-paper.js', 'memory-pdf.js');

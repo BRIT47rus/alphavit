@@ -53,6 +53,11 @@ test('Воронка занятий учитывает только выполн
   };
   const next=()=>follow(document.querySelector('.lesson-nav a:last-child'));
   const solve=detail=>document.dispatchEvent(new window.CustomEvent('lesson:solved',{detail}));
+  const reports=[];
+  for(const name of ['lesson:attempt','lesson:credited'])document.addEventListener(name,e=>{
+    const root=document.documentElement.dataset;
+    reports.push([e.type,root.lessonTask,root.lessonDone,e.detail]);
+  });
   plan('4-5');
   pick(0);
   await import('../src/scripts/lesson.js');
@@ -62,6 +67,9 @@ test('Воронка занятий учитывает только выполн
   next();solve('ma');solve('ma');
   next();solve('story');solve('story');
   assert.deepEqual(goals(),['lesson_start','lesson_step_1','lesson_step_2','lesson_step_3','lesson_complete']);
+  assert.deepEqual(reports,['letters','join','fish'].flatMap(id=>[
+    ['lesson:attempt',id,undefined,undefined],['lesson:credited',id,'1',undefined]
+  ]));
   next();
   assert(loadLesson().finished);
   sent.length=0;
@@ -77,6 +85,8 @@ test('Воронка занятий учитывает только выполн
   assert.deepEqual(goals(),['lesson_start','lesson_step_3','lesson_resume','lesson_step_1','lesson_step_2','lesson_complete']);
   assert.equal(loadLesson().finished,true);
   assert.equal(loadLesson().solved,7);
+  assert.equal(document.documentElement.dataset.lessonTask,undefined);
+  assert.equal(document.documentElement.dataset.lessonDone,undefined);
   sent.length=0;
   plan('2-3','some','syl');
   pick(0);solve('mak');pick(0);solve('mak');next();
