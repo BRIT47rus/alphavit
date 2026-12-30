@@ -27,7 +27,9 @@ $load=fn(int $id,int $profile=0)=>theatre_dispatch($db,$id,['action'=>'load','pr
 $save=fn($album,$rev=0,$profile=0)=>theatre_dispatch($db,2,['action'=>'save','profile'=>$profile,'revision'=>$rev,'album'=>$album]);
 $signal=fn($event)=>theatre_count($db,['action'=>'count','event'=>$event],$cfg);
 $setup=['action'=>'theatre.setup','confirmed'=>true];
-ensure(trim(file_get_contents(__DIR__.'/../backend/auth/theatre.sql'))===implode("\n\n",THEATRE_SQL),'Manual installation diverged');
+$manualSql=trim(file_get_contents(__DIR__.'/../backend/auth/theatre.sql'));
+$setupSql=implode("\n\n",THEATRE_SQL);
+ensure(str_replace("\r\n","\n",$manualSql)===str_replace("\r\n","\n",$setupSql),'Manual installation diverged');
 ensure(theatre_public($db)===['enabled'=>false] && $studio('load')===['ready'=>false],'Unexpected setup');
 $signal('play');
 fails(503,fn()=>$load(1));
