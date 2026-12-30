@@ -37,7 +37,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.pathname === '/vk-callback/') return;
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (/^\/(?:play|auth|payment)\//.test(url.pathname)) return;
+  if (/^\/(?:play|auth|payment|upravlenie)\//.test(url.pathname)) return;
   if (req.mode === 'navigate') return e.respondWith(htmlNetworkFirst(e, url));
   if (/^\/(css|js)\//.test(url.pathname)) return e.respondWith(staticSwr(e));
   if (url.pathname.startsWith('/img/') || url.pathname.startsWith('/audio/')) {

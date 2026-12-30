@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+  <meta name="referrer" content="origin">
+  <title>Управление сайтом | Буквоша</title>
+  <link rel="icon" href="/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/studio.css">
+</head>
+<body data-studio>
+  <header class="st-header">
+    <div class="st-row st-wrap">
+      <a class="st-brand" href="/"><img src="/img/logo-360.webp" width="45" height="45" alt="">Буквоша</a>
+      <h1>Управление сайтом</h1>
+      <a class="st-back" href="/roditelyam/#login">Семейный кабинет <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="st-wrap">
+    <section class="st-panel st-gate" id="gate" aria-labelledby="gate-title">
+      <img src="/img/mascot/cat-peek-top-book-glasses-8.webp" alt="" width="112" height="112">
+      <h2 id="gate-title">Кабинет администратора</h2>
+      <p id="gate-text" role="status">Проверяем доступ…</p>
+      <noscript>Включите JavaScript, чтобы войти.</noscript>
+      <a class="st-btn st-primary" id="login" href="/roditelyam/#login" hidden>Войти через Яндекс ID</a>
+      <button type="button" id="retry" hidden>Проверить ещё раз</button>
+    </section>
+    <div id="desk" hidden>
+      <nav class="st-nav" aria-label="Управление сайтом">
+        <button type="button" id="to-overview" aria-controls="overview" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M8 15v-4m5 4V4m5 11V8"/></svg>Обзор
+        </button>
+        <button type="button" id="to-content" aria-controls="content" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M8 16l1-4L19 2l3 3L12 15z"/></svg>Материалы
+        </button>
+        <a id="moderation" href="/sovet-roditeley/#moderate" hidden>На проверке <b id="pending"></b> ↗</a>
+      </nav>
+      <div class="st-alert st-row" id="notice" hidden>
+        <span role="alert" id="error"></span>
+        <button type="button" id="refresh">Обновить</button>
+      </div>
+      <section id="overview" aria-labelledby="overview-title">
+        <div class="st-title">
+          <h2 id="overview-title">Сейчас на сайте</h2>
+          <div class="st-row">
+            <span id="updated">Загружаем данные…</span>
+            <button type="button" id="reload" aria-label="Обновить статистику" title="Обновить статистику">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M20 10a8 8 0 0 0-14-3M4 14a8 8 0 0 0 14 3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="numbers" hidden>
+          <dl class="st-numbers">
+            <div class="st-total">
+              <dt>В сети</dt>
+              <dd id="live-total"></dd>
+              <dd>За 90 секунд</dd>
+              <img src="/img/mascot/cat-peek-top-book-glasses-8.webp" width="100" height="100" alt="">
+            </div>
+            <div><dt>Гости</dt><dd id="guest-count"></dd><dd>Без входа</dd></div>
+            <div><dt>Семьи</dt><dd id="member-count"></dd><dd>После входа</dd></div>
+            <div><dt>Всего семей</dt><dd id="accounts"></dd><dd id="today"></dd></div>
+          </dl>
+          <div class="st-panel st-table">
+            <div class="st-row">
+              <h3>Активность</h3>
+              <label id="filter-label">Показать
+                <select id="filter">
+                  <option value="all">Всех</option>
+                  <option value="members">Семьи</option>
+                  <option value="guests">Гостей</option>
+                </select>
+              </label>
+            </div>
+            <p id="live-note"></p>
+            <div id="areas" role="group" aria-label="Посетители по разделам. Выберите раздел для фильтрации" hidden></div>
+            <table id="live-table" aria-label="Кто сейчас на сайте">
+              <thead><tr><th scope="col">Посетитель</th><th scope="col">Раздел</th><th scope="col">Последнее действие</th><th scope="col">Сигнал</th></tr></thead>
+              <tbody id="live-rows"></tbody>
+            </table>
+            <p id="empty"></p>
+          </div>
+        </div>
+      </section>
+      <section id="content" aria-labelledby="content-title" hidden>
+        <div class="st-title">
+          <h2 id="content-title">Материалы сайта</h2>
+          <button type="button" id="new-card" class="st-primary" disabled>＋ Добавить карточку</button>
+        </div>
+        <p id="result" role="status"></p>
+        <div id="workspace" class="st-workspace" hidden>
+          <section class="st-panel st-library" aria-label="Список материалов">
+            <label for="search">Поиск по материалам</label>
+            <input id="search" type="search" placeholder="Заголовок или текст">
+            <select id="scope" aria-label="Фильтр материалов">
+              <option value="all">Все материалы</option>
+              <option value="draft">С черновиками</option>
+              <option value="live">Опубликованные</option>
+              <option value="seeds">Основные советы</option>
+            </select>
+            <div id="entries"></div>
+          </section>
+          <div id="choose" class="st-panel">
+            <img src="/img/mascot/cat-peek-top-brushes-e3.webp" width="110" height="110" alt="">
+            <h3>Что покажем семьям?</h3>
+            <p>Выберите материал в списке или добавьте карточку на главную, в раздел «Родителям» или в «Совет родителей».</p>
+            <p>Черновик видят только администраторы. В каждом разделе помещается до шести опубликованных карточек.</p>
+          </div>
+          <form id="editor" class="st-panel" hidden novalidate autocomplete="off">
+            <div class="st-row">
+              <h3 id="editor-title" tabindex="-1"></h3>
+              <button id="back" type="button">К списку</button>
+            </div>
+            <p id="edit-status"></p>
+            <fieldset id="fields">
+              <label for="slot">Где показать</label>
+              <select id="slot">
+                <option value="home">Главная</option>
+                <option value="parents">Родителям</option>
+                <option value="council">Совет родителей</option>
+              </select>
+              <label for="title">Заголовок</label>
+              <input id="title" type="text" required aria-describedby="title-hint">
+              <small id="title-hint">От 3 до 110 знаков</small>
+              <label for="body">Текст</label>
+              <textarea id="body" rows="5" required aria-describedby="body-hint"></textarea>
+              <small id="body-hint"></small>
+              <div class="st-link-fields">
+                <label>Путь на сайте<input id="href" type="text" list="studio-links" placeholder="/igry/" spellcheck="false" aria-describedby="link-hint"></label>
+                <label>Подпись кнопки<input id="cta" type="text" placeholder="Выбрать игру" aria-describedby="link-hint"></label>
+              </div>
+              <small id="link-hint">Для кнопки заполните оба поля. Подойдёт путь вида /igry/ или /skazki/#read.</small>
+              <p class="st-error" id="invalid" role="alert"></p>
+              <div class="st-actions">
+                <button type="submit" id="save" class="st-primary">Сохранить черновик</button>
+                <button type="button" id="restore-live">Вернуть опубликованное</button>
+              </div>
+              <section class="st-preview" aria-label="Предпросмотр">
+                <span>Предпросмотр</span>
+                <h4 id="preview-title"></h4>
+                <p id="preview-body"></p>
+                <a id="preview-link" class="st-btn" target="_blank" rel="noreferrer noopener" hidden></a>
+              </section>
+              <p id="publish-hint"></p>
+              <div class="st-actions">
+                <button type="button" id="publish" class="st-primary">Опубликовать</button>
+                <button type="button" id="unpublish">Снять с публикации</button>
+                <button type="button" id="delete">Удалить черновик</button>
+              </div>
+            </fieldset>
+            <p class="st-error" id="write-error" role="alert"></p>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+  <!--STUDIO-SEEDS-->
+  <script defer src="/js/studio.js"></script>
+</body>
+</html>
