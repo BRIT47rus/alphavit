@@ -1,7 +1,9 @@
 import {read, write, suffix, currentProfile, profile} from './book.js';
 import {readingPet} from './reader-pet.js';
+import {prizes,shelfPrizes} from './career-prizes.js';
 
 const albumKey='bukwosha_album_v1', oldKey='bukwosha_theatre_v1';
+const careerKey='bukwosha_director_v1', shelfKey='cinemaPrizes';
 const scenes=['forest','sea','night','winter'];
 const actors=['cat','bunny','owl','fox','panda','bear'];
 const titles=['Дом для звезды','Воздушный шарик','Письмо с картинкой','Секретный подарок'];
@@ -17,7 +19,9 @@ export function listing(album, legacy){
   for(const [index,movie] of reels.entries()){
     const shots=movie?.scenes;
     if(!Array.isArray(shots)||!shots.length||shots.length>6||!shots.every(pair))continue;
-    movies.push({index,scene:shots[0].scene,length:shots.length});
+    const item={index,scene:shots[0].scene,length:shots.length};
+    if(movie.brand?.title)item.intro=true;
+    movies.push(item);
   }
   for(const [index,book] of shortList(album?.books).entries()){
     const pages=book?.pages;
@@ -29,7 +33,8 @@ export function listing(album, legacy){
   }
   const first=reels[movies[0]?.index]?.scenes[0];
   const ticket=first?[movies.length,movies[0].length,first.scene,...first.actors,
-    ['stars','hearts','bubbles'].indexOf(first.effect)].join('-'):'';
+    ['stars','hearts','bubbles'].indexOf(first.effect),
+    ...(first.style==='stage'?['stage']:[]),...(first.friend==='spark'?['spark']:[])].join('-'):'';
   return {count:movies.length,scene:first?.scene||'night',ticket,movies,books};
 }
 
@@ -96,11 +101,23 @@ export function homeCinema({screen,ready,openRoom,closeRoom,invite,muted,display
   function updateButton(b){
     b.textContent=list.count?'📺 Мои мультики · '+list.count:'📺 Домашний кинотеатр';
   }
-  function refresh(){
+  function refresh(prizesOnly=false){
     if(currentProfile()!==profile)return;
+    if(prizesOnly){
+      // Other tabs can edit the studio name or drawing library without
+      // promoting the director. Leave the live poster and shelf untouched.
+      const next=shelfPrizes(list,read(careerKey),read(shelfKey));
+      if(next.level===list.level&&next.onDisplay.join()===list.onDisplay.join())return;
+      Object.assign(list,next);
+      display?.(list);
+      const shelf=document.querySelector('#album .premiere-shelf');
+      if(shelf)fillShelf(shelf);
+      return;
+    }
     const album=read(albumKey,null);
     const legacy=album==null?read(oldKey,[]):null;
     const updated=listing(album,legacy);
+    Object.assign(updated,shelfPrizes(updated,read(careerKey),read(shelfKey)));
     if(!list||list.scene!==updated.scene){
       poster(screen.image,updated.scene);
       screen.needsUpdate=true;
@@ -146,6 +163,7 @@ export function homeCinema({screen,ready,openRoom,closeRoom,invite,muted,display
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
   window.addEventListener('storage',e=>{
+    if([careerKey+suffix,shelfKey+suffix].includes(e.key)){refresh(true);return}
     if(![null,albumKey+suffix,oldKey+suffix].includes(e.key))return;
     if(dialog.open)dialog.close();
     refresh();
@@ -212,11 +230,13 @@ export function homeCinema({screen,ready,openRoom,closeRoom,invite,muted,display
   }
   function fillShelf(section){
     section.replaceChildren();
-    section.hidden=!list.movies.length&&!list.books.length;
+    section.hidden=!list.earned.length;
     if(section.hidden)return;
-    const heading=document.createElement('h3');
-    heading.textContent='Мои премьеры';
-    section.append(heading);
+    if(list.movies.length||list.books.length){
+      const heading=document.createElement('h3');
+      heading.textContent='Мои премьеры';
+      section.append(heading);
+    }
     for(const [items,books] of [[list.movies,false],[list.books,true]]){
       if(!items.length)continue;
       const row=document.createElement('div');
@@ -225,7 +245,8 @@ export function homeCinema({screen,ready,openRoom,closeRoom,invite,muted,display
         const b=document.createElement('button');
         b.type='button';
         const label=document.createElement('span');
-        label.textContent=books?item.title:'▶ Мультик '+(item.index+1)+' · '+item.length*6+' с';
+        const seconds=Math.round(item.length*6+(item.intro?2.4:0));
+        label.textContent=books?item.title:'▶ Мультик '+(item.index+1)+' · '+seconds+' с';
         if(books)b.setAttribute('aria-label','Читать «'+item.title+'», книга '+(item.index+1));
         else b.setAttribute('aria-haspopup','dialog');
         if(item.cover){item.cover.setAttribute('aria-hidden','true');b.append(item.cover)}
@@ -238,13 +259,45 @@ export function homeCinema({screen,ready,openRoom,closeRoom,invite,muted,display
       }
       section.append(row);
     }
-    const prizes=document.createElement('p');
-    const earned=[];
-    if(list.movies.length)earned.push('камера за первый мультик');
-    if(list.movies.some(m=>m.length>1))earned.push('звезда за монтаж');
-    if(list.books.length)earned.push('перо за первую книгу');
-    prizes.textContent='В гостиной уже есть '+earned.join(', ')+'.';
-    section.append(prizes);
+    const title=document.createElement('h3');
+    title.textContent='Награды в гостиной';
+    const hint=document.createElement('p');
+    hint.textContent=list.earned.length>3?'Выбери до трёх наград. Четвёртая заменит первую.':
+      list.earned.length>1?'Выбери, что поставить на полку.':'На полке уже стоит твоя первая награда!';
+    const row=document.createElement('div');
+    row.className='career-prizes';
+    const sync=()=>{
+      for(const b of row.children){
+        const index=list.onDisplay.indexOf(b.value);
+        b.setAttribute('aria-pressed',String(index!==-1));
+        if(index!==-1)b.dataset.place=String(index+1);
+        else delete b.dataset.place;
+        b.disabled=index!==-1&&list.onDisplay.length===1;
+      }
+    };
+    for(const [id,icon,label] of prizes){
+      if(!list.earned.includes(id))continue;
+      const b=document.createElement('button');
+      b.type='button';b.value=id;
+      const symbol=document.createElement('span');
+      symbol.setAttribute('aria-hidden','true');
+      symbol.textContent=icon;
+      b.append(symbol,label);
+      b.onclick=()=>{
+        if(currentProfile()!==profile)return;
+        const selected=list.onDisplay;
+        list.onDisplay=selected.includes(id)?selected.filter(item=>item!==id):[...selected,id].slice(-3);
+        write(shelfKey,{level:list.level,items:list.onDisplay});
+        sync();
+        display?.(list);
+      };
+      row.append(b);
+    }
+    sync();
+    const link=document.createElement('a');
+    link.href='/teatr/#career';
+    link.textContent='Моя карьера в киностудии →';
+    section.append(title,hint,row,link);
   }
   function shelf(parent){
     const section=document.createElement('section');

@@ -1269,6 +1269,7 @@ function runAction(kind){
   else if(kind==='mail'){if(mail.pending)mail.open();else location.assign('/zadanie-na-segodnya/')}
   else if(kind==='tree')showAlbum('tree');
   else if(kind==='picture')showAlbum('art');
+  else if(kind==='careerPrizes')showAlbum('shelf',true);
   else if(kind==='shelf')showAlbum('shelf');
   else if(kind==='pusha')location.assign('/priklyucheniya/');
   else if(kind==='wordOwl'||kind==='wordFlower')showAlbum('shelf');
@@ -1958,7 +1959,7 @@ function sayLetter(letter){
     window.speechSynthesis.cancel();window.speechSynthesis.speak(u);
   }
 }
-function showAlbum(type){
+function showAlbum(type,showPrizes=false){
   const dialog=byId('album'),body=byId('albumContent');
   body.replaceChildren();
   const add=(name,action)=>{
@@ -2036,6 +2037,7 @@ function showAlbum(type){
   }
   nav('Карта мира','/#world');
   if(!dialog.open)dialog.showModal();
+  if(showPrizes)body.querySelector('.career-prizes')?.scrollIntoView({block:'center'});
 }
 let mail,atlas,walk,cinema;
 let places,area='hall',habitClock=0,habitIndex=0;
@@ -2247,7 +2249,7 @@ function initWorlds(){
   if(!location.pathname.startsWith('/kot/'))byId('portal').href='https://bukwosha.ru/igry/';
   const query=new URLSearchParams(location.search);
   byId('albumBtn').onclick=()=>showAlbum(outdoors?'tree':'shelf');
-  if(query.has('shelf'))queueMicrotask(()=>showAlbum('shelf'));
+  if(query.has('shelf'))queueMicrotask(()=>showAlbum('shelf',query.get('shelf')==='awards'));
   if(query.has('tree'))queueMicrotask(()=>showAlbum('tree'));
   if(query.has('pond')&&!state.extra.pond&&!read('artwork').Р)queueMicrotask(()=>starsPill.click());
   if(query.has('garden'))switchPlace(true);

@@ -4,10 +4,32 @@ import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 import {registerHooks} from 'node:module';
 import {homeCinema,listing} from '../src/cinema.js';
+import {shelfPrizes} from '../src/career-prizes.js';
 
 const actor={scene:'sea',actors:['cat','owl'],effect:'hearts'};
 const second={scene:'winter',actors:['panda','bear'],effect:'stars'};
 const film={scenes:[actor,second],title:'local',narration:'voice'};
+
+test('A profile can display three prizes, with a new one on each promotion',()=>{
+  const alt={...actor,style:'stage',friend:'spark',friendSlot:0};
+  const album=listing({movies:[{scenes:[alt,actor],brand:{title:'private'}}],books:[{pages:[{...actor,phrase:2}]}]});
+  assert.doesNotMatch(JSON.stringify(album),/private/);
+  assert.equal(album.movies[0].intro,true);
+  assert.match(album.ticket,/stage-spark/);
+  const collection=['DirectorCamera','EditingStar','AuthorQuill','Clapperboard','BrushPot','MiniStage','Firefly','MovieCup','Diploma'];
+  for(let level=0;level<=6;level++){
+    const {earned,onDisplay}=shelfPrizes(album,{v:1,level});
+    assert.deepEqual(earned,collection.slice(0,level+3));
+    assert.deepEqual(onDisplay,collection.slice(level,level+3));
+  }
+  const choice={level:5,items:['MovieCup','DirectorCamera','Firefly']};
+  assert.deepEqual(shelfPrizes(album,{v:1,level:5},choice).onDisplay,choice.items);
+  assert.deepEqual(shelfPrizes(album,{v:1,level:6},choice).onDisplay,collection.slice(-3));
+  assert.deepEqual(shelfPrizes(album,{v:1,level:5},{level:5,items:['MovieCup','MovieCup','Diploma']}).onDisplay,['MovieCup']);
+  for(const entry of [{v:2,level:3},{v:1,level:'5'},{v:1,level:-1},{v:1,level:7},null]){
+    assert.deepEqual(shelfPrizes(album,entry,choice).earned,collection.slice(0,3));
+  }
+});
 
 test('The premiere marker only contains storyboard choices and never restores deleted movies',()=>{
   const legacy=listing(null,[actor]);
@@ -68,6 +90,12 @@ test('A rotating wall poster, earned decorations and movable books follow the cu
     assert.equal(movie.userData.interactive,'premiere:0');
     gallery.tick(9);
     assert.equal(movie.userData.interactive,'premiere:1');
+    const newShelf={...album,...shelfPrizes(album,{v:1,level:5})};
+    gallery.update(newShelf,true);
+    assert.equal(movie.userData.interactive,'premiere:1');
+    assert.equal(find('MovieCup').visible,true);
+    gallery.update({...album,...shelfPrizes(album)},true);
+    assert.equal(find('MovieCup').visible,false);
     motion.matches=true;
     gallery.tick(9);
     assert.equal(movie.userData.interactive,'premiere:1');
@@ -85,6 +113,20 @@ test('A rotating wall poster, earned decorations and movable books follow the cu
     gallery.update({movies:[],books:[]},true);
     assert.equal(find('CreativeAwards').visible,false);
     assert.equal(movie.visible,false);
+    const empty=listing({});
+    for(let level=6;level>=1;level--){
+      const state=shelfPrizes(empty,{v:1,level});
+      gallery.update({...empty,...state},true);
+      assert.equal(find('CreativeAwards').visible,true);
+      assert.equal(find('CreativeAwards').children.filter(g=>g.name&&g.visible).length,Math.min(3,level));
+      for(const id of state.onDisplay){
+        const obj=find(id);
+        assert.ok(obj.visible&&obj.children.length>0);
+        assert.ok(Math.abs(obj.position.x)<=.451);
+      }
+    }
+    gallery.update(empty,true);
+    assert.equal(find('CreativeAwards').visible,false);
   }finally{
     hook.deregister();w.close();
     for(const k of ['window','document','localStorage'])delete globalThis[k];
@@ -161,6 +203,25 @@ test('The TV mounts only when opened and resumes the room on close, scoped to on
     assert.ok(menu.querySelector('.premiere-shelf').hidden);
     assert.equal(menu.querySelector('.personal-books'),null);
     assert.equal(tv.premiere(),false);
+    const key='bukwosha_director_v1';
+    const data=JSON.stringify({v:1,level:6,brand:{title:'family-private'}});
+    const refresh=key=>w.dispatchEvent(new w.StorageEvent('storage',{key}));
+    localStorage.setItem(key+'_1',data);
+    refresh(key+'_1');
+    assert.equal(menu.querySelector('.career-prizes'),null);
+    localStorage.setItem(key,data);
+    refresh(key);
+    const selected=()=>Array.from(menu.querySelectorAll('.career-prizes button[aria-pressed=true]'),b=>b.value);
+    assert.deepEqual(selected(),['Firefly','MovieCup','Diploma']);
+    menu.querySelector('.career-prizes button').click();
+    assert.deepEqual(selected(),['Clapperboard','MovieCup','Diploma']);
+    refresh(key);
+    assert.deepEqual(selected(),['Clapperboard','MovieCup','Diploma']);
+    assert.equal(localStorage.getItem(key),data);
+    assert.doesNotMatch(menu.textContent,/family-private/);
+    localStorage.removeItem(key);
+    refresh(key);
+    assert.equal(menu.querySelector('.career-prizes'),null);
   } finally {
     w.close();
     for(const k of ['window','document','localStorage'])delete globalThis[k];

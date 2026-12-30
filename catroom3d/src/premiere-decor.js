@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {buildPrize,shelfPrizes} from './career-prizes.js';
 
 // These are display copies, never a new collection. No textures are created for
 // an empty album. The room holds at most one poster and four small book covers.
@@ -6,7 +7,8 @@ export function premiereDecor({hall,yard,group,box,ball}){
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const gold=0xffbf43,pine=0x187970,ink=0x35356d,berry=0xdf405e,wood=0xb46a48;
   const copies=[];
-  let sign,screen,plaques,awards,films=[],slide=0,elapsed=0;
+  const awards=new Map();
+  let sign,screen,plaques,selection,films=[],slide=0,elapsed=0;
   function panel(host,w,h){
     const paper=document.createElement('canvas');
     paper.width=320;paper.height=200;
@@ -55,7 +57,7 @@ export function premiereDecor({hall,yard,group,box,ball}){
     const rail=group(hall,-3.69,1.16,.674);
     rail.name='CreativeAwards';
     rail.rotation.y=Math.PI/2;
-    rail.userData.interactive='shelf';
+    rail.userData.interactive='careerPrizes';
     box(rail,wood,0,0,0,1.37,.09,.43);
     box(rail,gold,0,.018,.19,1.32,.046,.054);
     const camera=group(rail,0,0,0),star=group(rail,0,0,0),feather=group(rail,0,0,0);
@@ -82,10 +84,35 @@ export function premiereDecor({hall,yard,group,box,ball}){
     box(feather,gold,0,.251,0,.208,.072,.16);
     ball(feather,0x65efda,.076,.443,0,.104,.23,.055).rotation.z=-.49;
     box(feather,0xfff7dc,.058,.401,.048,.025,.366,.022).rotation.z=-.49;
-    awards=[camera,star,feather];
+    for(const g of [camera,star,feather])awards.set(g.name,g);
     return rail;
   }
-  function update({movies,books},inHall){
+  function showPrizes(selected){
+    if(!selected.length){
+      if(plaques)plaques.visible=false;
+      return;
+    }
+    plaques??=trophies();
+    plaques.visible=true;
+    for(const g of awards.values())g.visible=false;
+    selected.forEach((id,i)=>{
+      if(!awards.has(id)){
+        const prize=group(plaques,0,0,0);
+        prize.name=id;
+        buildPrize(id,prize,box,ball);
+        awards.set(id,prize);
+      }
+      const prize=awards.get(id);
+      prize.visible=true;
+      prize.position.x=(i-(selected.length-1)/2)*.451;
+    });
+  }
+  function update(list,inHall){
+    const {movies,books}=list;
+    const changed=selection!==list.onDisplay;
+    selection=list.onDisplay;
+    showPrizes(selection??shelfPrizes(list).onDisplay);
+    if(changed&&films===movies)return;
     films=movies;elapsed=0;
     if(movies.length){
       sign??=makeSign();
@@ -104,19 +131,6 @@ export function premiereDecor({hall,yard,group,box,ball}){
       }
       illustrate(cover,item);
     }
-    if(!movies.length&&!books.length){
-      if(plaques)plaques.visible=false;
-      return;
-    }
-    plaques??=trophies();
-    plaques.visible=true;
-    const earned=[movies.length>0,movies.some(m=>m.length>1),books.length>0];
-    const total=earned.filter(Boolean).length;
-    let pos=0;
-    awards.forEach((g,i)=>{
-      g.visible=earned[i];
-      if(g.visible)g.position.x=(pos++-(total-1)/2)*.451;
-    });
   }
   function tick(dt){
     if(films.length<2||reduced?.matches)return;
