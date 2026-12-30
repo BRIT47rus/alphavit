@@ -644,8 +644,11 @@ const propisiLetterPage = (site, p, idx, poems) => {
   const canDraw = DRAW_LETTERS.includes(p.letter);
   const gameLink = canDraw ? `${GAME_ROOT}/draw-letter?letter=${encodeURIComponent(p.letter)}` : `${GAME_ROOT}/game?letter=${encodeURIComponent(p.letter)}`;
   const gameLabel = canDraw ? 'Обвести букву в игре' : 'Найти букву в игре';
-  const title = `Прописи буква ${p.letter} (${p.word}) — распечатать А4 | Буквоша`;
-  const description = `Две прописи буквы ${p.letter} для детей 3–7 лет. Обводка по пунктиру, письмо на строчках, слова с картинками и дорожки. Бесплатная печать на А4.`;
+  const showSteps = p.letter === 'Н';
+  const title = showSteps ? 'Прописи буквы Н — три штриха и два листа А4 | Буквоша' : `Прописи буква ${p.letter} (${p.word}) — распечатать А4 | Буквоша`;
+  const description = showSteps
+    ? 'Как написать печатную букву Н в три штриха и отличить её от П и И. Две прописи для детей 3–7 лет с пунктиром, словами и дорожками. Распечатайте на А4.'
+    : `Две прописи буквы ${p.letter} для детей 3–7 лет. Обводка по пунктиру, письмо на строчках, слова с картинками и дорожки. Бесплатная печать на А4.`;
   const poem = poems?.poems?.[0];
   const note = LETTER_NOTES[p.letter];
   if (!note) throw new Error(`letterNotes: нет текста для буквы ${p.letter}`);
@@ -673,6 +676,7 @@ const propisiLetterPage = (site, p, idx, poems) => {
       <div class="page-panel hero-panel">
         <h1>Прописи: буква ${p.letter} — ${esc(p.word)}</h1>
         <p class="lead">На первом листе обведите букву и продолжите строчки. На втором потренируйтесь писать слова и проводить линии. <a href="/pechat/propisi/#winter">Зимние прописи</a> подойдут для разминки.</p>
+        ${showSteps ? '<a href="#how">Как написать Н в три штриха</a>' : ''}
       </div>
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
@@ -682,8 +686,13 @@ const propisiLetterPage = (site, p, idx, poems) => {
       </section>
 
       <section class="section-card" aria-labelledby="how">
-        <h2 id="how">Как заниматься с листом</h2>
-        <p>Назовите букву ${p.letter}. Покажите ребёнку, как провести пальцем по крупному образцу. Предложите повторить движение карандашом, а затем написать букву без подсказки.</p>
+        <h2 id="how">${showSteps ? 'Как написать печатную букву Н' : 'Как заниматься с листом'}</h2>
+${showSteps ? `        <div class="letter-strokes" aria-hidden="true">
+          ${['M14 9V55', 'M50 9V55', 'M14 32H50'].map((stroke, i, paths) => `<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">
+            <path opacity=".2" d="${paths.join(' ')}"/>
+            <path d="${paths.slice(0, i + 1).join(' ')}"/>
+          </svg>`).join('<span>→</span>')}
+        </div>` : `        <p>Назовите букву ${p.letter}. Покажите ребёнку, как провести пальцем по крупному образцу. Предложите повторить движение карандашом, а затем написать букву без подсказки.</p>`}
         <p>${note.focus}</p>
         <p>Слова с буквой ${p.letter} для устного разбора: ${note.words.map((w) => highlightLetter(w, p.letter)).join(', ')}.</p>
         <p><strong>Типичная ошибка.</strong> ${note.mistake}</p>

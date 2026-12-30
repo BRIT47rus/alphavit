@@ -799,6 +799,19 @@ html:not(.js) .js-only {
   line-height: 0.8;
 }
 
+.letter-strokes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 260px;
+  font-weight: 800;
+}
+.letter-strokes svg {
+  background: var(--bg-section-alt);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
 .password-parts {
   display: flex;
   flex-wrap: wrap;
@@ -5171,6 +5184,13 @@ html:not(.js) .js-only {
   outline-offset: 2px;
 }
 .mz-mini { display: block; }
+.mz-fragment { max-width: 210px; }
+.mz-fragment .mz-mini__cell {
+  display: grid;
+  place-items: center;
+  color: var(--mz-ink, var(--text-primary));
+  font-weight: 800;
+}
 .mz-card__link > .mz-mini {
   flex: none;
   width: 126px;
