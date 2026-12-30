@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Занятия дома с дошкольником — план и трекер букв | Буквоша</title>
-  <meta name="description" content="Подберите ребёнку игру по возрасту и навыкам, составьте план на неделю и распечатайте лист. В трекере отмечайте знакомые буквы, в отчёте выбирайте слова для повтора.">
+  <meta name="description" content="Подберите игру, составьте расписание и сохраните занятия в календарь. В семейном кабинете есть план на неделю, звёздный альбом за 30 дней и идеи игр без экрана.">
   <link rel="canonical" href="https://bukvosha.example/roditelyam/">
   <!--HREFLANG-->
   <meta name="theme-color" content="#a8d8ff">
   <meta property="og:title" content="Как выбрать занятие с ребёнком на сегодня">
-  <meta property="og:description" content="Ответьте на три вопроса, поиграйте и вернитесь к трудному слову из отчёта. Начать можно без регистрации.">
+  <meta property="og:description" content="Подберите игру, составьте расписание и сохраните занятия в календарь. В семейном кабинете есть план на неделю, звёздный альбом за 30 дней и идеи игр без экрана.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://bukvosha.example/roditelyam/">
   <meta property="og:image" content="https://bukvosha.example/img/og/og-roditelyam.jpg">
@@ -21,7 +21,7 @@
   <meta property="og:site_name" content="Буквоша">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Как выбрать занятие с ребёнком на сегодня">
-  <meta name="twitter:description" content="Ответьте на три вопроса, поиграйте и вернитесь к трудному слову из отчёта. Начать можно без регистрации.">
+  <meta name="twitter:description" content="Подберите игру, составьте расписание и сохраните занятия в календарь. В семейном кабинете есть план на неделю, звёздный альбом за 30 дней и идеи игр без экрана.">
   <meta name="twitter:image" content="https://bukvosha.example/img/og/og-roditelyam.jpg">
   <meta name="twitter:image:alt" content="Рыжий котёнок держит карандаш рядом с рисующим ребёнком">
   <link rel="icon" href="/img/favicon.png" type="image/png">
@@ -33,12 +33,15 @@
   <link rel="stylesheet" href="/css/family-dashboard.css">
   <link rel="stylesheet" href="/css/family-profile.css">
   <link rel="stylesheet" href="/css/family-promo.css">
+  <link rel="stylesheet" href="/css/family-extras.css">
+  <link rel="stylesheet" href="/css/family-sky.css">
+  <link rel="stylesheet" href="/css/family-schedule.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebPage",
     "name": "Родителям: занятия и прогресс",
-    "description": "Подберите ребёнку игру по возрасту и навыкам, составьте план на неделю и распечатайте лист. В трекере отмечайте знакомые буквы, в отчёте выбирайте слова для повтора.",
+    "description": "Подберите игру, составьте расписание и сохраните занятия в календарь. В семейном кабинете есть план на неделю, звёздный альбом за 30 дней и идеи игр без экрана.",
     "image": "https://bukvosha.example/img/og/og-roditelyam.jpg",
     "url": "https://bukvosha.example/roditelyam/",
     "inLanguage": "ru",
@@ -90,7 +93,8 @@
       { "@type": "ListItem", "position": 14, "name": "Азбука с семейными фотографиями", "url": "https://bukvosha.example/pechat/moya-azbuka/" },
       { "@type": "ListItem", "position": 15, "name": "Сказка с именем ребёнка", "url": "https://bukvosha.example/skazki/s-imenem/" },
       { "@type": "ListItem", "position": 16, "name": "Домашний квест «Найди клад»", "url": "https://bukvosha.example/pechat/kvest-naydi-klad/" },
-      { "@type": "ListItem", "position": 17, "name": "Домашнее задание от логопеда", "url": "https://bukvosha.example/dz/" }
+      { "@type": "ListItem", "position": 17, "name": "Домашнее задание от логопеда", "url": "https://bukvosha.example/dz/" },
+      { "@type": "ListItem", "position": 18, "name": "Расписание занятий с напоминаниями", "url": "https://bukvosha.example/raspisanie-zanyatiy/" }
     ]
   }
   </script>
@@ -135,11 +139,12 @@
           <ul class="family-perks">
             <li><!--ICON:book--><strong>Своя полка</strong>Закладка и прочитанные сказки у каждого ребёнка свои.</li>
             <li><!--ICON:calendar--><strong>Личный план</strong>Задания на неделю учитывают знакомые буквы. Любимые игры будут под рукой.</li>
-            <li><!--ICON:star--><strong>Награды</strong>Соберите наклейки всей семьёй и скачайте открытку за неделю.</li>
+            <li><!--ICON:star--><strong>Звёздный альбом</strong>Откройте историю занятий за 30 дней и сохраните её на память.</li>
           </ul>
           <p>Один Яндекс ID родителя для четырёх профилей, бесплатно и без подписки. В <a href="/sovet-roditeley/">Совете родителей</a> можно читать идеи без входа. Войдите, чтобы сохранять их и видеть новые ответы.</p>
           <a class="btn family-yandex" data-account-login href="https://bukwosha.ru/auth/yandex/start.php?return_to=site"><span aria-hidden="true">Я</span>Войти через Яндекс ID</a>
           <p class="subscribe__note">Вход для родителей. Можно заниматься и без регистрации. <a href="/privacy/">Как храним данные</a></p>
+          <p>Без входа можно <a href="/raspisanie-zanyatiy/">составить расписание и добавить напоминания в календарь</a>.</p>
         </div>
         <div data-account-member hidden>
           <div class="family-personal" data-personal-panel hidden>
@@ -203,6 +208,29 @@
               </div>
               <img src="/img/mascot/cat-peek-top-book-glasses-8.webp" width="136" height="136" loading="lazy" alt="">
             </section>
+            <div class="fx-panel" data-extra-tools>
+              <div class="fx-options" role="group" aria-label="Инструменты семьи">
+                <button type="button" data-tool="sky" aria-controls="family-sky" aria-expanded="false">
+                  <img width="50" height="50" loading="lazy" alt="" src="/img/mascot/cat-peek-top-star-d1.webp">
+                  <span><b>Звёздный альбом</b><small>Последние 30 дней</small></span>
+                </button>
+                <button type="button" data-tool="ideas" aria-controls="family-ideas" aria-expanded="false">
+                  <img width="50" height="50" loading="lazy" alt="" src="/img/mascot/cat-peek-top-wink-c2.webp">
+                  <span><b>Без экрана</b><small>Игра на 2–10 минут</small></span>
+                </button>
+                <button type="button" data-tool="schedule" aria-controls="family-schedule" aria-expanded="false">
+                  <img width="50" height="50" loading="lazy" alt="" src="/img/mascot/cat-peek-top-numbers-r3.webp">
+                  <span><b>Расписание</b><small>В календарь и на лист</small></span>
+                </button>
+              </div>
+              <div data-tool-window hidden>
+                <div class="fx-top"><h3 tabindex="-1" data-tool-title></h3><button type="button" data-tool-close>Закрыть <span aria-hidden="true">×</span></button></div>
+                <p role="status" data-tool-status></p>
+                <div id="family-sky" data-family-sky class="ym-hide-content" hidden></div>
+                <div id="family-ideas" class="ym-hide-content" hidden></div>
+                <div id="family-schedule" data-family-schedule class="ym-hide-content" hidden></div>
+              </div>
+            </div>
             <nav class="family-picks" aria-label="Мои занятия и материалы">
               <a href="/plan-na-nedelyu/#family-plan"><!--ICON:calendar--><span><b>Личный план</b><small>Занятия на 7 дней</small></span></a>
               <a href="/otchet/#family-awards"><!--ICON:star--><span><b>Награды</b><small data-earned-total>Мои наклейки</small></span></a>

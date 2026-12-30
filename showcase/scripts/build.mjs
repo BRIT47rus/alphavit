@@ -212,6 +212,11 @@ const ASSET_SOURCES = {
   '/css/family-dashboard.css': 'styles/family-dashboard.css',
   '/css/studio.css': 'styles/studio.css',
   '/js/studio-promos.js': 'scripts/studio-promos.js',
+  '/js/studio-summary.js': 'scripts/studio-summary.js',
+  '/css/studio-summary.css': 'styles/studio-summary.css',
+  '/css/family-schedule.css': 'styles/family-schedule.css',
+  '/css/family-sky.css': 'styles/family-sky.css',
+  '/css/family-extras.css': 'styles/family-extras.css',
   '/css/studio-promos.css': 'styles/studio-promos.css',
   '/js/family-promo.js': 'scripts/family-promo.js',
   '/css/family-promo.css': 'styles/family-promo.css',
@@ -290,6 +295,7 @@ const petRoot = path.resolve(SHOWCASE, '..', 'catroom3d');
 const room = readRoomVersion(petRoot);
 readingModules.push('journey.js', 'treker.js', 'workshop.js');
 readingModules.push('family-tools.js', 'family-lessons.js', 'family-awards.js', 'family-milestones.js');
+readingModules.push('family-sky.js','family-schedule.js','family-extras.js','schedule-page.js');
 const readingVersion = crypto.createHash('sha1').update(room.query);
 for (const name of readingModules) readingVersion.update(read(path.join(SRC, 'scripts', name)));
 const readingQuery = '?v=' + readingVersion.digest('hex').slice(0, 8);
@@ -493,6 +499,7 @@ const PAGES = [
   { file: 'pechat-diplomy.html', dist: 'pechat/diplomy/index.html', url: '/pechat/diplomy/' },
   { file: 'skazki-s-imenem.html', dist: 'skazki/s-imenem/index.html', url: '/skazki/s-imenem/' },
   { file: 'plan-na-nedelyu.html', dist: 'plan-na-nedelyu/index.html', url: '/plan-na-nedelyu/' },
+  { file: 'raspisanie-zanyatiy.html', dist: 'raspisanie-zanyatiy/index.html', url: '/raspisanie-zanyatiy/' },
   /* Домашний квест с печатными карточками (2026-12-10), без аккаунта и бэкенда. */
   { file: 'pechat-kvest-naydi-klad.html', dist: 'pechat/kvest-naydi-klad/index.html', url: '/pechat/kvest-naydi-klad/' },
   /* Домашнее задание от логопеда (2026-12-14): конструктор задания + родительский
@@ -845,7 +852,7 @@ const AD_SIDE_HOME_PAGES = ['/', '/en/'];
 /* Страницы, на которых рекламы нет вовсе (2026-12-04): оплата, оферта, возврат,
    политика. Человек пришёл решать денежный/правовой вопрос - баннеры здесь
    только мешают и снижают доверие. */
-const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html', '/skazki/moya-kniga/', '/priklyucheniya/', '/poleznoe/zvezda-dlya-pushi/', '/kniga-na-pamyat/', '/sovet-roditeley/'];
+const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html', '/skazki/moya-kniga/', '/priklyucheniya/', '/poleznoe/zvezda-dlya-pushi/', '/kniga-na-pamyat/', '/sovet-roditeley/', '/raspisanie-zanyatiy/'];
 /* Боковой блок R-A-20510314-5 (240×600) на страницах, где раньше боковой
    рекламы не было: игры, сказки и лендинги игр. Один блок, без второго
    (страницы детские/родительские, три поверхности на экран не ставим). */

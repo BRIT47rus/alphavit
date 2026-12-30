@@ -1,4 +1,5 @@
 import { medals, planDates } from './family-milestones.js';
+import { startExtras } from './family-extras.js';
 import { changeDay, planFor } from './family-lessons.js';
 // The week is based only on dated learning records that can travel with this profile.
 const dayNames = ['вс','пн','вт','ср','чт','пт','сб'];
@@ -54,6 +55,7 @@ export function start(root, suffix) {
   const action = $('[data-next-day]'), finish = $('[data-finish-day]'), notice = $('[data-today-notice]');
   const active = () => (Number(win.localStorage.getItem('bukwosha_family')) || 0) === (Number(suffix.slice(1)) || 0);
   let model, rendered, plan, source;
+  const extras = startExtras(root.querySelector('[data-extra-tools]'),suffix);
 
   function today() {
     const day = plan.days.find(d => d.date === plan.today);
@@ -99,6 +101,7 @@ export function start(root, suffix) {
 
   const paint = data => {
     source = data;
+    extras(data);
     const now = new Date();
     const w = week(data, suffix, now);
     const items = medals(data, suffix, now);
