@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/pechat.css">
   <link rel="stylesheet" href="/css/family-dashboard.css">
+  <link rel="stylesheet" href="/css/family-profile.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -121,9 +122,10 @@
 
       <section class="section-card family-panel" id="login" aria-labelledby="account-title">
         <div class="family-intro">
-          <img src="/img/mascot/cat-peek-top-star-d1.webp" width="88" height="88" loading="lazy" alt="">
+          <img data-parent-avatar src="/img/mascot/cat-peek-top-star-d1.webp" width="88" height="88" loading="lazy" alt="">
           <div>
             <h2 id="account-title" data-account-title>Семейный кабинет</h2>
+            <p data-parent-name class="ym-hide-content" dir="auto" hidden></p>
             <p data-account-status role="status">Начните сказку на телефоне и продолжите с той же страницы на планшете.</p>
           </div>
         </div>
@@ -138,6 +140,37 @@
           <p class="subscribe__note">Вход для родителей. Можно заниматься и без регистрации. <a href="/privacy/">Как храним данные</a></p>
         </div>
         <div data-account-member hidden>
+          <div class="family-personal" data-personal-panel hidden>
+            <div class="personal-actions">
+              <button type="button" aria-expanded="false" aria-controls="parent-editor" data-edit-parent>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L17 3l4 4-12 12zM14 6l4 4M13 20h8"/></svg>Имя и аватар
+              </button>
+              <button type="button" aria-expanded="false" aria-controls="family-inbox" data-show-news>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2ZM3 6l9 7 9-7"/></svg>Почта Буквоши <b data-unread hidden></b>
+              </button>
+            </div>
+            <form id="parent-editor" hidden autocomplete="off" class="ym-hide-content">
+              <fieldset>
+                <legend>Профиль родителя</legend>
+                <div class="parent-preview">
+                  <img width="84" height="84" alt="" data-avatar-preview>
+                  <label>Имя или ник
+                    <input type="text" name="nickname" class="ym-disable-keys" autocomplete="off" dir="auto" placeholder="Например, Лисёнок" aria-describedby="parent-hint">
+                  </label>
+                </div>
+                <p id="parent-hint">До 24 знаков. Можно оставить пустым. Имя видно только в вашем кабинете. Не указывайте данные ребёнка.</p>
+                <div class="parent-avatars" role="radiogroup" aria-label="Аватар родителя"></div>
+                <div class="personal-actions">
+                  <button type="submit">Сохранить</button>
+                  <button type="button" data-reset-parent>Сбросить</button>
+                  <button type="button" data-cancel-parent>Отмена</button>
+                </div>
+              </fieldset>
+            </form>
+            <section id="family-inbox" hidden aria-label="Почта Буквоши"></section>
+            <p role="status" data-personal-status></p>
+            <button type="button" data-personal-retry hidden>Загрузить заново</button>
+          </div>
           <div class="family-management">
             <a data-studio-link href="/upravlenie/" hidden>Управление сайтом</a>
             <a data-review-link href="/sovet-roditeley/#moderate" hidden>Проверить сообщения</a>

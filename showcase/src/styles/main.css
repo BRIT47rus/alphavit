@@ -5789,6 +5789,19 @@ main p > a:not([class]) { padding: 11px 0; }
   box-shadow: var(--shadow-sm);
 }
 .family-link:hover, .family-link:focus-visible { background-position: 100% 50%; }
+.family-link img { width: 29px; height: 29px; object-fit: contain; border-radius: var(--radius-round); background: var(--bg-card); }
+.family-link img ~ svg { display: none; }
+.family-link[data-news]::before {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--bg-card);
+  border-radius: var(--radius-round);
+  background: var(--accent-red-dark);
+  bottom: -2px;
+  left: -2px;
+}
 .family-link[data-signed]::after {
   content: '✓';
   position: absolute;

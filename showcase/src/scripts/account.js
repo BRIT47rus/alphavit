@@ -4,7 +4,7 @@
   const link = $('[data-account-link]');
   if (!link) return;
   const syncUrl = document.currentScript.dataset.sync;
-  const { visits, updates } = document.currentScript.dataset;
+  const { visits, updates, personal } = document.currentScript.dataset;
   const en = document.documentElement.lang === 'en';
   const text = (selector, value) => { const node = $(selector); if (node) node.textContent = value; };
   const show = (selector, visible) => { const node = $(selector); if (node) node.hidden = !visible; };
@@ -128,6 +128,14 @@
     });
     let saves;
     let closing = false;
+    let clearPersonal;
+    if (personal) import(personal).then(module => {
+      if (!closing) clearPersonal = module.startPersonal(document, data => post('family', data));
+    }).catch(() => {
+      show('[data-personal-panel]',true);
+      show('[data-personal-panel] .personal-actions',false);
+      text('[data-personal-status]','Обновите страницу, чтобы загрузить имя и почту.');
+    });
     const inbox = $('[data-council-inbox]');
     if (inbox) {
       const updateInbox = async () => {
@@ -161,6 +169,8 @@
       try {
         await saves?.stop();
         await post('logout', {});
+        clearPersonal?.();
+        clearTimeout(timer);
         broadcast();
         history.replaceState(null, '', '/roditelyam/#login');
         location.reload();
@@ -169,16 +179,25 @@
         status('Не удалось выйти. Обновите страницу и попробуйте ещё раз.');
       }
     });
-    let sequence = 0, timer;
+    let sequence = 0, timer, gift = false;
     const enable = $('[data-plus-enable]');
     const billing = $('[data-billing-note]');
+    const restoreDevice = () => {
+      try {
+        if (localStorage.getItem('bukvosha_subscription') === 'active' && +localStorage.getItem('bukvosha_subscription_until') > Date.now()) return;
+      } catch {}
+      document.documentElement.classList.remove('is-subscriber');
+    };
     const plus = async (action = 'load', code) => {
       const id = ++sequence;
       const result = await post('plus', { action, device_id: deviceId(), code });
-      if (id !== sequence) return result;
+      if (id !== sequence || closing) return result;
       const { active, expiresAt, device } = result;
+      gift = active && result.giftActive === true;
       let message = 'Бесплатный доступ. Занятия сохраняются без подписки.';
-      if (expiresAt) {
+      if (gift) {
+        message = 'Подарок Буквоши+ на сайте до ' + new Date(result.giftExpiresAt).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}) + '.';
+      } else if (expiresAt) {
         const date = new Date(expiresAt).toLocaleDateString('ru-RU');
         message = active ? (expiresAt >= Date.UTC(2090, 0) ? 'Буквоша+ без ограничения срока.' : 'Буквоша+ до ' + date + '.') : 'Срок подписки закончился ' + date + '.';
       }
@@ -189,7 +208,7 @@
         if (device === 'enabled') message += ' На этом устройстве реклама отключена.';
         else if (device === 'limit') message += ' Уже подключены три устройства.';
         else message += ' Можно включить на этом устройстве.';
-        timer = setTimeout(refresh, Math.max(1000, Math.min(2147483647, expiresAt - Date.now() + 500)));
+        timer = setTimeout(refresh, Math.max(1000, Math.min(gift ? 60000 : 2147483647, expiresAt - Date.now() + 500)));
       } else {
         delete link.dataset.plus;
         link.title = en ? 'Family account' : 'Семейный кабинет';
@@ -198,14 +217,10 @@
       link.setAttribute('aria-label', link.title);
       const root = document.documentElement;
       if (active && device === 'enabled') root.classList.add('is-subscriber');
-      else {
-        try {
-          if (!(localStorage.getItem('bukvosha_subscription') === 'active' && +localStorage.getItem('bukvosha_subscription_until') > Date.now())) root.classList.remove('is-subscriber');
-        } catch { root.classList.remove('is-subscriber'); }
-      }
+      else restoreDevice();
       plusStatus(message);
       show('[data-plus-enable]', active && device !== 'enabled' && device !== 'limit');
-      show('[data-plus-code]', !active);
+      show('[data-plus-code]', !active || gift);
       text('[data-plus-link]', active ? 'Условия подписки' : expiresAt ? 'Продлить' : 'О подписке');
       if (billing) {
         billing.textContent = active ? message : 'После оплаты срок подписки появится в вашем семейном кабинете.';
@@ -220,10 +235,22 @@
       }
       return result;
     };
-    const refresh = () => plus().catch(() => {
-      plusStatus('Не удалось проверить подписку. Обновите страницу перед оплатой.');
-      if (billing) billing.textContent = 'Статус подписки недоступен. Проверьте его перед повторной оплатой.';
-    });
+    const refresh = () => {
+      const next = sequence + 1;
+      return plus().catch(() => {
+        if (next !== sequence || closing) return;
+        if (gift) {
+          restoreDevice();
+          delete link.dataset.plus;
+          link.title = en ? 'Family account' : 'Семейный кабинет';
+          link.setAttribute('aria-label',link.title);
+          clearTimeout(timer);
+          timer = setTimeout(refresh,60000);
+        }
+        plusStatus('Не удалось проверить подписку. Обновите страницу перед оплатой.');
+        if (billing) billing.textContent = 'Статус подписки недоступен. Проверьте его перед повторной оплатой.';
+      });
+    };
     api.refresh = refresh;
     api.bind = async (code, input, result) => {
       try {
