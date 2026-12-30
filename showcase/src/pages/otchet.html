@@ -30,6 +30,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/letter-pairs.css">
   <link rel="stylesheet" href="/css/weekly-recap.css">
   <link rel="stylesheet" href="/css/family-awards.css">
 
@@ -86,6 +87,17 @@
         <p class="subscribe__note">В кабинете сохраняются отметки букв, задания дня, Сад слов и личный план. Дневник чтения остаётся в этом браузере.</p>
         <p class="family-tip"><a href="/roditelyam/?from=awards#login">Войдите бесплатно</a>, чтобы собрать шесть наград и скачать наклейки за занятия.</p>
       </div>
+
+      <section id="letter-pairs" class="section-card accent-edge--blue pair-report ym-hide-content" data-pair-report aria-labelledby="pair-title" hidden>
+        <h2 id="pair-title">Как различаем буквы</h2>
+        <ul class="pair-report__results" data-pair-results hidden></ul>
+        <p>Если в одном раунде трудности вызвали хотя бы два слова, Буквоша предложит повторить три карточки. Когда все буквы выбраны с первого раза, здесь можно сравнить результаты.</p>
+        <details data-pair-more>
+          <summary>Выберите пару букв</summary>
+          <div class="pair-report__links"></div>
+        </details>
+        <p class="subscribe__note">Итоги хранятся только в этом браузере для выбранного профиля. Отметки в трекере букв остаются прежними.</p>
+      </section>
 
       <section id="family-awards" class="section-card family-awards" data-family-awards="/js/family-awards.js" aria-labelledby="award-heading" hidden>
         <h2 id="award-heading">Наклейки за занятия</h2>
@@ -160,6 +172,7 @@
 
   <!--FOOTER-->
 
+  <script src="/js/letter-pairs.js" defer></script>
   <script src="/js/otchet.js" defer></script>
   <script src="/js/main.js" defer></script>
 </body>

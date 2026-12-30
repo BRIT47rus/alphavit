@@ -32,6 +32,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/letter-pairs.css">
 
   <!-- JSON-LD: Article -->
   <script type="application/ld+json">
@@ -83,7 +84,7 @@
 
       <section class="section-card accent-edge--blue" aria-labelledby="trainer">
         <h2 id="trainer" class="visually-hidden">Интерактивный тренажёр</h2>
-        <div data-trainer-bukvy data-pair="з-в">
+        <div class="trainer-bukvy ym-hide-content" id="repeat" data-trainer-bukvy data-pair="з-в">
           <div class="trainer-bukvy__intro" data-trainer-intro>
             <p>Нажмите «Начать», когда будете готовы. Появится картинка и слово — выберите букву <strong>З</strong> или <strong>В</strong>.</p>
             <div class="btn-row">
@@ -137,8 +138,8 @@
 
       <section class="section-card accent-edge--purple" aria-labelledby="why">
         <h2 id="why">Почему З и В путаются</h2>
-        <p>Буквы З и В обе имеют два полукруга справа. Разница в том, что у <strong>В</strong> палочка слева прямая, а у <strong>З</strong> — с изгибом посередине.</p>
-        <p>Подсказка для запоминания: «З — <strong>з</strong>мейка с двумя кольцами, В — <strong>в</strong>ертикальная палочка с двумя полукругами».</p>
+        <p>У З и В по два полукруга справа. Прикройте их пальцем и посмотрите, что осталось слева. У <strong>В</strong> видна прямая палочка, у <strong>З</strong> слева просвет.</p>
+        <p>Попросите ребёнка найти палочку у В и провести по ней пальцем сверху вниз.</p>
       </section>
 
       <section class="section-card accent-edge--gold" aria-labelledby="how">
@@ -175,6 +176,7 @@
   <!--FOOTER-->
 
   <script src="/js/tropa.js" defer></script>
+  <script src="/js/letter-pairs.js" defer></script>
   <script src="/js/trenazhor-bukvy.js" defer></script>
   <script src="/js/main.js" defer></script>
 </body>

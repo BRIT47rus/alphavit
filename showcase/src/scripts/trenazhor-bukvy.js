@@ -1,7 +1,5 @@
-/* Тренажёр букв для путаемых пар (2026-12-14): показываем слово с картинкой,
-   ребёнок выбирает правильную букву из двух. Озвучка слова — системный синтез
-   речи (SpeechSynthesis, ru-RU). Один раунд — 7 слов (3-4 на каждую букву из пары,
-   перемешаны). Без зависимостей; без JS страница остаётся с описанием тренажёра. */
+/* Тренажёр букв: ребёнок выбирает первую букву слова. 7 слов или 3 для повторения.
+   Без letter-pairs.js по-прежнему можно пройти обычный раунд. */
 (function () {
   'use strict';
   var root = document.querySelector('[data-trainer-bukvy]');
@@ -29,7 +27,7 @@
           { word: 'Динозавр',  emoji: '🦕' }
         ]
       },
-      hint: 'У буквы Б палочка слева, у буквы Д — справа.'
+      hint: 'У Б сверху полочка, а у Д внизу две ножки.'
     },
     'п-т': {
       letters: ['П', 'Т'],
@@ -65,7 +63,7 @@
           { word: 'Щука',    emoji: '🐟' }
         ]
       },
-      hint: 'У буквы Ш три зубчика, у буквы Щ — четыре, с хвостиком справа.'
+      hint: 'У Щ внизу справа есть хвостик. У Ш нижняя линия ровная.'
     },
     'е-ё': {
       letters: ['Е', 'Ё'],
@@ -97,7 +95,6 @@
         'Й': [
           { word: 'Йогурт', emoji: '🥛' },
           { word: 'Йод',    emoji: '💊' },
-          { word: 'Йорж',   emoji: '🐟' },
           { word: 'Йо-йо',  emoji: '🪀' }
         ]
       },
@@ -119,14 +116,15 @@
           { word: 'Ваза',      emoji: '🏺' }
         ]
       },
-      hint: 'У буквы З два полукруга справа, у буквы В — тоже два, но буква В уже.'
+      hint: 'У В слева есть палочка. У З слева просвет.'
     }
   };
 
   var data = PAIRS[PAIR_KEY];
   if (!data) return;
 
-  var ROUND_SIZE = 7;
+  var progress = window.BukwoshaLetterPairs;
+  var pairLabel = data.letters.join(' и ');
   var els = {
     intro:   root.querySelector('[data-trainer-intro]'),
     game:    root.querySelector('[data-trainer-game]'),
@@ -145,6 +143,7 @@
   var sequence = [];
   var idx = 0;
   var score = 0;
+  var misses = [0, 0];
   var locked = false;
 
   /* ── Перемешивание (Fisher-Yates). ── */
@@ -157,15 +156,13 @@
     return a;
   };
 
-  /* ── Формируем раунд: поровну из каждой буквы, перемешиваем. ── */
-  var buildRound = function () {
+  /* В коротком раунде чаще встречается нужная буква, вторая тоже обязательна. */
+  var buildRound = function (focus) {
     var letters = data.letters;
-    var perLetter = Math.floor(ROUND_SIZE / letters.length);
-    var extra = ROUND_SIZE - perLetter * letters.length;
     var items = [];
     for (var i = 0; i < letters.length; i++) {
       var pool = shuffle(data.words[letters[i]]);
-      var take = perLetter + (i < extra ? 1 : 0);
+      var take = focus == null ? (i === 0 ? 4 : 3) : (i === focus ? 2 : 1);
       for (var j = 0; j < take && j < pool.length; j++) {
         items.push({ letter: letters[i], word: pool[j].word, emoji: pool[j].emoji });
       }
@@ -185,7 +182,7 @@
     'Енот': 'enot', 'Ель': 'el', 'Ежевика': 'ejevika', 'Еда': 'eda',
     'Ёжик': 'ejik', 'Ёлка': 'elka', 'Ёмкость': 'emkost', 'Ёлочка': 'elochka',
     'Индюк': 'induk', 'Игла': 'igla', 'Ива': 'iva', 'Игрушка': 'igrushka',
-    'Йогурт': 'yogurt', 'Йод': 'yod', 'Йорж': 'yorzh', 'Йо-йо': 'yoyo',
+    'Йогурт': 'yogurt', 'Йод': 'yod', 'Йо-йо': 'yoyo',
     'Заяц': 'zayaz', 'Зонт': 'zont', 'Звезда': 'zvezda', 'Зебра': 'zebra',
     'Воробей': 'vorobey', 'Велосипед': 'velosiped', 'Вода': 'voda', 'Ваза': 'vaza'
   };
@@ -256,14 +253,72 @@
     els.feedback.className = 'trainer-bukvy__feedback';
     locked = false;
     /* Авто-озвучка при показе нового слова (небольшая задержка после смены). */
-    setTimeout(function () { playSeq([wordStep(item.word)]); }, 150);
+    setTimeout(function () {
+      if (!locked && sequence[idx] === item && !document.hidden) playSeq([wordStep(item.word)]);
+    }, 150);
   };
+
+  function quickButton(before) {
+    var button = document.createElement('button');
+    button.className = 'btn btn-cta';
+    button.type = 'button';
+    button.textContent = 'Повторить · 3 слова';
+    button.setAttribute('data-trainer-repeat', '');
+    button.addEventListener('click', function () {
+      var last = progress && progress.read(PAIR_KEY);
+      startRound(last && last.focus != null ? last.focus : 0);
+    });
+    before.before(button);
+    return button;
+  }
+
+  var shortStart = quickButton(els.start);
+  var shortRestart = quickButton(els.restart);
+  var hint = document.createElement('p');
+  hint.className = 'pair-hint';
+  els.intro.firstElementChild.after(hint);
+  var reportLink = document.createElement('a');
+  reportLink.href = '/otchet/#letter-pairs';
+  reportLink.className = 'btn btn--outline';
+  reportLink.textContent = 'Отчёт для родителей';
+  els.restart.after(reportLink);
+  els.start.textContent = 'Начать · 7 слов';
+  els.restart.textContent = 'Ещё раз · 7 слов';
+
+  function offerRepeat(button, full, last) {
+    button.hidden = !last || last.focus == null;
+    full.classList.toggle('btn-cta', button.hidden);
+    full.classList.toggle('btn--outline', !button.hidden);
+  }
+  function refreshIntro() {
+    var last = progress && progress.read(PAIR_KEY);
+    offerRepeat(shortStart, els.start, last);
+    hint.hidden = shortStart.hidden;
+    hint.textContent = 'Вспомним ' + pairLabel + '? ' + data.hint;
+  }
+  refreshIntro();
+  window.addEventListener('storage', refreshIntro);
+  window.addEventListener('pageshow', refreshIntro);
+
+  function centerTrainer() {
+    var panel = els.game.hidden ? els.result : els.game;
+    panel.tabIndex = -1;
+    panel.focus({ preventScroll: true });
+    if (panel.scrollIntoView) panel.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
 
   /* ── Финальный экран. ── */
   var showResult = function () {
     els.game.hidden = true;
     els.result.hidden = false;
-    els.score.textContent = 'Вы ответили правильно на ' + score + ' из ' + sequence.length + ' вопросов.';
+    var outcome = progress && progress.finish(PAIR_KEY, sequence.length, misses);
+    var last = outcome && outcome.result;
+    offerRepeat(shortRestart, els.restart, last);
+    var message = pairLabel + '. С первого раза ' + score + ' из ' + sequence.length + '.';
+    if (last && last.before) message += ' Уже увереннее!';
+    if (!shortRestart.hidden) message += ' ' + data.hint;
+    if (outcome && !outcome.saved) message += ' Браузер не смог сохранить итог для отчёта.';
+    els.score.textContent = message;
     if (score === sequence.length) {
       els.result.querySelector('h3').textContent = 'Отлично!';
     } else if (score >= Math.ceil(sequence.length * 0.7)) {
@@ -274,18 +329,20 @@
     var praise = score === sequence.length ? ['otlichno', 'Отлично!']
       : (score >= Math.ceil(sequence.length * 0.7) ? ['molodec', 'Молодец!'] : ['horoshaya-popytka', 'Хорошая попытка!']);
     playSeq([phraseStep(praise[0], praise[1])]);
-    if (window.BukwoshaTropa) {
+    centerTrainer();
+    if (window.BukwoshaTropa && sequence.length === 7) {
       try { window.BukwoshaTropa.step('play'); } catch (e) { /* ок */ }
     }
   };
 
   /* ── Обработка выбора. ── */
   var handleChoice = function (chosen) {
-    if (locked) return;
+    if (locked || els.game.hidden) return;
     locked = true;
     var item = sequence[idx];
     var correct = chosen === item.letter;
     if (correct) score++;
+    else misses[data.letters.indexOf(item.letter)]++;
 
     var btn = root.querySelector('[data-trainer-choice="' + chosen + '"]');
     if (btn) btn.classList.add(correct ? 'trainer-bukvy__choice--correct' : 'trainer-bukvy__choice--wrong');
@@ -323,19 +380,21 @@
   };
 
   /* ── Старт / рестарт. ── */
-  var startRound = function () {
-    sequence = buildRound();
+  var startRound = function (focus) {
+    sequence = buildRound(focus);
     idx = 0;
     score = 0;
+    misses = [0, 0];
     els.intro.hidden = true;
     els.result.hidden = true;
     els.game.hidden = false;
     showCurrent();
+    centerTrainer();
   };
 
   /* ── События. ── */
-  els.start.addEventListener('click', startRound);
-  els.restart.addEventListener('click', startRound);
+  els.start.addEventListener('click', function () { startRound(); });
+  els.restart.addEventListener('click', function () { startRound(); });
 
   choices.forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -344,6 +403,6 @@
   });
 
   els.listen.addEventListener('click', function () {
-    if (idx < sequence.length) playSeq([wordStep(sequence[idx].word)]);
+    if (!locked && idx < sequence.length) playSeq([wordStep(sequence[idx].word)]);
   });
 })();

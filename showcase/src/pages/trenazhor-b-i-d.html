@@ -32,6 +32,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/letter-pairs.css">
 
   <!-- JSON-LD: Article -->
   <script type="application/ld+json">
@@ -73,7 +74,7 @@
       <div class="page-panel hero-panel hero-panel--art hero-panel--art--logo">
         <div class="hero-panel__body">
         <h1>Тренажёр: различаем Б&nbsp;и&nbsp;Д</h1>
-        <p class="lead">Ребёнок путает Б и Д? Это нормально — буквы похожи, только повёрнуты по-разному. Потренируемся 2 минуты: показываем картинку, выбирайте правильную букву. Озвучка включится автоматически.</p>
+        <p class="lead">За две минуты поиграйте с Б и Д. Послушайте слово, посмотрите на картинку и выберите первую букву. Если захочется ещё потренироваться, после сложного раунда Буквоша предложит три слова для повторения.</p>
         </div>
         <img class="hero-art" src="/img/games/trenazhor-base.webp" width="512" height="512"
           alt="Котёнок-учитель у доски с карточками" loading="lazy" decoding="async">
@@ -83,7 +84,7 @@
 
       <section class="section-card accent-edge--blue" aria-labelledby="trainer">
         <h2 id="trainer" class="visually-hidden">Интерактивный тренажёр</h2>
-        <div data-trainer-bukvy data-pair="б-д">
+        <div class="trainer-bukvy ym-hide-content" id="repeat" data-trainer-bukvy data-pair="б-д">
           <div class="trainer-bukvy__intro" data-trainer-intro>
             <p>Нажмите «Начать», когда будете готовы. Появится картинка и слово — выберите букву <strong>Б</strong> или <strong>Д</strong>.</p>
             <div class="btn-row">
@@ -137,15 +138,15 @@
 
       <section class="section-card accent-edge--purple" aria-labelledby="why">
         <h2 id="why">Почему Б и Д путаются</h2>
-        <p>Буквы Б и Д похожи: палочка и круг, только повёрнуты по-разному. У <strong>Б</strong> палочка слева, у <strong>Д</strong> — справа. Для глаза, который ещё учится различать формы, это почти одно и то же.</p>
-        <p>Подсказка для запоминания: «Б — <strong>б</strong>арабанит слева, Д — <strong>д</strong>ержит дверь справа». Лучше, если ребёнок сам придумает подсказку — запомнит надёжнее.</p>
+        <p>Когда ребёнок только знакомится с печатными буквами, ему бывает трудно разглядеть детали. Покажите полочку вверху у <strong>Б</strong> и две ножки внизу у <strong>Д</strong>.</p>
+        <p>Предложите поставить на полочку банан, а из буквы Д сделать домик. Пусть ребёнок придумает свою подсказку и нарисует её.</p>
       </section>
 
       <section class="section-card accent-edge--gold" aria-labelledby="how">
         <h2 id="how">Как заниматься по 5 минут в день</h2>
         <p>Короткие занятия работают лучше длинных. Один раунд тренажёра занимает около двух минут: семь слов, картинка и выбор между Б и Д. В день хватает двух-трёх раундов. Ребёнку нужен опыт «получилось», а не усталость от уговоров.</p>
         <p>Хорошая связка: раунд на экране, потом лист на бумаге. Распечатайте <a href="/pechat/paket-po-bukvam/?letters=б,д">лист на Б и Д</a> и дайте обвести буквы карандашом. Рука запоминает форму медленнее глаза, зато надёжнее.</p>
-        <p>Путаница с Б и Д часто живёт до второго класса, и это не значит, что ребёнок «невнимательный». Мозгу просто нужно время, чтобы развести похожие формы. Пять минут в день справляются с этим за несколько недель, если заниматься спокойно и без упрёков.</p>
+        <p>Если ребёнок устал, остановитесь. В следующий раз вспомните подсказки и попробуйте ещё раз.</p>
       </section>
 
       <section class="section-card" aria-labelledby="other">
@@ -178,6 +179,7 @@
   <!--FOOTER-->
 
   <script src="/js/tropa.js" defer></script>
+  <script src="/js/letter-pairs.js" defer></script>
   <script src="/js/trenazhor-bukvy.js" defer></script>
   <script src="/js/main.js" defer></script>
 </body>

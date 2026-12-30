@@ -195,6 +195,8 @@ const ASSET_SOURCES = {
   '/css/chtenie.css': 'styles/chtenie.css',
   '/js/parovozik-zvukov.js': 'scripts/parovozik-zvukov.js',
   '/js/trenazhor-bukvy.js': 'scripts/trenazhor-bukvy.js',
+  '/js/letter-pairs.js': 'scripts/letter-pairs.js',
+  '/css/letter-pairs.css': 'styles/letter-pairs.css',
   '/js/treker.js': 'scripts/treker.js',
   '/js/daily.js': 'scripts/daily.js',
   '/js/tropa.js': 'scripts/tropa.js',

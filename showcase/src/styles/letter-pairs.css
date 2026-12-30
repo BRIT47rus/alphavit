@@ -1,0 +1,72 @@
+#letter-pairs { scroll-margin-block-start: 18px; }
+#repeat { scroll-margin-block-start: 84px; }
+.pair-report [hidden] { display: none !important; }
+.pair-report__results {
+  display: grid;
+  padding: 0;
+  gap: 10px;
+  list-style: none;
+}
+.pair-report__results li,
+.pair-report__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pair-report__results li {
+  border-radius: var(--radius-md);
+  padding: 14px;
+  background: var(--bg-section-alt);
+}
+.pair-report__results b { font-size: 1.1rem; }
+.pair-report__results p { margin: 3px 0 0; }
+.pair-report summary {
+  font-weight: 800;
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 10px;
+}
+.pair-report__links { justify-content: start; }
+.pair-report .btn,
+.trainer-bukvy .btn {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+.trainer-bukvy .btn-row { justify-content: center; }
+.pair-report__results .btn {
+  width: min(100%, 244px);
+  margin: 0;
+  padding: 12px 10px;
+  font-size: 1.1rem;
+}
+.trainer-bukvy__feedback { min-height: 4.5em; }
+.trainer-bukvy__intro .pair-hint {
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+}
+@media (max-width: 420px) {
+  .pair-report__results .btn,
+  .trainer-bukvy .btn { flex: 1 1 100%; padding-inline: 8px; }
+  .pair-report__links .btn { flex: 1 0 42%; padding-inline: 6px; }
+  .trainer-bukvy__feedback { font-size: .94rem; min-height: 7em; }
+}
+@media (max-height: 460px) and (min-width: 480px) {
+  #repeat { scroll-margin-block-start: 24px; }
+  .trainer-bukvy__game {
+    display: grid;
+    grid-template-columns: 44% 1fr;
+    column-gap: 12px;
+    align-items: center;
+  }
+  .trainer-bukvy__card { grid-area: 1 / 1 / 4 / 2; margin-bottom: 0; }
+  .trainer-bukvy__counter,
+  .trainer-bukvy__choices { margin-bottom: 4px; }
+  .trainer-bukvy__word { font-size: 1.35rem; }
+  .trainer-bukvy__emoji { font-size: 3rem; }
+  .trainer-bukvy__feedback { font-size: .9rem; min-height: 6em; }
+}
