@@ -2268,9 +2268,16 @@ const lastmodFor = (page) => {
     files.push('showcase/scripts/word-pages.mjs', 'src/data/vocabWords.ts', 'showcase/src/scripts/word-practice.js');
     if (spelling.index[page.url]) files.push('showcase/src/scripts/word-sets.js');
   }
-  if (page.url.startsWith('/pechat/propisi/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/scripts/propisi-art.mjs', 'showcase/src/data/propisi.mjs');
+  if (page.url.startsWith('/pechat/propisi/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/scripts/propisi-art.mjs', 'showcase/src/data/propisi.mjs', 'showcase/src/data/letterNotes.mjs');
   if (page.url.startsWith('/pechat/labirinty/')) files.push('showcase/scripts/pechat-pages.mjs', 'showcase/src/data/letterMazes.mjs');
   if (page.url.startsWith('/pechat/volshebnaya-bukva/')) files.push('showcase/scripts/volshebnaya-bukva-pages.mjs', 'showcase/src/data/volshebnaya-bukva.mjs');
+  if (page.url.startsWith('/pechat/parol-iz-pervyh-bukv/')) files.push('showcase/scripts/pervye-bukvy-pages.mjs', 'showcase/src/data/pervye-bukvy.mjs');
+  if (page.url.startsWith('/pechat/parol-iz-slogov/')) files.push('showcase/scripts/paroli-pages.mjs', 'showcase/src/data/paroli.mjs');
+  if (page.url.startsWith('/pechat/parol-iz-') && page.url.includes('/vypusk-')) files.push('showcase/scripts/password-example.mjs');
+  if (page.url.startsWith('/pechat/kruzhochki/')) files.push('showcase/scripts/kruzhochki-pages.mjs', 'showcase/src/data/kruzhochki.mjs', 'showcase/src/scripts/kruzhochki.js');
+  if (page.url.startsWith('/pechat/tverdye-i-myagkie/')) files.push('showcase/scripts/tverdye-myagkie-pages.mjs');
+  if (page.url === '/pechat/volshebnaya-mozaika/gribok/') files.push('showcase/scripts/volshebnaya-mozaika-pages.mjs');
+  if (page.url === '/skazki/zarubezh/stoykiy-olovyannyy-soldatik/') files.push('showcase/scripts/skazki-pages.mjs');
   if (/^\/pechat\/slogi\/(?:$|(?:slogi-|tablitsa-|sklady-zayceva))/.test(page.url)) {
     files.push('showcase/scripts/syllable-exercises.mjs');
     if (page.url.startsWith('/pechat/slogi/slogi-')) files.push('showcase/scripts/slogi-pages.mjs');
