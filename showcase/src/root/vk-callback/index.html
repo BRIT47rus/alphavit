@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Вход администратора · Буквоша</title>
+<style>
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:linen;color:midnightblue;font:18px/1.5 system-ui}
+main{max-width:28em;margin:1em;padding:clamp(1em,5vw,3em);background:white;border-radius:24px}
+h1{font-size:1.55em}button{padding:.8em 1em;border:0;border-radius:14px;background:midnightblue;color:white;font:inherit;cursor:pointer}
+</style>
+<main>
+<strong>Буквоша · VK ID</strong>
+<h1>Вход администратора</h1>
+<p id="status" role="status">Начните вход из локальной программы vk-post.</p>
+<button hidden>Скопировать ответ VK ID</button>
+<p>Вставьте ответ только в окно программы, где вы начали вход. Не отправляйте его в чат.</p>
+</main>
+<script>
+const reply = location.href;
+const params = new URL(reply).searchParams;
+history.replaceState(null, '', location.pathname);
+const info = document.querySelector('#status');
+const copy = document.querySelector('button');
+if (params.has('error')) {
+  info.textContent = 'VK ID не завершил вход. Повторите попытку из программы.';
+} else if (['code','state','device_id'].every(key => params.get(key))) {
+  info.textContent = 'VK ID вернул ответ. Завершите вход на своём компьютере.';
+  copy.hidden = false;
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(reply);
+      info.textContent = 'Ответ скопирован. Вставьте его в программу и нажмите Enter.';
+    } catch {
+      info.textContent = 'Разрешите копирование в браузере и нажмите кнопку ещё раз.';
+    }
+  };
+}
+</script>
+</html>
