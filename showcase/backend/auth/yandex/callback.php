@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/../lib.php';
+require __DIR__ . '/../registration.php';
 
 auth_start_session();
 $expectedState = (string) ($_SESSION['oauth_state'] ?? '');
@@ -19,7 +20,7 @@ if ($expectedState === '' || $state === '' || !hash_equals($expectedState, $stat
 if ($code === '') {
     // User declined or closed the Yandex consent flow; guest play remains available.
     header('Cache-Control: no-store');
-    header('Location: ' . $returnTo . '&auth=cancelled', true, 303);
+    header('Location: ' . str_replace('account=linked', 'auth=cancelled', $returnTo), true, 303);
     exit;
 }
 
@@ -83,8 +84,10 @@ try {
     $_SESSION['auth_user_id'] = $userId;
     $_SESSION['auth_account_key'] = $storedAccountKey;
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    session_write_close();
     header('Cache-Control: no-store');
     header('Location: ' . $returnTo, true, 303);
+    auth_registration_notice($config, $accountKey, $storedAccountKey);
     exit;
 } catch (Throwable $e) {
     error_log('[auth] callback: ' . $e->getMessage());
