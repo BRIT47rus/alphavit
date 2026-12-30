@@ -78,6 +78,11 @@ describe('Взгляд и позы', () => {
     expect(cat()).toMatchObject({ lookX: 1, lookY: 0, state: 'walk', scared: false });
     act(() => { facing.setValue(-1); });
     expect(cat().lookX).toBe(-1);
+    const heading = { current: { x: 0, y: -1 } };
+    act(() => { tree.update(<MazeCat {...props} heading={heading} delighted />); });
+    expect(cat()).toMatchObject({ lookX: 0, lookY: -1, delighted: true, state: 'walk' });
+    act(() => { tree.update(<MazeCat {...props} heading={heading} state="idle" />); });
+    expect(cat()).toMatchObject({ lookX: -1, lookY: 0 });
     act(() => { tree.update(<MazeCat {...props} dog={dog} />); });
     act(() => { dog.setValue({ x: 0, y: 44 }); });
     expect(cat()).toMatchObject({ lookX: 1, lookY: 0, scared: true });
@@ -135,6 +140,8 @@ describe('Взгляд и позы', () => {
     act(() => { tree = renderer.create(<DogView {...props} />); });
     const dog = () => tree.root.findByProps({ kind: 'dog', size: 44 }).props;
     expect(dog().state).toBe('chase');
+    act(() => { tree.update(<DogView {...props} chase={false} scenting />); });
+    expect(dog().state).toBe('sniff');
     act(() => { tree.update(<DogView {...props} chase={false} investigating world="forest" />); });
     expect(dog()).toMatchObject({ state: 'sniff', world: 'forest' });
     act(() => { tree.update(<DogView {...props} />); });

@@ -1,8 +1,8 @@
-import React, { memo, useEffect, useId, useRef } from 'react';
+import React, { memo, useEffect, useId, useRef, useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Stop } from 'react-native-svg';
-import type { Cell, Point } from '../../utils/mazeEngine';
-import { splashAge, WATER_LINE } from '../../utils/footprints';
+import type { Cell } from '../../utils/mazeEngine';
+import { splashAge, WATER_LINE, type PawHistory } from '../../utils/footprints';
 import type { Weather } from '../../utils/roundWeather';
 import { APP_THEME as t } from '../../utils/theme';
 
@@ -80,8 +80,9 @@ const Water = memo(function Water({ light, paint }: { light: boolean; paint: str
 });
 
 export const Puddles = memo(function Puddles({ spots, trail, light = false }: {
-  spots: readonly Cell[]; trail: readonly Point[]; light?: boolean;
+  spots: readonly Cell[]; trail: PawHistory; light?: boolean;
 }) {
+  const { points, now } = useSyncExternalStore(trail.subscribe, trail.snapshot, trail.snapshot);
   const id = 'pool' + useId().replace(/[^a-zA-Z0-9]/g, '');
   return <>
     {!light && <Defs>
@@ -92,7 +93,7 @@ export const Puddles = memo(function Puddles({ spots, trail, light = false }: {
       </LinearGradient>
     </Defs>}
     {spots.map((spot) => {
-      const age = light ? null : splashAge(trail, spot);
+      const age = light ? null : splashAge(points, spot, now);
       return <G key={spot.x + ',' + spot.y} transform={`translate(${spot.x + .5} ${spot.y + WATER_LINE})`}>
         <Water light={light} paint={`url(#${id})`} />
         {age !== null && <Ellipse rx={.14 + age * .054} ry={.067 + age * .024}

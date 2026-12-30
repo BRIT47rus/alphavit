@@ -82,13 +82,33 @@ export function pointControl(
  * Если ребёнок коснулся следующей клетки за поворотом, подходим к углу
  * по центру прохода. При двух возможных путях выбор оставляем игроку.
  */
-export function cornerTap(grid: MazeGrid, from: Point, sample: Point): CatControl | null {
+export function cornerTap(grid: MazeGrid, from: Point, sample: Point, stroke = false): CatControl | null {
   const a = cellOf(from);
   const b = cellOf(sample);
   if (b.x < 0 || b.x >= gridWidth(grid) || b.y < 0 || b.y >= grid.size) return null;
-  if (Math.abs(a.x - b.x) !== 1 || Math.abs(a.y - b.y) !== 1) return null;
+  const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y);
+  if (!dx || !dy || dx + dy > (stroke ? 3 : 2)) return null;
   const x = b.x > a.x ? 'right' : 'left';
   const y = b.y > a.y ? 'down' : 'up';
+  // На быстром штрихе два события иногда разнесены на 2×1 клетки.
+  // Проверяем все три порядка шагов. Не угадываем между проходами
+  // и не рисуем за ребёнка зигзаг из двух поворотов.
+  if (dx + dy === 3) {
+    const along = dx === 2 ? x : y;
+    const across = dx === 2 ? y : x;
+    const open = (first: Dir, second: Dir, third: Dir) => {
+      if (!isOpen(grid, a, first)) return null;
+      const p = neighbor(a, first);
+      if (!isOpen(grid, p, second)) return null;
+      const q = neighbor(p, second);
+      return isOpen(grid, q, third) ? [center(p), center(q), center(b)] : null;
+    };
+    if (open(along, across, along)) return null;
+    const early = open(across, along, along);
+    const late = open(along, along, across);
+    const points = early ?? late;
+    return points && !(early && late) ? { source: 'pointer', points } : null;
+  }
   const byX = isOpen(grid, a, x) && isOpen(grid, neighbor(a, x), y);
   const byY = isOpen(grid, a, y) && isOpen(grid, neighbor(a, y), x);
   if (byX === byY) return null;
@@ -122,6 +142,19 @@ export function releaseDirection(control: CatControl | null, from: Point, dir: D
   return { ...control, held: undefined };
 }
 
+/** Внутри клетки поворота чуть смещаем прицел к выходу. Запас меньше
+ * радиуса смены цели (0,16) и свободной полосы от стен (0,2).
+ * Конечная точка остаётся там, где её указал игрок. */
+export function steeringTarget(control: CatControl, from: Point): Point {
+  const [aim, next] = control.points;
+  if (!next) return aim!;
+  const remaining = Math.hypot(aim!.x - from.x, aim!.y - from.y);
+  if (remaining >= .46) return aim!;
+  const dx = next.x - aim!.x, dy = next.y - aim!.y;
+  const reach = Math.min(.13, (.46 - remaining) * .55) / Math.max(1, Math.hypot(dx, dy));
+  return { x: aim!.x + dx * reach, y: aim!.y + dy * reach };
+}
+
 /** Переход к очередной точке без изменения координат кота. Движение
  * выполняет только followPointer с проверкой стен на каждом кадре. */
 export function afterStep(
@@ -132,14 +165,20 @@ export function afterStep(
 ): CatControl | null {
   const [target] = control.points;
   const remaining = Math.hypot(target!.x - to.x, target!.y - to.y);
-  const close = remaining < (control.points.length > 1 ? 0.16 : 0.055);
+  // На прямом отрезке нарисованного пути не тормозим в каждой клетке.
+  const next = control.points[1];
+  const straight = next && remaining < .43 && (
+    (next.x === target!.x && Math.abs(to.x - target!.x) < .1 && (next.y - target!.y) * (target!.y - to.y) > 0) ||
+    (next.y === target!.y && Math.abs(to.y - target!.y) < .1 && (next.x - target!.x) * (target!.x - to.x) > 0)
+  );
+  const close = straight || remaining < (next ? 0.16 : 0.055);
   const blocked = Math.hypot(to.x - from.x, to.y - from.y) < 0.0001;
   if (!close && !blocked) return control;
   if (control.source === 'path' && blocked && !close) return null;
   if (control.points.length > 1) return { ...control, points: control.points.slice(1) };
   if (!control.held || !close) return null;
-  const next = pressDirection(grid, null, to, control.held);
-  return next && { ...next, repeating: true };
+  const repeat = pressDirection(grid, null, to, control.held);
+  return repeat && { ...repeat, repeating: true };
 }
 
 /** Мёртвая зона в центре и запас у диагонали против случайных разворотов. */
@@ -194,7 +233,7 @@ export function tracePath(grid: MazeGrid, from: Point, before: Point[] | undefin
     else next.length = back + 1;
   };
   if (dx && dy) {
-    const bend = cornerTap(grid, a, b);
+    const bend = cornerTap(grid, a, b, true);
     if (!bend) return points;
     bend.points.forEach(append);
   } else {

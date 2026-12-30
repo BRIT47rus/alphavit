@@ -1,4 +1,4 @@
-import { waterContact } from '../utils/footprints';
+import { createPawTrail, waterContact } from '../utils/footprints';
 import ControlPicker, { directions } from '../components/maze/ControlPicker';
 import DrawnPath, { type InkHandle } from '../components/maze/DrawnPath';
 import { useMazeControls } from '../hooks/useMazeControls';
@@ -52,7 +52,8 @@ import GoldGlow from '../components/maze/GoldGlow';
 import BonusPickup, { type BonusKind } from '../components/maze/BonusPickup';
 import StarCell from '../components/maze/StarCell';
 import DogBeam from '../components/maze/DogBeam';
-import DogView from '../components/maze/DogView';
+import DogView, { DogSignal } from '../components/maze/DogView';
+import ThrownBone from '../components/maze/ThrownBone';
 import HideBox from '../components/maze/HideBox';
 import { pickHideBox, puppyRest, type PuppyRest } from '../utils/puppyRest';
 import { JumpTargets, JumpControls } from '../components/maze/JumpTargets';
@@ -116,11 +117,11 @@ import {
   type MazeLevel,
   type Point,
 } from '../utils/mazeEngine';
-import { afterStep, boardPoint, cornerTap, handling, rampSpeed, swipeTurn, tracePath, pointControl, pressDirection, releaseDirection, type BoardDrag, type CatControl } from '../utils/catControl';
+import { afterStep, boardPoint, cornerTap, handling, rampSpeed, steeringTarget, swipeTurn, tracePath, pointControl, pressDirection, releaseDirection, type BoardDrag, type CatControl } from '../utils/catControl';
 import { ChoosePower, PowerButton, PowerIcon } from '../components/maze/PowerKit';
 import { BAY_STARS, CROSSINGS, GEMS, readBayStars } from '../data/islands';
 import { echoCell, hearJump, powers, type Cast, type Power } from '../utils/roundPower';
-import { dogAssist, pickDiversion, dogNature, canTagCat, pursueDogTrail, stepDogRoute, type DogRoute } from '../utils/dogBrain';
+import { dogAssist, pickDiversion, dogNature, canTagCat, pursueDogTrail, sniffPrint, stepDogRoute, type DogRoute } from '../utils/dogBrain';
 import { useTimers } from '../hooks/useTimers';
 import { playSfx } from '../utils/sounds';
 import { playChase, playRoundMusic } from '../utils/musicPlayer';
@@ -529,8 +530,9 @@ export default function MazeScreen() {
   /** Пауза «устал» после потери кота - маленькая награда игроку. */
   const dogRestRef = useRef(0);
   const napIn = useRef(11000);
-  const noise = useRef<{ at: Point; ms: number } | null>(null);
-  const [investigating, setInvestigating] = useState(false);
+  const interest = useRef<{ at: Point; ms: number; kind: 'sound' | 'paw' } | null>(null);
+  const sniffCooldown = useRef(0);
+  const [investigating, setInvestigating] = useState<'sound' | 'paw' | false>(false);
   const [power, setPower] = useState<Power>('magnet');
   const cast = useRef<Cast | null>(null);
   const [powerSpent, setPowerSpent] = useState(false);
@@ -542,7 +544,8 @@ export default function MazeScreen() {
   /** Сколько длится текущая погоня: после лимита пёс выдыхается. */
   const dogChaseMsRef = useRef(0);
   /** Брошенная кость: позиция, таймер «ест» и флаг использования. */
-  const [bonePos, setBonePos] = useState<Point | null>(null);
+  const [bonePos, setBonePos] = useState<(Point & { from: Point }) | null>(null);
+  const [flight] = useState(() => ({ elapsed: 0, progress: new Animated.Value(0) }));
   const bonePosRef = useRef<Point | null>(null);
   const boneEatLeftRef = useRef(0);
   const [boneUsed, setBoneUsed] = useState(false);
@@ -620,7 +623,7 @@ export default function MazeScreen() {
     const previous = pointerRef.current;
     // Быстрый диагональный жест иногда пропускает клетку на повороте.
     const simple = !drag.dragging || !previous || previous.points.length < 2;
-    pointerRef.current = (simple ? cornerTap(grid, at, sample) : null)
+    pointerRef.current = (simple ? cornerTap(grid, at, sample, drag.dragging) : null)
       ?? pointControl(previous, at, sample, grid.size, drag.dragging, columns);
   }, [columns, drawing]);
   const readDrag = useCallback((drag: BoardDrag) => {
@@ -678,6 +681,12 @@ export default function MazeScreen() {
   const slotsWrapRef = useRef<View | null>(null);
   const slotsRowRef = useRef<View | null>(null);
   const [collectBurst, setCollectBurst] = useState<{ x: number; y: number; key: number; color: string } | null>(null);
+  const showPickup = useCallback((at: Cell, color: string) => {
+    const burst = { x: at.x, y: at.y, key: Date.now(), color };
+    setCollectBurst(burst);
+    // В быстрой серии предыдущая искорка не гасит следующую улыбку.
+    schedule(() => setCollectBurst(current => current === burst ? null : current), 750);
+  }, [schedule]);
   const hintOpacity = useRef(new Animated.Value(0)).current;
   const targetPulse = useRef(new Animated.Value(0)).current;
   const [hintVisible, setHintVisible] = useState(false);
@@ -689,11 +698,10 @@ export default function MazeScreen() {
     [guideFrom, routeTo, targetCell]);
   const [walking, setWalking] = useState(false);
   const walkingRef = useRef(false);
+  const heading = useRef({ x: 0, y: 0 });
   /** Золотая дорожка к звезде после последней собранной буквы. */
   const [goalPath, setGoalPath] = useState<Cell[] | null>(null);
-  const [trail, setTrail] = useState<Point[]>([]);
-  const trailRef = useRef<Point[]>([]);
-  const lastTrailRef = useRef(0);
+  const [trail] = useState(createPawTrail);
   const [bonusTaken, setBonusTaken] = useState<Record<string, boolean>>({});
   const bonusTakenRef = useRef<Record<string, boolean>>({});
   /** Найденные секретики в тупиках (не возвращаются после поимки). */
@@ -984,7 +992,8 @@ export default function MazeScreen() {
       dogRouteRef.current = null;
       dogLastSeenRef.current = startPos;
       footsteps.current = [];
-      noise.current = null;
+      sniffCooldown.current = 0;
+      interest.current = null;
       napIn.current = 11000;
       setInvestigating(false);
       dogAnim.setValue(centerPx(dogStart));
@@ -1017,9 +1026,7 @@ export default function MazeScreen() {
       setHintVisible(false);
       hintOpacity.setValue(0);
       setShowGuide(false);
-      trailRef.current = [];
-      setTrail([]);
-      lastTrailRef.current = 0;
+      trail.reset();
       shieldRef.current = false;
       setShieldOn(false);
       // Знакомство с пёсиком: на первом «собачьем» уровне (Е) раунд
@@ -1051,6 +1058,7 @@ export default function MazeScreen() {
       camera,
       catAnim,
       catPop,
+      trail,
       jumpLift,
       catWinScale,
       centerPx,
@@ -1131,7 +1139,7 @@ export default function MazeScreen() {
       dogHintOpacity.setValue(0);
       dogRouteRef.current = null;
       dogPatrolTargetRef.current = null;
-      noise.current = null;
+      interest.current = null;
       setInvestigating(false);
       setDogModeBoth('patrol');
     }
@@ -1238,8 +1246,7 @@ export default function MazeScreen() {
             });
           });
         }
-        setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 1, color: APP_THEME.accentGold });
-        schedule(() => setCollectBurst(null), 750);
+        showPickup(c, APP_THEME.accentGold);
       }
       // Пёсик выбегает на первой собранной букве (после поимки - снова
       // на первой следующей). Спавн - далеко и от кота, и от финиша, и
@@ -1296,6 +1303,7 @@ export default function MazeScreen() {
       routeTo,
       reduceMotion,
       schedule,
+      showPickup,
       setDogActiveBoth,
       setDogModeBoth,
       setDogRestingBoth,
@@ -1614,25 +1622,16 @@ export default function MazeScreen() {
   }, [hintOpacity, hintsEnabled, schedule, voiceEnabled]);
 
   const throwBone = useCallback(() => {
-    if (boneUsedRef.current || phaseRef.current !== 'playing' || !dogOn) return;
-    noise.current = null;
+    if (boneUsedRef.current || phaseRef.current !== 'playing' || pauseStart.current || !dogOn) return;
+    interest.current = null;
     setInvestigating(false);
-    if (!dogActiveRef.current) {
-      // Даже приготовленная заранее приманка уводит от букв и звезды.
-      const bait = pickDiversion(maze, maze.finish, catRef.current);
-      const pos = { x: bait.x + 0.5, y: bait.y + 0.5 };
-      bonePosRef.current = pos;
-      setBonePos(pos);
-      boneEatLeftRef.current = DOG_DISTRACT_MS;
-      boneUsedRef.current = true;
-      setBoneUsed(true);
-      playSfx('bone');
-      return;
-    }
-    const target = pickDiversion(maze, dogRef.current, catRef.current);
+    // Заранее приготовленную приманку тоже уводим от букв и звезды.
+    const target = pickDiversion(maze, dogActiveRef.current ? dogRef.current : maze.finish, catRef.current);
     const pos = { x: target.x + 0.5, y: target.y + 0.5 };
     bonePosRef.current = pos;
-    setBonePos(pos);
+    flight.elapsed = 0;
+    flight.progress.setValue(reduceMotion ? 1 : 0);
+    setBonePos({ ...pos, from: catPosRef.current });
     boneEatLeftRef.current = DOG_DISTRACT_MS;
     boneUsedRef.current = true;
     setBoneUsed(true);
@@ -1641,7 +1640,7 @@ export default function MazeScreen() {
     dogHintRef.current = false;
     setDogModeBoth('patrol');
     playSfx('bone');
-  }, [dogOn, maze, setDogModeBoth]);
+  }, [dogOn, flight, maze, reduceMotion, setDogModeBoth]);
 
   const doJump = useCallback(() => {
     if (jumpRef.current || jumpsRef.current < 1 || phaseRef.current !== 'playing' || pauseStart.current) return;
@@ -1726,6 +1725,7 @@ export default function MazeScreen() {
         if (k < 1) return;
         jumpRef.current = null;
         catPosRef.current = landing;
+        trail.reset();
       } else {
         if (pauseStart.current || dtMs <= 0) return;
         // Палец у края экрана может стоять, пока под ним движется доска.
@@ -1733,7 +1733,7 @@ export default function MazeScreen() {
         const drag = dragRef.current;
         if (drag?.dragging && controls.mode === 'point' && Platform.OS === 'web') readDrag(drag);
         const command = pointerRef.current;
-        const target = command?.points[0] ?? null;
+        const target = command ? steeringTarget(command, from) : null;
         const boostedNow = Date.now() < speedBoostUntilRef.current;
         if (boostedNow !== speedBoostOnRef.current) {
           speedBoostOnRef.current = boostedNow;
@@ -1778,9 +1778,13 @@ export default function MazeScreen() {
             joystickDir.current !== command.held ? pressDirection(maze, null, to, joystickDir.current) : next;
         }
         const moved = Math.hypot(to.x - from.x, to.y - from.y);
+        trail.tick(dtMs, from, moved > .0001 ? to : from);
         if (moved > 0.0001) {
           const moveDx = to.x - from.x;
-          if (Math.abs(moveDx) > 0.01) catFacing.setValue(moveDx < 0 ? -1 : 1);
+          heading.current.x = moveDx / moved;
+          heading.current.y = (to.y - from.y) / moved;
+          // При движении вдоль стены мелкая коррекция не разворачивает кота.
+          if (Math.abs(heading.current.x) > .45) catFacing.setValue(moveDx < 0 ? -1 : 1);
           catPosRef.current = to;
           catAnim.setValue(centerPx(to));
           // Фоновые «шорхи» шагов - по времени, а не по клеткам: движение
@@ -1795,15 +1799,6 @@ export default function MazeScreen() {
             lastStepAtRef.current = now;
             const ground = terrain.tiles.get(cellKey(catCellNow));
             playSfx(ground === 'grass' ? 'rustle' : landscape === 'winter' && !onIce ? 'snowStep' : 'step');
-          }
-          if (now - lastTrailRef.current > 150) {
-            lastTrailRef.current = now;
-            const prev = trailRef.current[trailRef.current.length - 1];
-            if (!prev || Math.hypot(prev.x - to.x, prev.y - to.y) > 0.18) {
-              const nextTrail = [...trailRef.current, { x: to.x, y: to.y }].slice(-18);
-              trailRef.current = nextTrail;
-              setTrail(nextTrail);
-            }
           }
         } else if (target && Math.hypot(target.x - from.x, target.y - from.y) > 0.45) {
           // Цель далеко, а кот не сдвинулся - упёрся в угол: редкий «тук».
@@ -1825,8 +1820,7 @@ export default function MazeScreen() {
           ink.current?.update(null);
           catPosRef.current = { x: exit.x + 0.5, y: exit.y + 0.5 };
           catAnim.setValue(centerPx(catPosRef.current));
-          trailRef.current = [];
-          setTrail([]);
+          trail.reset();
           playSfx(landscape === 'forest' ? 'secret_passage' : 'whoosh');
           haptic('light');
         }
@@ -1842,8 +1836,8 @@ export default function MazeScreen() {
         const inBox = cellKey(c) === shelterKey;
         if (jump && !inBox && dogActiveRef.current && dogModeRef.current === 'patrol' && !bonePosRef.current &&
             hearJump(c, dogRef.current, nature.hearing, terrain.tiles.get(cellKey(c)) === 'grass' || (!!cast.current?.left && (cast.current.id === 'cloak' || cast.current.id === 'echo')))) {
-          noise.current = { at: { x: c.x + 0.5, y: c.y + 0.5 }, ms: 2300 };
-          setInvestigating(true);
+          interest.current = { at: { x: c.x + 0.5, y: c.y + 0.5 }, ms: 2300, kind: 'sound' };
+          setInvestigating('sound');
           dogRestRef.current = 0;
           setDogRestingBoth(false);
         }
@@ -1946,8 +1940,7 @@ export default function MazeScreen() {
                   ? APP_THEME.accentCyan
                   : APP_THEME.accentViolet;
           if (!reduceMotion) {
-            setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 7, color: burstColor });
-            schedule(() => setCollectBurst(null), 750);
+            showPickup(c, burstColor);
           }
           if (bonus.kind === 'fish') {
             playSfx('star');
@@ -2013,8 +2006,7 @@ export default function MazeScreen() {
             showToast('🫧', 'Секретик!', 'Щит от пёсика');
           }
           if (!reduceMotion) {
-            setCollectBurst({ x: c.x, y: c.y, key: Date.now() + 11, color: APP_THEME.accentPink });
-            schedule(() => setCollectBurst(null), 750);
+            showPickup(c, APP_THEME.accentPink);
           }
         }
         if (c.x === maze.finish.x && c.y === maze.finish.y) {
@@ -2101,10 +2093,12 @@ export default function MazeScreen() {
       openGate,
       portals,
       readDrag,
+      trail,
       puddles,
       controls,
       reduceMotion,
       schedule,
+      showPickup,
       secretCells,
       segments,
       showStarHint,
@@ -2176,8 +2170,8 @@ export default function MazeScreen() {
 
       // Коробка сразу обрывает след. После выхода пёс снова должен
       // заметить котёнка и показать предупреждение целиком.
-      if (inBox && (chasing || dogSuspicionRef.current > 0 || noise.current)) {
-        noise.current = null;
+      if (inBox && (chasing || dogSuspicionRef.current > 0 || interest.current)) {
+        interest.current = null;
         setInvestigating(false);
         returnToPatrol(nature.napMs);
         return;
@@ -2261,7 +2255,7 @@ export default function MazeScreen() {
       }
 
       if (!cover && !jumpRef.current && inVisionCone(segments, dog, dogAngleRef.current, cat)) {
-        if (noise.current) { noise.current = null; setInvestigating(false); }
+        if (interest.current) { interest.current = null; setInvestigating(false); }
         dogSuspicionRef.current += dogDt;
         face(Math.atan2(cat.y - dog.y, cat.x - dog.x));
         const alert = Math.min(1, dogSuspicionRef.current / alertWindow);
@@ -2283,16 +2277,30 @@ export default function MazeScreen() {
       }
 
       clearAlert();
-      if (noise.current) {
-        const heard = noise.current;
-        heard.ms -= dogDt;
-        if (heard.ms <= 0 || Math.hypot(heard.at.x - dog.x, heard.at.y - dog.y) < 0.25) {
-          noise.current = null;
+      sniffCooldown.current = Math.max(0, sniffCooldown.current - dogDt);
+      if (!interest.current && !sniffCooldown.current && !cover && !jumpRef.current) {
+        const history = trail.snapshot();
+        const print = sniffPrint(segments, dog, history.points, history.now);
+        if (print) {
+          interest.current = { at: print, ms: 920, kind: 'paw' };
+          sniffCooldown.current = 5200;
+          setInvestigating('paw');
+        }
+      }
+      if (interest.current) {
+        const found = interest.current;
+        const paw = found.kind === 'paw';
+        found.ms -= dogDt;
+        if (found.ms <= 0 || (!paw && Math.hypot(found.at.x - dog.x, found.at.y - dog.y) < 0.25)) {
+          interest.current = null;
           setInvestigating(false);
-          returnToPatrol(600);
+          if (!paw) returnToPatrol(600);
+        } else if (paw) {
+          dogBeamOpacity.setValue(.27);
+          face(Math.atan2(found.at.y - dog.y, found.at.x - dog.x) + .36 * Math.sin(found.ms / 120));
         } else {
           dogBeamOpacity.setValue(0.42);
-          move(heard.at, dogPatrolSpeed * 1.22);
+          move(found.at, dogPatrolSpeed * 1.22);
         }
         return;
       }
@@ -2319,7 +2327,7 @@ export default function MazeScreen() {
       beamPx, caught, centerPx, dogAlertMs, dogAnim, dogBeamAnim, dogBeamOpacity,
       dogBeamRot, dogCatchDist, dogChaseMult, dogChaseSense, dogHintOpacity,
       dogLoseMs, dogPatrolSpeed, nature.napMs, nightMode, freeOrder, setDogRestingBoth, level.dogStepMs,
-      level.word.length, maze, segments, setDogModeBoth, terrain, shelterKey,
+      level.word.length, maze, segments, setDogModeBoth, terrain, shelterKey, trail,
     ],
   );
 
@@ -2335,6 +2343,10 @@ export default function MazeScreen() {
       const dt = Math.max(0, Math.min(64, now - last));
       last = now;
       if (pauseStart.current || phaseRef.current !== 'playing') { raf = requestAnimationFrame(tick); return; }
+      if (bonePosRef.current && flight.elapsed < 540) {
+        flight.elapsed = reduceMotion ? 540 : Math.min(540, flight.elapsed + dt);
+        flight.progress.setValue(flight.elapsed / 540);
+      }
       const active = cast.current;
       if (active && active.left > 0) {
         const left = Math.max(0, active.left - dt);
@@ -2366,7 +2378,7 @@ export default function MazeScreen() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [advanceCat, advanceDog, camera, cell, frame.zoom, paused, phase, reduceMotion]);
+  }, [advanceCat, advanceDog, camera, cell, flight, frame.zoom, paused, phase, reduceMotion]);
 
   // ─── Ввод ───────────────────────────────────────────────
   // Только один источник на платформу. На вебе дублирование событий
@@ -2433,7 +2445,12 @@ export default function MazeScreen() {
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== dragRef.current?.id) return;
       if (e.pointerType === 'mouse' && !(e.buttons & 1)) resetGesture();
-      else update(e);
+      else {
+        // На телефоне браузер может объединить весь угол в одно событие.
+        // Для рисования важны и промежуточные точки пальца.
+        if (drawing) for (const sample of e.getCoalescedEvents?.() ?? []) update(sample);
+        update(e);
+      }
     };
     const onUp = (e: PointerEvent) => {
       if (e.pointerId !== dragRef.current?.id) return;
@@ -2453,7 +2470,7 @@ export default function MazeScreen() {
       window.removeEventListener('pointercancel', cancel);
       window.removeEventListener('blur', resetGesture);
     };
-  }, [cell, clearInput, finishGesture, isTouch, paused, phase, r.isWeb, readDrag, swiping, updateSwipe]);
+  }, [cell, clearInput, drawing, finishGesture, isTouch, paused, phase, r.isWeb, readDrag, swiping, updateSwipe]);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -2553,6 +2570,12 @@ export default function MazeScreen() {
     }} />
   );
   const stickControl = withStick && !paused && <ThumbStick onChange={steer} size={low ? 94 : 108} />;
+  const puppy = {
+    anim: dogAnim, cell, angle: dogBeamRot, hintOpacity: dogHintOpacity, world: landscape,
+    night: nightMode, reduceMotion: reduceMotion || paused, chase: dogMode === 'chase',
+    resting: dogResting, waking: restMode === 'waking', frozen: freezeOn, bone: !!bonePos,
+    distracted: !!doubleAt, investigating: investigating === 'sound', scenting: investigating === 'paw',
+  } as const;
   const miniSide = Math.max(44, Math.min(72, boardSide * 0.19));
 
   return (
@@ -2707,7 +2730,7 @@ export default function MazeScreen() {
               )}
               <Svg width={boardWidth} height={boardSide} viewBox={`0 0 ${columns} ${maze.size}`} style={StyleSheet.absoluteFill}>
                 {/* Лёгкий след котёнка (зимой - снежные следы) */}
-                <PawTrail points={trail} easy={isEasy} winter={winterMode} puddles={puddles}
+                <PawTrail trail={trail} easy={isEasy} winter={winterMode} puddles={puddles}
                   light={lightDecor} space={landscape === 'space'} />
 
                 {drawing && !paused && phase === 'playing' && (
@@ -2850,21 +2873,8 @@ export default function MazeScreen() {
               })}
 
               {/* Кость-отвлекалка для пёсика */}
-              {bonePos && (
-                <View
-                  pointerEvents="none"
-                  style={{
-                    position: 'absolute',
-                    left: (bonePos.x - 0.5) * cell,
-                    top: (bonePos.y - 0.5) * cell,
-                    width: cell,
-                    height: cell,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <ToyIcon kind="bone" size={cell * 0.68} />
-                </View>
+              {bonePos && !(dogResting && !freezeOn) && (
+                <ThrownBone from={bonePos.from} to={bonePos} cell={cell} progress={flight.progress} />
               )}
 
               {/* Звезда-финиш (в ночи видна только через свет) */}
@@ -2972,17 +2982,7 @@ export default function MazeScreen() {
 
               {/* Пёсик - персонаж, виден и в темноте (его луч тоже) */}
               {dogActive && (
-                <DogView night={nightMode} distracted={!!doubleAt} world={landscape} investigating={investigating} angle={dogBeamRot}
-                  anim={dogAnim}
-                  cell={cell}
-                  reduceMotion={reduceMotion || paused}
-                  chase={dogMode === 'chase'}
-                  resting={dogResting}
-                  waking={restMode === 'waking'}
-                  frozen={freezeOn}
-                  bone={!!bonePos}
-                  hintOpacity={dogHintOpacity}
-                />
+                <DogView {...puppy} />
               )}
 
               <CatAura
@@ -3013,9 +3013,10 @@ export default function MazeScreen() {
               >
                 <Animated.View style={{ transform: [{ translateY: jumpLift }, { scale: catPop }] }}>
                   <Animated.View style={{ transform: [{ scale: catWinScale }] }}>
-                    <MazeCat night={nightMode} alert={!bonePos && !doubleAt && (investigating || dogMode === 'chase')}
+                    <MazeCat night={nightMode} alert={!bonePos && !doubleAt && (!!investigating || dogMode === 'chase')}
                       anim={catAnim} dog={dogActive && !dogResting && !freezeOn && !bonePos ? dogAnim : undefined} chasing={dogMode === 'chase'}
                       facing={catFacing} lift={jumpLift} target={targetCell ?? maze.finish} size={cell} skin={catSkin.id}
+                      heading={heading} delighted={!!collectBurst && phase === 'playing' && !paused}
                       state={phase === 'won' ? 'happy' : phase === 'caught' ? 'sad' :
                         phase === 'playing' && !paused && walking ? (speedBoostOn ? 'run' : 'walk') : 'idle'}
                       reduceMotion={reduceMotion || paused} />
@@ -3023,6 +3024,7 @@ export default function MazeScreen() {
                 </Animated.View>
               </Animated.View>
 
+              {dogActive && <DogSignal {...puppy} />}
               {hidden === 'box' && shelter && (
                 <View pointerEvents="none" style={{ position: 'absolute', left: shelter.x * cell, top: shelter.y * cell }}>
                   <HideBox size={cell} occupied />

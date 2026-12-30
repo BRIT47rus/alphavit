@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { LEVELS } from '../../data/levels';
-import { afterStep, boardPoint, cornerTap, CAT_CONTROL_TAU_MS, pointControl, pressDirection, releaseDirection, type CatControl } from '../catControl';
+import { afterStep, steeringTarget, boardPoint, cornerTap, CAT_CONTROL_TAU_MS, pointControl, pressDirection, releaseDirection, type CatControl } from '../catControl';
 import {
   buildLevel, CAT_BODY_RADIUS, CAT_ICE_SPEED_MULT, CAT_ICE_TAU_MS, followPointer, hitsWalls, longestReturn,
   wallSegments, type Cell, type Dir, type MazeGrid, type Point,
@@ -23,7 +23,7 @@ function drive(grid: MazeGrid, from: Point, command: CatControl | null, ice = fa
   const segments = wallSegments(grid);
   const opts = ice ? { speedMult: CAT_ICE_SPEED_MULT, tauMs: CAT_ICE_TAU_MS } : { tauMs: CAT_CONTROL_TAU_MS };
   for (let frame = 0; frame < 500 && command; frame++) {
-    const pos = followPointer(segments, from, command.points[0]!, dt, CAT_BODY_RADIUS, opts);
+    const pos = followPointer(segments, from, steeringTarget(command, from), dt, CAT_BODY_RADIUS, opts);
     if (hitsWalls(segments, pos.x, pos.y, CAT_BODY_RADIUS)) throw Error('Кот оказался внутри стены');
     if (Math.hypot(pos.x - from.x, pos.y - from.y) > 0.41) throw Error('Слишком длинный шаг');
     command = afterStep(grid, command, from, pos);
@@ -34,6 +34,28 @@ function drive(grid: MazeGrid, from: Point, command: CatControl | null, ice = fa
 }
 
 describe('управление котёнком', () => {
+  test('быстрый штрих 2×1 помнит угол, обычный тап не выбирает дальний маршрут', () => {
+    const alley = { size: 3, vw: [[false, false], [false, false], [true, true]], hw: [[true, true, false], [true, true, true]] };
+    const end = { x: 2.5, y: 1.5 };
+    expect(cornerTap(alley, start, end)).toBeNull();
+    const turn = cornerTap(alley, start, end, true);
+    expect(turn?.points).toEqual([{ x: 1.5, y: .5 }, { x: 2.5, y: .5 }, end]);
+    for (const dt of [8, 16, 33, 64]) {
+      expect(drive(alley, start, turn, false, dt).y).toBeGreaterThan(1.43);
+      expect(drive(alley, end, cornerTap(alley, end, start, true), true, dt).x).toBeLessThan(.57);
+    }
+    alley.hw[0]![1] = false;
+    expect(cornerTap(alley, start, end, true)).toBeNull();
+  });
+
+  test('кот начинает мягко поворачивать внутри клетки, но не раньше', () => {
+    const turn = cornerTap(bend, start, { x: 1.5, y: 1.5 })!;
+    expect(steeringTarget(turn, { x: .99, y: .5 })).toEqual(turn.points[0]);
+    const aim = steeringTarget(turn, { x: 1.26, y: .5 });
+    expect(aim.y).toBeGreaterThan(.55);
+    expect(aim.y).toBeLessThan(.66);
+  });
+
   test('один тап за углом ведёт по открытому колену, не проходит стену и не выбирает между двумя путями', () => {
     const end = { x: 1.5, y: 1.5 };
     const tap = cornerTap(bend, start, end);

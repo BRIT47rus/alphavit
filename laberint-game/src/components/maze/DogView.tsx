@@ -7,14 +7,10 @@ import AdventureSprite from './AdventureSprite';
 import type { Landscape } from '../../data/gameArt';
 import ToyIcon from './ToyIcon';
 
-/** В патруле hintOpacity растёт от 0 до 1 по мере узнавания котёнка.
- * Во время погони 1 означает поиск по следу, 0 — котёнок на виду. */
-function DogView({
-  anim, cell, reduceMotion, chase, resting = false, frozen = false, bone = false, hintOpacity, angle,
-  world = 'meadow', investigating = false, distracted = false, night = false, waking = false,
-}: {
+type DogProps = {
   world?: Landscape;
   investigating?: boolean;
+  scenting?: boolean;
   distracted?: boolean;
   night?: boolean;
   anim: Animated.ValueXY;
@@ -27,7 +23,14 @@ function DogView({
   bone?: boolean;
   hintOpacity: Animated.Value;
   angle?: Animated.Value;
-}) {
+};
+
+/** В патруле hintOpacity растёт от 0 до 1 по мере узнавания котёнка.
+ * Во время погони 1 означает поиск по следу, 0 — котёнок на виду. */
+function DogView({
+  anim, cell, reduceMotion, chase, resting = false, frozen = false, bone = false, hintOpacity, angle,
+  world = 'meadow', investigating = false, scenting = false, distracted = false, night = false, waking = false,
+}: DogProps) {
   const pop = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   const appeared = useRef(false);
   useEffect(() => {
@@ -71,23 +74,50 @@ function DogView({
     };
   }, [angle, hintOpacity]);
 
-  // Значок над правым ухом не накрывает глаз даже на клетке 44 px.
-  const diameter = Math.min(34, Math.max(12, cell * 0.35));
-  const size = { width: diameter, height: diameter, right: -diameter * 0.08, top: -diameter * 0.11 };
-  const lettering = [styles.text, { fontSize: diameter * 0.73, lineHeight: diameter }];
   const relaxed = resting || bone || frozen;
+  const warning = !relaxed && !chase && !investigating && !scenting && !distracted;
   return (
     <Animated.View pointerEvents="none" style={{
       position: 'absolute', width: cell, height: cell,
       transform: [...anim.getTranslateTransform(), { scale: pop }],
     }}>
-      <AdventureSprite kind="dog" size={cell} world={world} reduceMotion={reduceMotion} night={night}
-        cue={frozen ? undefined : bone ? (resting ? 'treat' : 'fetch') : resting && waking ? 'scratch' : undefined}
-        alert={!relaxed && (investigating || pose.sniff || distracted)}
-        lookX={resting || frozen ? 0 : pose.x} lookY={resting || frozen ? 0 : pose.y}
-        state={frozen ? 'frozen' : bone ? (resting ? 'happy' : 'run') : resting ? (waking ? 'sniff' : 'rest') :
-          investigating || pose.sniff || distracted ? 'sniff' : chase ? 'chase' : 'walk'} />
-      {relaxed ? (
+      <Animated.View style={warning && !reduceMotion && {
+        transform: [
+          { translateY: hintOpacity.interpolate({ inputRange: [0, .6, 1], outputRange: [0, 0, cell * .064] }) },
+          { scaleY: hintOpacity.interpolate({ inputRange: [0, .6, 1], outputRange: [1, 1, .87] }) },
+        ],
+      }}>
+        <AdventureSprite kind="dog" size={cell} world={world} reduceMotion={reduceMotion} night={night}
+          cue={frozen ? undefined : bone ? (resting ? 'treat' : 'fetch') : resting && waking ? 'scratch' : undefined}
+          alert={!relaxed && (investigating || scenting || pose.sniff || distracted)}
+          lookX={resting || frozen ? 0 : pose.x} lookY={resting || frozen ? 0 : pose.y}
+          state={frozen ? 'frozen' : bone ? (resting ? 'happy' : 'run') : resting ? (waking ? 'sniff' : 'rest') :
+            investigating || scenting || pose.sniff || distracted ? 'sniff' : chase ? 'chase' : 'walk'} />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+export default memo(DogView);
+
+// Отдельный слой над обоими питомцами. Если котёнок прыгнул прямо
+// на щенка, предупреждение всё равно видно над ушком.
+export const DogSignal = memo(function DogSignal({
+  anim, cell, hintOpacity, reduceMotion, chase, resting, bone, frozen,
+  distracted, investigating, scenting, waking,
+}: DogProps) {
+  // Значок над правым ухом не накрывает глаз даже на клетке 44 px.
+  const diameter = Math.min(34, Math.max(12, cell * 0.35));
+  const size = { width: diameter, height: diameter, right: -diameter * 0.08, top: -diameter * 0.11 };
+  const lettering = [styles.text, { fontSize: diameter * 0.73, lineHeight: diameter }];
+  const relaxed = resting || bone || frozen;
+  const warning = !relaxed && !chase && !investigating && !scenting && !distracted;
+  return (
+    <Animated.View pointerEvents="none" style={{
+      position: 'absolute', width: cell, height: cell,
+      transform: anim.getTranslateTransform(),
+    }}>
+      {bone && resting && !frozen ? null : relaxed ? (
         <View style={[styles.badge, size, { backgroundColor: t.surface }]}>
           {frozen || bone
             ? <ToyIcon kind={frozen ? 'freeze' : 'bone'} size={diameter * 0.84} />
@@ -112,7 +142,7 @@ function DogView({
             <Path d="M10 15 V16 M20 15 V16 M13 19 H17" stroke={t.surface} strokeWidth={3} strokeLinecap="round" />
           </Svg>
         </View>
-      ) : investigating ? (
+      ) : scenting ? null : investigating ? (
         <View style={[styles.badge, size, { backgroundColor: t.shell }]}>
           <Svg width={diameter} height={diameter} viewBox="0 0 30 30">
             <Path d="M5 12 H9 L14 7 V23 L9 18 H5Z" fill={t.lagoonEdge} />
@@ -131,21 +161,23 @@ function DogView({
             </Animated.View>
           )}
           <Animated.View style={[styles.badge, size, {
-            backgroundColor: t.brightGold,
+            backgroundColor: chase ? t.brightGold : t.surface, overflow: 'hidden',
             opacity: hintOpacity.interpolate({ inputRange: [0, 0.07, 1], outputRange: [0, 1, 1] }),
             transform: reduceMotion ? [] : [{
               scale: hintOpacity.interpolate({ inputRange: [0, 1], outputRange: [0.78, 1.1] }),
             }],
           }]}>
+            {warning && <Animated.View style={[StyleSheet.absoluteFill, {
+              backgroundColor: t.accentOrange,
+              transform: [{ translateY: hintOpacity.interpolate({ inputRange: [0, 1], outputRange: [diameter, 0] }) }],
+            }]} />}
             <Text style={lettering}>?</Text>
           </Animated.View>
         </>
       )}
     </Animated.View>
   );
-}
-
-export default memo(DogView);
+});
 
 const styles = StyleSheet.create({
   badge: {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { LEVELS } from '../../data/levels';
-import { afterStep, defaultControls, handling, rampSpeed, readControls, swipeTurn, tracePath,
+import { afterStep, steeringTarget, defaultControls, handling, rampSpeed, readControls, swipeTurn, tracePath,
   type BoardDrag, type CatControl, type Sensitivity } from '../catControl';
 import { buildLevel, followPointer, gridWidth, hitsWalls, wallSegments, CAT_BODY_RADIUS, type MazeGrid, type Point } from '../mazeEngine';
 
@@ -39,7 +39,7 @@ describe('Рисование пути', () => {
         const walls = wallSegments(board);
         let action: CatControl | null = { source: 'path', points: trace.slice(1) };
         for (let frame = 1; frame < 3000 && action; frame++) {
-          const to = followPointer(walls, from, action.points[0]!, 33, CAT_BODY_RADIUS,
+          const to = followPointer(walls, from, steeringTarget(action, from), 33, CAT_BODY_RADIUS,
             { speedMult: rampSpeed(frame * 33, speed), tauMs: handling[speed].tau });
           if (hitsWalls(walls, to.x, to.y, CAT_BODY_RADIUS)) throw Error('Проход сквозь стену');
           action = afterStep(board, action, from, to);

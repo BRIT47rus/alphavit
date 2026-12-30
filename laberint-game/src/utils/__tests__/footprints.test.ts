@@ -1,8 +1,32 @@
 import { describe, expect, test } from '@jest/globals';
-import { pawPrints, splashAge, WATER_LINE } from '../footprints';
+import { createPawTrail, pawPrints, PRINT_LIFE_MS, splashAge, WATER_LINE } from '../footprints';
 
 const pool = { x: 2, y: 1 };
 const step = (x: number) => ({ x, y: pool.y + WATER_LINE });
+
+test('после остановки волны затихают, лапки бледнеют, на паузе след сохраняется', () => {
+  const history = createPawTrail();
+  const from = step(2.5), to = step(3.1);
+  let updates = 0;
+  const unsubscribe = history.subscribe(() => updates++);
+  history.tick(16, from, to);
+  const fresh = history.snapshot();
+  expect(splashAge(fresh.points, pool, fresh.now)).toBe(0);
+  history.tick(0, to, to);
+  expect(history.snapshot()).toBe(fresh);
+  history.tick(1500, to, to);
+  const faded = history.snapshot();
+  expect(splashAge(faded.points, pool, faded.now)).toBeNull();
+  expect(pawPrints(faded.points, [pool], 6, faded.now)[0]!.depth).toBeLessThan(1);
+  unsubscribe();
+  history.tick(PRINT_LIFE_MS - 1500, to, to);
+  expect(history.snapshot().points).toHaveLength(0);
+  expect(updates).toBe(2);
+  history.tick(16, to, step(3.6));
+  expect(pawPrints(history.snapshot().points, [pool])[0]!.wet).toBe(0);
+  history.reset();
+  expect(history.snapshot()).toEqual({ points: [], now: 0 });
+});
 
 describe('Лужа на полу лабиринта', () => {
   test('даже при быстром шаге через воду след становится мокрым, рядом остаётся сухим', () => {

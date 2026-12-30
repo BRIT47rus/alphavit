@@ -3,6 +3,7 @@ import {
   type Cell, type MazeGrid, type MazeLevel, type Point, type WallSegment,
 } from './mazeEngine';
 import type { Landscape } from '../data/gameArt';
+import type { PawStep } from './footprints';
 
 type DogNature = {
   name: string;
@@ -46,6 +47,19 @@ export function dogAssist(catches: number, night = false) {
 }
 
 export type DogRoute = { from: Cell; goal: Cell; next: Cell | null };
+
+/** Щенок находит след носом только вблизи. Координат котёнка здесь
+ * нет. Отпечаток за стеной, в воздухе или уже высохший не интересует. */
+export function sniffPrint(walls: readonly WallSegment[], dog: Point, points: readonly PawStep[], now: number) {
+  for (let i = points.length - 1; i > 0 && i >= points.length - 6; i--) {
+    const p = points[i]!;
+    const age = now - p.atMs;
+    if (age > 1700) break;
+    if (age < 300 || Math.abs(dog.x - p.x) > .52 || Math.abs(dog.y - p.y) > .52) continue;
+    if (Math.hypot(dog.x - p.x, dog.y - p.y) <= .52 && hasLineOfSight(walls, dog, p)) return p;
+  }
+  return null;
+}
 
 const cellAt = (p: Point): Cell => ({ x: Math.floor(p.x), y: Math.floor(p.y) });
 const center = (c: Cell): Point => ({ x: c.x + 0.5, y: c.y + 0.5 });

@@ -1,8 +1,17 @@
 import { describe, expect, it } from '@jest/globals';
-import { canTagCat, dogNature, pursueDogTrail, stepDogRoute, type DogRoute } from '../dogBrain';
+import { canTagCat, dogNature, pursueDogTrail, sniffPrint, stepDogRoute, type DogRoute } from '../dogBrain';
 import { buildLevel, DOG_BODY_RADIUS, hitsWalls, wallSegments } from '../mazeEngine';
 
 describe('Пёсик в лабиринте', () => {
+  it('нюхает только близкий отпечаток, без подсказки о текущем положении кота', () => {
+    const steps = [{ x: 1.4, y: .5, atMs: 16 }, { x: 1.21, y: .5, atMs: 200 }];
+    const dog = { x: .79, y: .5 };
+    expect(sniffPrint([], dog, steps, 600)).toBe(steps[1]);
+    expect(sniffPrint([{ x1: 1, x2: 1, y1: 0, y2: 1 }], dog, steps, 600)).toBeNull();
+    expect(sniffPrint([], dog, steps, 212)).toBeNull();
+    expect(sniffPrint([], dog, steps, 2000)).toBeNull();
+    expect(sniffPrint([], { ...dog, y: 1.5 }, steps, 600)).toBeNull();
+  });
   it('у каждого мира есть характер щенка, первые встречи оставляют больше времени на побег', () => {
     const worlds = ['meadow', 'forest', 'candy', 'space', 'castle', 'winter'] as const;
     const profiles = worlds.map(dogNature);
