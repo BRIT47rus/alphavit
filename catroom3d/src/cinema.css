@@ -28,6 +28,8 @@
 }
 #homeCinema::backdrop {background:#151238ba}
 #homeCinema header {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
+#homeCinema header div{flex:1}
+#homeCinema header .bk-pet{display:block;width:clamp(54px,10vw,76px);flex:none;align-self:center;background:#ffedc5;border-radius:50%;padding:0}
 #homeCinema h2 {margin:0;font:900 clamp(19px,4vw,25px)/1.16 var(--font)}
 #homeCinema p {margin:4px 0 0;font-size:15px}
 #homeCinema button,#homeCinema a {
@@ -65,14 +67,32 @@
 #homeCinema .tv-set span {display:flex;min-height:44px;align-items:center;padding:6px 18px;font-size:17px;border-radius:18px;background:#ffe399;color:#563c30}
 #homeCinema :focus-visible,#album .tv-ticket:focus-visible {outline:3px solid var(--teal);outline-offset:2px}
 #homeCinema .tv-set a:focus-visible {outline-color:white;outline-offset:-4px}
+#album:has(.premiere-shelf:not([hidden])){scroll-padding-top:62px}
+#album:has(.premiere-shelf:not([hidden])) > form{position:sticky;top:-20px;z-index:3;background:var(--paper);padding:3px 0}
+#album .premiere-shelf{padding:10px 0 0;margin:0 0 18px}
+#album .premiere-shelf h3{margin:0 0 9px;font-size:19px}
+#album .premiere-shelf>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+#album .premiere-shelf button{margin:0;display:flex;flex-direction:column;justify-content:flex-start;padding:0;overflow:hidden;font-weight:900;line-height:1.28;text-align:center;overflow-wrap:anywhere}
+#album .personal-movies button{background:#29254d;color:#fff4d2}
+#album .personal-books button{background:#ffdf95;color:#4d2e27;border-radius:5px 16px 16px 5px;box-shadow:inset 6px 0 #97652938,0 4px #d79653}
+#album .premiere-shelf button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#album .premiere-shelf canvas{display:block;width:100%;aspect-ratio:8/5}
+#album .premiere-shelf span{display:block;padding:7px;max-width:100%}
+#album .premiere-shelf p{margin:0;font-size:15px;line-height:1.38;color:var(--ink)}
 @media (max-width:380px) {
   #homeCinema {font-size:14px;padding:10px}
   #homeCinema footer a {padding:4px}
+  #album .premiere-shelf button{font-size:14px}
+  #homeCinema header .bk-pet{width:44px}
+  #homeCinema header{gap:4px}
+  #homeCinema p{font-size:14px}
 }
 @media (max-height:520px) and (orientation:landscape) {
   #homeCinema[open] {width:min(900px,96vw);display:grid;grid-template-columns:1fr clamp(150px,30vw,245px);grid-template-rows:auto 1fr;gap:6px 10px;padding:8px}
-  #homeCinema header {flex-direction:column-reverse;margin:0;gap:4px}
-  #homeCinema header form {align-self:flex-end}
+  #homeCinema header {display:grid;grid-template-columns:1fr 44px;align-items:center;margin:0;gap:4px}
+  #homeCinema header .bk-pet{width:min(64px,18dvh);justify-self:start}
+  #homeCinema header form {grid-area:1/2}
+  #homeCinema header div {grid-area:2/1/3/3}
   #homeCinema h2 {font-size:18px}
   #homeCinema p {font-size:13px}
   #homeCinema .tv-set {grid-row:1/3;align-self:center}

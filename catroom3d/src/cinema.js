@@ -1,23 +1,36 @@
 import {read, write, suffix, currentProfile, profile} from './book.js';
+import {readingPet} from './reader-pet.js';
 
 const albumKey='bukwosha_album_v1', oldKey='bukwosha_theatre_v1';
 const scenes=['forest','sea','night','winter'];
 const actors=['cat','bunny','owl','fox','panda','bear'];
+const titles=['Дом для звезды','Воздушный шарик','Письмо с картинкой','Секретный подарок'];
+const pair=f=>scenes.includes(f?.scene)&&Array.isArray(f.actors)&&
+  f.actors.length===2&&f.actors[0]!==f.actors[1]&&f.actors.every(a=>actors.includes(a));
+const shortList=a=>Array.isArray(a)?a.slice(0,4):[];
 
 // Read only the small storyboard, not voices, credits or private family titles.
 // Once the new album exists, an empty movie shelf must stay empty.
 export function listing(album, legacy){
-  const movies=Array.isArray(album?.movies)?album.movies:
-    album==null&&Array.isArray(legacy)?legacy.slice(0,4).map(scene=>({scenes:[scene]})):[];
-  const usable=movies.slice(0,4).filter(movie=>{
-    if(!Array.isArray(movie?.scenes)||movie.scenes.length<1||movie.scenes.length>4)return false;
-    return movie.scenes.every(f=>scenes.includes(f?.scene)&&Array.isArray(f.actors)&&
-      f.actors.length===2&&f.actors[0]!==f.actors[1]&&f.actors.every(a=>actors.includes(a)));
-  });
-  const first=usable[0]?.scenes[0];
-  const ticket=first?[usable.length,usable[0].scenes.length,first.scene,...first.actors,
+  const reels=album==null?shortList(legacy).map(scene=>({scenes:[scene]})):shortList(album.movies);
+  const movies=[],books=[];
+  for(const [index,movie] of reels.entries()){
+    const shots=movie?.scenes;
+    if(!Array.isArray(shots)||!shots.length||shots.length>6||!shots.every(pair))continue;
+    movies.push({index,scene:shots[0].scene,length:shots.length});
+  }
+  for(const [index,book] of shortList(album?.books).entries()){
+    const pages=book?.pages;
+    if(!Array.isArray(pages)||!pages.length||pages.length>6||
+      !pages.every(p=>pair(p)&&Number.isInteger(p.phrase)&&p.phrase>=0&&p.phrase<12))continue;
+    const theme=Math.floor(pages[0].phrase/3);
+    const title=pages.every(p=>Math.floor(p.phrase/3)===theme)?titles[theme]:'Наши приключения';
+    books.push({index,scene:pages[0].scene,length:pages.length,title});
+  }
+  const first=reels[movies[0]?.index]?.scenes[0];
+  const ticket=first?[movies.length,movies[0].length,first.scene,...first.actors,
     ['stars','hearts','bubbles'].indexOf(first.effect)].join('-'):'';
-  return {count:usable.length,scene:first?.scene||'night',ticket};
+  return {count:movies.length,scene:first?.scene||'night',ticket,movies,books};
 }
 
 function poster(canvas,scene){
@@ -46,32 +59,83 @@ function poster(canvas,scene){
   ctx.fillStyle='#be3b61';ctx.beginPath();ctx.moveTo(143,52);ctx.lineTo(198,89);ctx.lineTo(143,126);ctx.fill();
 }
 
-export function homeCinema({screen,ready,openRoom,closeRoom,invite,muted}){
+// A 320 × 200 texture per work doubles as its accessible shelf preview. Nothing
+// is persisted. The optional module is the same local renderer used for export.
+async function covers(list,album,legacy,display,current){
+  if(!list.movies.length&&!list.books.length){display(list);return}
+  const items=[...list.movies,...list.books];
+  for(const item of items){
+    item.cover=document.createElement('canvas');
+    item.cover.width=320;item.cover.height=180;
+    poster(item.cover,item.scene);
+  }
+  display(list);
+  let renderer;
+  try {renderer=await import('/js/theatre-render.js')} catch {return}
+  if(!renderer.validScene||!current())return;
+  const render=(item,shot)=>{
+    if(!renderer.validScene(shot)||!item.cover.getContext('2d'))return;
+    item.cover.height=200;
+    renderer.paint(item.cover,ctx=>renderer.frame(ctx,shot,0));
+  };
+  for(const item of list.movies){
+    render(item,album?.movies[item.index].scenes[0]??legacy[item.index]);
+  }
+  for(const item of list.books){
+    const {scene,actors,phrase}=album.books[item.index].pages[0];
+    render(item,{scene,actors,phrase,idea:0,effect:'stars',paths:[[[198,404],[380,404]],[[762,404],[600,404]]]});
+  }
+  display(list);
+}
+
+export function homeCinema({screen,ready,openRoom,closeRoom,invite,muted,display}){
   const dialog=document.getElementById('homeCinema');
   const box=dialog.querySelector('.tv-set');
   const title=dialog.querySelector('h2'), caption=dialog.querySelector('p');
-  let list;
+  let list,watcher,playing=-1,finished=false;
   function updateButton(b){
     b.textContent=list.count?'📺 Мои мультики · '+list.count:'📺 Домашний кинотеатр';
   }
   function refresh(){
     if(currentProfile()!==profile)return;
     const album=read(albumKey,null);
-    const updated=listing(album,album==null?read(oldKey,[]):null);
+    const legacy=album==null?read(oldKey,[]):null;
+    const updated=listing(album,legacy);
     if(!list||list.scene!==updated.scene){
       poster(screen.image,updated.scene);
       screen.needsUpdate=true;
     }
     list=updated;
+    if(display)void covers(updated,album,legacy,display,()=>list===updated&&currentProfile()===profile);
     for(const b of document.querySelectorAll('#album .tv-ticket'))updateButton(b);
+    const shelf=document.querySelector('#album .premiere-shelf');
+    if(shelf)fillShelf(shelf);
   }
   refresh();
   function close(){
     if(dialog.open)return;
     box.replaceChildren();
-    closeRoom();
+    watcher?.remove();watcher=null;
+    closeRoom(finished);
+    playing=-1;finished=false;
   }
   dialog.addEventListener('close',close);
+  window.addEventListener('message',e=>{
+    const frame=box.querySelector('iframe');
+    if(!dialog.open||!frame||e.source!==frame.contentWindow||e.origin!==window.location.origin||currentProfile()!==profile)return;
+    const msg=e.data;
+    if(msg?.type!=='bukwosha-cinema'||!Number.isInteger(msg.index)||msg.index<0||msg.index>7)return;
+    if(msg.event==='play'){
+      playing=msg.index;watcher?.react('think');
+      caption.textContent='Тс-с… Смотрим вместе!';
+    }else if(msg.index===playing&&msg.event==='end'){
+      playing=-1;finished=true;watcher?.react('cuddle');
+      caption.textContent='Браво! Мур-р, ещё раз?';
+    }else if(msg.event==='stop'&&playing!==-1){
+      playing=-1;watcher?.react('wave');
+      caption.textContent='Посмотрим ещё?';
+    }
+  });
   // The room handles pointerup. Suppress the following synthetic touch click
   // before it can activate the poster or player underneath the same finger.
   document.getElementById('scene-canvas')?.addEventListener('touchend',e=>{
@@ -80,7 +144,7 @@ export function homeCinema({screen,ready,openRoom,closeRoom,invite,muted}){
   window.addEventListener('pagehide',()=>{
     if(dialog.open){box.replaceChildren();dialog.close()}
   });
-  window.addEventListener('pageshow',refresh);
+  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
   window.addEventListener('storage',e=>{
     if(![null,albumKey+suffix,oldKey+suffix].includes(e.key))return;
     if(dialog.open)dialog.close();
@@ -92,20 +156,24 @@ export function homeCinema({screen,ready,openRoom,closeRoom,invite,muted}){
     invite();
     return true;
   }
-  function show(){
+  function show(index){
     if(!ready()||dialog.open||currentProfile()!==profile)return;
-    refresh();
     box.replaceChildren();
     title.textContent=list.count?'Домашняя премьера':'Домашний кинотеатр';
     caption.textContent=list.count?'Мур! Посмотрим твой мультик вместе?':'Сохрани мультик в театре и возвращайся на премьеру!';
     dialog.querySelector('footer a').hidden=!list.count;
     if(list.count){
+      if(typeof matchMedia==='function'){
+        watcher=readingPet('wave');
+        dialog.querySelector('header').prepend(watcher);
+      }
       const frame=document.createElement('iframe');
       frame.title='Мои мультики';
       frame.className='ym-hide-content';
       frame.setAttribute('allow','microphone \'none\'; camera \'none\'');
       frame.referrerPolicy='no-referrer';
-      frame.src='/teatr/?cinema=1&embed=1'+(muted()?'&muted=1':'');
+      const selected=list.movies.some(movie=>movie.index===index);
+      frame.src='/teatr/?cinema=1&embed=1'+(muted()?'&muted=1':'')+(selected?'&shelf='+index:'');
       frame.addEventListener('load',()=>{
         // Escape still returns to the room after tapping the embedded controls.
         try {
@@ -137,5 +205,52 @@ export function homeCinema({screen,ready,openRoom,closeRoom,invite,muted}){
     b.onclick=()=>{menu.close();show()};
     parent.append(b);
   }
-  return {show,button,premiere};
+  function readBook(index){
+    if(currentProfile()===profile&&list.books.some(book=>book.index===index)){
+      window.location.assign('/pervaya-kniga/?shelf='+index);
+    }
+  }
+  function fillShelf(section){
+    section.replaceChildren();
+    section.hidden=!list.movies.length&&!list.books.length;
+    if(section.hidden)return;
+    const heading=document.createElement('h3');
+    heading.textContent='Мои премьеры';
+    section.append(heading);
+    for(const [items,books] of [[list.movies,false],[list.books,true]]){
+      if(!items.length)continue;
+      const row=document.createElement('div');
+      row.className=books?'personal-books':'personal-movies';
+      for(const item of items){
+        const b=document.createElement('button');
+        b.type='button';
+        const label=document.createElement('span');
+        label.textContent=books?item.title:'▶ Мультик '+(item.index+1)+' · '+item.length*6+' с';
+        if(books)b.setAttribute('aria-label','Читать «'+item.title+'», книга '+(item.index+1));
+        else b.setAttribute('aria-haspopup','dialog');
+        if(item.cover){item.cover.setAttribute('aria-hidden','true');b.append(item.cover)}
+        b.append(label);
+        b.onclick=()=>{
+          if(books)readBook(item.index);
+          else{section.closest('dialog').close();show(item.index)}
+        };
+        row.append(b);
+      }
+      section.append(row);
+    }
+    const prizes=document.createElement('p');
+    const earned=[];
+    if(list.movies.length)earned.push('камера за первый мультик');
+    if(list.movies.some(m=>m.length>1))earned.push('звезда за монтаж');
+    if(list.books.length)earned.push('перо за первую книгу');
+    prizes.textContent='В гостиной уже есть '+earned.join(', ')+'.';
+    section.append(prizes);
+  }
+  function shelf(parent){
+    const section=document.createElement('section');
+    section.className='premiere-shelf ym-hide-content';
+    parent.append(section);
+    fillShelf(section);
+  }
+  return {show,button,premiere,shelf,readBook};
 }

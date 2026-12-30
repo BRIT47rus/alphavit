@@ -1260,6 +1260,8 @@ function runAction(kind){
   }
   else if(kind==='door')roomMenu();
   else if(kind==='cinema')cinema.show();
+  else if(kind?.startsWith('premiere:'))cinema.show(Number(kind.slice(9)));
+  else if(kind?.startsWith('myBook:'))cinema.readBook(Number(kind.slice(7)));
   else if(kind==='activity')activity();
   else if(['swing','slide','sand','plant'].includes(kind))playground(kind);
   else if(kind==='water')waterGarden();
@@ -1995,6 +1997,7 @@ function showAlbum(type){
     perks.append(document.createElement('br'),lesson);
     body.append(speech,corner);
     cinema.button(body,dialog);
+    cinema.shelf(body);
     body.append(gardenCorner({
       onFlower:()=>{syncGarden();pet.react('cuddle');speech.textContent='Как уютно у окна!'},
       weather:()=>{dialog.close();wardrobe('weather')},
@@ -2095,21 +2098,29 @@ function homeSetup(){
   places=buildPlaces(room,yard);
   cinema=homeCinema({
     screen:places.screen,
+    display:list=>places.gallery.update(list,area==='hall'),
     muted:()=>!state.soundOn,
     ready:()=>!busy&&!catching&&!mail?.active&&!atlas?.occupied&&!document.querySelector('dialog[open]'),
     invite:()=>{
       showBubble('Премьера! Нажми на телевизор 📺',3500);
       pointOut('doors',places.tv.getWorldPosition(new THREE.Vector3()));
-      if(!reduced.matches)cat.celebrate(.74);
+      if(!reduced.matches)cat.react('Joy',.74);
     },
     openRoom:()=>{
       stopWelcome();hideBubble();stopToyPlay();
       world.setPaused(true);
       audio.setEnabled(false);
     },
-    closeRoom:()=>{
+    closeRoom:finished=>{
       world.setPaused(panel().open);
       audio.setEnabled(state.soundOn);
+      if(finished&&!document.hidden&&!cat.sleeping&&!cat.bedtime){
+        showBubble('Снимаем ещё? ⭐',2600);
+        if(!reduced.matches){
+          cat.react('Joy');
+          spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()),6);
+        }
+      }
     }
   });
   window.addEventListener('pointerdown',stopWelcome,true);

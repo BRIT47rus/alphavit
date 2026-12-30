@@ -93,7 +93,7 @@ export function createGarden(scene,room){
   const hit=oval(butterfly,cream,0,0,0,.6);hit.material=new T.MeshBasicMaterial({visible:false});
   const shelf=group(room,-3.58,1.98,2.59);
   box(shelf,wood,0,0,0,.52,.09,1.8);
-  for(let i=0;i<6;i++)box(shelf,[0xeb755d,yellow,0x689ee5,leaf][i%4],0,.3, -.64+i*.24,.39,.5+.18*Math.sin(i)**2,.208);
+  const rows=[group(shelf),group(shelf),group(shelf)];
   // Everything below belongs to this child's local room.
   const frame=art[read('frame','')],papers=Object.keys(read('works')).length;
   const paint=(letter,fallback,n=0)=>art[letter]?.colors?.[n]??fallback;
@@ -189,7 +189,8 @@ export function createGarden(scene,room){
     const y=2.44+.48*Math.sin(i*2);
     box(g,cream,0,y/2,0,.012,y,.012);oval(g,paint('Ш',yellow,i%2),0,y,0,.31,.392,.31);
   }
-  if(metOnMap('hare')){
+  const hasPhoto=metOnMap('hare');
+  if(hasPhoto){
     const memory=group(room,2.99,3.00,-3.83);
     box(memory,wood,0,0,0,1.06,.9,.08);
     box(memory,cream,0,0,.046,.96,.8,.02);
@@ -205,13 +206,12 @@ export function createGarden(scene,room){
   }
   const titles=shelfTitles().map(([url])=>url);
   if(titles.length){
-    shelf.children.slice(1).forEach(m=>shelf.remove(m));
     // Face the most recent covers towards the room. Open the full shelf from the HUD.
     const shown=titles.slice(-9).reverse();
     const books=shown.map((url,i)=>{
-      const k=i%3,y=Math.floor(i/3)*.65;
-      if(k===0&&i)box(shelf,wood,0,y,0,.52,.06,1.8);
-      const b=box(shelf,[0xeb755d,yellow,0x689ee5,leaf][i%4],0,y+.336,-.56+k*.56,.13,.56,.47);
+      const k=i%3,y=Math.floor(i/3)*.65,row=rows[Math.floor(i/3)];
+      if(k===0&&i)box(row,wood,0,y,0,.52,.06,1.8);
+      const b=box(row,[0xeb755d,yellow,0x689ee5,leaf][i%4],0,y+.336,-.56+k*.56,.13,.56,.47);
       b.userData.interactive='story:'+url;
       return b;
     });
@@ -225,14 +225,28 @@ export function createGarden(scene,room){
         const cover=new T.Mesh(new T.PlaneGeometry(.45,.32),new T.MeshBasicMaterial({map}));
         cover.rotation.y=Math.PI/2;
         cover.position.copy(books[i].position);cover.position.x+=.069;cover.position.y+=.038;
-        cover.userData.interactive='story:'+url;shelf.add(cover);
+        cover.userData.interactive='story:'+url;books[i].parent.add(cover);
       });
     }).catch(()=>{});
-    target(shelf,'shelf',inside);
+  }else{
+    for(let i=0;i<6;i++)box(rows[0],[0xeb755d,yellow,0x689ee5,leaf][i%4],0,.3, -.64+i*.24,.39,.5+.18*Math.sin(i)**2,.208);
   }
   // Pendants follow the movable shelf. Only earned prizes request a texture.
   const rank=readingRank(read(readingKey));
-  if(rank&&!titles.length)target(shelf,'shelf',inside);
+  target(shelf,'shelf',inside);
+  let customBooks=false,bookGift=false;
+  const divider=box(shelf,wood,0,.65,0,.52,.06,1.8);
+  divider.visible=false;
+  // Keep the most recent stories when a child adds a personal row. Older
+  // stories remain in the full shelf menu, with their original ordering.
+  function personalRow(hasBooks,inHall){
+    customBooks=hasBooks;
+    for(const row of rows)row.position.y=hasBooks?.65:0;
+    rows[0].visible=!hasBooks||!!titles.length;
+    rows[2].visible=!hasBooks;
+    divider.visible=hasBooks&&!!titles.length;
+    shelf.visible=inHall&&(hasBooks||bookGift||!!titles.length||rank>0);
+  }
   for(let i=0;i<rank;i++){
     // Keep the award in reach without covering the TV play button below it.
     const hook=group(shelf,.11,0,(i-1)*.55);
@@ -282,11 +296,12 @@ export function createGarden(scene,room){
   let splash=0,dinner=0,clock=0;
   target(pond,'pond');
   blossoms.forEach(b=>target(b,'water'));
-  return {garden,grass,shelf,snow,pond,house, outside, inside, butterfly,
+  return {garden,grass,shelf,snow,pond,house, outside, inside, butterfly,hasPhoto,personalRow,
     water(){splash=2.7},
     feed(){dinner=4.2}, next(){spot=(spot+1)%points.length;},
     decorate(items){for(const [id,g] of Object.entries({shelf,house,lights,pond}))g.visible=!!items[id==='shelf'?'books':id];
-      shelf.visible ||= !!titles.length||rank>0;pond.visible ||= !!art.Р;house.visible ||= !!art.Д;
+      bookGift=!!items.books;
+      shelf.visible ||= !!titles.length||rank>0||customBooks;pond.visible ||= !!art.Р;house.visible ||= !!art.Д;
     },
     update(t){
       const dt=Math.min(.06,t-clock);clock=t;splash=Math.max(0,splash-dt);dinner=Math.max(0,dinner-dt);

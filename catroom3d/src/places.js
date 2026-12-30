@@ -1,4 +1,5 @@
 import {furnish,makeMat} from './homestyle.js';
+import {premiereDecor} from './premiere-decor.js';
 import * as T from 'three';
 function rounded(w,h,d,r){
   const geo=new T.BoxGeometry(w,h,d,4,4,4),p=geo.attributes.position,n=geo.attributes.normal;
@@ -62,6 +63,7 @@ export function buildPlaces(room,yard){
   const display=new T.Mesh(new T.PlaneGeometry(1.40,.79),new T.MeshBasicMaterial({map:screen}));
   display.position.set(-.103,0,.158);tv.add(display);
   for(const [y,color] of [[.20,red],[-.15,mint]])ball(tv,color,.733,y,.158,.104,.104,.05);
+  const gallery=premiereDecor({hall:areas.hall,yard,group,box,ball});
   const kitchen=areas.kitchen;
   for(let i=0;i<3;i++){
     const x=.25+i*1.12;
@@ -164,6 +166,7 @@ export function buildPlaces(room,yard){
   }
   function stop(cat){if(ride){if(ride==='swing')cat.group.position.z=.53;cat.group.position.y=.026;seat.rotation.x=0;ride='';cat.idleTime=0}}
   function tick(dt,t,cat,out){
+    if(current==='hall'&&!out)gallery.tick(dt);
     details.tick(t,dt,current,out,cat.night);
     if(current==='bath')bubbles.forEach((b,i)=>b.position.y=1+((t*.46+i*.72)%1.9));
     if(!out)return;
@@ -184,6 +187,6 @@ export function buildPlaces(room,yard){
   }
   // Keep the sandbox canopy and the slide out of the close-up camera.
   function frameGift(on){sand.visible=slide.visible=!on}
-  return {enter,door,areas,lamp,details,gems,tick,stop,grow,frameGift,tv,screen,get stage(){return stage},get riding(){return !!ride},
+  return {enter,door,areas,lamp,details,gems,tick,stop,grow,frameGift,tv,screen,gallery,get stage(){return stage},get riding(){return !!ride},
     targets:[plot,swing,slide,sand,details.bird],start(id){elapsed=0;ride=id;if(id==='sand'){castle.visible=true;write('castle',true)}}};
 }
