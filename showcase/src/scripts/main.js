@@ -45,7 +45,10 @@
       setMenu(!menu.classList.contains('is-open'), true);
     });
     closeBtn.addEventListener('click', function () { setMenu(false, true); });
-    menu.addEventListener('click', function (e) { if (e.target === menu) setMenu(false, true); });
+    menu.addEventListener('click', function (e) {
+      if (e.target === menu) setMenu(false, true);
+      else if (e.target.closest('a[href]')) setMenu(false, false);
+    });
     menu.addEventListener('keydown', function (e) { if (e.key === 'Tab') trap(menu, e); });
     doc.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && menu.classList.contains('is-open')) setMenu(false, true);

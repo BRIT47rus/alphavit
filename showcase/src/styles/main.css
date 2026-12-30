@@ -2618,6 +2618,7 @@ html:not(.js) .riddle-reveal { display: none; }
 .search-filters button { display: inline-flex; gap: 5px; align-items: center; }
 .search-filters [aria-pressed=true] { border-color: var(--accent-blue-dark); background: var(--bg-section-alt); }
 .search-correction { color: var(--accent-blue-dark); overflow-wrap: anywhere; }
+.site-search input::placeholder,.search-form input::placeholder { color: var(--text-muted); opacity: 1; }
 .search-suggest {
   position: absolute;
   top: calc(100% + 6px);
