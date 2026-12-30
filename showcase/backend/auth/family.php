@@ -10,7 +10,9 @@ try {
     auth_require_csrf();
     session_write_close();
     $request = studio_request(2048);
-    auth_json(200, family_settings(auth_db(), $user, $request));
+    $data = family_settings(auth_db(), $user, $request);
+    if (isset($data['profile'])) $data['familyId'] = $user;
+    auth_json(200, $data);
 } catch (StudioError $e) {
     auth_json($e->getCode(), ['error'=>$e->getMessage()]);
 } catch (Throwable $e) {

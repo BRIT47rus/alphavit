@@ -1,4 +1,6 @@
 .notice-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: start; }
+.mail-recipient { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; padding: 12px; background: var(--mint); border-radius: var(--radius-md); }
+.mail-recipient strong { color: var(--paper-teal); font-size: 1.15rem; }
 #notices fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 #notices legend { font-size: 1.25rem; font-weight: 900; }
 #notices label { display: block; font-weight: 800; margin-top: 12px; }

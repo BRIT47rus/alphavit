@@ -74,24 +74,49 @@ function family_read_notice(PDO $db, int $user, mixed $id): void
     }
 }
 
+// Personal letters are optional. The nine-table installation still handles shared news.
+function family_letters(PDO $db, int $user, bool $summary = false): ?array
+{
+    try {
+        $columns = $summary ? 'is_read' : 'id, published_at, message_json, is_read';
+        return studio_query($db, "SELECT $columns FROM bukwosha_family_letters
+            WHERE recipient_id=? ORDER BY id DESC LIMIT 6", [$user])->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        if ($e->getCode() === '42S02' || str_contains($e->getMessage(), 'no such table')) return null;
+        throw $e;
+    }
+}
+
 function family_settings(PDO $db, int $user, array $request): array
 {
     $action = $request['action'] ?? '';
     $profile = family_identity($db, $user);
     if ($action === 'profile') return family_save_identity($db, $user, $request);
     if ($action === 'read') family_read_notice($db, $user, $request['id'] ?? null);
-    elseif (!in_array($action, ['summary','load'], true)) throw new StudioError('invalid', 400);
+    elseif ($action === 'readLetter') {
+        $id = $request['id'] ?? null;
+        if (!is_int($id) || $id <= 0) throw new StudioError('invalid', 400);
+        $mark = studio_query($db, 'UPDATE bukwosha_family_letters SET is_read=1 WHERE id=? AND recipient_id=?', [$id,$user]);
+        if (!$mark->rowCount() && !studio_query($db, 'SELECT id FROM bukwosha_family_letters
+            WHERE id=? AND recipient_id=?', [$id,$user])->fetchColumn()) throw new StudioError('gone', 409);
+    } elseif (!in_array($action, ['summary','load'], true)) throw new StudioError('invalid', 400);
+    $letters = family_letters($db, $user, $action === 'summary') ?? [];
     $query = ' FROM bukwosha_family_notices n LEFT JOIN bukwosha_family_reads r ON r.notice_id=n.id
         AND r.user_id=? WHERE n.active_slot IS NOT NULL';
     if ($action === 'summary') {
         // No name or message bodies on pages outside the cabinet.
         return ['avatar'=>$profile['revision'] ? $profile['avatar'] : '',
-            'unread'=>(int)studio_query($db, 'SELECT COUNT(*)'.$query.' AND r.notice_id IS NULL', [$user])->fetchColumn()];
+            'unread'=>count(array_filter($letters, static fn($row) => !$row['is_read']))
+                + (int)studio_query($db, 'SELECT COUNT(*)'.$query.' AND r.notice_id IS NULL', [$user])->fetchColumn()];
     }
     $notices = [];
+    foreach ($letters as $row) {
+        $notices[] = family_message($row) + ['personal'=>true,'read'=>(bool)$row['is_read']];
+    }
     $rows = studio_query($db, 'SELECT n.*,r.user_id'.$query.' ORDER BY n.id DESC', [$user]);
     while ($row = $rows->fetch(PDO::FETCH_ASSOC)) {
         $notices[] = family_message($row) + ['read'=>$row['user_id'] !== null];
     }
+    usort($notices, static fn($a, $b) => ($a['read'] <=> $b['read']) ?: ($b['publishedAt'] <=> $a['publishedAt']));
     return compact('profile','notices');
 }

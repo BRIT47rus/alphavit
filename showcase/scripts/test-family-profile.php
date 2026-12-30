@@ -127,9 +127,41 @@ $items = $studio('list');
 check_family(count($items) === 26 && array_column($items,'active') === array_merge(
     array_fill(0,6,true), array_fill(0,20,false)), 'live feed followed by at most 20 archived notices');
 
+$letters = static fn(string $action, int $recipient, array $fields=[], int $actor=1) =>
+    studio_dispatch($db, $actor, ['action'=>'notices.letters.'.$action,'targetId'=>$recipient]+$fields, $config);
+check_family($letters('list',2) === ['ready'=>false,'items'=>[]], 'letter setup is optional');
+$reject('forbidden',403,fn() => $letters('setup',2,[],2));
+$reject('missing',404,fn() => $letters('setup',999));
+$reject('invalid',400,fn() => $letters('send',0,['draft'=>$draft]));
+$reject('invalid',400,fn() => $studio('send',['targetId'=>2,'draft'=>$draft]));
+check_family($letters('setup',2)['ready'] && $letters('setup',2)['ready'], 'idempotent letter setup');
+check_family(str_replace("\r",'',trim(file_get_contents(__DIR__.'/../backend/auth/studio-letters.sql'))) ===
+    str_replace("\r",'',STUDIO_LETTERS_TABLE), 'manual and automatic SQL agree');
+$before = $family(3,'load');
+$private = $letters('send',2,['draft'=>$draft])['items'][0];
+$privateId = $private['id'];
+$reject('duplicate',409,fn() => $letters('send',2,['draft'=>$draft]));
+check_family($family(3,'load') === $before && !$letters('list',3)['items'] &&
+    $family(3,'summary')['unread'] === 6 && $family(2,'summary')['unread'] === 7,
+    'letters and counts are isolated even at the public limit');
+$reject('gone',409,fn() => $family(3,'readLetter',['id'=>$privateId,'targetId'=>2]));
+$reject('conflict',409,fn() => $letters('recall',3,['id'=>$privateId]));
+$reject('forbidden',403,fn() => $letters('send',2,['draft'=>$draft],3));
+foreach ([1,2] as $repeat) {
+    $read = $family(2,'readLetter',['id'=>$privateId]);
+    check_family($family(2,'summary')['unread'] === 6 && end($read['notices']) === $private+['personal'=>true,'read'=>true],
+        'personal read receipts are idempotent');
+}
+check_family($letters('list',2)['items'] === [$private], 'no personal read receipt to admins');
+check_family(!$letters('recall',2,['id'=>$privateId])['items'], 'recall');
+$reject('gone',409,fn() => $family(2,'readLetter',['id'=>$privateId]));
+for ($i=0; $i<6; $i++) $letters('send',2,['draft'=>['title'=>"Письмо $i"]+$draft]);
+$reject('limit',409,fn() => $letters('send',2,['draft'=>$draft]));
+check_family($studio('list') === $items, 'letters never enter broadcast feed');
 $live = $items[0]['id'];
 foreach ([2,3] as $user) $family($user,'read',['id'=>$live]);
 $db->exec('DELETE FROM bukwosha_auth_users WHERE id=2');
+check_family(!$db->query('SELECT COUNT(*) FROM bukwosha_family_letters')->fetchColumn(), 'letters erased with account');
 $reject('unauthorized',401,fn() => $family(2,'load'));
 check_family($db->query('SELECT user_id FROM bukwosha_family_profiles')->fetchAll(PDO::FETCH_COLUMN) === [3]
     && $db->query('SELECT user_id FROM bukwosha_family_reads')->fetchAll(PDO::FETCH_COLUMN) === [3]
