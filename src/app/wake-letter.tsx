@@ -19,10 +19,9 @@
  * параметров возвращает в меню; prefetch-лесенка этот маршрут не греет
  * (исключение в index.tsx, как у моста /labyrinth).
  *
- * Задания голосом НЕТ сознательно: механика визуальная (💤 + покачивание
- * при тапе), малыш 2-3 лет не слушает фразу-инструкцию. Пробуждение -
- * озвучка-награда: похвала → буква → слово одной цепочкой playVoiceSequence
- * (гейт prefetch-монтирования встроен, правило 16).
+ * В русском веб-тренажёре спящая буква приглашает «Нажми сюда!».
+ * Пробуждение звучит одной цепочкой «похвала → буква → слово».
+ * Тап по проснувшейся букве заказывает повтор после конца фразы.
  *
  * НОВЫХ звуков и картинок нет: SFX click/correct/star + записи
  * molodec/буквы/слова уже в ассетах. Звёзд НЕТ сознательно: экономика
@@ -38,7 +37,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, Easing, Pressable, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ALPHABET, LETTER_VARIANTS, type LetterVariant } from '../data/alphabet';
 import { DEEP_LETTER_COLORS, hexToRgba } from '../utils/studyColors';
 import { APP_THEME } from '../utils/theme';
@@ -46,7 +45,9 @@ import { SIZES, SCREEN_STYLES, BUTTON_STYLES } from '../utils/sharedStyles';
 import { useResponsive } from '../utils/responsive';
 import { useReduceMotion } from '../utils/motion';
 import { useTimers } from '../hooks/useTimers';
-import { playSfx } from '../utils/sounds';
+import { playSfx, refreshSoundSettings } from '../utils/sounds';
+import { whenRouteReady } from '../utils/routeGate';
+import { useLang } from '../i18n/language';
 import { stopAllSounds } from '../utils/audioEngine';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { trainerFinishStep, trainerLetterFromRoute } from '../utils/trainer';
@@ -151,7 +152,8 @@ function pickLetter(prev: string | null): string {
 export default function WakeLetterScreen() {
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
-  const { schedule } = useTimers();
+  const { schedule, clearAll } = useTimers();
+  const lang = useLang();
   const skiaReady = useSkiaLoaded();
   // Режим тренажёра (2026-12-07): буква пришла параметрами маршрута -
   // будим ИМЕННО её; после пробуждения шаг засчитывается и экран сам
@@ -164,6 +166,7 @@ export default function WakeLetterScreen() {
     task?: string;
   }>();
   const trainerLetter = trainerLetterFromRoute(params);
+  const spokenTrainer = r.isWeb && lang === 'ru' && !!trainerLetter;
   // Задание дня (2026-12-09): будим букву дня; пробуждение закрывает задание.
   const dailyLetter = dailyLetterFromRoute(params);
   // Путь Буквоши (2026-12-09): задание «Разбуди букву» остановки
@@ -225,6 +228,34 @@ export default function WakeLetterScreen() {
 
   // Голосовая цепочка пробуждения (для отмены при уходе/смене буквы).
   const voiceRef = useRef<VoiceSequenceHandle | null>(null);
+  const cancelHint = useRef<(() => void) | null>(null);
+  const repeatAfterPraise = useRef(false);
+
+  useFocusEffect(useCallback(() => {
+    if (!spokenTrainer) return;
+    void refreshSoundSettings();
+    repeatAfterPraise.current = false;
+    let hintTimer: ReturnType<typeof setTimeout> | undefined;
+    const cancelReady = whenRouteReady('wake-letter', () => {
+      hintTimer = schedule(() => {
+        voiceRef.current = playVoiceSequence([{ kind: 'action', key: 'nazhmisyuda' }]);
+      }, 450);
+    });
+    // Первый тап снимает и ожидающую подсказку, и уже звучащую запись.
+    cancelHint.current = () => {
+      cancelReady();
+      clearTimeout(hintTimer);
+      voiceRef.current?.cancel();
+      voiceRef.current = null;
+      cancelHint.current = null;
+    };
+    return () => {
+      cancelHint.current?.();
+      clearAll();
+      voiceRef.current?.cancel();
+      voiceRef.current = null;
+    };
+  }, [spokenTrainer, schedule, clearAll]));
 
   // «Живая буква» на пробуждении - как в DisplayCard (только при готовом
   // CanvasKit и без «Уменьшить движение»; телефоны - Text-фолбэк).
@@ -243,11 +274,13 @@ export default function WakeLetterScreen() {
       const wy = e?.nativeEvent?.pageY ?? r.height / 2;
 
       if (awake) {
-        // Проснувшуюся можно «погладить»: прохладные волны, голос не дублируем.
+        // Несколько тапов за время похвалы дают только один повтор.
+        if (spokenTrainer) repeatAfterPraise.current = true;
         playSfx('click');
         setWaves((w) => ({ n: w.n + 1, x: wx, y: wy, golden: false }));
         return;
       }
+      cancelHint.current?.();
       const next = phase + 1;
       setPhase(next);
       // Волны: на тапах сна - прохладная палитра, на пробуждении - золото
@@ -282,11 +315,11 @@ export default function WakeLetterScreen() {
     // Похвала → имя буквы → слово: одна цепочка, один голосовой поток.
     // Гейт «первый тап уже был» встроен в playVoiceSequence (правило 16).
     voiceRef.current?.cancel();
-    voiceRef.current = playVoiceSequence([
-      { kind: 'action', key: 'molodec' },
-      { kind: 'letter', letter },
+    const example = [
+      { kind: 'letter' as const, letter },
       ...(variant?.word ? [{ kind: 'word' as const, word: variant.word }] : []),
-    ]);
+    ];
+    voiceRef.current = playVoiceSequence([{ kind: 'action', key: 'molodec' }, ...example]);
     // Отчёт родителю: буква «разбужена» = знакома (2026-12-09)
     void reportLetterAnswer(letter, true);
 
@@ -294,9 +327,15 @@ export default function WakeLetterScreen() {
     // после конца озвучки (как «Найди букву» в режиме тренажёра).
     if (trainerLetter) {
       const backMs = (voiceRef.current?.totalMs ?? 2000) + 400;
-      schedule(() => {
+      const finish = () => {
         trainerFinishStep();
         router.back();
+      };
+      schedule(() => {
+        if (spokenTrainer && repeatAfterPraise.current) {
+          voiceRef.current = playVoiceSequence(example);
+          schedule(finish, voiceRef.current.totalMs + 400);
+        } else finish();
       }, backMs);
     } else if (dailyLetter) {
       // Задание дня: буква дня разбужена (+2 звезды) - назад в меню после
@@ -312,7 +351,7 @@ export default function WakeLetterScreen() {
         void markJourneyTask(journeyLetter, journeyTask).then(() => router.back());
       }, backMs);
     }
-  }, [awake, phase, reduceMotion, letter, variant, schedule, wiggle, wakeScale, trainerLetter, dailyLetter, journeyLetter, r.width, r.height]);
+  }, [awake, phase, reduceMotion, letter, variant, schedule, wiggle, wakeScale, trainerLetter, spokenTrainer, dailyLetter, journeyLetter, journeyTask, r.width, r.height]);
 
   /** «Дальше ➡»: новая буква засыпает (сброс фазы, анимации и голоса). */
   const handleNext = useCallback(() => {

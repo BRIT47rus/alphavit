@@ -93,23 +93,91 @@ export function adjacent(a: CellPos, b: CellPos): boolean {
   return Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
 }
 
-// Only count runs produced at an endpoint, never a match elsewhere on a settling board.
-export function findPossibleMove(grid: Grid, picked?: CellPos): [CellPos, CellPos] | null {
+// Учитываем только тройки на концах обмена, а не совпадения в другой части поля.
+// Без коллекции используем прежний быстрый поиск первого доступного хода.
+type Choice = { move: [CellPos, CellPos]; gained: number; length: number };
+
+function chooseMove(
+  grid: Grid,
+  picked?: CellPos,
+  collected?: ReadonlySet<number>,
+  bombs?: ReadonlySet<string>,
+): Choice | null {
+  let best: Choice | null = null;
   for (let r = 0; r < GRID_SIZE; r++) {
     for (let c = 0; c < GRID_SIZE; c++) {
-      if (grid[r][c] === null) continue;
+      const tile = grid[r][c];
+      if (tile === null || bombs?.has(`${r}-${c}`)) continue;
       const a = { r, c };
       for (const b of [{ r, c: c + 1 }, { r: r + 1, c }]) {
         if (picked && !(r === picked.r && c === picked.c) &&
             !(b.r === picked.r && b.c === picked.c)) continue;
         const other = grid[b.r]?.[b.c];
-        if (other == null || grid[r][c] === other) continue;
+        if (other == null || tile === other || bombs?.has(`${b.r}-${b.c}`)) continue;
         const matches = findMatches(swapCells(grid, a, b));
-        if (matches.has(String(r) + '-' + c) || matches.has(String(b.r) + '-' + b.c)) return [a, b];
+        const atA = matches.has(`${r}-${c}`);
+        const atB = matches.has(`${b.r}-${b.c}`);
+        if (!atA && !atB) continue;
+        if (bombs?.size && [...matches].some(key => bombs.has(key))) continue;
+        if (!collected) return { move: [a, b], gained: 0, length: matches.size };
+        const gained = Number(atA && !collected.has(other)) + Number(atB && !collected.has(tile));
+        if (!best || gained > best.gained || (gained === best.gained && matches.size > best.length)) {
+          const reverse = picked?.r === b.r && picked.c === b.c;
+          best = { move: reverse ? [b, a] : [a, b], gained, length: matches.size };
+        }
       }
     }
   }
-  return null;
+  return best;
+}
+
+export function findPossibleMove(grid: Grid, picked?: CellPos): [CellPos, CellPos] | null {
+  return chooseMove(grid, picked)?.move ?? null;
+}
+
+// Веб. Бомбу нельзя ни выбрать тапом, ни распознать как скрытую под ней картинку.
+// С picked ищем ход только от уже выбранной клетки, чтобы второй тап завершал обмен.
+export function findCollectionMove(
+  grid: Grid,
+  collected: ReadonlySet<number>,
+  picked?: CellPos,
+  bombs?: ReadonlySet<string>,
+): [CellPos, CellPos] | null {
+  return chooseMove(grid, picked, collected, bombs)?.move ?? null;
+}
+
+// В конце партии помогаем добрать последние две карточки. Сохраняем каскады,
+// спасение большой бомбой и все старые плитки. Менять можно только новые.
+export function applyCollectionGravity(
+  grid: Grid,
+  tileCount: number,
+  collected: ReadonlySet<number>,
+): GravityResult {
+  const result = applyGravity(grid, tileCount);
+  const missing = Array.from({ length: tileCount }, (_, i) => i).filter(i => !collected.has(i));
+  if (!missing.length || missing.length > 2 || findMatches(result.grid).size) return result;
+  const choice = chooseMove(result.grid, undefined, collected);
+  if (!choice || choice.gained) return result;
+
+  const fresh = result.spawned;
+  const candidate = result.grid.map(row => [...row]);
+  for (const type of missing) {
+    for (let i = 0; i < fresh.length; i++) {
+      const a = fresh[i];
+      candidate[a.r][a.c] = type;
+      // При j === i меняется одна плитка, иначе две.
+      for (let j = i; j < fresh.length; j++) {
+        const b = fresh[j];
+        candidate[b.r][b.c] = type;
+        if (!findMatches(candidate).size && chooseMove(candidate, undefined, collected)?.gained) {
+          return { ...result, grid: candidate };
+        }
+        if (j !== i) candidate[b.r][b.c] = result.grid[b.r][b.c];
+      }
+      candidate[a.r][a.c] = result.grid[a.r][a.c];
+    }
+  }
+  return result;
 }
 
 export function hasPossibleMoves(grid: Grid): boolean {

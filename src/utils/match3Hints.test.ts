@@ -1,5 +1,8 @@
 /// <reference types="jest" />
-import { adjacent, createInitialGrid, findPossibleMove, findMatches, hasPossibleMoves, matchedTileTypes, swapCells } from './match3Grid';
+import {
+  adjacent, applyCollectionGravity, createInitialGrid, findCollectionMove, findPossibleMove,
+  findMatches, hasPossibleMoves, matchedTileTypes, swapCells,
+} from './match3Grid';
 
 it('can start a hint from either end of a double match and collects both types once', () => {
   const grid = [[0, 1, 0, 3], [1, 0, 1, 2], [2, 3, 4, 5], [3, 4, 5, 2]];
@@ -49,4 +52,48 @@ it('offers no hint for empty, stuck or already identical cells', () => {
   expect(hasPossibleMoves(grid)).toBe(false);
   expect(findPossibleMove(grid.map(row => row.map(() => null)))).toBeNull();
   expect(findPossibleMove(grid.map(row => row.map(() => 1)))).toBeNull();
+});
+
+describe('подсказки для коллекции', () => {
+  const grid = [[0, 1, 0, 3], [1, 0, 1, 2], [2, 3, 2, 5], [3, 2, 5, 2]];
+  const collected = new Set([0, 1, 3, 4, 5]);
+  const double = [{ r: 0, c: 1 }, { r: 1, c: 1 }];
+
+  it('предпочитает недостающую карточку уже собранной двойной тройке', () => {
+    expect(findCollectionMove(grid, new Set())).toEqual(double);
+    const [a, b] = findCollectionMove(grid, collected)!;
+    const after = swapCells(grid, a, b);
+    expect(matchedTileTypes(after, findMatches(after))).toContain(2);
+    expect(findPossibleMove(grid)).toEqual(double);
+  });
+
+  it('продолжает ход от выбранной клетки даже при доступной новой карточке в другом месте', () => {
+    expect(findCollectionMove(grid, collected, double[1])).toEqual([double[1], double[0]]);
+    expect(findCollectionMove(grid, collected, { r: 0, c: 3 })).toBeNull();
+  });
+
+  it('исключает бомбы и на месте обмена, и внутри тройки', () => {
+    const only = [[0, 1, 0, 3], [1, 0, 1, 2], [2, 3, 4, 5], [3, 4, 5, 2]];
+    for (const key of ['0-1', '1-1', '0-0', '1-2']) {
+      expect(findCollectionMove(only, collected, undefined, new Set([key]))).toBeNull();
+    }
+    expect(findCollectionMove(only, collected, undefined, new Set(['3-3']))).toEqual(double);
+  });
+
+  it('подготавливает последний ход за счёт новых плиток без автоматического совпадения', () => {
+    const start = [[0, 1, 0, 2], [null, null, null, 3], [1, 0, 1, 2], [2, 3, 4, 5]];
+    const random = jest.spyOn(Math, 'random')
+      .mockReturnValueOnce(3 / 6).mockReturnValueOnce(5 / 6).mockReturnValueOnce(4 / 6);
+    try {
+      const result = applyCollectionGravity(start, 6, collected);
+      expect(result.moves).toHaveLength(3);
+      expect(result.grid.slice(1)).toEqual([[0, 1, 0, 3], [1, 0, 1, 2], [2, 3, 4, 5]]);
+      expect(findMatches(result.grid).size).toBe(0);
+      const after = swapCells(result.grid, ...findCollectionMove(result.grid, collected)!);
+      expect(matchedTileTypes(after, findMatches(after))).toContain(2);
+      expect(start[1][0]).toBeNull();
+    } finally {
+      random.mockRestore();
+    }
+  });
 });

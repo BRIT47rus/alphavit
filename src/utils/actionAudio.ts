@@ -198,6 +198,24 @@ export const ACTION_AUDIO: Record<string, number> = {
   'zima': require('../../assets/audio/actions/zima.mp3'),
   'zmeyka': require('../../assets/audio/actions/zmeyka.mp3'), // название игры «Змейка»
   // «Паровозик звуков» (2026-12-15): фразы задания и похвалы - записи владельца (frazy/)
+  'parovozik-start': require('../../assets/audio/frazy/parovozik-start.mp3'),
+  // Согласные для заданий на слух. Название «эр» и звук [р] — разные записи.
+  'parovozik-Б': require('../../assets/audio/parovozik/b.mp3'),
+  'parovozik-В': require('../../assets/audio/parovozik/v.mp3'),
+  'parovozik-Д': require('../../assets/audio/parovozik/d.mp3'),
+  'parovozik-З': require('../../assets/audio/parovozik/z.mp3'),
+  'parovozik-К': require('../../assets/audio/parovozik/k.mp3'),
+  'parovozik-Л': require('../../assets/audio/parovozik/l.mp3'),
+  'parovozik-М': require('../../assets/audio/parovozik/m.mp3'),
+  'parovozik-Н': require('../../assets/audio/parovozik/n.mp3'),
+  'parovozik-П': require('../../assets/audio/parovozik/p.mp3'),
+  'parovozik-Р': require('../../assets/audio/parovozik/r.mp3'),
+  'parovozik-С': require('../../assets/audio/parovozik/s.mp3'),
+  'parovozik-Т': require('../../assets/audio/parovozik/t.mp3'),
+  'parovozik-Ф': require('../../assets/audio/parovozik/f.mp3'),
+  'parovozik-Х': require('../../assets/audio/parovozik/kh.mp3'),
+  'parovozik-Ч': require('../../assets/audio/parovozik/ch.mp3'),
+  'parovozik-Ш': require('../../assets/audio/parovozik/sh.mp3'),
   'gde-spryatalsya-zvuk': require('../../assets/audio/frazy/gde-spryatalsya-zvuk.mp3'),
   'ne-tot-vagon-popytay-eshchyo': require('../../assets/audio/frazy/ne-tot-vagon-popytay-eshchyo.mp3'),
   'kladem-gruz-v-vagon-verno': require('../../assets/audio/frazy/kladem-gruz-v-vagon-verno.mp3'),
@@ -491,6 +509,23 @@ export const ACTION_DURATIONS_MS: Record<string, number> = {
   'zdorovopoluchilos': 1600, // zdorovopoluchilos.mp3 1.567
   'zima': 950, // zima.mp3 0.914
   'zmeyka': 1000, // 0.960
+  'parovozik-start': 14950, // frazy 14.930
+  'parovozik-Б': 1500,
+  'parovozik-В': 2000,
+  'parovozik-Д': 1700,
+  'parovozik-З': 2000,
+  'parovozik-К': 1600,
+  'parovozik-Л': 2100,
+  'parovozik-М': 2000,
+  'parovozik-Н': 1750,
+  'parovozik-П': 1550,
+  'parovozik-Р': 1750,
+  'parovozik-С': 2000,
+  'parovozik-Т': 1350,
+  'parovozik-Ф': 2100,
+  'parovozik-Х': 2100,
+  'parovozik-Ч': 1550,
+  'parovozik-Ш': 2000,
   'gde-spryatalsya-zvuk': 4640, // frazy 4.640
   'ne-tot-vagon-popytay-eshchyo': 2320, // frazy 2.320
   'kladem-gruz-v-vagon-verno': 2640, // frazy 2.640

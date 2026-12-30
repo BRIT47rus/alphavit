@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
 import { alphabetFor } from '../../data/alphabetByLang';
 import { letterWordsFor } from '../../data/bubbles';
@@ -7,6 +7,7 @@ import { getBuildWordImage } from '../../data/buildWordImages';
 import { useLang } from '../../i18n/language';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES } from '../../utils/sharedStyles';
+import { BubbleAlbum } from './BubblePanels.web';
 
 type Props = {
   visible: boolean;
@@ -25,6 +26,10 @@ export default function CollectionModal({ visible, collected, onClose }: Props) 
     () => Object.values(letterWords).reduce((sum, entries) => sum + entries.length, 0),
     [letterWords],
   );
+
+  if (Platform.OS === 'web' && lang === 'ru') {
+    return visible ? <BubbleAlbum alphabet={alphabet} words={letterWords} have={have} total={total} onClose={onClose}/> : null;
+  }
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>

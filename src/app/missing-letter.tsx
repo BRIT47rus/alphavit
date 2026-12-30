@@ -30,7 +30,8 @@ import DiscoBackdrop from '../components/common/DiscoBackdrop';
 import FlowButton from '../components/common/FlowButton';
 import { pickEmojisForLetter } from '../utils/gameCelebration';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { trainerLetterFromRoute } from '../utils/trainer';
 import { useResponsive } from '../utils/responsive';
 // expo-image: плейсхолдер вместо «дыры» в карточке-рамке при загрузке картинки
 import { Image } from 'expo-image';
@@ -146,14 +147,16 @@ function usePuzzleLayout() {
 export default function MissingLetterScreen() {
   const page = usePuzzleLayout();
   const lang = useLang();
+  const params = useLocalSearchParams<{ trainer?: string; letter?: string }>();
   if (page.r.isWeb && lang === 'ru') {
+    const trainerLetter = trainerLetterFromRoute(params);
     // У облаков есть запас за краем экрана. overflow: clip обрезает его
     // без прокручиваемого контейнера, в том числе при фокусе на «Далее».
     return (
       <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, overflow: 'clip' }}>
         <ScreenBackground preset="missingLetter" style={{ overflow: 'visible' }}>
           <SafeAreaView style={styles.safeArea}>
-            <StarGame />
+            <StarGame key={trainerLetter} trainerLetter={trainerLetter}/>
             {page.banner}
           </SafeAreaView>
         </ScreenBackground>

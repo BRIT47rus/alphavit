@@ -2,6 +2,11 @@ import { petWin } from '../utils/petRewards';
 import { Speech } from '../utils/speech';
 import BackButton from '../components/BackButton';
 import { useCellInput } from '../components/match3/useCellInput';
+import MatchStage from '../components/match3/MatchStage.web';
+import { MatchTile, MoveGuide } from '../components/match3/MatchTiles.web';
+import { matchLayout } from '../components/match3/matchLayout';
+import { matchVoice } from '../components/match3/matchVoice';
+import { categoryLabelForRoute } from '../data/menuGames';
 import { MATCH3_STYLES as styles } from '../components/match3/match3Styles';
 import SideAdBanners from '../components/ads/SideAdBanners';
 import { RSY_SIDE_ID } from '../utils/rsyConfig';
@@ -11,7 +16,7 @@ import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { SkiaConfettiOnDemand as SkiaConfetti, SkiaMagicTrailOnDemand as SkiaMagicTrail } from '../components/skia/SkiaEffects';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useVideoPlayer } from 'expo-video';
 // постер вместо чёрного прямоугольника у приветственного видео
 import VideoWithPoster from '../components/video/VideoWithPoster';
@@ -33,7 +38,7 @@ import { preloadForRoute } from '../utils/mediaPreloader';
 import { hasUserGesture } from '../utils/firstGesture';
 import { getSyllableDuration } from '../utils/syllableAudio';
 import { getLetterDuration } from '../utils/letterAudio';
-import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
+import { playVoiceSequence, type VoiceStep, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { APP_THEME } from '../utils/theme';
 import { SIZES, SKY_KEY, SKY_LETTER } from '../utils/sharedStyles';
 
@@ -60,6 +65,8 @@ import {
   type Grid,
   type CellPos,
   applyGravity,
+  applyCollectionGravity,
+  findCollectionMove,
   getDragOffset,
   createInitialGrid,
   findMatches,
@@ -342,6 +349,14 @@ function Explosion({
 
 export default function Match3Screen() {
   const r = useResponsive();
+  const router = useRouter();
+  const lang = useLang();
+  const webGame = r.isWeb && lang === 'ru';
+  const [won, setWon] = useState(false);
+  const [chain, setChain] = useState(0);
+  const firstMove = useRef(true);
+  const misses = useRef(0);
+  const voiceEnd = useRef(0);
   // Skia-праздники (волна 3): конфетти на сбор всего набора.
   const [skiaConfetti, setSkiaConfetti] = useState(0);
 
@@ -397,8 +412,9 @@ export default function Match3Screen() {
   const cellByW = availW / GRID_SIZE;
   const cellByH = availH / GRID_SIZE;
   // Минимум 44 px - правило «крупные тапы» из AGENTS.md
-  const cellSize = Math.max(44, Math.floor(Math.min(cellByW, cellByH)));
-  const cellGap = r.isMobilePhone || r.isSmall ? 2 : 4;
+  const layout = matchLayout(r.width, r.height - rsyAreaH);
+  const cellSize = webGame ? layout.cell : Math.max(44, Math.floor(Math.min(cellByW, cellByH)));
+  const cellGap = webGame ? layout.rim : r.isMobilePhone || r.isSmall ? 2 : 4;
 
   const cellEmojiSize = Math.floor((cellSize - cellGap * 2) * 0.62);
   const cardSize = cellSize - cellGap * 2;
@@ -435,7 +451,6 @@ export default function Match3Screen() {
   const megaBombSize = r.s(r.isSmall ? 100 : 130);
 
   // Текущий набор кубиков: каждая новая игра - случайная выборка из пула (задача 2)
-  const lang = useLang();
   const match3Data = useMemo(() => match3DataFor(lang), [lang]);
   const [tiles, setTiles] = useState<TileType[]>(() => buildEmojiTiles(match3Data));
   const [grid, updateGrid] = useState<Grid>(() => createInitialGrid(SET_SIZE));
@@ -529,7 +544,7 @@ export default function Match3Screen() {
   // На вебе AccessibilityInfo отвечает асинхронно. Проверяем предпочтение
   // до первого кадра, чтобы не запустить и тут же оборвать загрузку ролика.
   const [welcomeVisible, setWelcomeVisible] = useState(() =>
-    typeof window === 'undefined' || !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    !webGame && (typeof window === 'undefined' || !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
   );
   // Дублируем видимость в ref: hideWelcome вызывается из колбэков жестов
   const welcomeVisibleRef = useRef(welcomeVisible);
@@ -612,13 +627,13 @@ export default function Match3Screen() {
 
   const showEmojiPopup = useCallback((tile: TileType) => {
     // Только в режиме картинок и только со словом-расшифровкой
-    if (tileModeRef.current !== 'emoji' || !tile.word) return;
+    if ((!webGame && tileModeRef.current !== 'emoji') || !tile.word) return;
     if (popupTimerRef.current) {
       clearTimeout(popupTimerRef.current);
       popupTimerRef.current = null;
     }
     setPopupInfo({ letter: tile.letter, word: tile.word });
-  }, []);
+  }, [webGame]);
 
   // Появление пружиной, автоскрытие через 2 секунды.
   // «Уменьшить движение» - без пружин, значения сразу конечные.
@@ -634,7 +649,7 @@ export default function Match3Screen() {
       popupTimerRef.current = setTimeout(() => {
         popupTimerRef.current = null;
         setPopupInfo(null);
-      }, POPUP_LIFETIME_MS);
+      }, webGame ? Math.max(POPUP_LIFETIME_MS, voiceEnd.current - Date.now() + 100) : POPUP_LIFETIME_MS);
     } else {
       if (reduceMotionRef.current) {
         popupOpacity.value = 0;
@@ -644,7 +659,7 @@ export default function Match3Screen() {
         popupScale.value = withTiming(0.8, { duration: 200 });
       }
     }
-  }, [popupInfo, popupOpacity, popupScale]);
+  }, [popupInfo, popupOpacity, popupScale, webGame]);
 
   const popupAnimStyle = useAnimatedStyle(() => ({
     opacity: popupOpacity.value,
@@ -693,6 +708,33 @@ export default function Match3Screen() {
   // тапа дальше не играют (без наезда «Буква А» на слоги «Кота»).
   const replayVoiceRef = useRef<VoiceSequenceHandle | null>(null);
   const replayChainRef = useRef(0);
+  const speak = useCallback((steps: VoiceStep[]) => {
+    replayChainRef.current++;
+    replayVoiceRef.current?.cancel();
+    replayVoiceRef.current = playVoiceSequence(steps);
+    voiceEnd.current = Date.now() + replayVoiceRef.current.totalMs;
+  }, []);
+
+  const listen = useCallback((i: number) => {
+    const tile = tilesRef.current[i];
+    if (!tile || (busyRef.current && !won) || draggingRef.current || megaBombRef.current) return;
+    if (!won) showEmojiPopup(tile);
+    speak(matchVoice(tile, true));
+  }, [showEmojiPopup, speak, won]);
+
+  const guide = useCallback((voice: boolean) => {
+    if (megaBombRef.current) {
+      if (voice) speak([{ kind: 'action', key: 'najminabolshuyubombu' }]);
+      return;
+    }
+    if (busyRef.current || draggingRef.current) return;
+    const choice = (start?: CellPos) => findCollectionMove(gridRef.current, collectedRef.current, start, bombsRef.current);
+    const fromSelected = picked && choice(picked);
+    if (!fromSelected) setPicked(null);
+    setHint(fromSelected || choice());
+    setPopupInfo(null);
+    if (voice) speak([{ kind: 'action', key: 'etotkubiksuda' }]);
+  }, [picked, speak]);
 
   // ─── Полёт звезды к счётчику ⭐ в шапке (паттерн из study) ──
   const rootRef = useRef<View>(null);
@@ -784,13 +826,20 @@ export default function Match3Screen() {
       // Голосовое задание при входе - дети не читают подсказку
       schedule(() => {
         if (!hasUserGesture()) return;
+        if (webGame) {
+          if (replayVoiceRef.current || !firstMove.current || draggingRef.current) return;
+          const letters = tileModeRef.current === 'letter';
+          if (letters) setHint(findCollectionMove(gridRef.current, collectedRef.current));
+          speak([{ kind: 'action', key: letters ? 'etotkubiksuda' : 'peretashikartinkiisoberitrivryad' }]);
+          return;
+        }
         void playActionSound('peretashikartinkiisoberitrivryad').then((played) => {
           if (!played) reportMissingVoice('action', 'peretashikartinkiisoberitrivryad');
         });
       }, 250);
 
       // Волна появления поля при входе
-      schedule(() => popInWave(), 300);
+      if (!webGame) schedule(() => popInWave(), 300);
 
       return () => {
         clearAll();
@@ -832,6 +881,8 @@ export default function Match3Screen() {
     }, [
       clearAll,
       clearHover,
+      speak,
+      webGame,
       popInWave,
       schedule,
       scales,
@@ -908,6 +959,9 @@ export default function Match3Screen() {
 
   // ─── Перезапуск поля (кнопка «Перемешать» и нет ходов) ───
   const restartBoard = useCallback(() => {
+    busyRef.current = true;
+    setPopupInfo(null);
+    misses.current = 0;
     updateDragging(null);
     clearHover();
     setBursts([]);
@@ -922,8 +976,7 @@ export default function Match3Screen() {
       }
     }
 
-    // Автоперезапуск «нет ходов»: расклад свежий, набор тот же -
-    // смена набора только у новой игры (кнопка 🔀 / смена режима)
+    // При перемешивании на вебе и при спасении сохраняем набор и прогресс.
     const waveMs = popInWave();
     setGrid(createInitialGrid(tilesRef.current.length, collectedRef.current));
     schedule(() => {
@@ -937,6 +990,10 @@ export default function Match3Screen() {
   // фиксированным - теперь каждая игра играет своей шестёркой (задача 2).
   const startNewGame = useCallback(
     (mode: TileMode) => {
+      setWon(false);
+      firstMove.current = true;
+      misses.current = 0;
+      if (webGame) bombChargeRef.current = 0;
       replayVoiceRef.current?.cancel();
       replayVoiceRef.current = null;
       replayChainRef.current += 1;
@@ -972,7 +1029,7 @@ export default function Match3Screen() {
         busyRef.current = false;
       }, 240 + waveMs);
     },
-    [clearHover, match3Data, popInWave, schedule, setBombsSynced, setGrid, setMegaBombSynced, translations, updateDragging],
+    [clearHover, match3Data, popInWave, schedule, setBombsSynced, setGrid, setMegaBombSynced, translations, updateDragging, webGame],
   );
 
   // ─── Очки и прогресс звёзд после очистки клеток ─────────
@@ -1015,7 +1072,9 @@ export default function Match3Screen() {
       const cleaned: Grid = startGrid.map((row, rr) =>
         row.map((tile, cc) => (cleared.has(`${rr}-${cc}`) ? null : tile)),
       );
-      const g = applyGravity(cleaned, tilesRef.current.length);
+      const g = webGame
+        ? applyCollectionGravity(cleaned, tilesRef.current.length, collectedRef.current)
+        : applyGravity(cleaned, tilesRef.current.length);
 
       const nextBombs = new Set<string>();
       bombsRef.current.forEach((k) => {
@@ -1068,7 +1127,7 @@ export default function Match3Screen() {
 
       return g.grid;
     },
-    [cellSize, resetScales, scales, setBombsSynced, setGrid, translations],
+    [cellSize, resetScales, scales, setBombsSynced, setGrid, translations, webGame],
   );
 
   // ─── Появление бомбы (на стабильном поле, после каскада) ───
@@ -1082,7 +1141,8 @@ export default function Match3Screen() {
       for (let rr = 0; rr < GRID_SIZE; rr++) {
         for (let cc = 0; cc < GRID_SIZE; cc++) {
           const k = `${rr}-${cc}`;
-          if (g[rr][cc] !== null && !bombsRef.current.has(k)) candidates.push(k);
+          if (g[rr][cc] !== null && !bombsRef.current.has(k) &&
+            (!webGame || findCollectionMove(g, collectedRef.current, undefined, new Set([k])))) candidates.push(k);
         }
       }
       if (candidates.length === 0) return;
@@ -1096,7 +1156,7 @@ export default function Match3Screen() {
       // Звуковой сигнал появления - ребёнок не читает, заметит по звуку и пульсации
       playSfx('star');
     },
-    [setBombsSynced],
+    [setBombsSynced, webGame],
   );
 
   // ─── Каскады: матчи → взрыв → падение → новые кубики ─────
@@ -1105,7 +1165,21 @@ export default function Match3Screen() {
       const matched = findMatches(startGrid);
 
       if (matched.size === 0) {
-        if (!hasPossibleMoves(startGrid)) {
+        if (webGame && collectedRef.current.size === tilesRef.current.length) {
+          // Последняя найденная буква должна прозвучать до праздника.
+          schedule(() => {
+            setWon(true);
+            setPopupInfo(null);
+            setSkiaConfetti(c => c + 1);
+            playSfx('win');
+            speak(tileModeRef.current === 'letter'
+              ? [{ kind: 'action', key: 'umnizavsebukvisobranu' }]
+              : [{ kind: 'action', key: 'pobeda' }, { kind: 'action', key: 'tuspravilsya' }]);
+          }, Math.max(80, voiceEnd.current - Date.now() + 100));
+          return;
+        }
+        if (!hasPossibleMoves(startGrid) || (webGame && bombsRef.current.size &&
+          !findCollectionMove(startGrid, collectedRef.current, undefined, bombsRef.current))) {
           // Deadlock: ходов нет. Раньше поле тихо пересобиралось само
           // (schedule(restartBoard, 420)) - ребёнок видел «игра сама
           // перезапустилась». Теперь показываем мега-бомбу: спасение -
@@ -1113,11 +1187,15 @@ export default function Match3Screen() {
           schedule(() => {
             setMegaBombSynced(true);
             playSfx('star');
+            if (webGame) {
+              speak([{ kind: 'action', key: 'najminabolshuyubombu' }]);
+              return;
+            }
             Speech.stop();
             void playActionSound('najminabolshuyubombu').then((played) => {
               if (!played) reportMissingVoice('action', 'najminabolshuyubombu');
             });
-          }, 420);
+          }, webGame ? Math.max(420, voiceEnd.current - Date.now() + 100) : 420);
         } else {
           // Поле стабильно - проверка появления бомбы (одна за раз)
           maybeSpawnBomb(startGrid);
@@ -1129,6 +1207,10 @@ export default function Match3Screen() {
       playSfx('pop');
       if (chainLevel > 0) {
         schedule(() => playSfx('star'), 120);
+        if (webGame) {
+          setChain(chainLevel + 1);
+          schedule(() => setChain(n => n === chainLevel + 1 ? 0 : n), 850);
+        }
       }
 
       if (chainLevel === 0) {
@@ -1136,18 +1218,24 @@ export default function Match3Screen() {
         bombChargeRef.current += 1;
 
         const types = matchedTileTypes(startGrid, matched);
-        const tile = tilesRef.current[types[0]];
+        const first = webGame ? types.find(i => !collectedRef.current.has(i)) ?? types[0] : types[0];
+        const tile = tilesRef.current[first];
         if (tile) {
           // Голосовое сопровождение матча - только короткая похвала.
           // Буквы и слова больше не озвучиваются при лопании кубиков:
           // расшифровка «А - Арбуз» осталась визуальной (попап).
-          Speech.stop();
-          void playActionSound('molodec').then((played) => {
-            if (!played) reportMissingVoice('action', 'molodec');
-          });
+          if (webGame) {
+            misses.current = 0;
+            speak(matchVoice(tile, false));
+          } else {
+            Speech.stop();
+            void playActionSound('molodec').then((played) => {
+              if (!played) reportMissingVoice('action', 'molodec');
+            });
+          }
 
           // Режим картинок: попап-расшифровка «А - Арбуз» (только визуально)
-          if (tileModeRef.current === 'emoji') {
+          if (webGame || tileModeRef.current === 'emoji') {
             showEmojiPopup(tile);
           }
 
@@ -1161,8 +1249,8 @@ export default function Match3Screen() {
             if (next.size === tilesRef.current.length) {
               ymGameWin();
               petWin('match3');
-              setSkiaConfetti((c) => c + 1); // Skia-конфетти на победу (волна 3)
-              schedule(() => {
+              if (!webGame) setSkiaConfetti((c) => c + 1);
+              if (!webGame) schedule(() => {
                 if (collectedRef.current !== next) return;
                 playSfx('win');
                 Speech.stop();
@@ -1226,6 +1314,8 @@ export default function Match3Screen() {
       cellSize,
       collapseGrid,
       maybeSpawnBomb,
+      speak,
+      webGame,
       schedule,
       scales,
       setMegaBombSynced,
@@ -1257,6 +1347,7 @@ export default function Match3Screen() {
 
       // Эффект: звук/вибрация + «Молодец!» + вспышка 💥 в каждой клетке линии
       playSfx('explosion');
+      if (webGame) replayVoiceRef.current?.cancel();
       Speech.stop();
       void playActionSound('molodec').then((played) => {
         if (!played) reportMissingVoice('action', 'molodec');
@@ -1325,6 +1416,7 @@ export default function Match3Screen() {
       schedule,
       scales,
       setBombsSynced,
+      webGame,
     ],
   );
 
@@ -1384,6 +1476,7 @@ export default function Match3Screen() {
     playSfx('big_bomb');
     safeHaptic(Haptics.ImpactFeedbackStyle.Heavy);
 
+    if (webGame) replayVoiceRef.current?.cancel();
     Speech.stop();
     void playActionSound('bumvseplitkivzorvalis').then((played) => {
       if (!played) reportMissingVoice('action', 'bumvseplitkivzorvalis');
@@ -1396,7 +1489,7 @@ export default function Match3Screen() {
     })();
 
     explodeAllTiles();
-  }, [explodeAllTiles, safeHaptic, setMegaBombSynced]);
+  }, [explodeAllTiles, safeHaptic, setMegaBombSynced, webGame]);
 
   const removeBurst = useCallback((id: number) => {
     setBursts((prev) => prev.filter((b) => b.id !== id));
@@ -1457,7 +1550,9 @@ export default function Match3Screen() {
         clearHover();
         Animated.timing(scales[a.r][a.c], { toValue: 1, duration: 120, useNativeDriver: true }).start();
 
-        if (findMatches(swapped).size > 0) {
+        const matches = findMatches(swapped);
+        const hiddenMatch = webGame && [...matches].some(k => bombsRef.current.has(k));
+        if (matches.size > 0 && !hiddenMatch) {
           ta.setValue({ x: 0, y: 0 });
           tb.setValue({ x: 0, y: 0 });
           setGrid(swapped);
@@ -1489,6 +1584,10 @@ export default function Match3Screen() {
             Animated.timing(tb.y, { toValue: 0, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
           ]).start(() => {
             busyRef.current = false;
+            if (webGame && ++misses.current >= 2) {
+              misses.current = 0;
+              guide(false);
+            }
           });
         }
       });
@@ -1502,6 +1601,8 @@ export default function Match3Screen() {
       setBombsSynced,
       setGrid,
       snapBack,
+      webGame,
+      guide,
       translations,
       updateDragging,
     ],
@@ -1523,7 +1624,14 @@ export default function Match3Screen() {
 
   // One hint per idle board. Never intercept touches or perform a move for the child.
   useFocusEffect(useCallback(() => {
-    if (dragging || megaBombVisible || welcomeVisible || popupInfo) return;
+    if (dragging || megaBombVisible || welcomeVisible || popupInfo || won) return;
+    if (webGame) {
+      const delay = picked ? 1450 : firstMove.current ? 1350 : 8000;
+      const timer = setTimeout(() => {
+        if (gridRef.current === grid) guide(false);
+      }, delay);
+      return () => clearTimeout(timer);
+    }
     const fromPicked = picked && !bombs.size ? findPossibleMove(grid, picked) : null;
     const timer = setTimeout(() => {
       if (busyRef.current || draggingRef.current || gridRef.current !== grid) return;
@@ -1531,11 +1639,12 @@ export default function Match3Screen() {
       if (!bombs.size) setHint(fromPicked ?? findPossibleMove(grid));
     }, fromPicked ? 1250 : picked ? 4000 : 9000);
     return () => clearTimeout(timer);
-  }, [grid, dragging, picked, bombs, megaBombVisible, welcomeVisible, popupInfo]));
+  }, [grid, dragging, picked, bombs, megaBombVisible, welcomeVisible, popupInfo, guide, webGame, won]));
 
   const cellInput = useCellInput(cellSize, {
     canStart: (r, c) => !busyRef.current && !draggingRef.current && gridRef.current[r][c] !== null,
     tap(r, c) {
+      firstMove.current = false;
       hideWelcome(true);
       setHint(null);
       const here = { r, c };
@@ -1551,6 +1660,7 @@ export default function Match3Screen() {
       }
     },
     lift(r, c) {
+      firstMove.current = false;
       setPicked(null);
       setHint(null);
       hideWelcome(true);
@@ -1571,7 +1681,22 @@ export default function Match3Screen() {
         setHover(target);
       }
     },
-    drop: finishDrag,
+    drop(r, c, dx, dy) {
+      if (webGame && bombsRef.current.size) {
+        const dest = getDropTarget(r, c, dx, dy, cellSize);
+        if (bombsRef.current.has(`${r}-${c}`)) {
+          snapBack(r, c);
+          detonateBomb({ r, c });
+          return;
+        }
+        if (dest && bombsRef.current.has(`${dest.r}-${dest.c}`)) {
+          snapBack(r, c);
+          detonateBomb(dest);
+          return;
+        }
+      }
+      finishDrag(r, c, dx, dy);
+    },
     cancel: snapBack,
   });
 
@@ -1582,9 +1707,14 @@ export default function Match3Screen() {
     if (busyRef.current && !megaBombRef.current) return;
     hideWelcome(true);
     playSfx('click');
-    // «Перемешать» = новая игра со свежим случайным набором (задача 2)
-    startNewGame(tileMode);
-  }, [hideWelcome, startNewGame, tileMode]);
+    if (webGame) {
+      replayVoiceRef.current?.cancel();
+      firstMove.current = true;
+      restartBoard();
+    } else {
+      startNewGame(tileMode);
+    }
+  }, [hideWelcome, startNewGame, tileMode, webGame, restartBoard]);
 
   // ─── Переключение режима: эмодзи ↔ буквы ─────────────────
   // Смена режима - как новая игра: случайный набор под выбранный режим
@@ -1620,10 +1750,203 @@ export default function Match3Screen() {
     });
   }, [startNewGame]);
 
+  const board = (
+    <View
+      ref={boardRef}
+      style={[
+        styles.gridWrapper,
+        webGame && { backgroundColor: APP_THEME.surface, ...SIZES.shadowMd },
+        {
+          padding: cellGap,
+          borderRadius: webGame ? SIZES.radiusXl : SIZES.radiusLg,
+        },
+      ]}
+    >
+      {grid.map((row, rowIdx) => (
+        <View
+          key={rowIdx}
+          style={dragging?.r === rowIdx ? [styles.gridRow, styles.gridRowRaised] : styles.gridRow}
+        >
+          {row.map((tileIdx, colIdx) => {
+            const isDragSource = dragging?.r === rowIdx && dragging?.c === colIdx;
+            const isPicked = picked?.r === rowIdx && picked.c === colIdx;
+            const isHint = hint?.some(p => p.r === rowIdx && p.c === colIdx);
+            const isTarget = hover?.r === rowIdx && hover?.c === colIdx;
+            const tile = tileIdx !== null ? tiles[tileIdx] : null;
+            // Кубик-бомба: обычный тайл + флаг бомбы на этой позиции
+            const isBomb = tile !== null && bombs.has(`${rowIdx}-${colIdx}`);
+            return (
+              <View
+                key={colIdx}
+                {...cellInput(rowIdx, colIdx)}
+                accessibilityState={{ selected: isPicked }}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={
+                  !tile ? 'Пустая клетка' : isBomb
+                    ? 'Бомба, нажми чтобы взорвать'
+                    : `${tile.word}, буква ${tile.letter}`
+                }
+                style={[
+                  styles.cellWrap,
+                  isDragSource && styles.cellWrapRaised,
+                  { width: cellSize, height: cellSize },
+                ]}
+              >
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    webGame && !isBomb ? { alignItems: 'center', justifyContent: 'center' } : styles.cell,
+                    {
+                      width: cardSize,
+                      height: cardSize,
+                      borderRadius: webGame ? SIZES.radiusMd : cellRadius,
+                      backgroundColor: webGame && !isBomb ? 'transparent' : !tile ? APP_THEME.surfaceMuted : isBomb ? APP_THEME.danger : tile.color,
+                      transform: [
+                        ...translations[rowIdx][colIdx].getTranslateTransform(),
+                        { scale: scales[rowIdx][colIdx] },
+                      ],
+                    },
+                    !webGame && tile && tileMode === 'letter' && !isBomb && SKY_KEY,
+                    !webGame && isDragSource && styles.cellSelected,
+                    !webGame && isPicked && styles.cellPicked,
+                    !webGame && isHint && styles.cellHint,
+                    !webGame && isTarget && styles.cellHover,
+                    isBomb && styles.cellBomb,
+                  ]}
+                >
+                  {tile &&
+                    (isBomb ? (
+                      <BombFace fontSize={cellEmojiSize} reduced={reduceMotion} />
+                    ) : webGame ? (
+                      <MatchTile tile={tile} index={tileIdx!} letters={tileMode === 'letter'} size={cardSize}
+                        selected={isPicked || isDragSource} guided={!!isHint} target={isTarget} still={reduceMotion}/>
+                    ) : tileMode === 'letter' ? (
+                      <Text
+                        style={[
+                          styles.cellLetter,
+                          {
+                            fontSize: cellEmojiSize * 0.8,
+                            // на пастельных плитках белая буква давала 1.7–3.7:1
+                            color: APP_THEME.textOnAccent,
+                          },
+                          SKY_LETTER,
+                        ]}
+                      >
+                        {tile.letter}
+                      </Text>
+                    ) : tile.image ? (
+                      <Image
+                        source={tile.image}
+                        style={[styles.picture, {
+                          width: cellImageSize,
+                          height: cellImageSize,
+                          borderRadius: imageRadius,
+                        }]}
+                        contentFit="contain"
+                      />
+                    ) : (
+                      <Text style={[styles.cellEmoji, { fontSize: cellEmojiSize }]}>
+                        {tile.emoji}
+                      </Text>
+                    ))}
+                </Animated.View>
+              </View>
+            );
+          })}
+        </View>
+      ))}
+
+      {webGame && hint && <MoveGuide move={hint} cell={cellSize} rim={cellGap} still={reduceMotion}/>}
+      {!webGame && hint && (
+        <View pointerEvents="none" accessible={false} aria-hidden style={[styles.swapMark, {
+          left: cellGap + (hint[0].c + hint[1].c + 1) * cellSize / 2 - 15,
+          top: cellGap + (hint[0].r + hint[1].r + 1) * cellSize / 2 - 15,
+        }]}>
+          <Text style={styles.swapArrow}>{hint[0].r === hint[1].r ? '↔' : '↕'}</Text>
+        </View>
+      )}
+
+      {/* Слой взрывов - поверх сетки, не мешает касаниям */}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.burstLayer,
+          {
+            left: cellGap,
+            top: cellGap,
+            width: cellSize * GRID_SIZE,
+            height: cellSize * GRID_SIZE,
+          },
+        ]}
+      >
+        {bursts.map((b) => (
+          <Explosion
+            key={b.id}
+            id={b.id}
+            x={b.x}
+            y={b.y}
+            color={b.color}
+            emoji={b.emoji}
+            size={cellSize}
+            reduced={reduceMotion}
+            onDone={removeBurst}
+          />
+        ))}
+      </View>
+
+      {/* МЕГА-БОМБА: только при deadlock (ходов нет). Пульсирует,
+          чтобы ребёнок заметил; тап - взрыв всех плиток. */}
+      {megaBombVisible && (
+        <Reanimated.View
+          style={[
+            styles.megaBombWrap,
+            {
+              width: megaBombSize,
+              height: megaBombSize,
+              borderRadius: megaBombSize / 2,
+              marginLeft: -megaBombSize / 2,
+              marginTop: -megaBombSize / 2,
+            },
+            bombStyle,
+          ]}
+        >
+          <TouchableOpacity
+            onPress={handleMegaBombPress}
+            activeOpacity={0.8}
+            style={styles.megaBombButton}
+            accessibilityRole="button"
+            accessibilityLabel="Большая бомба, нажми чтобы взорвать все плитки"
+          >
+            <Image source={BOMB_IMAGE} contentFit="contain"
+              style={{ width: megaBombSize * 0.88, height: megaBombSize * 0.88 }} />
+          </TouchableOpacity>
+        </Reanimated.View>
+      )}
+    </View>
+  );
+
   return (
     <ScreenBackground preset="match3">
       <SafeAreaView style={styles.safeArea}>
         <View ref={rootRef} style={styles.root}>
+        {webGame ? (
+          <MatchStage layout={layout} width={r.width} height={r.height - rsyAreaH} tiles={tiles}
+            letters={tileMode === 'letter'} still={reduceMotion} collected={collected} stars={stars}
+            progress={starProgress} goal={STARS_PER_MATCH} starRef={starChipRef} chain={chain}
+            popup={popupInfo} won={won} bomb={megaBombVisible}
+            onShuffle={handleShuffle} onHint={() => guide(true)} onListen={listen} onMode={handleModeChange}
+            onNext={() => { playSfx('click'); startNewGame(tileMode); }}
+            onExit={() => {
+              if (router.canGoBack()) router.back();
+              else {
+                const cat = categoryLabelForRoute('/match3');
+                router.replace(cat ? { pathname: '/', params: { cat } } : '/');
+              }
+            }}>
+            {board}
+          </MatchStage>
+        ) : <>
         {/* Шапка */}
         <View style={[styles.topBar, { height: topBarH, paddingTop: topBarPadTop, paddingBottom: r.s(6), paddingHorizontal: paddingH }]}>
           <BackButton />
@@ -1925,177 +2248,11 @@ export default function Match3Screen() {
 
           {/* ЦЕНТР - игровое поле */}
           <View style={styles.gridArea}>
-            <View
-              ref={boardRef}
-              style={[
-                styles.gridWrapper,
-                {
-                  padding: cellGap,
-                  borderRadius: SIZES.radiusLg,
-                },
-              ]}
-            >
-              {grid.map((row, rowIdx) => (
-                <View
-                  key={rowIdx}
-                  style={dragging?.r === rowIdx ? [styles.gridRow, styles.gridRowRaised] : styles.gridRow}
-                >
-                  {row.map((tileIdx, colIdx) => {
-                    const isDragSource = dragging?.r === rowIdx && dragging?.c === colIdx;
-                    const isPicked = picked?.r === rowIdx && picked.c === colIdx;
-                    const isHint = hint?.some(p => p.r === rowIdx && p.c === colIdx);
-                    const isTarget = hover?.r === rowIdx && hover?.c === colIdx;
-                    const tile = tileIdx !== null ? tiles[tileIdx] : null;
-                    // Кубик-бомба: обычный тайл + флаг бомбы на этой позиции
-                    const isBomb = tile !== null && bombs.has(`${rowIdx}-${colIdx}`);
-                    return (
-                      <View
-                        key={colIdx}
-                        {...cellInput(rowIdx, colIdx)}
-                        accessibilityState={{ selected: isPicked }}
-                        accessible
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          !tile ? 'Пустая клетка' : isBomb
-                            ? 'Бомба, нажми чтобы взорвать'
-                            : `${tile.word}, буква ${tile.letter}`
-                        }
-                        style={[
-                          styles.cellWrap,
-                          isDragSource && styles.cellWrapRaised,
-                          { width: cellSize, height: cellSize },
-                        ]}
-                      >
-                        <Animated.View
-                          pointerEvents="none"
-                          style={[
-                            styles.cell,
-                            {
-                              width: cardSize,
-                              height: cardSize,
-                              borderRadius: cellRadius,
-                              backgroundColor: !tile ? APP_THEME.surfaceMuted : isBomb ? APP_THEME.danger : tile.color,
-                              transform: [
-                                ...translations[rowIdx][colIdx].getTranslateTransform(),
-                                { scale: scales[rowIdx][colIdx] },
-                              ],
-                            },
-                            tile && tileMode === 'letter' && !isBomb && SKY_KEY,
-                            isDragSource && styles.cellSelected,
-                            isPicked && styles.cellPicked,
-                            isHint && styles.cellHint,
-                            isTarget && styles.cellHover,
-                            isBomb && styles.cellBomb,
-                          ]}
-                        >
-                          {tile &&
-                            (isBomb ? (
-                              <BombFace fontSize={cellEmojiSize} reduced={reduceMotion} />
-                            ) : tileMode === 'letter' ? (
-                              <Text
-                                style={[
-                                  styles.cellLetter,
-                                  {
-                                    fontSize: cellEmojiSize * 0.8,
-                                    // на пастельных плитках белая буква давала 1.7–3.7:1
-                                    color: APP_THEME.textOnAccent,
-                                  },
-                                  SKY_LETTER,
-                                ]}
-                              >
-                                {tile.letter}
-                              </Text>
-                            ) : tile.image ? (
-                              <Image
-                                source={tile.image}
-                                style={[styles.picture, {
-                                  width: cellImageSize,
-                                  height: cellImageSize,
-                                  borderRadius: imageRadius,
-                                }]}
-                                contentFit="contain"
-                              />
-                            ) : (
-                              <Text style={[styles.cellEmoji, { fontSize: cellEmojiSize }]}>
-                                {tile.emoji}
-                              </Text>
-                            ))}
-                        </Animated.View>
-                      </View>
-                    );
-                  })}
-                </View>
-              ))}
-
-              {hint && (
-                <View pointerEvents="none" accessible={false} aria-hidden style={[styles.swapMark, {
-                  left: cellGap + (hint[0].c + hint[1].c + 1) * cellSize / 2 - 15,
-                  top: cellGap + (hint[0].r + hint[1].r + 1) * cellSize / 2 - 15,
-                }]}>
-                  <Text style={styles.swapArrow}>{hint[0].r === hint[1].r ? '↔' : '↕'}</Text>
-                </View>
-              )}
-
-              {/* Слой взрывов - поверх сетки, не мешает касаниям */}
-              <View
-                pointerEvents="none"
-                style={[
-                  styles.burstLayer,
-                  {
-                    left: cellGap,
-                    top: cellGap,
-                    width: cellSize * GRID_SIZE,
-                    height: cellSize * GRID_SIZE,
-                  },
-                ]}
-              >
-                {bursts.map((b) => (
-                  <Explosion
-                    key={b.id}
-                    id={b.id}
-                    x={b.x}
-                    y={b.y}
-                    color={b.color}
-                    emoji={b.emoji}
-                    size={cellSize}
-                    reduced={reduceMotion}
-                    onDone={removeBurst}
-                  />
-                ))}
-              </View>
-
-              {/* МЕГА-БОМБА: только при deadlock (ходов нет). Пульсирует,
-                  чтобы ребёнок заметил; тап - взрыв всех плиток. */}
-              {megaBombVisible && (
-                <Reanimated.View
-                  style={[
-                    styles.megaBombWrap,
-                    {
-                      width: megaBombSize,
-                      height: megaBombSize,
-                      borderRadius: megaBombSize / 2,
-                      marginLeft: -megaBombSize / 2,
-                      marginTop: -megaBombSize / 2,
-                    },
-                    bombStyle,
-                  ]}
-                >
-                  <TouchableOpacity
-                    onPress={handleMegaBombPress}
-                    activeOpacity={0.8}
-                    style={styles.megaBombButton}
-                    accessibilityRole="button"
-                    accessibilityLabel="Большая бомба, нажми чтобы взорвать все плитки"
-                  >
-                    <Image source={BOMB_IMAGE} contentFit="contain"
-                      style={{ width: megaBombSize * 0.88, height: megaBombSize * 0.88 }} />
-                  </TouchableOpacity>
-                </Reanimated.View>
-              )}
-            </View>
+            {board}
           </View>
 
         </View>
+        </>}
 
         {/* Заглушка РСЯ (волна match3-rsy, 2026-11-18): портрет телефона +
             планшеты в портрете (волна 2). Полоса - sibling снизу, не overlay:
@@ -2132,14 +2289,14 @@ export default function Match3Screen() {
       {/* Skia-праздники (волна 3): шлейф «волшебной пыли» за пальцем при
           перетаскивании кубиков (только веб - на нативе слушателей window
           нет) и конфетти на сбор всего набора. pointerEvents none у обоих. */}
-      {r.isWeb && <SkiaMagicTrail enabled={r.isWeb} />}
+      {r.isWeb && (!webGame || (!reduceMotion && !won)) && <SkiaMagicTrail enabled={r.isWeb} />}
       <SkiaConfetti trigger={skiaConfetti} reduceMotion={reduceMotion} />
 
       {/* Боковые колонны РСЯ (2026-12-04): absolute в пустых полях окна
           (доска 8×8 связана высотой + панель «Собрано») - скрываются сами. */}
       <SideAdBanners
         side="left"
-        contentWidth={
+        contentWidth={webGame ? layout.contentWidth :
           (portraitPhone ? 0 : leftColW) +
           rightColW +
           cellSize * GRID_SIZE +
@@ -2150,7 +2307,7 @@ export default function Match3Screen() {
       />
       <SideAdBanners
         side="right"
-        contentWidth={
+        contentWidth={webGame ? layout.contentWidth :
           (portraitPhone ? 0 : leftColW) +
           rightColW +
           cellSize * GRID_SIZE +

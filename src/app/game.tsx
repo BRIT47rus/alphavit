@@ -149,6 +149,7 @@ export default function GameScreen() {
   // после верного ответа - возврат на экран тренажёра
   const trainerParams = useLocalSearchParams<{
     trainer?: string;
+    listen?: string;
     letter?: string;
     daily?: string;
     journey?: string;
@@ -395,7 +396,7 @@ export default function GameScreen() {
         setActiveAlphabet(alphabet);
         activeAlphabetRef.current = alphabet;
 
-        startRound();
+        startRound(undefined, trainerLetter && trainerParams.listen === '1' ? 'listen' : undefined);
 
         setSettingsLoaded(true);
       })();
@@ -454,7 +455,7 @@ export default function GameScreen() {
         stopActionSound();
         Speech.stop();
       };
-    }, [startRound, trainerLetter, dailyLetter, journeyLetter, fullAlphabet]),
+    }, [startRound, trainerLetter, trainerParams.listen, dailyLetter, journeyLetter, fullAlphabet]),
   );
 
   /** P2-4: анонс результата для VoiceOver/TalkBack. RNW 0.86: announceForAccessibility

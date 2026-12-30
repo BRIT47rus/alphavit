@@ -4,9 +4,11 @@ import { fullAlphabetFor } from '../data/gameLetters';
 import { getLang } from '../i18n/language';
 import { DRAW_LETTERS } from '../data/drawLetterData';
 import { shuffle } from './randomize';
+import { continueTrainerVoice } from './firstGesture';
 
 // ─── Тренажёр: раунды «одна буква → несколько мини-игр» ─────────
-// Раунд = одна буква: два «Найди букву», «Разбуди букву» (шаг-передышка,
+// На русском вебе план подбирается для буквы в trainerPlan.ts.
+// Базовый раунд других версий: два «Найди букву», «Разбуди букву» (шаг-передышка,
 // запрос владельца 2026-12-07 - ошибок не пишет, буква озвучена именем и
 // словом), один «Шарики» и один «Нарисуй букву» в случайном порядке. Игры
 // идут подряд: после «Далее» каждая следующая
@@ -21,7 +23,7 @@ import { shuffle } from './randomize';
 // её не меняют. Кнопка «Далее» после раунда закрыта (gateOpen = false) до
 // видео или оплаты звёздами; подписка открывает её всегда (решает экран).
 
-export type TrainerStep = 'game' | 'bubbles' | 'draw' | 'wake';
+export type TrainerStep = 'game' | 'bubbles' | 'draw' | 'wake' | 'missing' | 'spot' | 'coloring' | 'listen';
 
 const BASE_STEPS: TrainerStep[] = ['game', 'game', 'wake', 'bubbles', 'draw'];
 
@@ -39,6 +41,10 @@ export const TRAINER_STEP_ROUTE: Record<TrainerStep, string> = {
   bubbles: '/bubbles',
   draw: '/draw-letter',
   wake: '/wake-letter',
+  missing: '/missing-letter',
+  spot: '/spot-it',
+  coloring: '/coloring-canvas',
+  listen: '/game',
 };
 
 const TRAINER_KEY = '@alphabet_trainer';
@@ -91,11 +97,11 @@ export function hasDrawStep(letter: string): boolean {
   return DRAW_LETTERS.some((d) => d.letter === letter);
 }
 
-export function startTrainerSession(letter: string): TrainerSession {
-  const steps: TrainerStep[] = BASE_STEPS.map((step) =>
+export function startTrainerSession(letter: string, plan?: TrainerStep[]): TrainerSession {
+  const steps: TrainerStep[] = plan ? [...plan] : shuffle(BASE_STEPS.map((step) =>
     step === 'draw' && !hasDrawStep(letter) ? 'game' : step,
-  );
-  session = { letter, steps: shuffle(steps), index: 0, stepDone: false, running: false, errors: 0 };
+  ));
+  session = { letter, steps, index: 0, stepDone: false, running: false, errors: 0 };
   return session;
 }
 
@@ -119,12 +125,14 @@ export function trainerLetterFromRoute(params: { trainer?: string; letter?: stri
 
 /** Ошибка мини-игры в раунде тренажёра (вызывает только игра в режиме тренажёра). */
 export function trainerReportError(): void {
-  if (session && !session.stepDone) session.errors += 1;
+  if (session?.running && !session.stepDone) session.errors += 1;
 }
 
 /** Шаг сыгран: игра вызывает перед возвратом на экран тренажёра. */
 export function trainerFinishStep(): void {
-  if (session) session.stepDone = true;
+  if (!session?.running || session.stepDone) return;
+  session.stepDone = true;
+  if (getLang() === 'ru') continueTrainerVoice(TRAINER_STEP_ROUTE[session.steps[session.index]], '/trainer');
 }
 
 /**
@@ -219,10 +227,10 @@ export async function completeTrainerRound(): Promise<TrainerRoundResult | null>
   return result;
 }
 
-/** Раунд начат: «Далее» снова закрыто до следующего гейта. */
-export async function consumeTrainerGate(): Promise<void> {
+/** Сохраняем выбранную букву вместе с началом раунда. */
+export async function consumeTrainerGate(letter?: string): Promise<void> {
   const progress = await readProgress();
-  await writeProgress({ ...progress, gateOpen: false });
+  await writeProgress({ ...progress, currentLetter: letter ?? progress.currentLetter, gateOpen: false });
 }
 
 /** Видео просмотрено или звёзды уплачены: «Далее» открыто. */

@@ -8,10 +8,9 @@
 //  • целевой звук встречается в слове ровно один раз;
 //  • вагон «начало» - звук первый, «конец» - последний,
 //    «середина» - любой внутренний слот;
-//  • записи слова и звука есть (WORD_AUDIO, LETTER_AUDIO).
-// Звук Ш берётся по карте приложения (LETTER_AUDIO: Ш = sha.mp3);
-// на сайте для Ш был sh.mp3, в приложении это Щ - проверить на слух.
+//  • записи слова и звука есть (WORD_AUDIO, на вебе ACTION_AUDIO, на native LETTER_AUDIO).
 // ─────────────────────────────────────────────────────────
+import { Platform } from 'react-native';
 
 /** Вагон: 1 - начало, 2 - середина, 3 - конец. */
 export type ParovozikPos = 1 | 2 | 3;
@@ -21,7 +20,7 @@ export type ParovozikRound = {
   word: string;
   /** Эмодзи-груз (как на сайте). */
   emoji: string;
-  /** Звук-буква заглавными (ключ LETTER_AUDIO). */
+  /** Согласный для поиска в слове, например Р для «Ищем звук „р“». */
   sound: string;
   pos: ParovozikPos;
 };
@@ -46,7 +45,7 @@ export const PAROVOZIK_RUN_SIZE = PAROVOZIK_PER_POS * 3;
 export const PAROVOZIK_HINT_AFTER = 2;
 export const PAROVOZIK_AUTO_AFTER = 4;
 
-export const PAROVOZIK_ROUNDS: ParovozikRound[] = [
+const NATIVE_ROUNDS: ParovozikRound[] = [
   // ── Звук в начале ──
   { word: 'РАКЕТА', emoji: '🚀', sound: 'Р', pos: 1 },
   { word: 'РЫБА', emoji: '🐟', sound: 'Р', pos: 1 },
@@ -93,16 +92,32 @@ export const PAROVOZIK_ROUNDS: ParovozikRound[] = [
   { word: 'ШАРФ', emoji: '🧣', sound: 'Ф', pos: 3 },
 ];
 
+// На вебе ребёнок ищет произнесённый согласный. Не смешиваем твёрдый звук
+// с мягким (МЯЧ, ЛИСА, ГРИБ, СНЕГ) и избегаем неоднозначности в ЗМЕЯ.
+// В ПАРОВОЗ и ВИНОГРАД на конце слышны [с] и [т]. Для [д] берём ПОДАРОК.
+// МЯЧ и ПАРОВОЗ меняются вагонами. Ч всегда мягкий, Ш всегда твёрдый.
+const WEB_REPLACEMENTS: Partial<Record<string, ParovozikRound>> = {
+  МЯЧ: { word: 'ПАРОВОЗ', emoji: '🚂', sound: 'П', pos: 1 },
+  ЛИСА: { word: 'ЛОЖКА', emoji: '🥄', sound: 'Л', pos: 1 },
+  ЗМЕЯ: { word: 'ЗОНТИК', emoji: '☂️', sound: 'З', pos: 1 },
+  ГРИБ: { word: 'ПОДАРОК', emoji: '🎁', sound: 'Д', pos: 2 },
+  СНЕГ: { word: 'ПАНДА', emoji: '🐼', sound: 'Н', pos: 2 },
+  ПАРОВОЗ: { word: 'МЯЧ', emoji: '⚽', sound: 'Ч', pos: 3 },
+  ВИНОГРАД: { word: 'НОС', emoji: '👃', sound: 'С', pos: 3 },
+};
+
+export const PAROVOZIK_WEB_ROUNDS = NATIVE_ROUNDS.map((round) => WEB_REPLACEMENTS[round.word] ?? round);
+export const PAROVOZIK_ROUNDS = Platform.OS === 'web' ? PAROVOZIK_WEB_ROUNDS : NATIVE_ROUNDS;
+
 /** Слова для прогрева записей маршрута (ключи WORD_AUDIO нормализуются сами). */
 export const PAROVOZIK_WARM_WORDS: string[] = PAROVOZIK_ROUNDS.map((r) => r.word);
 
-/** Звуки для прогрева (ключи LETTER_AUDIO). */
+/** Звуки для прогрева подсказок до первого раунда. */
 export const PAROVOZIK_WARM_SOUNDS: string[] = [...new Set(PAROVOZIK_ROUNDS.map((r) => r.sound))];
 
 /**
  * Порядок прохода: по PAROVOZIK_PER_POS грузов на каждое положение,
- * внутри прохода - вперемешку. `shuffleFn` передаёт экран (data-модуль
- * остаётся чистым, как sessionOrderRebuses).
+ * внутри прохода - вперемешку. `shuffleFn` передаёт экран.
  */
 export function parovozikSessionOrder(shuffleFn: <T>(arr: T[]) => T[]): ParovozikRound[] {
   const byPos = (pos: ParovozikPos) =>

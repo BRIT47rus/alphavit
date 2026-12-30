@@ -9,6 +9,33 @@ export type SpotGridLayout = {
 /** Не меньше 44 px тап-зоны + поля (AGENTS: крупные тапы для 2–7 лет). */
 export const SPOT_MIN_CELL = 56;
 
+/** Веб-альбом. В height уже не входит место под баннер и защитный зазор. */
+export function spotAlbumLayout(count: number, width: number, height: number) {
+  const stacked = width < 510 && height >= 350;
+  const tight = height < 360 || width < 610;
+  const gap = tight ? 10 : Math.min(24, Math.round(Math.min(width, height) * 0.027));
+  const header = stacked ? 116 : tight ? 66 : height < 510 ? 78 : 100;
+  const spaceW = width - 2 * gap;
+  const spaceH = height - header - gap * 1.65;
+  // На маленьком горизонтальном экране один ряд может дать более
+  // крупные картинки, чем два. Чуть широкие карточки тоже допустимы.
+  let best = { cols: 1, rows: count, w: 0, h: 0, score: -Infinity };
+  for (let cols = 1; cols <= count; cols++) {
+    const rows = Math.ceil(count / cols);
+    const cellW = (spaceW - (cols - 1) * gap) / cols;
+    const cellH = (spaceH - (rows - 1) * gap) / rows;
+    const w = Math.floor(Math.min(cellW, cellH * 1.36, 370));
+    const h = Math.floor(Math.min(cellH, cellW * 1.23, 330));
+    const score = Math.min(w, h) + 0.23 * Math.max(w, h) - (cols * rows - count) * 2;
+    if (score > best.score) best = { cols, rows, w, h, score };
+  }
+  const { rows, w, h } = best;
+  // Раскладываем симметрично, чтобы десятая карточка не оставалась одна.
+  const lengths = Array.from({ length: rows }, (_, i) =>
+    Math.round(((i + 1) * count) / rows) - Math.round((i * count) / rows));
+  return { lengths, w, h, header, gap, tight, stacked };
+}
+
 /**
  * Подбор сетки для квадратных карточек: перебираем число колонок, для каждой
  * считаем сторону квадрата, который влезает в доступную область.

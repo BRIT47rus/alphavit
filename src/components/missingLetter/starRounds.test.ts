@@ -1,8 +1,25 @@
+import { ALPHABET } from '../../data/alphabet';
 import { PUZZLES } from '../../data/missingLetterPuzzles';
 import { getLetterAudio, getWordAudio, getWordDuration } from '../../utils/letterAudio';
-import { ALBUM_SIZE, puzzleDeck, starLayout, starReward, starRound } from './starRounds';
+import { ALBUM_SIZE, puzzleDeck, starLayout, starReward, starRound, trainerPuzzles, trainerStarRound } from './starRounds';
 
 describe('Буква потерялась — звёздочки', () => {
+  it.each(ALPHABET)('тренажёр скрывает именно %s и предлагает её среди четырёх букв', letter => {
+    const pool = trainerPuzzles(letter);
+    expect(pool.length).toBeGreaterThan(0);
+    for (const { word, emoji } of pool) {
+      expect([...word].filter(ch => ch === letter)).toHaveLength(1);
+      expect(emoji).toBeDefined();
+      expect(getWordAudio(word)).not.toBeNull();
+      expect(getWordDuration(word)).toBeGreaterThan(0);
+    }
+    const { puzzle, holes, choices } = trainerStarRound(letter);
+    expect(holes).toEqual([puzzle.word.indexOf(letter)]);
+    expect(choices).toHaveLength(1);
+    expect(new Set(choices[0]).size).toBe(4);
+    expect(choices[0]).toContain(letter);
+  });
+
   it('картинки и записи есть у каждого слова и каждой возможной буквы', () => {
     expect(PUZZLES).toHaveLength(47);
     for (const { emoji, word } of PUZZLES) {

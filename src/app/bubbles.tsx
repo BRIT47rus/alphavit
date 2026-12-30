@@ -39,6 +39,12 @@ import {
   type Weather,
 } from '../data/bubbles';
 import { useLang } from '../i18n/language';
+import { alphabetFor } from '../data/alphabetByLang';
+import { shuffle } from '../utils/randomize';
+import { getBuildWordImage } from '../data/buildWordImages';
+import { preloadImageAssets } from '../utils/imagePrefetch';
+import BubbleHud from '../components/bubbles/BubbleHud.web';
+import BubbleGift from '../components/bubbles/BubbleGift.web';
 import { playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { playLoop, type LoopHandle } from '../utils/audioEngine';
 import {
@@ -207,6 +213,9 @@ export default function BubblesScreen() {
   const dailyLetter = dailyLetterFromRoute(trainerParams);
   // Путь Буквоши (2026-12-09): задание «Поймай шарики с буквой» остановки
   const journeyLetter = journeyLetterFromRoute(trainerParams);
+  const lang = useLang();
+  const webGame = r.isWeb && lang === 'ru';
+  const fixedLetter = webGame ? trainerLetter ?? dailyLetter ?? journeyLetter : trainerLetter;
   const journeyTask = journeyTaskIdFromRoute(trainerParams) ?? 'pop';
   /** Отмена голоса задания, ожидающего снятия оверлея загрузки (см. beginRound). */
   const readyVoiceCancelRef = useRef<() => void>(() => {});
@@ -237,13 +246,15 @@ export default function BubblesScreen() {
   // Портрет телефона: ряд задания (буква, счётчик, «Малыши») - отдельная строка
   // под шапкой, а не поверх неё: на 320 px он налезал на «Назад», «Паузу» и «Музыку».
   const portraitPhone = r.isMobilePhone && r.height > r.width;
-  const taskRowH = portraitPhone ? 48 : 0;
+  const twoRows = portraitPhone || (webGame && r.width < 510);
+  const taskRowH = twoRows ? 48 : 0;
   const fieldH = measuredFieldH || Math.max(160, r.height - topBarH - taskRowH - bannerHeight - rsyAreaH);
   const screenW = r.width;
 
   // ─── СОСТОЯНИЕ ────────────────────────────────────────
   const [toddler, setToddler] = useState(false);
-  const lang = useLang();
+  const [gift, setGift] = useState<WordEntry | null>(null);
+  const missesRef = useRef(0);
   const [target, setTarget] = useState<string>(
     () => trainerLetter ?? dailyLetter ?? journeyLetter ?? randomTargetLetter(lang),
   );
@@ -300,7 +311,7 @@ export default function BubblesScreen() {
   const weatherFxRef = useRef({ speed: 1, gravity: 0 });
   const sizesRef = useRef({ screenW, fieldH });
   const handlePressRef = useRef<(b: Bubble) => void>(() => {});
-  const gestureRef = useRef({ hit: new Set<number>(), ox: 0, oy: 0 });
+  const gestureRef = useRef({ hit: new Set<number>(), ox: 0, oy: 0, lastX: 0, lastY: 0 });
   const fieldRef = useRef<View>(null);
   // Skia-брызги лопания (волна 5): точка последнего лопнувшего шарика (поле).
   const [skiaPop, setSkiaPop] = useState({ tick: 0, x: 0, y: 0 });
@@ -337,6 +348,7 @@ export default function BubblesScreen() {
 
   const spawnConfigRef = useRef({
     toddler: false,
+    lettersOnly: false,
     baseCount: 10,
     speed: 1,
     spawnSize: 60,
@@ -345,11 +357,12 @@ export default function BubblesScreen() {
   });
   spawnConfigRef.current = {
     toddler,
+    lettersOnly: webGame && (toddler || !!fixedLetter),
     baseCount,
-    speed: speedBase,
+    speed: webGame && toddler ? 0.58 : speedBase,
     spawnSize: r.isSmall ? bubbleSizeClamped * 0.8 : bubbleSizeClamped,
     allowEnemy: !toddler,
-    allowLightning: !toddler,
+    allowLightning: !toddler && !(webGame && fixedLetter),
   };
 
   // Обновляем ref через useEffect с правильными зависимостями
@@ -437,7 +450,7 @@ export default function BubblesScreen() {
     (letter: string, delay: number) => {
       const token = ++taskToken.current;
       schedule(() => {
-        if (token !== taskToken.current || targetRef.current !== letter || victoryRef.current) return;
+        if (token !== taskToken.current || targetRef.current !== letter || victoryRef.current || pausedRef.current) return;
         // Склейка: «Найди букву» (actions/) + имя буквы (bukvi/). Раньше это
         // был один TTS-вызов, и записанные фразы в задании не участвовали.
         taskVoiceRef.current = playVoiceSequence([
@@ -449,36 +462,55 @@ export default function BubblesScreen() {
     [schedule],
   );
 
+  const repeatTarget = useCallback(() => {
+    if (pausedRef.current || transitioningRef.current || victoryRef.current) return;
+    const token = ++hintToken.current;
+    const letter = targetRef.current;
+    setHintLetter(letter);
+    speakTask(letter, 0);
+    schedule(() => {
+      if (token === hintToken.current) setHintLetter(null);
+    }, 2200);
+  }, [schedule, speakTask]);
+
   const pickNewTarget = useCallback(
     (speechDelay = 700) => {
       setHintLetter(null);
-      const newTarget = randomTargetLetter(lang);
+      const others = alphabetFor(lang).ALPHABET.filter(letter => letter !== targetRef.current);
+      const newTarget = webGame && others.length ? others[Math.floor(Math.random() * others.length)] : randomTargetLetter(lang);
+      targetRef.current = newTarget;
+      missesRef.current = 0;
       setTarget(newTarget);
       speakTask(newTarget, speechDelay);
       return newTarget;
     },
-    [lang, speakTask],
+    [lang, speakTask, webGame],
   );
 
   const spawnBubbles = useCallback(
-    (t: string) => {
-      usedWordsRef.current.clear();
+    (t: string, keepHits = 0) => {
+      if (!keepHits) usedWordsRef.current.clear();
       const cfg = spawnConfigRef.current;
       const { screenW: sw, fieldH: fh } = sizesRef.current;
       const count = cfg.toddler ? cfg.baseCount : cfg.baseCount + (levelRef.current - 1) * 2;
+      // Оставляем место для движения даже на высоких уровнях и маленьких экранах.
+      const capacity = Math.max(4, Math.min(18, Math.floor(sw * fh * .36 / (cfg.spawnSize ** 2))));
+      const total = (webGame ? Math.min(count, capacity) : count) - keepHits;
+      const needed = TARGET_HITS_PER_LETTER - keepHits;
       const positions: { x: number; y: number }[] = [];
       const newBubbles: Bubble[] = [];
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < total; i++) {
         // Минимум 3 шарика с нужной буквой (и хотя бы один «обманщик»)
         const b = createBubble({
           lang,
           target: t,
-          forceTarget: i < 3 && i < count - 1,
+          forceTarget: i < needed && i < total - 1,
+          lettersOnly: cfg.lettersOnly || (webGame && i === needed),
           excluded: positions,
           screenW: sw,
           fieldH: fh,
           bubbleSize: cfg.spawnSize,
-          speed: cfg.speed + levelRef.current * 0.3,
+          speed: webGame ? cfg.speed + (cfg.toddler ? 0 : Math.min(levelRef.current * .16, .8)) : cfg.speed + levelRef.current * 0.3,
           allowEnemy: cfg.allowEnemy && levelRef.current >= 3,
         });
         b.index = i; // Порядковый номер для каскадной анимации появления
@@ -493,13 +525,13 @@ export default function BubblesScreen() {
       const oneEventPerRound = Platform.OS === 'android';
       // Волшебный квадрат с погодой 🌈 - почти каждый раунд, иногда два
       let magicCount = 0;
-      if (Math.random() < MAGIC_CHANCE) magicCount = 1;
+      if (!cfg.lettersOnly && Math.random() < MAGIC_CHANCE) magicCount = 1;
       if (magicCount === 1 && !oneEventPerRound && Math.random() < DOUBLE_MAGIC_CHANCE) {
         magicCount = 2;
       }
       for (let m = 0; m < magicCount; m++) {
         const candidates = newBubbles.filter((b) => b.type === 'normal' && !b.isTarget);
-        if (candidates.length > 0) {
+        if (candidates.length > (webGame ? 1 : 0)) {
           const pick = candidates[Math.floor(Math.random() * candidates.length)];
           pick.type = 'magic';
           pick.color = APP_THEME.accentPink;
@@ -511,7 +543,7 @@ export default function BubblesScreen() {
       let roundEventUsed = oneEventPerRound && magicCount > 0;
       if (cfg.allowLightning && !roundEventUsed && Math.random() < 0.3) {
         const candidates = newBubbles.filter((b) => b.type === 'normal' && !b.isTarget);
-        if (candidates.length > 0) {
+        if (candidates.length > (webGame ? 1 : 0)) {
           const m = candidates[Math.floor(Math.random() * candidates.length)];
           m.type = 'lightning';
           m.color = APP_THEME.accentAmber;
@@ -526,17 +558,20 @@ export default function BubblesScreen() {
       // Магнит 🧲 - в 30% раундов, притягивает правильные буквы (не в режиме малышей)
       if (cfg.allowLightning && !roundEventUsed && Math.random() < 0.3) {
         const candidates = newBubbles.filter((b) => b.type === 'normal' && !b.isTarget);
-        if (candidates.length > 0) {
+        if (candidates.length > (webGame ? 1 : 0)) {
           const m = candidates[Math.floor(Math.random() * candidates.length)];
           m.type = 'magnet';
           m.color = APP_THEME.accentPurple;
           m.size = Math.round(m.size * 0.85);
         }
       }
-      bubblesRef.current = newBubbles;
-      setBubbleList(newBubbles);
+      // Очерёдность появления, цвет и порядок клавиатурного фокуса не выдают ответ.
+      const ordered = webGame ? shuffle(newBubbles) : newBubbles;
+      ordered.forEach((bubble, i) => { bubble.index = i; });
+      bubblesRef.current = ordered;
+      setBubbleList(ordered);
     },
-    [lang],
+    [lang, webGame],
   );
 
   // ─── ЭФФЕКТЫ ──────────────────────────────────────────
@@ -834,7 +869,7 @@ export default function BubblesScreen() {
    * Эмодзи коллекции собирается от центра (шарик уже переехал туда).
    */
   const popAllVictory = useCallback(
-    (big: Bubble) => {
+    (big: Bubble, reward?: WordEntry) => {
       const sw = sizesRef.current.screenW;
       const fh = sizesRef.current.fieldH;
       const cx = sw / 2;
@@ -851,8 +886,16 @@ export default function BubblesScreen() {
           emoji,
         );
       }
-      const entry = pickWord(big.letter);
-      addFlyEmoji(cx, cy, big.letter, entry.emoji, entry.word);
+      let holdMs = 320;
+      if (reward) {
+        collectEmoji(big.letter, reward.emoji);
+        setGift(reward);
+        victoryVoiceRef.current = playVoiceSequence([{ kind: 'word', word: reward.word }]);
+        holdMs = Math.max(NEXT_ROUND_MS, victoryVoiceRef.current.totalMs + 200);
+      } else {
+        const entry = pickWord(big.letter);
+        addFlyEmoji(cx, cy, big.letter, entry.emoji, entry.word);
+      }
       // isInflating остаётся true: popStyle сжимает большой шарик в ноль
       // (итоговый scale = winScale × popScale → 0), остальные - обычные
       bubblesRef.current = bubblesRef.current.map((b) => {
@@ -864,6 +907,7 @@ export default function BubblesScreen() {
       // Фаза D - новый раунд сразу после угасания старых (320 мс, взрыв 300):
       // новая буква и шарики появляются вместе и плавно проявляются - без пустого поля.
       schedule(() => {
+        setGift(null);
         victoryRef.current = false;
         transitioningRef.current = false;
         if (trainerLetter) {
@@ -888,9 +932,9 @@ export default function BubblesScreen() {
         const next = pickNewTarget(350);
         spawnBubbles(next);
         schedule(() => setIsTransitioning(false), 700);
-      }, 320);
+      }, holdMs);
     },
-    [schedule, addShards, addPopEffect, addFlyEmoji, pickWord, pickNewTarget, spawnBubbles, trainerLetter, dailyLetter, journeyLetter, journeyTask, router],
+    [schedule, addShards, addPopEffect, addFlyEmoji, collectEmoji, pickWord, pickNewTarget, spawnBubbles, trainerLetter, dailyLetter, journeyLetter, journeyTask, router],
   );
 
   /**
@@ -908,7 +952,16 @@ export default function BubblesScreen() {
       victoryRef.current = true;
       targetHitsRef.current = TARGET_HITS_PER_LETTER;
       setTargetHits(TARGET_HITS_PER_LETTER);
-      showComboText('Все лопнули! 🎉');
+      const reward = webGame ? pickWord(bubble.letter) : undefined;
+      if (reward) {
+        taskToken.current++;
+        setHintLetter(null);
+        setComboText('');
+        const image = getBuildWordImage(reward.word);
+        if (image != null) void preloadImageAssets([image]);
+      } else {
+        showComboText('Все лопнули! 🎉');
+      }
       // Погода держалась до конца раунда - при смене буквы гаснет
       animateWeather(null);
       const sw = sizesRef.current.screenW;
@@ -935,12 +988,12 @@ export default function BubblesScreen() {
             { kind: 'action', key: 'bukva', fallback: 'Буква' },
             { kind: 'letter', letter: bubble.letter },
           ]);
-          schedule(() => popAllVictory(bubble), victoryVoiceRef.current.totalMs + 200);
+          schedule(() => popAllVictory(bubble, reward), victoryVoiceRef.current.totalMs + 200);
         },
         reduceMotion ? 100 : 400,
       );
     },
-    [schedule, showComboText, animateWeather, popAllVictory, reduceMotion],
+    [schedule, showComboText, animateWeather, popAllVictory, reduceMotion, pickWord, webGame],
   );
 
   /**
@@ -967,7 +1020,7 @@ export default function BubblesScreen() {
 
   const handleBubblePress = useCallback(
     (bubble: Bubble) => {
-      if (bubble.isPopping || transitioningRef.current) return;
+      if (bubble.isPopping || transitioningRef.current || pausedRef.current) return;
 
       if (bubble.type === 'enemy') {
         // Лопнули врага - штраф, враг исчезает
@@ -1120,6 +1173,8 @@ export default function BubblesScreen() {
       const isCorrect = bubble.letter === targetRef.current;
       if (isCorrect) {
         playSfx('correct');
+        missesRef.current = 0;
+        if (webGame) void reportLetterAnswer(targetRef.current, true);
         taskToken.current += 1;
         const newCombo = ++comboRef.current;
         setCombo(newCombo);
@@ -1171,13 +1226,17 @@ export default function BubblesScreen() {
         schedule(() => addFlyEmoji(flyX, flyY, flyLetter, entry.emoji, entry.word), 250);
 
         // Отчёт родителю: верный тап по целевой букве (2026-12-09)
-        void reportLetterAnswer(targetRef.current, true);
+        if (!webGame) void reportLetterAnswer(targetRef.current, true);
         registerTargetHit();
       } else {
         if (trainerLetter) trainerReportError();
         // Отчёт родителю: промах по целевой букве (2026-12-09)
         void reportLetterAnswer(targetRef.current, false);
         playSfx('wrong');
+        if (webGame && ++missesRef.current >= 2) {
+          missesRef.current = 0;
+          repeatTarget();
+        }
         setCombo(0);
         addPopEffect(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.danger, '💥');
         addGlowRing(bubble.x + bubble.size / 2, bubble.y + bubble.size / 2, APP_THEME.danger, 44);
@@ -1192,6 +1251,8 @@ export default function BubblesScreen() {
       addRing,
       animateWeather,
       trainerLetter,
+      webGame,
+      repeatTarget,
       registerTargetHit,
       handleSpecialTargetHit,
       startVictory,
@@ -1205,8 +1266,10 @@ export default function BubblesScreen() {
 
   /** Начало раунда: сбрасываем поле, при необходимости - очки и уровень */
   const beginRound = useCallback(
-    (resetScore: boolean) => {
+    (resetScore: boolean, keepProgress = false) => {
       clearAll();
+      setGift(null);
+      missesRef.current = 0;
       transitioningRef.current = false;
       setIsTransitioning(false);
       victoryRef.current = false;
@@ -1223,8 +1286,9 @@ export default function BubblesScreen() {
       setHintLetter(null);
       setCombo(0);
       comboRef.current = 0;
-      setTargetHits(0);
-      targetHitsRef.current = 0;
+      const kept = keepProgress ? targetHitsRef.current : 0;
+      setTargetHits(kept);
+      targetHitsRef.current = kept;
       if (resetScore) {
         setScore(0);
         scoreRef.current = 0;
@@ -1235,32 +1299,36 @@ export default function BubblesScreen() {
       resetWeather();
       // Новый раунд - новые шарики полного размера: осеннее сжатие придёт заново
       autumnAppliedRef.current = false;
-      const t = trainerLetter ?? randomTargetLetter(lang);
+      const t = keepProgress ? targetRef.current : fixedLetter ?? randomTargetLetter(lang);
       targetRef.current = t;
       setTarget(t);
       readyVoiceCancelRef.current();
-      readyVoiceCancelRef.current = whenRouteReady('bubbles', () => speakTask(t, 700));
-      schedule(() => spawnBubbles(t), 200);
+      const token = ++taskToken.current;
+      readyVoiceCancelRef.current = whenRouteReady('bubbles', () => {
+        if (token === taskToken.current) speakTask(t, 700);
+      });
+      schedule(() => spawnBubbles(t, kept), 200);
     },
-    [clearAll, resetWeather, speakTask, schedule, spawnBubbles, trainerLetter, lang],
+    [clearAll, resetWeather, speakTask, schedule, spawnBubbles, fixedLetter, lang],
   );
 
   const toggleToddler = useCallback(() => {
+    if (webGame && (victoryRef.current || pausedRef.current)) return;
     playSfx('click');
     const next = !toddler;
     setToddler(next);
     saveJson(TODDLER_KEY, next);
-    beginRound(false);
-  }, [toddler, beginRound]);
+    beginRound(false, webGame);
+  }, [toddler, beginRound, webGame]);
 
   // Автостарт: игра начинается сразу при входе на экран. Если буква тренажёра
   // пришла позже первого рендера - раунд начинается заново с ней.
   const startedLetterRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (startedLetterRef.current === trainerLetter) return;
-    startedLetterRef.current = trainerLetter;
+    if (startedLetterRef.current === fixedLetter) return;
+    startedLetterRef.current = fixedLetter;
     beginRound(true);
-  }, [trainerLetter, beginRound]);
+  }, [fixedLetter, beginRound]);
 
   // ─── ЖИЗНЕННЫЙ ЦИКЛ ЭКРАНА ────────────────────────────
   useFocusEffect(
@@ -1328,9 +1396,16 @@ export default function BubblesScreen() {
 
   const pauseGame = useCallback(() => {
     playSfx('click');
+    if (webGame) {
+      taskToken.current++;
+      taskVoiceRef.current?.cancel();
+      popVoiceRef.current?.cancel();
+      weatherVoiceRef.current?.cancel();
+      specialVoiceRef.current?.cancel();
+    }
     persistBest(scoreRef.current);
     setOverlay('pause');
-  }, []);
+  }, [webGame]);
 
   const resumeGame = useCallback(() => {
     playSfx('click');
@@ -1338,7 +1413,8 @@ export default function BubblesScreen() {
       if (o === 'rest') setRestCycle((c) => c + 1);
       return null;
     });
-  }, []);
+    if (webGame) speakTask(targetRef.current, 200);
+  }, [webGame, speakTask]);
 
   // ─── ЭФФЕКТЫ ПО СПИСКУ ШАРИКОВ ────────────────────────
   // Шлейф ⚡ за всплывающей молнией (каждые 300мс, если reduceMotion выключен)
@@ -1404,12 +1480,22 @@ export default function BubblesScreen() {
     (pageX: number, pageY: number, isTap: boolean) => {
       if (pausedRef.current) return;
       const g = gestureRef.current;
-      const b = hitBubble(pageX - g.ox, pageY - g.oy, isTap);
-      if (!b || g.hit.has(b.id)) return;
-      g.hit.add(b.id);
-      handlePressRef.current(b);
+      const x = pageX - g.ox;
+      const y = pageY - g.oy;
+      const dx = x - g.lastX;
+      const dy = y - g.lastY;
+      // На телефоне между двумя событиями палец может проскочить целый шарик.
+      const steps = webGame && !isTap ? Math.min(128, Math.max(1, Math.ceil(Math.hypot(dx, dy) / 12))) : 1;
+      for (let i = 1; i <= steps && !transitioningRef.current; i++) {
+        const b = hitBubble(g.lastX + dx * i / steps, g.lastY + dy * i / steps, isTap);
+        if (!b || g.hit.has(b.id)) continue;
+        g.hit.add(b.id);
+        handlePressRef.current(b);
+      }
+      g.lastX = x;
+      g.lastY = y;
     },
-    [hitBubble],
+    [hitBubble, webGame],
   );
 
   const panResponder = useMemo(
@@ -1422,6 +1508,14 @@ export default function BubblesScreen() {
         onPanResponderGrant: (e) => {
           const { pageX, pageY } = e.nativeEvent;
           gestureRef.current.hit.clear();
+          if (webGame) {
+            // RN Web уже даёт координаты относительно поля в момент захвата.
+            const { locationX, locationY } = e.nativeEvent;
+            gestureRef.current.ox = pageX - locationX;
+            gestureRef.current.oy = pageY - locationY;
+            popAt(pageX, pageY, true);
+            return;
+          }
           fieldRef.current?.measureInWindow((x, y) => {
             gestureRef.current.ox = x;
             gestureRef.current.oy = y;
@@ -1432,19 +1526,8 @@ export default function BubblesScreen() {
         onPanResponderRelease: () => gestureRef.current.hit.clear(),
         onPanResponderTerminate: () => gestureRef.current.hit.clear(),
       }),
-    [popAt],
+    [popAt, webGame],
   );
-
-  const repeatTarget = () => {
-    if (pausedRef.current || transitioningRef.current || victoryRef.current) return;
-    const token = ++hintToken.current;
-    const letter = targetRef.current;
-    setHintLetter(letter);
-    speakTask(letter, 0);
-    schedule(() => {
-      if (token === hintToken.current) setHintLetter(null);
-    }, 2200);
-  };
 
   const handleActivate = useCallback((b: Bubble) => handlePressRef.current(b), []);
 
@@ -1551,6 +1634,11 @@ export default function BubblesScreen() {
         everyMs={26000}
       />
       <SafeAreaView style={styles.safeArea}>
+        {webGame ? (
+          <BubbleHud target={target} hits={targetHits} toddler={toddler} still={reduceMotion}
+            hint={hintLetter === target} width={r.width} barHeight={topBarH} twoRows={twoRows}
+            phone={r.isMobilePhone} onRepeat={repeatTarget} onToddler={toggleToddler} onPause={pauseGame}/>
+        ) : <>
         {/* ВЕРХНЯЯ ПАНЕЛЬ: воздух сверху/снизу - кнопки не прилепают к краю */}
         <View
           style={[
@@ -1582,17 +1670,19 @@ export default function BubblesScreen() {
           {!portraitPhone && taskRowNode}
         </View>
         {portraitPhone && taskRowNode}
+        </>}
 
         {/* ИГРОВОЕ ПОЛЕ: тап и свайп обрабатываются одним PanResponder */}
         <View
           ref={fieldRef}
-          style={styles.field}
+          style={[styles.field, webGame && { touchAction: 'none' }]}
           onLayout={(e) => setMeasuredFieldH(Math.round(e.nativeEvent.layout.height))}
           {...panResponder.panHandlers}
         >
           {bubbleList.map((bubble) => (
             <BubbleView
               key={bubble.id}
+              soap={webGame}
               bubble={bubble}
               fontSize={bubbleFontSize}
               highlight={hintLetter === target && bubble.isTarget && targetHits < TARGET_HITS_PER_LETTER}
@@ -1635,6 +1725,7 @@ export default function BubblesScreen() {
               reduceMotion={reduceMotion}
             />
           )}
+          {webGame && gift && <BubbleGift entry={gift} letter={target} width={screenW} height={fieldH} still={reduceMotion}/>}
         </View>
 
         {/* ПАНЕЛЬ РЕЖИМОВ удалена: режим один («Малыши»), его индикатор - в шапке */}
@@ -1663,7 +1754,8 @@ export default function BubblesScreen() {
         {r.isWeb && !r.isMobilePhone && !desktopRsy && <AdBanner height={bannerHeight} />}
 
         <OverlayPanel
-          visible={overlay !== null}
+          visible={overlay !== null && !collectionOpen}
+          onCollection={webGame ? () => setCollectionOpen(true) : undefined}
           emoji={overlay === 'rest' ? '🌳' : '⏸️'}
           title={overlay === 'rest' ? 'Отдохни немножко!' : 'Пауза'}
           actions={[

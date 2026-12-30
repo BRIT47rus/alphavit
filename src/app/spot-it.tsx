@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
+  Platform,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -9,8 +10,10 @@ import {
   View,
 } from 'react-native';
 import { InspectObject } from '../components/spotIt/InspectObject';
+import { SpotAlbum } from '../components/spotIt/SpotAlbum.web';
 import { Image } from 'expo-image';
-import { useFocusEffect } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { trainerFinishStep, trainerLetterFromRoute, trainerReportError } from '../utils/trainer';
 import { ymGameWin } from '../utils/metrikaGame';
 import Reanimated, {
   useSharedValue,
@@ -35,6 +38,7 @@ import {
 import { playVoiceSequence, cancelVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { praiseForStreak } from '../utils/praiseLadder';
 import { preloadForRoute } from '../utils/mediaPreloader';
+import { whenRouteReady } from '../utils/routeGate';
 import { addStars, incrementBestScore } from '../utils/storage';
 import ScreenBackground from '../components/ScreenBackground';
 import BackButton from '../components/BackButton';
@@ -44,8 +48,8 @@ import WordWinBurst from '../components/buildWord/WordWinBurst';
 import { SkiaConfettiOnDemand as Confetti } from '../components/skia/SkiaEffects';
 import SpotObject from '../components/spotIt/SpotObject';
 import SpotTaskBar from '../components/spotIt/SpotTaskBar';
-import { buildRoundFor, type SpotRound, type SpotObject as SpotObjectType } from '../data/spotItData';
-import { useLang } from '../i18n/language';
+import { buildNextSpotRound, buildRoundFor, buildSpotTrainerRound, type SpotRound, type SpotObject as SpotObjectType } from '../data/spotItData';
+import { useLang, type Lang } from '../i18n/language';
 import { getRuTranslation } from '../utils/ruWordAudio';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
 import { adaptiveRsySize, BANNER_SAFE_GAP, isRsySurfaceEnabled } from '../utils/rsyLayout';
@@ -56,6 +60,7 @@ import { buildBurstEmojis } from '../utils/spotItCelebration';
 const ANSWER_LOCK_MS = 1200;
 /** Подсказка после 3 ошибок подряд. */
 const HINT_AFTER_ERRORS = 3;
+const web = Platform.OS === 'web';
 
 // Праздничный «диско»-фон (блок E - как в game/build-word): 5 кругов,
 // оборот 360° за 1200 мс; цвета - токены (accentBlue/Purple/Gold/Green).
@@ -73,15 +78,25 @@ function reportMissingVoice(kind: 'letter' | 'word' | 'action', key: string): vo
 }
 
 export default function SpotItScreen() {
+  const params = useLocalSearchParams<{ trainer?: string; letter?: string }>();
+  const lang = useLang();
+  const letter = web && lang === 'ru' ? trainerLetterFromRoute(params) : null;
+  const trainerRound = useMemo(() => letter ? buildSpotTrainerRound(letter) : null, [letter]);
+  // Если параметры пришли после предзагрузки, сбрасываем и поле, и таймеры старой буквы.
+  if (letter && !trainerRound) return <Redirect href="/trainer" />;
+  return <SpotItGame key={letter} lang={lang} trainerRound={trainerRound} />;
+}
+
+function SpotItGame({ lang, trainerRound }: { lang: Lang; trainerRound: SpotRound | null }) {
+  const router = useRouter();
   const r = useResponsive();
   const reduceMotion = useReduceMotion();
   const { schedule, clearAll } = useTimers();
 
-  const lang = useLang();
   // EN-режим: подписи «EN слово · русский перевод» на карточках
   // (механика из en-game, задача владельца 2026-11-24). RU: подписей нет.
   const en = lang === 'en';
-  const [round, setRound] = useState<SpotRound>(() => buildRoundFor(lang, 0));
+  const [round, setRound] = useState<SpotRound>(() => trainerRound ?? buildRoundFor(lang, 0));
   const [foundIds, setFoundIds] = useState<Set<string>>(new Set());
   // Лёгкий режим 🧸 (EN): по умолчанию ВЫКЛЮЧЕН - подпись появляется после
   // тапа по карточке; включается тумблером в шапке. Настройка сессионная:
@@ -117,6 +132,11 @@ export default function SpotItScreen() {
   const fullTaskRef = useRef(true);
   const roundTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingTask = useRef<(() => void) | null>(null);
+  const cancelPendingTask = useCallback(() => {
+    pendingTask.current?.();
+    pendingTask.current = null;
+  }, []);
 
   const celebrateScale = useRef(new Animated.Value(0)).current;
   const celebrateOpacity = useRef(new Animated.Value(0)).current;
@@ -155,7 +175,7 @@ export default function SpotItScreen() {
 
   const startRound = useCallback(
     (nextIndex: number) => {
-      const next = buildRoundFor(lang, nextIndex);
+      const next = web ? buildNextSpotRound(lang, nextIndex, round) : buildRoundFor(lang, nextIndex);
       setRound(next);
       setInspect(false);
       setDetail(null);
@@ -169,13 +189,17 @@ export default function SpotItScreen() {
       hadErrorInRoundRef.current = false;
       answerLockRef.current = false;
       beginTaskRound();
+      // На вебе задание запускает один эффект по объекту раунда, в том числе
+      // при выпадении одной и той же буквы два раза подряд.
+      if (web) return;
       const full = fullTaskRef.current;
       const t = setTimeout(() => speakTask(next.targetLetter, full), 300);
       roundTimerRef.current = t;
     },
-    [lang, speakTask, beginTaskRound],
+    [lang, round, speakTask, beginTaskRound],
   );
 
+  const taskRound = web ? round : round.targetLetter;
   useFocusEffect(
     useCallback(() => {
       preloadForRoute('spot-it');
@@ -186,10 +210,16 @@ export default function SpotItScreen() {
       // playVoiceSequence сам гейтит prefetch-монтирование (web), поэтому
       // звук не звучит без настоящего жеста.
       if (roundCountRef.current === 0) beginTaskRound();
-      const t = setTimeout(() => speakTask(round.targetLetter, fullTaskRef.current), 300);
+      const letter = typeof taskRound === 'string' ? taskRound : taskRound.targetLetter;
+      const t = setTimeout(() => {
+        const play = () => speakTask(letter, fullTaskRef.current);
+        if (web) pendingTask.current = whenRouteReady('spot-it', play);
+        else play();
+      }, 300);
+      pendingTask.current = () => clearTimeout(t);
 
       return () => {
-        clearTimeout(t);
+        cancelPendingTask();
         clearAll();
         taskVoiceRef.current?.cancel();
         taskVoiceRef.current = null;
@@ -214,12 +244,16 @@ export default function SpotItScreen() {
         }
         answerLockRef.current = false;
       };
-    }, [clearAll, round.targetLetter, speakTask, beginTaskRound]),
+    }, [clearAll, taskRound, speakTask, beginTaskRound, cancelPendingTask]),
   );
 
   const showCelebration = useCallback(
     (text: string) => {
       setCelebration({ text });
+      if (web) {
+        if (en) schedule(() => setCelebration(null), 1500);
+        return;
+      }
       if (reduceMotion) {
         celebrateScale.setValue(1);
         celebrateOpacity.setValue(1);
@@ -335,12 +369,19 @@ export default function SpotItScreen() {
       const nextRoundMs = Math.min(5000, Math.max(1200, winVoice.totalMs + 200));
       if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
       roundTimerRef.current = schedule(() => {
+        roundTimerRef.current = null;
+        if (trainerRound) {
+          trainerFinishStep();
+          if (router.canGoBack()) router.back();
+          else router.replace('/trainer');
+          return;
+        }
         const nextIndex = sessionRound + 1;
         setSessionRound(nextIndex);
         startRound(nextIndex);
       }, nextRoundMs);
     },
-    [en, schedule, sessionRound, startRound, showCelebration],
+    [en, schedule, sessionRound, startRound, showCelebration, trainerRound, router],
   );
 
   // Кнопка «Далее» (EN-режим, как в en-game): единственный путь к
@@ -352,9 +393,35 @@ export default function SpotItScreen() {
     startRound(nextIndex);
   }, [sessionRound, startRound]);
 
-  // The lens is a single exploratory tap. No score, wrong answers or hints are changed.
+  // Лупа и повтор слова не влияют на счёт и серию ответов.
   const listen = (item: SpotObjectType) => {
+    cancelPendingTask();
     taskVoiceRef.current = playVoiceSequence([{ kind: 'word', word: item.word }]);
+  };
+  const browse = (item: SpotObjectType) => {
+    setInspect(false);
+    setDetail(item);
+    listen(item);
+  };
+  const toggleLens = () => {
+    if (answerLockRef.current) return;
+    cancelPendingTask();
+    setInspect(!inspect);
+    setHintId(null);
+    setWrongId(null);
+    if (inspect) taskVoiceRef.current?.cancel();
+    else taskVoiceRef.current = playVoiceSequence([{ kind: 'action', key: 'najminakartinu' }]);
+  };
+  const requestHint = () => {
+    if (answerLockRef.current) return;
+    const next = round.targetObjects.find(item => !foundIds.has(item.id));
+    if (!next) return;
+    cancelPendingTask();
+    setInspect(false);
+    setWrongId(null);
+    setHintId(next.id);
+    playSfx('click');
+    speakTask(round.targetLetter, true);
   };
   const dismissDetail = () => {
     taskVoiceRef.current?.cancel();
@@ -376,6 +443,8 @@ export default function SpotItScreen() {
       }
       if (answerLockRef.current) return;
       if (foundIds.has(object.id)) return;
+      cancelPendingTask();
+      if (web) taskVoiceRef.current?.cancel();
 
       const isTarget = round.targetObjects.some((o) => o.id === object.id);
 
@@ -389,31 +458,35 @@ export default function SpotItScreen() {
         setWrongId(null);
         setHintId(null);
 
-        // Праздник каждого верного тапа (блок E, решение Q6): диско-фон +
-        // эмодзи-взрыв. Частить не даёт ANSWER_LOCK_MS (1200 мс) - интервал
-        // между тапами больше кулдауна 500 мс, максимум 1 слой одновременно.
-        setDiscoOn(true);
-        showBurst(object);
+        // На вебе SpotAlbum сам запускает перелёт и искры на карточке.
+        if (!web) {
+          setDiscoOn(true);
+          showBurst(object);
+        }
 
         playSfx('correct');
         // Только название предмета (решение владельца 2026-11-12): буква
         // на верном тапе не произносится. Записи есть у всех слов пула;
         // если записи нет - тишина + DEV-предупреждение (политика проекта).
-        void playWordSound(object.word).then((played) => {
-          if (!played) reportMissingVoice('word', object.word);
-        });
-        announce(`${object.word}`);
-
         const newFoundCount = foundIds.size + 1;
+        // Последнее слово произносит цепочка победы после похвалы.
+        if (newFoundCount < round.targetCount || !web) {
+          void playWordSound(object.word).then((played) => {
+            if (!played) reportMissingVoice('word', object.word);
+          });
+          announce(object.word);
+        }
         if (newFoundCount >= round.targetCount) {
           handleWin(object);
         } else {
           const t = setTimeout(() => {
             answerLockRef.current = false;
-          }, ANSWER_LOCK_MS);
+          }, web ? 600 : ANSWER_LOCK_MS);
           roundTimerRef.current = t;
         }
+        return true;
       } else {
+        if (trainerRound) trainerReportError();
         playSfx('wrong');
         setWrongId(object.id);
         // EN: тапнули (неверно) - показали подпись, она полупрозрачная.
@@ -443,16 +516,18 @@ export default function SpotItScreen() {
         wrongTimerRef.current = setTimeout(() => {
           setWrongId(null);
           wrongTimerRef.current = null;
-        }, 700);
+        }, web ? 1150 : 700);
       }
     },
-    [en, foundIds, round, handleWin, showBurst],
+    [en, foundIds, round, handleWin, showBurst, cancelPendingTask, trainerRound],
   );
 
   const repeatTask = useCallback(() => {
+    cancelPendingTask();
+    if (web) setInspect(false);
     playSfx('click');
     speakTask(round.targetLetter, true);
-  }, [round.targetLetter, speakTask]);
+  }, [round.targetLetter, speakTask, cancelPendingTask]);
 
   const paddingH = r.padding;
   const isPhoneLike = r.isSmall || r.isMobilePhone || r.width < 768;
@@ -518,8 +593,8 @@ export default function SpotItScreen() {
     return 0.8;
   };
 
-  return (
-    <ScreenBackground preset="spotIt">
+  const screen = (
+    <ScreenBackground preset="spotIt" style={web ? { overflow: 'visible' } : undefined}>
       {/* Диско-фон верного тапа (блок E): первым ребёнком - за контентом,
           pointerEvents none (внутри компонента), тапы проходят насквозь.
           Снимает себя по onDone (1200 мс; reduceMotion - статичный слой
@@ -533,6 +608,17 @@ export default function SpotItScreen() {
         />
       )}
       <SafeAreaView style={styles.safeArea}>
+        {web ? (
+          <SpotAlbum key={sessionRound} width={r.width} height={r.height - rsyAreaH} still={reduceMotion}
+            round={round} found={foundIds} wrong={wrongId} hint={hintId} praise={celebration?.text}
+            english={en} easy={easyMode} revealed={revealedIds} inspect={inspect} detail={detail}
+            onRepeat={repeatTask} onHint={requestHint} onLens={toggleLens} onNext={goNextRound}
+            onEasy={() => { playSfx('toggle'); setEasyMode(v => !v); }}
+            onClose={dismissDetail} onRead={item => { if (!answerLockRef.current) listen(item); }} onBrowse={browse}
+            onSelect={item => inspect ? browse(item) : handlePress(item)}
+          />
+        ) : (
+          <>
         <View
           style={[
             styles.topBar,
@@ -738,6 +824,8 @@ export default function SpotItScreen() {
           ))}
         </View>
 
+          </>
+        )}
         {/* РСЯ-полоса снизу (2026-12-04): sibling после сетки, место занято
             всегда; RsyPlaceholder сам решает по среде (домен/подписка/VK). */}
         {rsyAreaH > 0 && (
@@ -762,7 +850,7 @@ export default function SpotItScreen() {
           />
         )}
 
-        {celebration && (
+        {!web && celebration && (
           <View style={styles.celebrationOverlay} pointerEvents="none">
             <Animated.View
               style={[
@@ -783,7 +871,7 @@ export default function SpotItScreen() {
           </View>
         )}
 
-        {!reduceMotion && foundIds.size >= round.targetCount && (
+        {!web && !reduceMotion && foundIds.size >= round.targetCount && (
           <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />
         )}
 
@@ -791,9 +879,14 @@ export default function SpotItScreen() {
           <Text key={liveMsg.n}>{liveMsg.text}</Text>
         </View>
       </SafeAreaView>
-      {detail && <InspectObject item={detail} reduced={reduceMotion} close={dismissDetail} repeat={() => listen(detail)} />}
+      {!web && detail && <InspectObject item={detail} reduced={reduceMotion} close={dismissDetail} repeat={() => listen(detail)} />}
     </ScreenBackground>
   );
+  return web ? (
+    <div style={{ display:'flex', flex:1, flexDirection:'column', minHeight:0, overflow:'clip' }}>
+      {screen}
+    </div>
+  ) : screen;
 }
 
 const styles = StyleSheet.create({

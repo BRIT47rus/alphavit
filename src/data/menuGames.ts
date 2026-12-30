@@ -547,12 +547,14 @@ export const GAME_VOICE_KEY: Partial<Record<string, string>> = {
   mosaic: 'mozayka',
   'zaitsev-cubes': 'kubikizayceva', // записи нет - тишина (см. отчёт)
   'spot-it': 'naydiipokazhi', // волна 2026-12-24: запись есть
-  'draw-letter': 'narisuybukvu', // волна 2026-12-24: запись есть
+  // В веб-альбоме голос задания уже произносит «Нарисуй букву» вместе с буквой.
+  'draw-letter': Platform.OS === 'web' ? undefined : 'narisuybukvu',
   'letter-piano': 'pianino', // записи нет - тишина + reportMissingVoice
-  coloring: 'raskraski', // запись есть (actions/raskraski.mp3)
+  coloring: Platform.OS === 'web' ? undefined : 'raskraski', // на вебе запись запускает сам альбом
   // Волна 2026-12-24 (новые игры и логопедия): подключены только записанные названия.
   dorozhka: 'tyanemdorozhku',
-  'parovozik-zvukov': 'parovozikzvukov',
+  // В веб-версии сразу открываем карточку с озвученными правилами.
+  'parovozik-zvukov': Platform.OS === 'web' ? undefined : 'parovozikzvukov',
   'skazki-po-slogam': 'skazkiposlogam',
   'logopediya-parol-bukv': 'parolizpervyhbukv',
   'logopediya-parol-slogi': 'parolizslogov',

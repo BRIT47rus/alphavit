@@ -1,4 +1,4 @@
-import { ALPHABET } from '../../data/alphabet';
+import { ALPHABET, LETTER_VARIANTS } from '../../data/alphabet';
 import { PUZZLES, type Puzzle } from '../../data/missingLetterPuzzles';
 import { shuffle } from '../../utils/randomize';
 
@@ -15,9 +15,22 @@ export function puzzleDeck(mode: Mode, album: Puzzle[], lastWord?: string) {
   return deck;
 }
 
-export function starRound(puzzle: Puzzle, mode: Mode) {
+// В обычной колоде нет, например, Ъ и Щ. Добираем слова с картинками
+// из алфавита, не меняя набор свободной игры. Не оставляем ответ на виду.
+export function trainerPuzzles(letter: string): Puzzle[] {
+  const extra = LETTER_VARIANTS[letter].map(({ word, emoji }) =>
+    ({ word: word.toUpperCase(), emoji, distractors: [] }));
+  return [...PUZZLES, ...extra.filter(p => !PUZZLES.some(q => q.word === p.word))]
+    .filter(({ word }) => word.length <= 7 && word.includes(letter) && word.indexOf(letter) === word.lastIndexOf(letter));
+}
+
+export function trainerStarRound(letter: string) {
+  const [puzzle] = shuffle(trainerPuzzles(letter));
+  return starRound(puzzle, 'classic', puzzle.word.indexOf(letter));
+}
+
+export function starRound(puzzle: Puzzle, mode: Mode, first = Math.floor(Math.random() * puzzle.word.length)) {
   const letters = [...puzzle.word];
-  const first = Math.floor(Math.random() * letters.length);
   const holes = [first];
   if (mode === 'pair') {
     // У соседних звёздочек должны быть разные ответы. Идём слева направо.

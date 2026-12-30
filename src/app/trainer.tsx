@@ -17,6 +17,9 @@ import { showKidAlert } from '../utils/kidAlert';
 import { useResponsive } from '../utils/responsive';
 import { cancelVoiceSequence, playVoiceSequence, type VoiceSequenceHandle } from '../utils/voiceSequence';
 import { stopActionSound, stopLetterSound } from '../utils/sounds';
+import { continueTrainerVoice } from '../utils/firstGesture';
+import { trainerExamples, trainerParams } from '../utils/trainerPlan';
+import { TrainerDeck } from '../components/trainer/TrainerDeck.web';
 import { LETTER_COLORS } from '../utils/studyColors';
 import { useReduceMotion } from '../utils/motion';
 import { SCREEN_STYLES, SIZES, SKY_KEY, SKY_LETTER } from '../utils/sharedStyles';
@@ -41,6 +44,7 @@ import {
   trainerAdvance,
   type TrainerRoundResult,
   type TrainerSession,
+  type TrainerStep,
 } from '../utils/trainer';
 
 /** Задержка голоса буквы, когда экран показал новую букву: экран успевает встать. */
@@ -54,12 +58,13 @@ export default function TrainerScreen() {
   // Версия алфавита (2026-12-05): тренажёр водит буквы текущего языка -
   // «N из 33» / «N из 26» и подписи следуют за переключателем меню.
   const lang = useLang();
+  const webDeck = r.isWeb && lang === 'ru';
   const { schedule } = useTimers();
   const subscriptionActive = useSubscriptionActive();
   const reduceMotion = useReduceMotion();
   const skiaReady = useSkiaLoaded();
   // Живая буква тренажёра: CanvasKit (веб) + анимации включены
-  const livingCard = skiaReady === true && !reduceMotion;
+  const livingCard = !webDeck && skiaReady === true && !reduceMotion;
   const LivingLetter = useMemo(
     () => (livingCard ? require('../components/skia/LivingAlphabetLetter').default : null),
     [livingCard],
@@ -77,6 +82,8 @@ export default function TrainerScreen() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  const focused = useRef(false);
+  const opening = useRef(false);
   const voiceRef = useRef<VoiceSequenceHandle | null>(null);
   const letterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nextTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -92,29 +99,39 @@ export default function TrainerScreen() {
     cancelVoiceSequence();
   }, []);
 
-  /** Буква на экране - озвучиваем записью (только когда экран показал новую букву). */
+  const speakLetter = useCallback((target: string, word?: string) => {
+    if (letterTimerRef.current) clearTimeout(letterTimerRef.current);
+    letterTimerRef.current = null;
+    voiceRef.current = playVoiceSequence([
+      { kind: 'letter', letter: target },
+      ...(word ? [{ kind: 'word' as const, word }] : []),
+    ]);
+  }, []);
+
   const announceLetter = useCallback(
     (target: string) => {
       cancelScreenVoice();
       letterTimerRef.current = schedule(() => {
         letterTimerRef.current = null;
-        voiceRef.current = playVoiceSequence([{ kind: 'letter', letter: target }]);
+        speakLetter(target, webDeck ? trainerExamples(target)[0]?.word : undefined);
       }, LETTER_VOICE_DELAY_MS);
     },
-    [cancelScreenVoice, schedule],
+    [cancelScreenVoice, schedule, speakLetter, webDeck],
   );
 
   /** Запуск следующей игры раунда: задание озвучивает сама игра (тренажёр молчит). */
   const playStep = useCallback(() => {
     const s = getTrainerSession();
-    if (!s || busyRef.current) return;
+    if (!s || !focused.current || opening.current || !s.steps[s.index]) return;
+    opening.current = true;
     cancelScreenVoice();
     const step = s.steps[s.index];
+    if (webDeck) continueTrainerVoice('/trainer', TRAINER_STEP_ROUTE[step]);
     router.push({
       pathname: TRAINER_STEP_ROUTE[step],
-      params: { trainer: '1', letter: s.letter },
+      params: trainerParams(step, s.letter),
     } as Href);
-  }, [cancelScreenVoice, router]);
+  }, [cancelScreenVoice, router, webDeck]);
 
   /**
    * Пересчёт экрана на фокусе. Вернулись из игры: шаг засчитан - следующая игра
@@ -123,6 +140,7 @@ export default function TrainerScreen() {
    */
   const refresh = useCallback(async () => {
     let progress = await loadTrainerProgress();
+    if (!focused.current) return;
 
     let s = getTrainerSession();
     let autoNext = false;
@@ -131,13 +149,20 @@ export default function TrainerScreen() {
         const result = await completeTrainerRound();
         if (result?.passed) petWin('trainer', 'letter', result.letter);
         progress = await loadTrainerProgress();
+        if (!focused.current) return;
         setLastResult(result);
         setRound(null);
         setMastered(progress.mastered);
         setGateOpen(progress.gateOpen);
         setAllDone(progress.currentLetter === null);
         setLetter(progress.currentLetter);
-        if (progress.currentLetter) announceLetter(progress.currentLetter);
+        if (webDeck && result?.passed) {
+          voiceRef.current = playVoiceSequence(progress.currentLetter ? [
+            { kind:'action', key:'bukva' },
+            { kind:'letter', letter:result.letter },
+            { kind:'action', key:'logopediya-bukvy-proydena' },
+          ] : [{ kind:'action', key:'uratyviuchilvsebukvu' }]);
+        } else if (progress.currentLetter) announceLetter(progress.currentLetter);
         setLoaded(true);
         return;
       }
@@ -152,6 +177,8 @@ export default function TrainerScreen() {
     setGateOpen(progress.gateOpen);
     s = getTrainerSession();
     if (s) {
+      setLetter(s.letter);
+      setAllDone(false);
       setRound({ ...s });
       if (autoNext) {
         nextTimerRef.current = schedule(() => {
@@ -164,7 +191,7 @@ export default function TrainerScreen() {
       if (progress.currentLetter) announceLetter(progress.currentLetter);
     }
     setLoaded(true);
-  }, [announceLetter, playStep, schedule]);
+  }, [announceLetter, playStep, schedule, webDeck]);
 
   /** Экран в фокусе? (RuStore-волна 2): тренажёр остаётся смонтированным под
    *  push (раунд игры - поверх списка шагов) - фон под стеком на паузе. */
@@ -178,8 +205,11 @@ export default function TrainerScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      focused.current = true;
+      opening.current = false;
       void refresh();
       return () => {
+        focused.current = false;
         cancelScreenVoice();
         stopLetterSound();
         stopActionSound();
@@ -192,19 +222,28 @@ export default function TrainerScreen() {
   useEffect(() => () => setSessionRunning(false), []);
 
   /** «Далее»: первый запуск раунда или продолжение прерванного; дальше игры идут сами. */
-  const handleNext = async () => {
-    if (busyRef.current || !letter) return;
+  const handleNext = async (plan?: TrainerStep[]) => {
+    if (busyRef.current || opening.current || !letter || !focused.current) return;
     if (!round && !gateOpen && !subscriptionActive) return;
+    busyRef.current = true;
+    setBusy(true);
     cancelScreenVoice();
-    if (!getTrainerSession()) {
-      startTrainerSession(letter);
-      await consumeTrainerGate();
-      setGateOpen(false);
+    try {
+      if (!getTrainerSession()) {
+        await consumeTrainerGate(letter);
+        startTrainerSession(letter, plan);
+        setGateOpen(false);
+        setLastResult(null);
+      }
+      if (!focused.current) return;
+      setSessionRunning(true);
+      const s = getTrainerSession();
+      if (s) setRound({ ...s });
+      playStep();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    setSessionRunning(true);
-    const s = getTrainerSession();
-    if (s) setRound({ ...s });
-    playStep();
   };
 
   /** Общий путь гейта: занято - выходим; оплата - «Далее» открывается. */
@@ -241,6 +280,7 @@ export default function TrainerScreen() {
         showKidAlert(
           'Мало звёзд',
           `Нужно ${TRAINER_ROUND_STARS} ⭐, у тебя ${current}. Посмотри видео или сыграй в другие игры!`,
+          undefined, webDeck ? ['malozvezd'] : undefined,
         );
         return false;
       }
@@ -268,7 +308,7 @@ export default function TrainerScreen() {
   // боковых баннеров (SideAdBanners сам прячет их, когда места нет).
   // В ландшафте ряд = карточка буквы + зазор + правая колонка (max 360);
   // в портрете/узком - mainRow с maxWidth 560.
-  const trainerContentWidth = wide
+  const trainerContentWidth = webDeck ? Math.min(942, r.width - 24) : wide
     ? Math.min(r.width - 2 * paddingH, letterCardSize + r.s(16) + 360)
     : Math.min(560, r.width - 2 * paddingH);
 
@@ -398,6 +438,22 @@ export default function TrainerScreen() {
   return (
     <ScreenBackground preset="menu" paused={!screenFocused} decorActive={screenFocused}>
       <SafeAreaView style={styles.safeArea}>
+        {webDeck ? (
+          <TrainerDeck width={r.width} height={r.height - rsyAreaH} focused={screenFocused}
+            loaded={loaded} busy={busy} still={reduceMotion} round={round} letter={letter}
+            mastered={mastered} result={lastResult} unlocked={canNext} onStart={handleNext}
+            onWatch={handleWatchAd} onPay={handlePayStars} onSpeak={speakLetter}
+            onPick={() => {
+              cancelScreenVoice();
+              voiceRef.current = playVoiceSequence([{ kind:'action', key:'logopediya-bukvy-choose-letter' }]);
+            }}
+            onChoose={next => {
+              setLetter(next);
+              setAllDone(false);
+              setLastResult(null);
+              speakLetter(next, trainerExamples(next)[0]?.word);
+            }}/>
+        ) : <>
         <View
           style={[
             styles.topBar,
@@ -439,6 +495,7 @@ export default function TrainerScreen() {
             </View>
           )}
         </ScrollView>
+        </>}
 
         {/* РСЯ-полоса снизу (2026-12-04): web-не-телефон вне Яндекса;
             зазор BANNER_SAFE_GAP держит кнопки от баннера. */}

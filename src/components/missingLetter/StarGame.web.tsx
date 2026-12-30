@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { View } from 'react-native';
 import BackButton from '../BackButton';
 import MusicButton from '../MusicButton';
@@ -10,17 +10,20 @@ import { useReduceMotion } from '../../utils/motion';
 import { playVoiceSequence, type VoiceSequenceHandle, type VoiceStep } from '../../utils/voiceSequence';
 import { isSoundEnabled, playPemuchkaSound, playSfx, refreshSoundSettings, stopSentenceSound } from '../../utils/sounds';
 import { preloadForRoute } from '../../utils/mediaPreloader';
+import { whenRouteReady } from '../../utils/routeGate';
 import { preloadImageAssets } from '../../utils/imagePrefetch';
 import { dismissPetGift } from '../../utils/petRewards';
 import { reportLetterAnswer } from '../../utils/letterStats';
+import { trainerFinishStep, trainerReportError } from '../../utils/trainer';
 import { addStars, incrementBestScore, updateBestScore } from '../../utils/storage';
 import type { Puzzle } from '../../data/missingLetterPuzzles';
-import { ALBUM_SIZE, puzzleDeck, starReward, starRound } from './starRounds';
+import { ALBUM_SIZE, puzzleDeck, starReward, starRound, trainerStarRound } from './starRounds';
 import StarBoard from './StarBoard.web';
 import StarAlbum, { type Panel } from './StarAlbum.web';
 import { controlStyle, type Point } from './StarArt.web';
 
-export default function StarGame() {
+export default function StarGame({ trainerLetter }: { trainerLetter: string | null }) {
+  const router = useRouter();
   const r = useResponsive();
   const still = useReduceMotion();
   const night = useThemeMode() === 'night';
@@ -30,6 +33,7 @@ export default function StarGame() {
   const [page, setPage] = useState<Panel | null>(null);
   const [album, setAlbum] = useState<Puzzle[]>([]);
   const [pack, setPack] = useState(() => {
+    if (trainerLetter) return { round: trainerStarRound(trainerLetter), rest: [] };
     const [first, ...rest] = puzzleDeck('classic', []);
     return { round: starRound(first,'classic'), rest };
   });
@@ -51,6 +55,7 @@ export default function StarGame() {
   const transition = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wobble = useRef<ReturnType<typeof setTimeout> | null>(null);
   const intro = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelReady = useRef<(() => void) | null>(null);
   const streak = useRef(0);
 
   useFocusEffect(useCallback(() => {
@@ -58,6 +63,8 @@ export default function StarGame() {
   }, [rest]));
 
   const quiet = useCallback(() => {
+    cancelReady.current?.();
+    cancelReady.current = null;
     if (intro.current) clearTimeout(intro.current);
     voice.current?.cancel();
     voice.current = null;
@@ -74,7 +81,11 @@ export default function StarGame() {
     preloadForRoute('missing-letter');
     void refreshSoundSettings().then(() => { if (active) setSound(isSoundEnabled()); });
     // Только при входе и после жеста. Переход по «Далее» не повторяет инструкцию.
-    intro.current = setTimeout(() => say([{ kind: 'action', key: 'poteryalasbukva' }]), 300);
+    const task: VoiceStep[] = [{ kind: 'action', key: 'poteryalasbukva' }];
+    if (trainerLetter) task.push({ kind: 'letter', letter: trainerLetter });
+    const announce = () => { intro.current = setTimeout(() => say(task), 300); };
+    if (trainerLetter) cancelReady.current = whenRouteReady('missing-letter', announce);
+    else announce();
     return () => {
       active = false;
       quiet();
@@ -84,7 +95,7 @@ export default function StarGame() {
       setBusy(false);
       setWrong('');
     };
-  }, [quiet, say]));
+  }, [quiet, say, trainerLetter]));
 
   useEffect(() => {
     if (still || page || solved || hint || busy) return;
@@ -105,7 +116,8 @@ export default function StarGame() {
     }, ms);
   }
   const next = useCallback((nextMode = mode, reset = false) => {
-    if (transition.current) return;
+    // Свайп по картинке тоже вызывает next. В тренажёре нельзя пропустить задание.
+    if (transition.current || trainerLetter) return;
     quiet();
     dismissPetGift('missing-letter');
     playSfx('click');
@@ -124,7 +136,7 @@ export default function StarGame() {
     setMessage('');
     setPage(null);
     if (nextMode === 'mystery') say([{ kind: 'word', word: first.word }]);
-  }, [album, mode, puzzle.word, quiet, rest, say]);
+  }, [album, mode, puzzle.word, quiet, rest, say, trainerLetter]);
 
   function showHint() {
     if (solved || transition.current) return;
@@ -140,6 +152,7 @@ export default function StarGame() {
     void reportLetterAnswer(letter, right);
     if (wobble.current) clearTimeout(wobble.current);
     if (!right) {
+      if (trainerLetter) trainerReportError();
       streak.current = 0;
       playSfx('wrong');
       setWrong(value);
@@ -177,6 +190,13 @@ export default function StarGame() {
     if (stars) void addStars(stars);
     const length = say([{ kind: 'action', key: praise }, { kind: 'word', word: puzzle.word }]);
     unlockAfter(Math.max(1600, length + 180), () => {
+      if (trainerLetter) {
+        dismissPetGift('missing-letter');
+        trainerFinishStep();
+        if (router.canGoBack()) router.back();
+        else router.replace('/trainer');
+        return;
+      }
       if (count === ALBUM_SIZE) {
         dismissPetGift('missing-letter');
         setPage('finish');
@@ -209,12 +229,12 @@ export default function StarGame() {
           style={{ ...controlStyle, width: control, height: control, fontSize: control * .53, opacity: solved ? .55 : 1 }}>
           💡
         </button>
-        <button type="button" aria-label="Пропустить слово" disabled={busy} onClick={() => next()}
+        {!trainerLetter && <button type="button" aria-label="Пропустить слово" disabled={busy} onClick={() => next()}
           style={{ ...controlStyle, width: control, height: control }}>
           <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true" fill="currentColor">
             <path d="M5 6q0-2 2-1l12 8q1 1 0 2L7 23q-2 1-2-1Z"/><rect x="20" y="5" width="4" height="18" rx="2"/>
           </svg>
-        </button>
+        </button>}
       </div>
       <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 10 }}>
         {r.width >= 650 && <MusicButton hideOnPhone size={control}/>}
@@ -231,10 +251,10 @@ export default function StarGame() {
         playSfx('click');
         say([...holes.map(i => ({ kind: 'letter' as const, letter: puzzle.word[i] })), { kind: 'word', word: puzzle.word }]);
       }}/>
-    <StarAlbum album={album} picture={picture} width={box.width} height={box.height}
+    {!trainerLetter && <StarAlbum album={album} picture={picture} width={box.width} height={box.height}
       mode={mode} page={page} busy={busy} still={still} sound={sound}
       open={panel => { quiet(); dismissPetGift('missing-letter'); playSfx('click'); setPage(panel); }} close={close} listen={listen}
-      select={selected => selected === mode ? close() : next(selected)}/>
+      select={selected => selected === mode ? close() : next(selected)}/>}
     <span aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>
       {message}
     </span>

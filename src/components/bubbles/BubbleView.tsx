@@ -16,8 +16,10 @@ import type { Bubble } from '../../utils/bubblePhysics';
 import { APP_THEME } from '../../utils/theme';
 import { SIZES, textShadowStyle } from '../../utils/sharedStyles';
 import { readableTextOn } from '../../utils/contrast';
+import SoapOrb from './SoapOrb.web';
 
 type Props = {
+  soap?: boolean;
   bubble: Bubble;
   highlight: boolean;
   fontSize: number;
@@ -63,7 +65,7 @@ function emojiFor(bubble: Bubble): string | null {
   }
 }
 
-function BubbleView({ bubble, highlight, fontSize, sleepy, onActivate, reduceMotion = false }: Props) {
+function BubbleView({ bubble, highlight, fontSize, sleepy, onActivate, reduceMotion = false, soap }: Props) {
   const isNormal = bubble.type === 'normal';
   const emoji = emojiFor(bubble);
   const letterColor = readableTextOn(bubble.color, APP_THEME.white, APP_THEME.textDark);
@@ -102,7 +104,7 @@ function BubbleView({ bubble, highlight, fontSize, sleepy, onActivate, reduceMot
   const blink = useSharedValue(0);
 
   useEffect(() => {
-    if (!isNormal || reduceMotion) return;
+    if (soap || !isNormal || reduceMotion) return;
     // Ночью моргаем медленнее
     const baseDelay = sleepy ? 3000 : 1200;
     const randomDelay = baseDelay + Math.random() * 4000;
@@ -117,7 +119,7 @@ function BubbleView({ bubble, highlight, fontSize, sleepy, onActivate, reduceMot
     );
 
     return () => cancelAnimation(blink);
-  }, [blink, reduceMotion, sleepy, isNormal]);
+  }, [blink, reduceMotion, sleepy, isNormal, soap]);
 
   // Моргание через scaleY: height в worklet пересчитывал бы раскладку (Yoga) каждый кадр
   const eyeStyle = useAnimatedStyle(() => ({
@@ -129,7 +131,7 @@ function BubbleView({ bubble, highlight, fontSize, sleepy, onActivate, reduceMot
   const pulse = useSharedValue(1);
 
   useEffect(() => {
-    if (!bubble.isTarget || bubble.isPopping || bubble.isInflating || reduceMotion) {
+    if (!bubble.isTarget || (soap && !highlight) || bubble.isPopping || bubble.isInflating || reduceMotion) {
       pulse.value = 1;
       return;
     }
@@ -146,7 +148,7 @@ function BubbleView({ bubble, highlight, fontSize, sleepy, onActivate, reduceMot
       ),
     );
     return () => cancelAnimation(pulse);
-  }, [bubble.isTarget, bubble.isPopping, bubble.isInflating, reduceMotion, pulse]);
+  }, [bubble.isTarget, bubble.isPopping, bubble.isInflating, reduceMotion, pulse, soap, highlight]);
 
   const pulseStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pulse.value }],
@@ -214,9 +216,9 @@ function BubbleView({ bubble, highlight, fontSize, sleepy, onActivate, reduceMot
 
   return (
     <Animated.View
-      accessible={!bubble.isInflating}
-      accessibilityRole="button"
-      accessibilityLabel={label(bubble)}
+      accessible={!soap && !bubble.isInflating}
+      accessibilityRole={soap ? undefined : 'button'}
+      accessibilityLabel={soap ? undefined : label(bubble)}
       accessibilityActions={[{ name: 'activate', label: 'Лопнуть' }]}
       onAccessibilityAction={() => onActivate(bubble)}
       style={[
@@ -232,6 +234,8 @@ function BubbleView({ bubble, highlight, fontSize, sleepy, onActivate, reduceMot
       <ReAnimated.View style={winStyle}>
         <ReAnimated.View style={[enterStyle, popStyle]}>
         <ReAnimated.View style={pulseStyle}>
+        {soap ? <SoapOrb bubble={bubble} emoji={emoji} hint={highlight} label={label(bubble)}
+          onActivate={onActivate} sleepy={sleepy} still={reduceMotion} /> : (
         <View
           style={[
             styles.body,
@@ -292,6 +296,7 @@ function BubbleView({ bubble, highlight, fontSize, sleepy, onActivate, reduceMot
           </Text>
         )}
         </View>
+        )}
         </ReAnimated.View>
         </ReAnimated.View>
       </ReAnimated.View>
@@ -359,6 +364,7 @@ const styles = StyleSheet.create({
 export default React.memo(
   BubbleView,
   (prev, next) =>
+    prev.soap === next.soap &&
     prev.bubble.id === next.bubble.id &&
     prev.bubble.letter === next.bubble.letter &&
     prev.bubble.color === next.bubble.color &&
