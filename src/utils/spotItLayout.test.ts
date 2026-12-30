@@ -1,4 +1,21 @@
-import { computeGridLayout, SPOT_MIN_CELL } from './spotItLayout';
+import { computeGridLayout, SPOT_MIN_CELL, spotAlbumLayout } from './spotItLayout';
+
+describe('альбом в веб-игре', () => {
+  it.each([
+    [320, 568, 50], [375, 667, 50], [390, 844, 100], [568, 320, 50],
+    [667, 375, 50], [812, 375, 50], [768, 1024, 90], [1280, 720, 90], [1920, 1080, 90],
+  ])('на экране %i × %i картинки и места для нажатий помещаются до баннера', (width, height, banner) => {
+    const available = height - banner - 40;
+    for (const n of [6, 8, 10]) {
+      const { lengths, w, h, gap, header } = spotAlbumLayout(n, width, available);
+      expect(lengths.reduce((sum, size) => sum + size, 0)).toBe(n);
+      expect(Math.min(...lengths)).toBeGreaterThan(1);
+      expect(Math.min(w, h)).toBeGreaterThanOrEqual(SPOT_MIN_CELL);
+      expect(header + lengths.length * (h + gap)).toBeLessThanOrEqual(available);
+      expect(Math.max(...lengths) * (w + gap) + gap).toBeLessThanOrEqual(width);
+    }
+  });
+});
 
 /**
  * Сетка «Найди картинку» (`utils/spotItLayout.ts`): ячейки квадратные, влезают

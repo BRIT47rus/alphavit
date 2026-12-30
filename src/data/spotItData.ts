@@ -197,6 +197,20 @@ function objectsForScene(sceneKey: SceneKey): SpotObject[] {
   return SPOT_OBJECTS.filter((o) => o.scene === sceneKey);
 }
 
+/** В тренажёре достаточно одного предмета. Выбираем только темы, где он есть. */
+function spotTrainerScenes(letter: string): SceneKey[] {
+  return [...new Set(SPOT_OBJECTS.filter(o => o.letter === letter).map(o => o.scene))];
+}
+
+export function hasSpotTrainerRound(letter: string): boolean {
+  return spotTrainerScenes(letter).length > 0;
+}
+
+export function buildSpotTrainerRound(letter: string): SpotRound | null {
+  const [scene] = shuffle(spotTrainerScenes(letter));
+  return scene ? buildRound(0, scene, letter) : null;
+}
+
 /**
  * Собрать раунд «Найди объекты на букву».
  *
@@ -215,20 +229,39 @@ export function buildRoundFor(
     : buildRound(roundIndex, forcedScene, forcedLetter);
 }
 
+function targetsForRound(index: number) {
+  return Math.min(4, 2 + Math.floor(index / 3));
+}
+
+/** Перебираем темы один раз. В новой теме ищем другую букву с достаточным числом картинок. */
+export function buildNextSpotRound(lang: Lang, index: number, previous: SpotRound): SpotRound {
+  const scenes = shuffle((Object.keys(SCENES) as SceneKey[]).filter(key => key !== previous.scene.key));
+  const objects = lang === 'en' ? EN.SPOT_OBJECTS : SPOT_OBJECTS;
+  for (const scene of scenes) {
+    const counts = countByLetter(objects.filter(item => item.scene === scene));
+    counts.delete(previous.targetLetter);
+    const needed = Math.min(targetsForRound(index), Math.max(0, ...counts.values()));
+    if (needed < 2) continue;
+    const letters = [...counts].filter(([, count]) => count >= needed).map(([letter]) => letter);
+    return buildRoundFor(lang, index, scene, shuffle(letters)[0]);
+  }
+  return buildRoundFor(lang, index, scenes[0]);
+}
+
 export function buildRound(
   roundIndex: number,
   forcedScene?: SceneKey,
   forcedLetter?: string,
 ): SpotRound {
-  let targetCount = Math.min(4, 2 + Math.floor(roundIndex / 3));
+  let targetCount = targetsForRound(roundIndex);
   const totalCount = targetCount === 2 ? 6 : targetCount === 3 ? 8 : 10;
 
   const scene = SCENES[forcedScene ?? randomSceneKey()];
   let candidates = objectsForScene(scene.key);
   let counts = countByLetter(candidates);
 
-  // Если в сцене нет буквы с ≥2 объектами - fallback на весь пул.
-  if (![...counts.values()].some((c) => c >= 2)) {
+  // В лесу у каждой буквы по одной картинке. Для заданной буквы этого хватает.
+  if (!forcedLetter && ![...counts.values()].some((c) => c >= 2)) {
     candidates = [...SPOT_OBJECTS];
     counts = countByLetter(candidates);
   }
