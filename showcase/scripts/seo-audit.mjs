@@ -46,6 +46,8 @@ export function checkTag(html, url) {
     return;
   }
   if (!YM_COUNTER_ID) return;
+  if (!html.includes('if (location.hostname === ' + JSON.stringify(site.hostname) + ') {'))
+    throw new Error('Missing production host guard for Metrika: ' + url);
   if (html.split('ym(' + YM_COUNTER_ID + ', "init"').length !== 2 ||
       html.split('https://mc.yandex.ru/metrika/tag.js').length !== 2 ||
       !html.includes('mc.yandex.ru/watch/' + YM_COUNTER_ID) || !html.includes('webvisor:false'))

@@ -1017,19 +1017,24 @@ const payBlock = PAY_ENABLED
 
 /* Код Яндекс Метрики (асинхронный тег + noscript-пиксель). Вебвизор и карта
    скроллинга выключены сознательно - см. config.mjs. */
-const metrikaSnippet = (id) => `  <script>
+const analyticsHost = JSON.stringify(new URL(SITE_URL).hostname);
+const metrikaSnippet = (id, room = false) => `  <script>
+    if (location.hostname === ${analyticsHost}) {
     (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
     m[i].l=1*new Date();
     for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
     k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
     (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
-    ym(${id}, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:false});
+    ym(${id}, "init", {clickmap:${!room}, trackLinks:true, accurateTrackBounce:true, webvisor:false});
+    ${room ? `window.addEventListener('kitten:ready', function () { ym(${id}, 'reachGoal', 'kitten_ready'); }, {once:true});` : ''}
+    }
   </script>`;
 const metrikaPixel = (id) =>
   `<noscript><div><img src="https://mc.yandex.ru/watch/${id}" style="position:absolute; left:-9999px;" alt=""></div></noscript>`;
 
 /* Пиксель Top.Mail.Ru (асинхронный код + noscript-пиксель), ID 3818629. */
 const mailruScript = `  <script type="text/javascript">
+    if (location.hostname === ${analyticsHost}) {
     var _tmr = window._tmr || (window._tmr = []);
     _tmr.push({id: "3818629", type: "pageView", start: (new Date()).getTime()});
     (function (d, w, id) {
@@ -1039,6 +1044,7 @@ const mailruScript = `  <script type="text/javascript">
       var f = function () {var s = d.getElementsByTagName("script")[0]; s.parentNode.insertBefore(ts, s);};
       (w.opera == "[object Opera]") ? d.addEventListener("DOMContentLoaded", f, false) : f();
     })(document, window, "tmr-code");
+    }
   </script>`;
 const mailruPixel =
   `<noscript><div><img src="https://top-fwz1.mail.ru/counter?id=3818629;js=na" style="position:absolute;left:-9999px;" alt="Top.Mail.Ru" /></div></noscript>`;
@@ -2039,9 +2045,7 @@ let petHtml = room.html(read(path.join(petRoot,'index.html')), true)
 // Сама игра и ссылки с параметрами не конкурируют со страницей для родителей.
 if (cfg.YM_COUNTER_ID) {
   const id = cfg.YM_COUNTER_ID;
-  const tag = metrikaSnippet(id).replace('clickmap:true', 'clickmap:false')
-    .replace('<script>', '<script>\n    if (location.hostname === "' + new URL(SITE_URL).hostname + '") {')
-    .replace('</script>', `window.addEventListener('kitten:ready', function () { ym(${id}, 'reachGoal', 'kitten_ready'); }, {once:true});\n    }\n  </script>`);
+  const tag = metrikaSnippet(id, true);
   petHtml = petHtml.replace('</head>', tag + '\n</head>')
     .replace('</body>', metrikaPixel(id) + '\n</body>');
 }
