@@ -793,10 +793,14 @@ ${isEn ? '' : `      <p class="subscribe__note">На страницах сказ
         const ruSyllLink = !isEn && PO_SLOGAM.slugs.includes(t.ruSlug)
           ? `\n        <p class="subscribe__note">Эта сказка по слогам для тех, кто учится читать: <a href="/skazki/po-slogam/${t.ruSlug}/">«${esc(t.title)}» по слогам</a>.</p>`
           : '';
+        const soldier = !isEn && t.ruSlug === 'stoykiy-olovyannyy-soldatik';
         const title = isEn
           ? `${t.title} - ${surname || 'folk tale'} | Bukwosha`
+          : soldier ? 'Стойкий оловянный солдатик — Андерсен, текст и вопросы | Буквоша'
           : `${t.title} - ${surname || 'народная сказка'} | Буквоша`;
-        const description = t.description;
+        const description = soldier
+          ? 'Читайте «Стойкого оловянного солдатика» Андерсена в переводе А. и П. Ганзен. Четыре вопроса для разговора с ребёнком и подсказки для пересказа сказки.'
+          : t.description;
         const keywords = t.keywords;
         const sourceNote = t.source ? `\n        <p class="subscribe__note">${esc(t.source)}</p>` : '';
         const yearsPart = t.author ? `, ${esc(t.author.years)}` : '';
@@ -822,6 +826,7 @@ ${isEn ? '' : `      <p class="subscribe__note">На страницах сказ
       <div class="page-panel hero-panel">
         <h1>${esc(t.title)}</h1>
         <p class="lead">${esc(t.origin)}${yearsPart}. ${esc(t.description)}</p>${duetHero}
+        ${soldier ? '<a href="#talk">Четыре вопроса после чтения</a>' : ''}
       </div>
 
       <figure class="tale-ill">
@@ -831,7 +836,28 @@ ${isEn ? '' : `      <p class="subscribe__note">На страницах сказ
       <section class="section-card tale-text${duetSection}"${isDuet ? ' data-duet' : ''} aria-labelledby="text">
         <h2 id="text" class="visually-hidden">${L.taleTextH}</h2>${duetToggle}
           ${tellText(t, isDuet, taleMidIll(t.ruSlug, t.title, isEn))}${sourceNote}
-      </section>${voiceBlock}${ruSyllLink}
+      </section>
+${soldier ? `      <section class="section-card" aria-labelledby="talk">
+        <h2 id="talk">Обсудим сказку вместе</h2>
+        <p>Попросите ребёнка выбрать один вопрос. Сначала выслушайте его версию, потом откройте подсказку и найдите этот момент в сказке.</p>
+        <details class="disclosure">
+          <summary>Почему солдатику показалось, что они с танцовщицей похожи?</summary>
+          <div class="disclosure__body"><p>Танцовщица так высоко подняла вторую ногу, что солдатик её не заметил. Как бы вы нарисовали танцовщицу с другой стороны?</p></div>
+        </details>
+        <details class="disclosure">
+          <summary>Кто открыл окно?</summary>
+          <div class="disclosure__body"><p>Рассказчик оставил две версии. Возможно, это проделка тролля. А может, окно распахнулось от сквозняка. Найдите строчку, где упоминаются обе причины.</p></div>
+        </details>
+        <details class="disclosure">
+          <summary>Как солдатик вернулся домой?</summary>
+          <div class="disclosure__body"><p>Рыба проглотила солдатика. Её поймали, отвезли на рынок, а потом она попала на кухню в тот самый дом. Попробуйте пересказать путь по трём подсказкам — бумажная лодочка, рыба, кухня.</p></div>
+        </details>
+        <details class="disclosure">
+          <summary>Что бы вы сказали солдатику в конце сказки?</summary>
+          <div class="disclosure__body"><p>Здесь у каждого свой ответ. Можно нарисовать оловянное сердечко, которое нашла горничная, и написать внутри одно слово для солдатика.</p></div>
+        </details>
+        <a href="#text">Вернуться к началу сказки</a>
+      </section>` : ''}${voiceBlock}${ruSyllLink}
 
       <nav class="tale-nav" aria-label="${L.otherTales}">
         ${navLinks}
