@@ -247,7 +247,7 @@ async function refreshWeek() {
   const count = days.filter(d => d.recorded).length;
   report.hidden = !count;
   if (count) {
-    report.querySelector('span').textContent = 'Дней с записями за неделю — ' + count + ' из 7';
+    report.querySelector('span').textContent = 'Дней с записями · ' + count + ' из 7';
     report.querySelector('b').textContent = days.map(d => d.recorded ? '★' : '·').join(' ');
   }
   const offer = training && training.suggestion();
