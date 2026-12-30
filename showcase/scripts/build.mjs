@@ -48,6 +48,7 @@ import { pazlyPages } from './pazly-pages.mjs';
 import { knizhkiPages } from './knizhki-pages.mjs';
 import { cifryPages } from './cifry-pages.mjs';
 import { bukvaPages } from './bukva-pages.mjs';
+import { withButtonIcons } from './button-icons.mjs';
 import { tekstyPages } from './teksty-pages.mjs';
 import { golovolomkiPages } from './golovolomki-pages.mjs';
 import { genPages } from './gen-pages.mjs';
@@ -752,7 +753,7 @@ const HEADER_EN = read(path.join(SRC, 'partials', 'header.en.html'));
 const FOOTER_EN = read(path.join(SRC, 'partials', 'footer.en.html'));
 const EN_BY_RU = Object.fromEntries(EN_PAGES.map((p) => [p.ru, p.url]));
 const RU_BY_EN = Object.fromEntries(EN_PAGES.map((p) => [p.url, p.ru]));
-/* Переключатель RU/EN в шапке. Выбор сохраняется в localStorage (см. main.js), чтобы авто-переход не сработал снова. */
+/* Язык задаёт адрес. Ссылка ведёт на перевод или на главную другого языка. */
 const langSwitch = (page) => {
   if (page.lang === 'en') {
     const ru = RU_BY_EN[page.url] ?? '/';
@@ -1801,6 +1802,7 @@ ${nb.next ? `    <a class="pn-nav__link pn-nav__next" href="${nb.next.url}"><spa
   html = html.split('<!--LANG_SWITCH-->').join(langSwitch(page));
   html = html.replace('<!--HREFLANG-->', hreflangFor(page));
   html = html.replace('<!--FOOTER-->', (page.url.startsWith('/play/') ? '' : (isEn ? PWA_EN : PWA) + '\n') + (isEn ? FOOTER_EN : FOOTER));
+  html = withButtonIcons(html);
 
   // Плейсхолдер домена → реальный SITE_URL.
   // Вторая запись - частая опечатка «bukwosha.example» (w вместо v): без неё

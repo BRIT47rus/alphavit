@@ -161,7 +161,13 @@ img { max-width: 100%; height: auto; }
   color: var(--on-letter);
   box-shadow: var(--shadow-sm);
 }
-.site-nav a.lang-switch {
+.site-header__inner > .lang-switch {
+  flex: none;
+  color: var(--text-primary);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+  font-size: 0.94rem;
   min-width: 44px;
   min-height: 44px;
   display: inline-flex;
@@ -171,8 +177,26 @@ img { max-width: 100%; height: auto; }
   font-weight: 800;
   letter-spacing: 0.04em;
 }
-/* Переключатели языка и темы идут в общем потоке навигации, перед поиском:
-   абсолютное позиционирование у правого края наезжало на поле поиска. */
+.site-header__inner > .lang-switch:is(:hover, :focus-visible) {
+  background: var(--btn-flow);
+  color: var(--on-letter);
+}
+.action-icon { flex: none; width: 24px; height: 24px; pointer-events: none; }
+@media (max-width: 767px) {
+  .js .site-header__inner { gap: 8px; }
+  .js .site-header__inner > .lang-switch { margin-left: auto; }
+  .js .site-header__inner .burger { flex: none; margin-left: 0; }
+  .js .site-header__brand { flex: 0 1 auto; min-width: 0; }
+  .js .site-header__slogan { max-width: 40vw; }
+  html:not(.js) .site-header__inner { flex-wrap: wrap; }
+  html:not(.js) .site-header .site-nav { padding-right: 0; justify-content: center; }
+}
+@media (max-width: 400px) {
+  .js .site-header__inner { padding-inline: 10px; }
+  .js .site-header__logo { width: 42px; height: 42px; }
+  .js .site-header__brand { gap: 6px; }
+  .js .site-header__slogan { display: none; }
+}
 
 /* ─── Переключатель темы: светлая / тёмная ───
    В шапке это компактный ползунок, в мобильном меню - строка с подписью. */
@@ -260,7 +284,6 @@ img { max-width: 100%; height: auto; }
 .js .site-nav { display: none; }
 /* Без JS переключатель темы не работает - не показываем его вовсе. */
 html:not(.js) .theme-toggle { display: none; }
-html:not(.js) .site-header .site-nav { padding-right: 60px; }
 
 /* Полноэкранное меню (телефон) */
 .mobile-menu {
@@ -1769,8 +1792,18 @@ html:not(.js) .riddle-reveal { display: none; }
   color: var(--text-secondary);
   margin: 0;
 }
-/* VK-группа в контактах: иконка + подпись, одна строка с текстом контактов */
-.contact-vk {
+.footer-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: .9rem;
+}
+.footer-channels a {
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-section-alt);
+  box-shadow: var(--shadow-sm);
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -1785,7 +1818,11 @@ html:not(.js) .riddle-reveal { display: none; }
   flex: none;
   transition: opacity 0.15s ease;
 }
-.contact-vk:hover .contact-vk__icon { opacity: 0.8; }
+.footer-channels a:is(:hover, :focus-visible) {
+  background: var(--btn-flow);
+  color: var(--on-letter);
+}
+.footer-channels .action-icon { color: var(--accent-blue-dark); }
 
 /* Небо веб-игры (SkyDecor). Шесть облаков и шесть пар искр.
    Фон остаётся на месте и на длинных страницах со сказками. */
@@ -5464,14 +5501,16 @@ main p > a:not([class]) { padding: 11px 0; }
 }
 .site-search input[type='search'] {
   width: 196px;
-  padding-right: 36px;
+  min-height: 46px;
+  padding-right: 48px;
 }
 .site-search button {
   position: absolute;
-  right: 3px;
+  right: 1px;
   top: 50%;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
+  color: var(--text-primary);
   display: grid;
   place-items: center;
   padding: 0;
@@ -5487,7 +5526,11 @@ main p > a:not([class]) { padding: 11px 0; }
 }
 .mobile-menu .site-search input[type='search'] {
   width: auto;
-  padding-right: 42px;
+  padding-right: 48px;
+}
+@media (min-width: 1200px) {
+  .site-header__inner { gap: 8px; }
+  .site-header .site-search input[type='search'] { width: 168px; }
 }
 
 /* 404: кнопка «Найти» больше не растягивается на всю форму. */

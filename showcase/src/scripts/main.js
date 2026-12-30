@@ -1,5 +1,3 @@
-/* Витрина «Буквоша»: бургер, слайдеры, модалка, форма. Без зависимостей. */
-/* Подписка «Буквоша+» на этом устройстве (код введён на /subscription/): класс скрывает рекламу РСЯ */
 (function () {
   try {
     if (localStorage.getItem('bukvosha_subscription') === 'active' && +localStorage.getItem('bukvosha_subscription_until') > Date.now()) {
@@ -135,11 +133,7 @@
   }
 })();
 
-/* Акцентные слова: короткие <strong> раскрашиваются посимвольно
-   тёплой палитрой «Буквоши» (--letter-*), как логотип (2026-12-09).
-   Без JS текст остаётся обычным жирным — безопасный фолбэк.
-   Исключения: сказки (.tale-text), <strong> с вложенными элементами,
-   длинные фразы (>28 символов — это заголовки пунктов, не акценты). */
+/* Палитра логотипа для коротких акцентов вне сказок. */
 (function () {
   'use strict';
   var COLORS = ['б', 'у', 'к', 'в', 'о', 'ш', 'а'];
@@ -219,15 +213,28 @@
   offer();
 })();
 
-/* Цель «Играть» в Метрике: клик по кнопке перехода в игру.
-   Номер счётчика витрины - тот же, что в config.mjs (YM_COUNTER_ID).
-   В Метрике цель с идентификатором play_click нужно создать вручную. */
+/* Клик по ссылке на игру. */
 (function () {
   var YM_ID = 114364041;
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('[data-game-link]') : null;
     if (a && typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', 'play_click');
-    var l = e.target && e.target.closest ? e.target.closest('[data-lang-choice]') : null;
-    if (l) try { localStorage.setItem('bukwosha_lang', l.getAttribute('data-lang-choice')); } catch (x) {}
+  });
+})();
+
+// Язык задаёт адрес. При переключении берём только метки и общий якорь игр.
+(function () {
+  if (!location.search && !location.hash) return;
+  var source = new URL(location.href);
+  document.querySelectorAll('a[data-lang-choice]').forEach(function (link) {
+    var target = new URL(link.href);
+    if (target.origin !== source.origin) return;
+    source.searchParams.forEach(function (value, key) {
+      if (/^(utm_[a-z0-9_]+|yclid|gclid|ymclid|fbclid|msclkid)$/i.test(key)) target.searchParams.append(key, value);
+    });
+    if ((source.pathname === '/' || source.pathname === '/en/') && source.hash === '#games') {
+      target.hash = source.hash;
+    }
+    link.href = target.pathname + target.search + target.hash;
   });
 })();
