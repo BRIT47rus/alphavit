@@ -73,6 +73,12 @@
     link.querySelector('span').textContent = en ? 'Account' : 'Кабинет';
     show('[data-account-member]', true);
     show('[data-account-guest]', false);
+    document.documentElement.classList.add('family-signed');
+    const invite = $('[data-family-invite]');
+    if (invite) {
+      invite.querySelector('span').textContent = 'Любимые игры, закладка в сказке и открытка с успехами за неделю';
+      invite.querySelector('b').textContent = 'В кабинет';
+    }
     show('[data-plus-bind]', true);
     status('Вы вошли через Яндекс ID');
     if (location.hash === '#login') document.getElementById('login')?.scrollIntoView({ behavior: 'instant' });

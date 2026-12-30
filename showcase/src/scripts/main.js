@@ -153,7 +153,7 @@
   var COLORS = ['б', 'у', 'к', 'в', 'о', 'ш', 'а'];
   var MAX_ACCENT_LEN = 28;
   Array.prototype.forEach.call(document.querySelectorAll('strong'), function (el) {
-    if (el.closest('.tale-text, .letter-case, [data-lesson-summary]')) return;
+    if (el.closest('.tale-text, .letter-case, .family-panel, .family-invite, [data-lesson-summary]')) return;
     if (el.children.length) return;
     var text = el.textContent;
     if (!text.trim() || text.length > MAX_ACCENT_LEN) return;
