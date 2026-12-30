@@ -1,5 +1,19 @@
 # Иллюстрации «Буквоши»
 
+## Герои сайта и игр · V5
+
+Из `Characters/Cast/V5/GLB/` в `catroom3d/assets/models/cast/` перенесены Буквоша, Пуша, Бублик, Рыжуля, Лёдик и Умка. Шесть GLB занимают вместе 21 550 572 байта. На площадке посетитель загружает модель выбранного героя по запросу.
+
+| Где используются | Файлы и кадры |
+|---|---|
+| Карточки друзей и площадка без WebGL | `catroom3d/assets/reader/cast/` — шесть WebP 384×384 и шесть `*-play.webp` по 12×4 кадра 232×232. Строки идут в порядке Hello, Catch, Jump, Joy. |
+| Чтение | `catroom3d/assets/reader/` — `frame00.webp`, `book.webp` (36 кадров), `cuddle.webp` (12 кадров). |
+| Сайт | `showcase/src/assets/cast/` — поляна, кот с кубиком, взгляд, сон, жесты, подсказки и тематические иллюстрации. В `adventure/` — прогулка и Пуша, в `logogames/trip/wardrobe-*.webp` — сон и пробуждение в гардеробе. |
+| Лабиринт | `laberint-game/assets/images/` — `Bukwosha-v5.webp` и `Bublik-v5.webp` (8×10 кадров), `Bukwosha-home-v5.webp` (8×3). |
+| Английская азбука и «Рисуйка» | Шесть портретов `en-game/assets/images/mascot/v5-*.webp` и пять в `apps/risuyka/client/src/art/`. Каждый 192×192. |
+
+Настройки поз и света хранятся в `catroom3d/blender/cast-studio.js`. [Команды повторного рендера](catroom3d/README.md#герои-v5) обновляют только выбранные группы при передаче списка.
+
 ## Таблицы слогов на сайте, 30.12.2026
 
 Десять миниатюр `showcase/src/assets/pechat/preview/slogi-tablitsa-*.webp` обновлены по листам с заданиями. После сборки каталога их переснимает `node scripts/pechat-previews.mjs --type=slogi` из `showcase/`. Шесть значков разделов рисуются прямо в HTML из `showcase/scripts/button-icons.mjs`.
