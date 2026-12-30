@@ -16,13 +16,11 @@
 .jq-sound button {font-size:.92rem}
 .xp-gift .jq-chest img {width:50px;margin:0}
 .jq-cat {display:inline-block;width:90px;max-width:29%;position:relative;vertical-align:middle;aspect-ratio:1;pointer-events:none}
-.jq-cat img,.jq-cat svg {display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.jq-cat{background:url('/img/cast/guide.webp') 0 0/500% 100% no-repeat}
 .ap-world .jq-cat {position:absolute;bottom:0;left:1%;width:18%;max-width:115px}
-.jq-mouth,.jq-eyes {opacity:0}
-.jq-mouth {transform-origin:160px 154px;transition:transform 55ms}
-.jq-cat:is([data-open="1"],[data-open="2"],[data-open="3"]) .jq-mouth {opacity:1}
-.jq-cat[data-open="1"] .jq-mouth {transform:scale(.7,.44)}
-.jq-cat[data-open="2"] .jq-mouth {transform:scale(.9,.77)}
+.jq-cat[data-open="1"]{background-position:25% 0}
+.jq-cat[data-open="2"]{background-position:50% 0}
+.jq-cat[data-open="3"]{background-position:75% 0}
 .jq-cat[data-mood=think] {transform:rotate(-9deg)}
 .jq-cat[data-mood=think]:after {content:"?";position:absolute;right:2%;top:0;font-size:1.55rem;font-weight:900;color:var(--accent-purple-dark)}
 .jq-cat[data-mood=joy]:after,.ap-finish .jq-cat:after {content:"♥";position:absolute;right:0;top:0;color:crimson;font-size:1.5rem}
@@ -65,7 +63,7 @@
 .jq-options button.jq-picked {background:rgb(250 229 125);box-shadow:none}
 .jq-options button:focus-visible,.jq-options button.jq-lit:not(:disabled) {outline:4px solid orange;outline-offset:2px}
 .jq-message {min-height:1.6em;font-weight:800}
-@keyframes jq-blink {0%,93%,99%,100%{opacity:0}95%,97%{opacity:1}}
+@keyframes jq-blink {0%,100%{background-position:0 0}96%{background-position:100% 0}}
 @keyframes jq-ride {from{transform:translate(-6%,-.7%)}to{transform:translate(6%,.7%)}}
 @keyframes jq-steam {0%{transform:translate(0,0) scale(.6);opacity:0}20%{opacity:.94}100%{transform:translate(-240%,-230%) scale(1.5);opacity:0}}
 @keyframes jq-fly {to{background-position:100% center}}
@@ -74,7 +72,7 @@
 @keyframes jq-rise {to{transform:translate(-60%,-75%) scale(.6)}}
 @keyframes jq-bob {50%{transform:translateY(-9%) rotate(6deg)}}
 @media (prefers-reduced-motion:no-preference) {
- .jq-eyes {animation:jq-blink 4.7s infinite}
+ .jq-cat:not([data-open]):not([data-mood]){animation:jq-blink 4.7s steps(1,end) infinite}
  .jq-train {animation:jq-ride 4.5s ease-in-out infinite alternate}
  .jq-train i {left:63%!important;top:20%!important;animation:jq-steam 2.4s linear infinite}
  .jq-wing {animation:jq-fly .28s steps(4) infinite alternate,jq-float 4s ease-in-out infinite alternate}

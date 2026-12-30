@@ -86,7 +86,7 @@
   const sea=$('.xp-sea');
   if(sea){
     const ports=all('[data-port]');
-    const cat=new Image();cat.className='xp-traveller';cat.alt='';cat.src='/img/mascot/cat-peek-top-wink-c2.webp';
+    const cat=new Image();cat.className='xp-traveller';cat.alt='';cat.src='/img/adventure/idle00.webp';
     sea.append(cat);
     function move(port){
       cat.style.left=port.offsetLeft+port.offsetWidth*.17+'px';
@@ -138,19 +138,24 @@
   const life=$('.xp-life');
   if(!life)return;
   const scene=$('.ap-corner');
-  const pet=scene.querySelector('[src$="/kitten.webp"]');
+  const pet=scene.querySelector('[data-wardrobe-cat], [src$="/kitten.webp"]');
+  const pose=sleep=>base+(sleep?'wardrobe-asleep':'wardrobe-awake')+'.webp';
+  if(!pet.hasAttribute('data-wardrobe-cat'))pet.src=pose(false);
   const meow=new Audio();
   const hush=()=>meow.pause();
   window.addEventListener('pagehide',hush);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)hush();});
   pet.classList.add('xp-pet');
   const actions=[
-    ['pet','Погладить',50,47],['sky','Погода',66,27],['key','Ночник',82,58],['voice','Покормить рыбок',67,45],
+    ['pet','Погладить',50,42],['sky','Погода',66,27],['key','Ночник',82,58],['voice','Покормить рыбок',67,45],
     ['magic','Полить',22,51],['soft','Мяч',55,70],['letters','Книжка',43,30],['mosaic','Башня',45,77],
     ['circles','Обнять мишку',42,61],['first','Листать',29,66],['houses','Цветок',25,34],
     ['syllables','Отдохнуть',67,66],['dz','Узор',35,59]
   ];
   const clothes=['Очки','Корона','Шляпа','Шарф','Бабочка','Цветок'];
+  // Высота глаз, ушей и шеи в двух позах V5 совпадает. Смещения в пикселях
+  // исходной комнаты 960×824. Центр поворота остаётся у лап при засыпании.
+  const lift=[78,80,88,68,69,70];
   scene.insertAdjacentHTML('beforeend',`<img class="xp-wear" alt="" hidden><img class="xp-toy" alt="" hidden>
     <div class="xp-sky"></div><div class="xp-props"></div>
     ${actions.map(([k,title,x,y])=>`<button class="xp-spot" data-act="${k}" aria-label="${title}" style="left:${x}%;top:${y}%"></button>`).join('')}`);
@@ -184,7 +189,12 @@
     }
     const w=get('trip:wear');
     wear.hidden=!clothes[w]||Number(w)>n;
-    if(!wear.hidden)wear.src=base+'wear-'+w+'.webp';
+    if(!wear.hidden){
+      const shift=lift[w]*100/824;
+      wear.style.top=-shift+'%';
+      wear.style.transformOrigin='50% '+(59+shift)+'%';
+      wear.src=base+'wear-'+w+'.webp';
+    }
     const chosen=get('trip:toy');
     toy.hidden=!chosen||!collection[chosen]||Number(chosen)>=n;
     if(!toy.hidden)toy.src=src(collection[chosen]);
@@ -216,13 +226,13 @@
       status.textContent=scene.classList.contains('xp-night')?'Ночник горит':'Доброе утро!';
     }else if(k==='pet'||k==='syllables'){
       const sleep=scene.classList.toggle('xp-sleep');
-      pet.src='/img/logogames/play/'+(sleep?'sleep':'kitten')+'.webp';
+      pet.src=pose(sleep);
       if(!sleep && !document.hidden && !J.muted()){
         meow.src='/audio/actions/myau.mp3';
         J.track(meow,null);meow.play().catch(()=>{});
       }
       status.textContent=sleep?'Тише, Буквоша спит…':'Мур-мур! Буквоша проснулся.';
-      pop(sleep?'💤':'💕',55,32);
+      pop(sleep?'💤':'💕',60,28);
     }else if(k==='letters'||k==='first'){
       const panel=$('.xp-book');panel.hidden=false;
       panel.innerHTML=`<b>Семечко · ${book+1}/3</b><p>${pages[book]}</p><button data-act="letters">Дальше →</button> <button data-close>Закрыть</button>`;

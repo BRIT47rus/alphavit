@@ -42,7 +42,7 @@ export function start({$,path,node,button,link,panel,hero,note,save,celebrate,po
     print.disabled=true;print.textContent='Собираем листы…';
     const book=node('div','mw-notebook'),cover=node('div','mw-coverpage');
     cover.append(node('h1','','Моя тетрадь'),node('h2','',name.value),node('p','','Буквоша'),node('p','',today()));
-    const img=node('img');img.src='/img/logo-360.webp';cover.append(img);
+    const img=node('img');img.src='/img/cast/letter.webp';cover.append(img);
     book.append(cover);
     try{
       const items=basket.slice();

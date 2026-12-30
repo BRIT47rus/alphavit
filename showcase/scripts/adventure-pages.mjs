@@ -14,7 +14,7 @@ function room(activities) {
     <div class="ap-corner">
       <img src="/img/logogames/play/room.webp" width="960" height="824" alt="Комната с окном и лежанкой">
       ${order.map(id=>id==='kitten'
-        ? '<img src="/img/logogames/play/kitten.webp" width="960" height="824" alt="Котёнок Буквоша">'
+        ? '<img data-wardrobe-cat src="/img/logogames/trip/wardrobe-awake.webp" width="960" height="824" alt="Котёнок Буквоша">'
         : `<img src="/img/logogames/play/${themes[id][2]}.webp" width="960" height="824" alt="" data-furniture="${id}" hidden>`).join('')}
     </div>
     <h2 data-room-count>Подарки для Буквоши</h2>

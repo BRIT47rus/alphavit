@@ -110,9 +110,12 @@ export function createScene(canvas) {
   const defaultTarget = new THREE.Vector3(...DEFAULT_VIEW.target);
   const defaultPosition = positionFromSpherical(defaultTarget, DEFAULT_VIEW.radius, DEFAULT_VIEW.azimuth, DEFAULT_VIEW.polar);
   let resetTween = null;
+  let trickView = null;
+  let framedZoom;
 
   controls.addEventListener('start', () => {
     resetTween = null;
+    trickView = null;
   });
 
   function applyFrustum() {
@@ -130,8 +133,12 @@ export function createScene(canvas) {
     const pxPerUnit = Math.max(8,Math.min(freeHeight/(insets.normal?9.12:FIT.height),playWidth/(insets.normal?topDown:FIT.width)));
     const halfHeight = height / (2 * pxPerUnit);
     const halfWidth = (width * halfHeight) / height;
-    const verticalShift = shiftY / pxPerUnit + (insets.normal?.32:SCENE_VERTICAL_OFFSET);
-    const shiftX=margin?(margin>150?42:25)/pxPerUnit:0;
+    // HUD offsets are screen distances. An orthographic zoom would multiply
+    // them too, putting the kitten behind the bottom dock on narrow phones.
+    framedZoom=camera.zoom;
+    const hudScale = insets.normal ? framedZoom : 1;
+    const verticalShift = (shiftY / pxPerUnit + (insets.normal?.32:SCENE_VERTICAL_OFFSET)) / hudScale;
+    const shiftX=margin?(margin>150?42:25)/(pxPerUnit*hudScale):0;
 
     camera.left = -halfWidth-shiftX;
     camera.right = halfWidth-shiftX;
@@ -180,7 +187,7 @@ export function createScene(canvas) {
   /** Плавно возвращает камеру в стартовый ракурс. */
   const offset=new THREE.Vector3(),desired=new THREE.Vector3();
   function trackKitten(p,dt){
-    if(resetTween||!insets.normal||!controls.enabled)return;
+    if(resetTween||trickView||!insets.normal||!controls.enabled)return;
     const close=THREE.MathUtils.smoothstep(camera.zoom,1.015,1.96);
     desired.copy(defaultTarget);
     if(close>0){
@@ -195,11 +202,41 @@ export function createScene(canvas) {
     camera.updateMatrixWorld()
   }
   function zoomBy(factor){
+    trickView=null;
     resetTween=null;
     camera.zoom=THREE.MathUtils.clamp(camera.zoom*factor,controls.minZoom,2.38);
     camera.updateProjectionMatrix();controls.update()
   }
+  // Only an explicitly selected trick gets a close-up. The child can still
+  // rotate or zoom, in which case that new framing takes precedence.
+  function focusTrick(at,clip){
+    trickView={toTarget:controls.target.clone(),toPosition:camera.position.clone(),toZoom:camera.zoom};
+    const target=at.clone();
+    const portrait=window.innerWidth<=760&&window.innerHeight>window.innerWidth;
+    target.y+=portrait?.68:.99;
+    // Three-quarter view keeps the ball to the side of the muzzle.
+    const angle=clip==='Catch'?.18:.68;
+    resetTween={elapsed:0,duration:.72,fromPosition:camera.position.clone(),
+      fromTarget:controls.target.clone(),fromZoom:camera.zoom,toTarget:target,
+      toPosition:positionFromSpherical(target,DEFAULT_VIEW.radius,angle,1.15),toZoom:2.68};
+  }
+  function endTrick(immediate=false){
+    if(immediate&&resetTween?.returnView)trickView=resetTween.returnView;
+    if(!trickView)return;
+    if(immediate){
+      resetTween=null;
+      camera.position.copy(trickView.toPosition);
+      controls.target.copy(trickView.toTarget);
+      camera.zoom=trickView.toZoom;
+      camera.updateProjectionMatrix();controls.update();
+    }else{
+      resetTween={elapsed:0,duration:.64,returnView:trickView,fromPosition:camera.position.clone(),
+        fromTarget:controls.target.clone(),fromZoom:camera.zoom,...trickView};
+    }
+    trickView=null;
+  }
   function focusTrip(){
+    trickView=null;
     resetTween=null;
     const target=new THREE.Vector3(0,.42,0);
     controls.target.copy(target);
@@ -208,6 +245,7 @@ export function createScene(canvas) {
     camera.updateProjectionMatrix();controls.update();
   }
   function focusMail(at,instant){
+    trickView=null;
     const target=new THREE.Vector3(at.x-.76,.58,at.z+.61);
     const position=positionFromSpherical(target,DEFAULT_VIEW.radius,.68,1.14);
     const zoom=window.innerWidth<650?2.54:2.27;
@@ -219,6 +257,7 @@ export function createScene(canvas) {
       fromTarget:controls.target.clone(),fromZoom:camera.zoom,toPosition:position,toTarget:target,toZoom:zoom};
   }
   function focusBed(bed){
+    trickView=null;
     const target=new THREE.Vector3(bed.x,.45,bed.z);
     resetTween={elapsed:0,duration:1.55,fromPosition:camera.position.clone(),
       fromTarget:controls.target.clone(),fromZoom:camera.zoom,
@@ -226,6 +265,7 @@ export function createScene(canvas) {
       toTarget:target,toZoom:window.innerWidth<650?3.5:2.86};
   }
   function resetCamera(immediate = false) {
+    trickView=null;
     if (immediate) {
       resetTween = null;
       camera.position.copy(defaultPosition);
@@ -277,6 +317,7 @@ export function createScene(canvas) {
       requestDraw();
       advance(now);
     }
+    if(framedZoom!==camera.zoom)applyFrustum();
     renderer.render(scene, camera);
     if (firstRender) {
       const done = firstRender;
@@ -344,7 +385,7 @@ export function createScene(canvas) {
     canvas,
     resize,
     setInsets,
-    zoomBy,trackKitten,resetCamera,focusBed,focusMail,focusTrip,
+    zoomBy,trackKitten,resetCamera,focusBed,focusMail,focusTrip,focusTrick,endTrick,
     start,
     stop,
     setPaused,

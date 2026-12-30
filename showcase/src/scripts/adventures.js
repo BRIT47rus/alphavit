@@ -8,7 +8,7 @@
   const J=window.BukwoshaJourney;
   const read=J.get,save=J.put;
   const toy = (name,cls='') => `<img class="ap-toy ${cls}" alt="" draggable="false" src="${base}${name}.webp">`;
-  const cat = (face='face-1') => `<img class="ap-cat" alt="" src="/img/mascot/cat-peek-top-${face}.webp">`;
+  const cat = (face='face-1') => `<img class="ap-cat" alt="" src="/img/cast/${face==='star-d1'?'finish':'peek'}.webp">`;
   const reduced = {get matches(){return J.still();}};
   // Все записи правил запускаются только по кнопке. У отдельного слова свой динамик.
   const leads={letters:'puzzle',voice:'train',houses:'gs',key:'parol-first',syllables:'parol-syllables',magic:'vb',circles:'kz',mosaic:'mz',first:'pz',soft:'tm'};

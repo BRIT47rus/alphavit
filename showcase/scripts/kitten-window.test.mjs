@@ -43,14 +43,15 @@ test('Возврат из комнаты меняет вид окна без в�
     assert.equal(hero.dataset.sky,'night');
     assert.equal(hero.dataset.weather,'snow');
     assert.match(image.alt,/читает/);
-    assert.equal(hero.querySelector('.pet-reading').getAttribute('aria-hidden'),'true');
+    assert.ok(image.src.endsWith('/kot/assets/reader/frame00.webp'));
     localStorage.setItem('climate',JSON.stringify({time:'day',weather:'clear'}));
     for(const event of ['storage','focus','pageshow'])window.dispatchEvent(new window.Event(event));
     assert.notEqual(hero.dataset.sky,'night');
     assert.equal(hero.dataset.weather,'clear');
     assert.equal(hero.querySelectorAll('img').length,1);
     assert.equal(hero.querySelectorAll('.pet-scenery').length,1);
-    assert.equal(hero.querySelectorAll('.pet-pupil').length,2);
+    assert.equal(hero.querySelectorAll('.pet-film').length,1);
+    assert.ok(image.src.endsWith('/img/cast/letter.webp'));
     assert.equal(pending.size,1);
     Object.defineProperty(document,'hidden',{value:true});
     document.dispatchEvent(new window.Event('visibilitychange'));

@@ -2,7 +2,7 @@ import * as T from 'three';
 import {studio} from './atelier.js';
 import {ambience} from './magic.js';
 import {createJourneys,hangBirthdayStars} from './journeys.js';
-import {makePiece,sets,friend,outfit} from './craft.js';
+import {makePiece,sets,friend,friendPortrait,outfit} from './craft.js';
 import {read,write,saveArt,profile} from './book.js';
 import {metOnMap} from './map-friends.js';
 import {cardFor,playUrl,gameCount} from './post.js';
@@ -21,7 +21,6 @@ export function buildAtlas(ctx){
  const {cat,world,zone,tip,mail,audio}=ctx,dialog=$('atlas'),body=$('atlasBody'),nav=$('atlasNav');
  const preview=makePreviews(world.renderer,id=>{
    if(id.startsWith('post/'))return createToy(id.split('/')[1]);
-   if(id.startsWith('friend/'))return {root:friend(id.split('/')[1]).root};
    if(id.startsWith('hat/')){
      const root=outfit(id.split('/')[1]);root.scale.setScalar(2.55);root.position.y=.23;return {root}
    }
@@ -49,7 +48,9 @@ export function buildAtlas(ctx){
  function card(grid,icon,title,sub,click,locked=false,selected=false){
    const b=btn('',click);
    if(icon.includes('/')){
-     const img=new Image();img.src=preview(icon);img.alt='';b.append(img)
+     const img=new Image();
+     img.src=icon.startsWith('friend/')?friendPortrait(icon.slice(7)):preview(icon);
+     img.alt='';b.append(img)
    }else if(icon)b.append(el('span',icon));
    b.append(el('b',title),el('small',(locked?'🔒 ':'')+sub));
    if(locked)b.dataset.locked='1';
@@ -264,12 +265,17 @@ export function buildAtlas(ctx){
      snooze=48;
      const visits=read('tripsDone'),met=friends.filter(f=>visits?.[f[4]]||metOnMap(f[0]));
      const f=met[parseInt(t/48)%met.length];
-     if(f){guestGroup.clear();guest=friend(f[0]);guestGroup.add(guest.root);visiting=14}
+     if(f){
+       // A passing guest is a lightweight portrait. Inviting them opens
+       // their animated scene without loading models in the background.
+       guest?.dispose();guest=friend(f[0],{flat:true});guest.play('Hello');
+       guestGroup.add(guest.root);visiting=14
+     }
    }
    if(guest){
-     guest.pose(t,.72);visiting-=dt;
+     guest.pose(dt);visiting-=dt;
      guestGroup.position.z=-2.867+Math.min(1,(14-visiting)*.65)*1.473;
-     if(visiting<=0){guestGroup.clear();guest=null}
+     if(visiting<=0){guest.dispose();guest=null}
    }
  }
  return {open,boot,tick,touch,editor,trip,magic,guestGroup,

@@ -9,7 +9,7 @@ import { ROOM_LAYOUT, createSoftShadowTexture } from './room.js';
  * Котёнок «Буквоша».
  *
  * По умолчанию — процедурная мультяшная заглушка из примитивов.
- * Замена на готовую модель: `await cat.loadModel('assets/models/cat.glb')`.
+ * Замена на готовую модель: `await cat.loadModel('assets/models/cast/Bukwosha.glb')`.
  * Ожидается модель ростом ~1.7 юнита, стоящая на y = 0 и смотрящая в +Z.
  * Класс сам нормализует размер/центровку и поднимает слоты одежды.
  *
@@ -63,6 +63,18 @@ function lerpAngle(current, target, t) {
   if (delta < 0) delta += TAU;
   delta -= Math.PI;
   return current + delta * t;
+}
+
+// In the room we look down from above. Lift only the airborne section of the
+// V5 toss to clear the face and hat. Leave both paw contacts exactly in place.
+function raiseToss(clip,ball) {
+  const path = clip.tracks.find(track => track.name === ball.name + '.position');
+  if (!path) return;
+  const release = 17 / 24, catchAt = 52 / 24;
+  for (let i=0; i<path.times.length; i++) {
+    const u = (path.times[i]-release) / (catchAt-release);
+    if (u>0 && u<1) path.values[3*i+1] += .9 * 4*u*(1-u);
+  }
 }
 
 function disposeMaterial(material) {
@@ -145,6 +157,7 @@ export class Cat {
     this._sad = false;
     this._moving = false;
     this._lids = [];
+    this._reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
     // Модель / заглушка.
     this.procedural = null;
@@ -604,12 +617,21 @@ export class Cat {
 
     // Веки для моргания: якоря Eye_L / Eye_R сидят на кости Head и едут вместе с головой.
     this._setupEyelids(source, invScale);
+    this._ball = source.getObjectByName('BukwoshaBall');
+    if (this._ball) this._ball.visible = false;
+    this._forelock = source.getObjectByName('Fringe');
+    this._head = source.getObjectByName('Head');
+    this._root = source.getObjectByName('Root');
+    this._floor = this._root?.position.y;
+    this._faces = [];
 
     // Скины с анимацией костей могут выйти за исходный bounding box — не отсекаем.
     source.traverse((obj) => {
       if (obj.isSkinnedMesh) obj.frustumCulled = false;
-      if (obj.morphTargetDictionary?.Smile != null) this._face = obj;
+      // The textured muzzle and the raised nose share the same expressions.
+      if (obj.morphTargetDictionary?.Smile != null) this._faces.push(obj);
     });
+    this._face = this._faces[0];
 
     this.visualModel = wrapper;
     this.model = source;this.headBase=null;this.softPaws=makePaws(source);
@@ -620,7 +642,8 @@ export class Cat {
     this.usingModel = true;
     this.motion.add(wrapper);
 
-    // Анимации из GLB: Idle / Walk / Eat / Happy (регистр имён не важен).
+    // У клипов V5 уже есть мимика, у действий комнаты она задаётся отдельно.
+    this._expressive = new Set();
     this._clips.clear();
     this._actions.clear();
     this._activeAction = null;
@@ -628,6 +651,13 @@ export class Cat {
     if (gltf.animations?.length) {
       this.mixer = new THREE.AnimationMixer(source);
       gltf.animations.forEach((clip) => {
+        if (clip.name === 'Catch' && this._ball) raiseToss(clip, this._ball);
+        if (clip.tracks.some(track => track.name.endsWith('.morphTargetInfluences'))) {
+          this._expressive.add(clip.name);
+        }
+        // The fitted patches now follow the Lids channel, including fades
+        // to the older sleeping/eating clips with no eyelid animation.
+        if (this._fittedLids) clip.tracks = clip.tracks.filter(track => !/^Blink[LR]\.scale$/.test(track.name));
         this._clips.set(clip.name, clip);
         this._actions.set(clip.name, this.mixer.clipAction(clip));
       });
@@ -641,6 +671,19 @@ export class Cat {
   /** Веки на якорях Eye_L / Eye_R (если они есть в GLB). */
   _setupEyelids(source, invScale = 1) {
     this._lids = [];
+    const patches = ['BlinkL', 'BlinkR'].map(name => source.getObjectByName(name));
+    this._fittedLids = patches.every(obj => obj?.isMesh);
+    if (this._fittedLids) {
+      for (const mesh of patches) {
+        mesh.scale.setScalar(1);
+        mesh.visible = false;
+        mesh.userData.noHit = true;
+        mesh.material.transparent = true;
+        mesh.material.depthWrite = false;
+        this._lids.push({mesh});
+      }
+      return;
+    }
     const left = source.getObjectByName('Eye_L');
     const right = source.getObjectByName('Eye_R');
     if (!left || !right) return;
@@ -715,6 +758,9 @@ export class Cat {
     this._activeActionName = '';
     this._boneSlots = false;
     this._face = null;
+    this._faces = [];
+    this._head = this._root = this._ball = this._forelock = null;
+    this.softPaws = null;
     this._lids = [];
     if (this.procedural) {
       this.motion.remove(this.procedural);
@@ -813,17 +859,35 @@ export class Cat {
     if (this._move && this._move.faceYaw != null) this._move.faceYaw = yaw;
   }
 
-  /** Разбудить котика (любое действие ребёнка). */
+  hasGesture(name){
+    return this._expressive?.has(name)??false;
+  }
+
+  /** Одно движение до конца клипа либо до следующего действия ребёнка. */
   gesture(name){
     if(!this.sleeping&&this.state==='idle'){
-      this.habit=name;this.habitTime=2.46;
+      if(this.habit===name)return;
+      this.jump=null;
+      this.happyTime=0;
+      this.habit=name;
+      this.habitTime=this.hasGesture(name)?this._clips.get(name).duration:2.46;
+      if(this._activeActionName===name)this._activeAction.reset();
     }
   }
 
+  /** У персонажа V5 прыжок и перенос веса уже записаны в клипе. */
+  react(name, strength=1){
+    if(this._reduced.matches)return;
+    if(!this.hasGesture(name))return this.celebrate(strength);
+    if(this.state!=='idle'||this.hug||this.bedtime)return;
+    this.wake();
+    this.gesture(name);
+  }
+
   trackFace(dt,resting){
-    const head=this.model?.getObjectByName('Head');
+    const head=this._head;
     if(!head)return;
-    const watch=resting&&!this.sleeping&&!this.habit&&this.gaze;
+    const watch=resting&&!this.sleeping&&!this.habit&&!this._reduced.matches&&this.gaze;
     this.lookX=damp(this.lookX||0,watch?this.gaze.x:0,6,dt);
     this.lookY=damp(this.lookY||0,watch?this.gaze.y:0,6,dt);
     this.headBase??=new THREE.Quaternion();this.headBase.copy(head.quaternion);
@@ -851,6 +915,8 @@ export class Cat {
 
   /** Радостный подпрыг (можно звать в любой момент, даже во время еды). */
   celebrate(strength = 1) {
+    if (this._reduced.matches) return;
+    this.habit=null;
     const s = clamp(Number(strength) || 1, 0.4, 1.6);
     this.jump = { t: 0, duration: 0.74, height: 0.46 * s };
     this.happyTime = Math.max(this.happyTime, 1.4);
@@ -894,7 +960,7 @@ export class Cat {
     const t = this.time;
 
     this.softPaws?.restore();
-    if(this.headBase)this.model?.getObjectByName('Head')?.quaternion.copy(this.headBase);
+    if(this.headBase)this._head?.quaternion.copy(this.headBase);
     if (this.mixer) this.mixer.update(safeDt);
     if(this.habit&&(this.sleeping||this.state!=='idle'||(this.habitTime-=safeDt)<=0))this.habit=null;
 
@@ -1005,8 +1071,10 @@ export class Cat {
           timeScale = clamp(eatClip.duration / this._eat.duration, 0.5, 3);
         }
       } else if (walking) {
-        wanted = 'Walk';
-        timeScale=clamp((this._move?.speed||1.6)*.72, .9, 2.45);
+        const speed=this._move?.speed||1.6;
+        wanted = speed>=2.8&&!this._reduced.matches&&this._actions.has('Run')?'Run':'Walk';
+        // Walk has three stride cycles per clip, Run has five.
+        timeScale=this._reduced.matches?1:clamp(speed*(wanted==='Run'?.46:.72),.9,2.1);
       } else if (happy) {
         wanted = 'Happy';
       } else if (this.sleeping) {
@@ -1031,17 +1099,20 @@ export class Cat {
         } else if (this._activeActionName !== clipName) {
           const waking=this._activeActionName==='Sleep'||this._activeActionName==='Curl';
           this._activateAction(clipName,waking?.48:.2,{timeScale});
-        } else if(wanted==='Walk'){
+        } else if(wanted==='Walk'||wanted==='Run'){
           this._activeAction.setEffectiveTimeScale(timeScale);
         }
       }
     }
 
     // Мимика накладывается на текущую позу, включая переходы между клипами.
+    const expressive=this.hasGesture(this._activeActionName);
+    if(this._ball)this._ball.visible=this._activeActionName==='Catch'&&this._activeAction.getEffectiveWeight()>.99;
+    if(this._forelock)this._forelock.visible=!this.equipped.head||this.sleeping;
     const yawn=this.habit==='Stretch'?Math.sin(Math.PI*this.habitTime/2.46):0;
-    if (this._face) {
-      const weights = this._face.morphTargetInfluences;
-      const keys = this._face.morphTargetDictionary;
+    if (!expressive&&this._face) for(const face of this._faces) {
+      const weights = face.morphTargetInfluences;
+      const keys = face.morphTargetDictionary;
       const blend = (name, value, rate = 10) => {
         const i = keys[name];
         if (i != null) weights[i] = damp(weights[i], value, rate, safeDt);
@@ -1051,7 +1122,7 @@ export class Cat {
       const bite = eatWeight * (.5 - .5 * Math.cos(6 * Math.PI * eatenT / (this._eat?.duration || 1)));
       blend('Smile', pleased ? .86 : worried || this.sleeping ? 0 : .12, 8);
       // Let the mouth lead. Keep the cheeks still during blinks.
-      blend('Cheeks', pleased ? .38 : eating ? .48 - .21 * bite : 0, 5);
+      blend('Cheeks', this._fittedLids ? .023 : pleased ? .38 : eating ? .48 - .21 * bite : 0, 5);
       blend('Concern', worried ? 1 : 0);
       blend('Chew', Math.max(bite,yawn), 32);
     }
@@ -1073,9 +1144,15 @@ export class Cat {
       const expression = this.petLove>.15?.93:yawn>.1?yawn*.94:this.habit==='Wash'?.46:happy ? .52 : eating ? .32 : this._sad ? .17 : 0;
       this._squint = damp(this._squint || 0, expression, 10, safeDt);
       this._sleepEyes=damp(this._sleepEyes||0,this.sleeping?1:0,5,safeDt);
-      const cover=Math.max(this._sleepEyes,blinkAmount,this._squint);
+      const blink=expressive&&this._fittedLids ? this._face?.morphTargetInfluences[this._face.morphTargetDictionary.Lids]??0 : blinkAmount;
+      const cover=Math.max(this._sleepEyes,blink,this._squint);
       const show = cover > 0.02;
       for (const lid of this._lids) {
+        if(this._fittedLids){
+          lid.mesh.material.opacity=THREE.MathUtils.smoothstep(cover,.43,.77);
+          lid.mesh.visible=lid.mesh.material.opacity>0;
+          continue;
+        }
         lid.mesh.visible = show;
         if (show) {
           const k = Math.max(0.06, cover);
@@ -1267,13 +1344,17 @@ export class Cat {
     );
     const walkPhase = walking && this._activeAction
       ? this._activeAction.time / this._activeAction.getClip().duration : null;
-    this.softPaws?.pose(safeDt,t,resting&&!this.habit&&!this.sleeping&&!this._sad,
-      this.playTime,twitch,this.hug||0,this.reach||0,happy&&!eating&&!walking,walkPhase,jumpK);
+    // Keep baked fingertip and elbow motion intact. Reach and toy play still
+    // need the room's live targets for contact with objects.
+    const playing=Number.isFinite(this.playTime)||this.hug>0;
+    this.softPaws?.pose(safeDt,t,resting&&!this.habit&&!this.sleeping&&!this._sad&&(!expressive||playing),
+      this.playTime,twitch,this.hug||0,this.reach||0,happy&&!eating&&!walking,expressive?null:walkPhase,jumpK);
     this.trackFace(safeDt,resting);
     this.motion.rotation.x = damp(this.motion.rotation.x, 0.07 * eatWeight + .272*(this.reach||0), 13, safeDt);
 
     // Тень чуть сжимается и бледнеет, когда кот в прыжке.
-    const jumpNorm = clamp(jumpY / 0.55, 0, 1);
+    const rise=expressive&&this._root?(this._root.position.y-this._floor)*this.model.scale.y:0;
+    const jumpNorm = clamp((jumpY+rise) / 0.55, 0, 1);
     const shadowK = 1 - jumpNorm * 0.22;
     this.shadow.scale.set(1.95 * shadowK, 1.38 * shadowK, 1);
     this.shadow.material.opacity = 0.78 * (1 - jumpNorm * 0.35);

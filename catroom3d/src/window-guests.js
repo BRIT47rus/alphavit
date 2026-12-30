@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {friend} from './cast.js';
 
 // Keep each set of rigid details in one draw call, including petals and pupils.
 const sphere=new T.SphereGeometry(1,14,10);
@@ -58,43 +59,12 @@ function sprout(root){
 }
 
 function owlet(root){
-  const head=new T.Group();
-  head.position.set(0,.388,0);
-  head.rotation.x=-.44;
-  root.add(head);
-  const face=[['saddlebrown',0,.019,0,.246,.21,.182]];
-  const eyes=[];
-  const body=[
-    ['sienna',0,.215,0,.208,.2,.17],
-    ['burlywood',0,.19,.077,.166,.163,.117]
-  ];
-  const wings=[];
-  for(const s of [-1,1]){
-    body.push(['orange',s*.088,.032,.08,.067,.034,.079]);
-    face.push(
-      ['saddlebrown',s*.16,.158,0,.061,.12,.076,-s*.55],
-      ['cornsilk',s*.102,0,.132,.122,.125,.061]
-    );
-    eyes.push(
-      ['midnightblue',s*.098,0,.178,.068,.078,.032],
-      ['white',s*.098-.018,.03,.208,.019,.019,.011]
-    );
-    const wing=details(root,[['peru',0,-.106,0,.077,.168,.104]]);
-    wing.position.set(s*.175,.326,0);
-    wings.push(wing);
-  }
-  face.push(['orange',0,-.074,.193,.041,.062,.051]);
-  details(head,face);
-  details(root,body);
-  const gaze=details(head,eyes);
-  return (flight,t)=>{
-    // Settle into a tilted, camera-facing pose while folding the wings.
-    const sweep=.18+flight*(1.13+.74*Math.sin(16*t));
-    wings[0].rotation.z=-sweep;
-    wings[1].rotation.z=sweep;
-    head.rotation.z=.095*Math.sin(1.47*t);
-    gaze.scale.y=Math.min(1,.055+Math.abs((t+1.3)%4.4-2.2)*8.5);
-  };
+  // The windowsill is a distant detail. Keep the 3D flight path and use
+  // the same transparent Umka render as the album, even on a slow link.
+  const bird=friend('owl',{flat:true});
+  bird.root.scale.setScalar(.41);
+  root.add(bird.root);
+  return dt=>bird.pose(dt);
 }
 
 export function windowGuests(room,inside){
@@ -121,7 +91,6 @@ export function windowGuests(room,inside){
   function position(){
     const left=Math.max(0,1-age/1.65);
     bird.position.set(.87-2.17*left*left,sill+1.48*left+.092*Math.sin(3*Math.PI*left),-3.64+.92*left);
-    pose(Math.min(1,left*3),reduced.matches?0:age);
   }
   return {
     landFlower(){
@@ -155,6 +124,7 @@ export function windowGuests(room,inside){
       }
       if(!bird.visible)return;
       age=reduced.matches?1.65:age+dt;
+      pose(dt);
       position();
     }
   };

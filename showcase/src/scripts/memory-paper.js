@@ -1,8 +1,8 @@
 // Five units per millimetre. Screen and A5 share one layout.
 export const pageWidth=740, pageHeight=1050;
 export const pictures={
-  kitten:'/img/logo-360.webp', pusha:'/img/adventure/photo.webp',
-  brush:'/img/mascot/cat-peek-top-brushes-e3.webp', reading:'/img/mascot/cat-peek-top-open-book-10.webp'
+  kitten:'/img/cast/letter.webp', pusha:'/img/adventure/photo.webp',
+  brush:'/img/cast/artist.webp', reading:'/kot/assets/reader/frame00.webp'
 };
 
 export function bookPages(data,name,color,art){

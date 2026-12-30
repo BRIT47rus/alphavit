@@ -103,7 +103,7 @@
       '</div>' +
       '<p class="pb-status" data-az-status role="status" aria-live="polite"></p>' +
       '<div class="pb-win" data-az-win hidden>' +
-        '<img class="pb-win__cat" src="/img/mascot/cat-peek-top-star-d1.webp" width="96" height="96" alt="" aria-hidden="true" loading="lazy" decoding="async">' +
+        '<img class="pb-win__cat" src="/img/cast/finish.webp" width="96" height="96" alt="" aria-hidden="true" loading="lazy" decoding="async">' +
         '<p><b>Молодец!</b> Задание выполнено. Можно печатать лист и повторить всё на бумаге.</p>' +
       '</div>';
 

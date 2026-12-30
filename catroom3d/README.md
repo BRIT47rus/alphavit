@@ -6,28 +6,33 @@
 
 Приветствие выбирает `src/pet-memory.js`. Последнее событие хранится в `plan.shared`, самостоятельный повтор отмечается в результате карточки полем `again`. Для старых профилей достаточно истории занятий. В `bukwosha_pet_meetings_v1` остаются только две местные даты. Имена не нужны. После 1, 3 и 7 завершённых занятий меняются ответы на поглаживание и праздничные позы. Перерыв от трёх календарных дней даёт особое приветствие. Проверка — `node --test catroom3d/tests/pet-memory.mjs`.
 
-Повторный рендер из корня проекта в PowerShell с Blender 5.3 и FFmpeg. Сценарий открывает `kitten.blend` в фоновом режиме, позы и книга существуют только в памяти. Команды заменяют шесть файлов в `catroom3d/assets/reader/`.
-
-```powershell
-$pose = '.expo/kitten-poses'
-$dest = 'catroom3d/assets/reader'
-& 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe' -b --factory-startup --disable-autoexec catroom3d/blender/kitten.blend --python-exit-code 1 --python catroom3d/blender/reading_kitten.py -- $pose
-ffmpeg -loglevel error -y -i "$pose/frame%02d.png" -vf "format=rgba,tile=6x6" -frames:v 1 -c:v libwebp -quality 83 "$dest/book.webp"
-& 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe' -b --factory-startup --disable-autoexec catroom3d/blender/kitten.blend --python-exit-code 1 --python catroom3d/blender/reading_kitten.py -- $pose --cuddle
-ffmpeg -loglevel error -y -i "$pose/cuddle%02d.png" -vf "format=rgba,tile=4x3" -frames:v 1 -c:v libwebp -quality 83 "$dest/cuddle.webp"
-foreach ($icon in 'bell','lens','star','frame00') {
-  ffmpeg -loglevel error -y -i "$pose/$icon.png" -frames:v 1 -c:v libwebp -quality 88 "$dest/$icon.webp"
-}
-```
+Для обновления книжки и объятий из V5 выполните `node catroom3d/blender/render-cast.mjs reader` из корня репозитория. Значки подвесок хранятся отдельно.
 
 Проверка анимации и подвесок — `node --test catroom3d/tests/reader-pet.mjs`.
+
+## Герои V5
+
+Для сайта и отдельных игр используем шесть файлов из `Characters/Cast/V5/GLB/` в `assets/models/cast/`. Имена файлов совпадают с именами в `src/cast.js`. У каждого гостя свой проигрыватель анимаций, геометрия и материалы общие для экземпляров. После смены героя в памяти остаётся до двух недавно использованных свободных моделей. В комнате у Буквоши свои реакции на поглаживания, одежду, еду и сон. В разделе «Шкаф → Игрушки» доступны приветствие, объятие, смех, мяч и прыжок.
+
+На `/multfilmy/#druzya` за отдельную сцену отвечает `src/theatre.js`. До первого действия видны картинки. Чтобы повернуть героя, потяните пальцем или нажмите стрелку влево или вправо. При экономии трафика, недоступном WebGL 2 или сбое загрузки модели используются кадры `assets/reader/cast/*-play.webp`. Уменьшенное движение оставляет одну выразительную позу.
+
+Для повторного рендера используйте Node.js и Chrome. Путь к Chrome можно задать переменной окружения `CHROME`. Команды запускаются из корня проекта и перезаписывают файлы выбранных групп. Запуск без списка обновит все группы. Рендер идёт в фоне через Three.js с отдельным временным профилем. Сцены Blender остаются без изменений.
+
+```powershell
+node catroom3d/blender/render-cast.mjs cards,theatre,reader
+node catroom3d/blender/render-cast.mjs home,guide,trail,photo,stickers,wardrobe
+node catroom3d/blender/render-cast.mjs maze,mazeHome,faces
+node --test catroom3d/tests/*.mjs showcase/scripts/theatre.test.mjs
+```
+
+В `blender/cast-studio.js` собраны настройки камеры, реквизит, названия клипов и порядок кадров. После замены модели проверьте её в комнате и на площадке, обновите соответствующие WebP и проверьте запасной режим без WebGL. [Список файлов и размеров](../Pictures.md#герои-сайта-и-игр--v5).
 
 ## Обзор
 
 Автономный веб-модуль для детей 2–7 лет: уютная изометрическая 3D-комната, в которой живёт котёнок Буквоша.
 Его можно гладить, подзывать к миске, кормить (рыбка, молочко, яблочко), наряжать (кепка, корона, бантик)
 и играть с ним удочкой-дразнилкой: он бегает за приманкой и сбивает башенку из кубиков, цветок и пирамидку.
-Котёнок по умолчанию — готовая 3D-модель `assets/models/kitten.glb` (загружается автоматически при старте, тихо);
+Котёнок по умолчанию — готовая 3D-модель `assets/models/cast/Bukwosha.glb` (загружается автоматически при старте, тихо);
 если её нет — остаётся процедурный оранжевый табби из примитивов. Комната, аксессуары, удочка и звук — процедурные,
 внешних картинок и аудиофайлов нет.
 
@@ -106,8 +111,8 @@ npx.cmd expo start --web
 | `src/props.js` | Сбиваемые предметы (башенка А/Б/В, горшок с цветком, пирамидка), игрушечная физика и авто-возврат |
 | `src/audio.js` | Синтез мурлыканья, «мяу», «ням», «поп», бубенчика, «бум» и чимса без файлов |
 | `vendor/` | Three.js r188 (`three.module.js`, `three.core.js`) и нужные addons + лицензия |
-| `assets/models/` | `kitten.glb` (основная риггованная модель кота с анимациями) и место для `.glb` аксессуаров (см. ниже) |
-| `blender/kitten.blend` | Исходник модели в Blender 5.3: меш, скелет `CatRig`, 7 действий (`Idle`, `Walk`, `Eat`, `Happy`, `Curl`, `Sleep`, `Sad`), крепления `Slot_Head` / `Slot_Neck` и якоря глаз `Eye_L` / `Eye_R` |
+| `assets/models/cast/` | `Bukwosha.glb` и пять гостей V5. Исходная `assets/models/kitten.glb` оставлена для старых сцен. |
+| `blender/kitten.blend` | Исходник прежней модели в Blender 5.3: меш, скелет `CatRig`, 7 действий (`Idle`, `Walk`, `Eat`, `Happy`, `Curl`, `Sleep`, `Sad`), крепления `Slot_Head` / `Slot_Neck` и якоря глаз `Eye_L` / `Eye_R` |
 
 ## Управление
 
@@ -143,9 +148,9 @@ window.addBukwoshaStars('abc');                // некорректное зн�
 window.BukwoshaCatRoom.getState();
 // → { version: 1, stars, satiety, mood, equipped: { head, neck }, soundOn }
 
-// Заменить модель котика на другую .glb (при старте assets/models/kitten.glb уже грузится сам, тихо).
+// Заменить модель котика на другую .glb (при старте assets/models/cast/Bukwosha.glb уже грузится сам, тихо).
 // Ручной вызов, в отличие от старта, показывает облачко, искры и тост.
-await window.BukwoshaCatRoom.loadCatModel('assets/models/kitten.glb');
+await window.BukwoshaCatRoom.loadCatModel('assets/models/cast/Bukwosha.glb');
 
 // Заменить один аксессуар или все сразу
 await window.BukwoshaCatRoom.loadAccessoryModel('cap', 'assets/models/accessories/cap.glb');
@@ -161,30 +166,17 @@ await window.BukwoshaCatRoom.loadAccessoryModels({
 
 ## Модель кота и замена заглушек на `.glb`
 
-**Котёнок уже подключён:** при старте `src/main.js` тихо (без облачка, тоста, искр и звука) загружает
-`assets/models/kitten.glb` — риггованную модель (23 кости, 7 клипов: `Idle` 4 с, `Walk` 0.8 с с усиленным шагом
-и махами лап, `Eat` 1.5 с, `Happy` 1 с, `Sleep` 4 с, `Sad` 3 с; 2,2 МБ, 26 662 вершины / 40 000 треугольников;
-текстуры 1024×1024 в WebP). Пока модель грузится, виден сплэш-загрузчик;
-если за 4.5 с она не пришла или файл недоступен — комната открывается с процедурным табби (в консоли будет
-предупреждение), а догрузившаяся позже модель сама встанет на его место.
+При старте `src/main.js` без звука загружает `assets/models/cast/Bukwosha.glb` (31 кость, 25 клипов). Если файл недоступен, в комнате остаётся процедурный котёнок.
 
-**Анимации GLB:** `Cat` проигрывает клипы через `AnimationMixer` с плавным кроссфейдом по состоянию:
-`Idle` в покое, `Walk` при движении/игре с удочкой, `Eat` (один раз, `LoopOnce`, скорость подстраивается под
-длительность поедания), `Happy` при радости/после еды и ловле приманки, `Sleep` после ~24 с покоя (цикл, веки
-закрыты) и `Sad`, когда сытость или настроение ≤ 25. Моргание сделано на якорях `Eye_L` / `Eye_R` (под `Head`):
-на них висят оранжевые эллипсоиды-веки, видимые только при моргании/сне; у процедурного табби глаза жмурятся
-масштабом. Прыжок, squash & stretch и лёгкий наклон к миске по-прежнему делает `LoadedCatPivot` / `CatMotion`.
-Если в новом `.glb` клипов нет — остаётся процедурное дыхание/покачивание, как раньше; если клипы названы
-иначе — можно переименовать их в `Idle` / `Walk` / `Eat` / `Happy` / `Sleep` / `Sad` (регистр не важен,
-отсутствующие клипы просто пропускаются, `Idle` — запасной).
+В `src/cat.js` за переходы между клипами отвечает `AnimationMixer`. Длительность шага согласована со скоростью движения. Буквоша ест, умывается, потягивается, сворачивается и спит. В V5 работают собственные веки `Blink.L` и `Blink.R`. Старые накладные веки нужны только для совместимых моделей без такой мимики. Во время трюка камера приближается, затем возвращается к прежнему виду.
 
-**Посадка нарядов:** в `kitten.glb` есть пустышки `Slot_Head` (дочерняя к кости `Head`) и `Slot_Neck`
+**Посадка нарядов:** в `Bukwosha.glb` есть пустышки `Slot_Head` (дочерняя к кости `Head`) и `Slot_Neck`
 (дочерняя к `Chest`) — кепка/корона и бантик крепятся прямо к ним и едут за анимированной головой/шеей
 (масштаб слота компенсирует нормализацию роста до 1.7). Если в подменной модели таких узлов нет,
 `cat.js` использует прежний `ModelEquipmentAnchor` с `MODEL_SLOT_POSITIONS` (макушка между ушами и шейка
 под подбородком). Наряды из `localStorage` надеваются на GLB-модель автоматически.
 
-**Исходник для Blender:** `blender/kitten.blend` (Blender 5.3.1, скелет `CatRig`, кости
+**Прежняя модель для старых сцен:** `blender/kitten.blend` (Blender 5.3.1, скелет `CatRig`, кости
 `Root/Hips/Spine/Chest/Neck/Head`, уши, руки, ноги, хвост из 5 костей, веса запечены в `CatMesh`).
 После правок в Blender экспортируйте `CatRig` + `CatMesh` + `Slot_Head` + `Slot_Neck` + `Eye_L` + `Eye_R` в
 `assets/models/kitten.glb` (glTF Binary, `Animation Mode: Actions`, `Sampling` вкл., `Slide to Zero` вкл.,
@@ -218,13 +210,13 @@ await window.BukwoshaCatRoom.loadAccessoryModels({
 3. Чтобы заменить кота на другую модель во время работы (с облачком, искрами и тостом):
 
    ```js
-   await BukwoshaCatRoom.loadCatModel('assets/models/kitten.glb');
+   await BukwoshaCatRoom.loadCatModel('assets/models/cast/Bukwosha.glb');
    ```
 
 ### Требования к моделям
 
 - **Формат:** `.glb` (рекомендуется, один файл) или `.gltf` с внешними ресурсами.
-- **Котёнок (`kitten.glb`):** любой исходный масштаб — класс `Cat` сам нормализует модель:
+- **Котёнок (`Bukwosha.glb`):** любой исходный масштаб — класс `Cat` сам нормализует модель:
   вписывает по высоте в 1.7 юнита, ставит лапами на `y = 0`, центрирует по X/Z.
   Модель должна смотреть мордочкой в **+Z** (вперёд по умолчанию). Если в файле есть клипы
   `Idle` / `Walk` / `Eat` / `Happy` / `Sleep` / `Sad` (регистр не важен), они переключаются по
@@ -240,7 +232,7 @@ await window.BukwoshaCatRoom.loadAccessoryModels({
   Текстуры — встроенные в `.glb` (KTX2/Draco не подключены; используйте обычные PNG/JPEG/WebP внутри GLB —
   `GLTFLoader` 0.188 загружает `EXT_texture_webp`).
 - **Вес:** для мобильных Яндекс Игр держите котёнка в пределах ~1–3 МБ, аксессуары — до ~200–300 КБ.
-  Текущий `kitten.glb` — 2,2 МБ с исходными WebP-текстурами.
+  Для комнаты на сайте используется `cast/Bukwosha.glb` (4,72 МБ). В мобильных мини-играх используются WebP из тех же поз.
 
 ## Производительность и доступность
 

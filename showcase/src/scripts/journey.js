@@ -71,11 +71,7 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   J.still=()=>reduced.matches||get('adventureStill')==='true';
   J.muted=()=>get('readerMuted')==='true';
-  const face=`<span class="jq-cat" aria-hidden="true"><img src="/img/logogames/story/guide.webp" alt="">
-    <svg viewBox="0 0 320 320"><g class="jq-eyes" fill="peru"><ellipse cx="121" cy="119" rx="26" ry="23"/><ellipse cx="197" cy="119" rx="26" ry="23"/>
-      <path d="M101 118q20 16 39 0M178 118q19 16 39 0" fill="none" stroke="rgb(71 34 32)" stroke-width="6" stroke-linecap="round"/></g>
-      <g class="jq-mouth"><path d="M142 155q9 7 18-3q9 10 18 3Q160 191 142 155" fill="rgb(83 31 37)"/><path d="M151 167q9-8 18 0q-9 10-18 0" fill="salmon"/></g>
-    </svg></span>`;
+  const face='<span class="jq-cat" aria-hidden="true"></span>';
   J.face=face;
   let voice,sound,frame;
   function hush(){

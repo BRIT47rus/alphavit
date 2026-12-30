@@ -30,17 +30,29 @@ export function createJourneys(ctx){
  const panel=$('travelHud'),label=$('travelName'),task=$('travelTask'),buttons=$('travelActions');
  const floor=group(world.scene),fx=makeEffects(floor),set=group(floor);
  floor.visible=false;
- const heroes=new Map(),burst=new T.InstancedMesh(new T.OctahedronGeometry(.056),new T.MeshBasicMaterial(),96);
+ const burst=new T.InstancedMesh(new T.OctahedronGeometry(.056),new T.MeshBasicMaterial(),96);
  const q=new T.Object3D();floor.add(burst);burst.frustumCulled=false;
  for(let i=0;i<96;i++)burst.setColorAt(i,new T.Color(palette[i%6]));
- let active=false,run,tiles=[],letterTargets=[],actors=[],subject=null,elapsed=0,step=0,done=false,action,params,beat=0,nextBurst=-5,firstVisit=false;
+ let active=false,run,tiles=[],letterTargets=[],actors=[],subject=null,elapsed=0,step=0,done=false,action,params,nextBurst=-5,firstVisit=false;
  function control(text,fn){
    const el=document.createElement('button');el.type='button';el.textContent=text;el.onclick=fn;buttons.append(el);return el
  }
  function actor(id,x,z,scale=1){
-   if(!heroes.has(id))heroes.set(id,friend(id));
-   const a=heroes.get(id);set.add(a.root);a.root.position.set(x,.04,z);a.root.scale.setScalar(scale);a.root.rotation.y=-.2;
-   actors.push(a);return a.root
+   const flat=run==='birthday'||run==='festival';
+   const a=friend(id,{flat});
+   // The round islands rise slightly above the stage.
+   const island=['lake','island','orbit','sky','camp'].includes(run);
+   const y=island?.165*Math.sqrt(Math.max(0,1-(x/2.77)**2-((z-.12)/2.58)**2))-.09:.015;
+   set.add(a.root);a.root.position.set(x,y+.005,z);a.root.scale.setScalar(scale);
+   a.root.rotation.y=x<0?.35:-.13;
+   a.play('Hello');actors.push(a);return a.root
+ }
+ function react(a,motion){
+   // A party has five friends. Give the selected friend the stage and keep
+   // the other four as portraits rather than running five skeletons at once.
+   for(const other of actors)if(other!==a)other.demote();
+   a.play(motion);a.promote();
+   audio.pop();cat.celebrate(.74)
  }
  function piece(id,x,z,s=1){
    const a=makePiece(id);set.add(a.root);a.root.position.set(x,.04,z);a.root.scale.setScalar(s);
@@ -71,7 +83,16 @@ export function createJourneys(ctx){
        pine(side*2.345,-1.55,.66);pine(side*1.838,-2.16,.495);
        for(let j=0;j<5;j++){
          const x=side*(2.514+.35*cos(j*2.57)),z=.55*j-1.11;
-         ball(set,leaf,x,.101,z,.227,.138,.161);ball(set,j%2?rose:ivory,x,.241,z,.103)
+         ball(set,leaf,x,.101,z,.227,.138,.161);
+         if(id==='guest'){
+           const bloom=group(set,x,.275,z);
+           for(let k=0;k<5;k++){
+             const a=k*2*PI/5;
+             ball(bloom,j%2?rose:ivory,.082*cos(a),.082*sin(a),0,.068,.068,.038)
+           }
+           ball(bloom,gold,0,0,.034,.057);
+           tiles.push(t=>{bloom.rotation.x=-.64;bloom.rotation.z=.21*sin(1.7*t+j)})
+         }else ball(set,j%2?rose:ivory,x,.241,z,.103)
        }
      }
    }
@@ -208,12 +229,12 @@ export function createJourneys(ctx){
  }
  function answer(s){
    if(done||!games[run])return;
-   if(games[run][1][step]!==s){ctx.say(games[run][1][step]);return}
+   if(games[run][1][step]!==s){actors[0].play('Curious');ctx.say(games[run][1][step]);return}
    advance()
  }
  function advance(){
    if(done)return;
-   step++;audio.pop(441+step*47);cat.celebrate(.48);beat=1;
+   step++;audio.pop(441+step*47);cat.celebrate(.48);
    if(!reduced.matches)stars(new T.Vector3(0,1.66,1),5);
    if(step===(actions[run]?.length||games[run][1].length)){
      done=true;nextBurst=elapsed;firstVisit=!passport().visits[run];
@@ -227,26 +248,30 @@ export function createJourneys(ctx){
      if(!last.visits[run])remember('Прогулка · '+label.textContent);
      audio.chime(true);
    }
+   actors[0].play(done?'Jump':step%2?'Joy':'Proud');
    prompt();
  }
  function party(birthday){
    const goal=birthday?'С днём рождения!':'Я знаю всю азбуку!';
    label.textContent=goal;task.textContent=birthday?'Загадай желание':'33 буквы · Золотой домик открыт';
-   for(let i=0;i<5;i++){
-     const x=(i-2)*1.138,z=-2.039+.136*x*x;
-     const a=actor(friends[i][0],x,z,.87);
-     a.position.y=.47; a.rotation.y=-x*.17;
-     cyl(set,i%2?plum:jade,x,.204,z,.534,.471);cyl(set,ivory,x,.44,z,.549,.063)
+   // Put Ryzhulya on the outside so her tail can fan out freely.
+   const lineup=['hare','pup','owl','penguin','squirrel'];
+   cat.group.position.x=-.57;
+   for(let i=0;i<lineup.length;i++){
+     const x=(i-2)*1.138,z=-2.039+.136*x*x,h=.78-.04*x*x;
+     const a=actor(lineup[i],x,z,.80);
+     a.position.y=h; a.rotation.y=-x*.17;
+     cyl(set,i%2?plum:jade,x,h/2,z,.534,h-.03);cyl(set,ivory,x,h-.035,z,.549,.063)
    }
    subject=piece(birthday?'cake':'goldhouse',.91,1.078,.911);
    for(let i=0;i<10;i++){
-      const dir=i<5?-1:1,x=dir*(3.092+.286*cos(i*4)),z=-1.51+(i%5)*.451;
+      const dir=i<5?-1:1,x=dir*(3.17+.265*cos(i*4)),z=-2.18+(i%5)*.361;
       const b=group(set,x,1.026,z);ball(b,palette[i%6],0,1.015,0,.28,.35,.28);
       box(b,ivory,0,.419,0,.013,1.172,.013);tiles.push(t=>b.position.y=1.36+.44*cos(t*2+i));
    }
-   nextBurst=0;beat=1;
+   nextBurst=0;
    if(!birthday){audio.chime(true);ctx.clap()}
-   control('🎆 Салют',()=>{nextBurst=elapsed;cat.celebrate(1.05);ctx.clap()});
+   control('🎆 Салют',()=>{nextBurst=elapsed;cat.celebrate(1.05);ctx.clap();actors.forEach(a=>a.play('Joy'))});
    if(!birthday)control('🏅 Диплом',ctx.diploma);
    else{
      hangBirthdayStars(set,3.45,-2.14);
@@ -260,7 +285,7 @@ export function createJourneys(ctx){
      const surprise=control('🎂 Задуть свечи',()=>{
        if(gift.visible)return;
        subject.root.children[0].children.filter(n=>n.position.y>1.4).forEach(n=>n.visible=false);
-       gift.visible=true;nextBurst=elapsed;audio.purr();cat.celebrate(.84);
+       gift.visible=true;nextBurst=elapsed;audio.purr();cat.celebrate(.84);actors.forEach(a=>a.play('Surprise'));
        task.textContent='Тебе подарок!';
        surprise.textContent='🎁 Открыть подарок';
        surprise.onclick=async()=>{
@@ -301,8 +326,10 @@ export function createJourneys(ctx){
       }
     }
     if(id==='build-sentence'){
-      const id=/ЗАЙ/.test(s)?'hare':/СОБАК|ПЁС|ЩЕНОК/.test(s)?'pup':/БЕЛК/.test(s)?'squirrel':'owl';
+      const id=/ЗАЙ|ЗАЯЦ|ПУША/.test(s)?'hare':/СОБАК|ПЁС|ЩЕНОК|БУБЛИК/.test(s)?'pup':
+        /БЕЛК|РЫЖУЛ/.test(s)?'squirrel':/ПИНГВИН|ЛЁДИК/.test(s)?'penguin':'owl';
       actor(id,-2.32,-.621,.86);
+      actors[0].play(/БЕЖ/.test(s)?'Run':/ИДЁТ/.test(s)?'Walk':/СКАЧ|ПРЫГ/.test(s)?'Jump':type==='sleep'?'Sit':'Hello');
     }
     if(/^[А-ЯЁ]{1,14}$/.test(s)){
       for(const [i,l] of [...s].entries()){
@@ -325,7 +352,7 @@ export function createJourneys(ctx){
    if(id==='festival'&&p.letters<33||id==='birthday'&&!preview&&!p.birthday)return ctx.open('album');
    if(id==='garden'||id==='home'){ctx.travel(id==='home'?'hall':id);return}
    if(!games[id]&&!actions[id]&&!['festival','birthday','show','play','guest'].includes(id))return;
-   run=id;params=option;beat=0;nextBurst=-5;step=0;done=false;elapsed=0;active=true;floor.visible=true;
+   run=id;params=option;nextBurst=-5;step=0;done=false;elapsed=0;active=true;floor.visible=true;
    ctx.rest();ctx.isolate(true);panel.hidden=false;document.body.classList.add('travelling');
    $('travelBack').textContent=({show:'‹ К словам',play:'‹ К игрушкам',guest:'‹ К друзьям',festival:'‹ Мои успехи',birthday:'‹ Успехи'})[id]||(gardenTrips.some(a=>a[0]===id)?'‹ Прогулки':'‹ К карте');
    ctx.layout();world.focusTrip();cat.group.position.set(-.98,.088,.352);
@@ -336,12 +363,27 @@ export function createJourneys(ctx){
    else if(id==='show')present(option);
    else if(id==='guest'){
      const f=friends.find(a=>a[0]===option.id);
-     actor(f[0],1.09,.39,1.18);label.textContent=f[1];task.textContent=f[3];beat=1;
-     control('👋 Дай пять',()=>{beat=1;audio.pop();cat.celebrate(.74)});
+     // Keep faces and gestures large enough on phones. Leave space above
+     // the rabbit's ears and below the toes for both rows of controls.
+     if(world.camera){world.camera.zoom=2.52;world.camera.updateProjectionMatrix()}
+     actor(f[0],f[0]==='squirrel'?.84:1.09,.39,1.18);
+     label.textContent=f[1];task.textContent='Коснись друга или выбери игру';
+     const pal=actors[0];
+     control('👋 Дай пять',()=>react(pal,'Hello'));
+     control('🤗 Обнять',()=>react(pal,'Hug'));
+     let toss=-4;
+     const ball=control('⚽ Мяч',()=>{toss=elapsed;react(pal,'Catch')});
+     ball.hidden=true;
+     tiles.push(t=>{
+       if(ball.hidden===pal.live)ball.hidden=!pal.live;
+       // Turn in profile before releasing the ball, away from the face.
+       const turn=reduced.matches?0:T.MathUtils.smoothstep(Math.min(t-toss,toss+2.9-t),0,.7);
+       pal.root.rotation.y=T.MathUtils.lerp(-.13-.24*Math.max(0,sin(.93*t-2))**3,-.67,turn);
+     });
      control('Вместе играть',()=>{stop();ctx.go(f[4])})
    }else if(id==='play'){
      subject=piece(option.id,.987,.151,1.099);label.textContent=option.title;task.textContent='Коснись игрушки';
-     action=()=>{beat=1;nextBurst=elapsed;audio.pop();cat.celebrate(.58);elapsed=0;nextBurst=0};
+     action=()=>{audio.pop();cat.celebrate(.58);elapsed=0;nextBurst=0};
      control('🐾 Играть',action)
    }else{
      const host=friends.find(f=>f[4]===id)||friends.find(f=>f[1]===games[id]?.[2])||friends[0];
@@ -352,6 +394,7 @@ export function createJourneys(ctx){
    if(!active)return;
    active=false;floor.visible=false;panel.hidden=true;
    document.body.classList.remove('travelling','trip-night');
+   actors.forEach(a=>a.dispose());
    set.clear();tiles=[];actors=[];letterTargets=[];subject=null;action=null;fx('',0,0);
    cat.playTime=null;cat.gaze=null;cat.wake();ctx.isolate(false);
    ctx.layout();world.resetCamera(false)
@@ -362,14 +405,18 @@ export function createJourneys(ctx){
      let g=hits[0].object;while(g.parent!==set&&g.parent)g=g.parent;
      if(g.userData.letter)ctx.say(g.userData.letter);
      if(g.userData.answer)answer(g.userData.answer);
-   }else if(action)action(ray);
+     return
+   }
+   const pal=actors.find(a=>ray.intersectObject(a.hit,false).length);
+   if(pal)react(pal,run==='guest'?'Laugh':'Joy');
+   else if(action)action(ray);
    else if(ray.intersectObject(cat.group,true).length){audio.purr();cat.celebrate(.49)}
  }
  function tick(dt){
-   elapsed+=dt;beat=Math.max(0,beat-dt*.72);cat.idleTime=0;
+   elapsed+=dt;cat.idleTime=0;
    const t=reduced.matches?0:elapsed;
    for(const fn of tiles)fn(t);
-   for(const a of actors)a.pose(t,beat||.23*Math.max(0,sin(t*1.62)));
+   for(const a of actors)a.pose(dt);
    if(subject){
      const p=reduced.matches?0:t%6/6;
      subject.pose(t,p,Math.floor(t/6));cat.playTime=p*5.61;

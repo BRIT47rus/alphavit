@@ -18,6 +18,12 @@ const practiceEntry=location.hash.startsWith('#povtor-');
 document.addEventListener('pet:earn',lessonAward);
 let plan=restore(read(key));
 const names=['Пуша','Бублик','Рыжуля','Лёдик','Умка'];
+function guest(i){
+  const photo=new Image();
+  photo.src='/kot/assets/reader/cast/'+['Pusha','Bublik','Ryzhulya','Lyodik','Umka'][i]+'.webp';
+  photo.alt=names[i];
+  return photo;
+}
 const prompts=['Найди букву З','Собери слог ЗА','Собери слово ЗАЯЦ','Проведи Пушу домой',
   'Собери предложение','Узнай героя сказки','Раскрась воздушного змея','Зажги три звезды'];
 const captions=['Пуша заблудился в лесу. С какой буквы начинается слово «заяц»?',
@@ -363,7 +369,8 @@ function win(id,replay=false){
       const view=div('aj-change aj-change-'+id,readingPet('wave'));
       if(id===1)view.append(row(node('b','aj-slot','З'),node('b','aj-slot','А')));
       gift.append(view);
-    }else gift.append(readingPet('wave'));
+    }else if(id>=4)gift.append(div('aj-reunion',readingPet('wave'),guest(id-3)));
+    else gift.append(readingPet('wave'));
     if(id<3&&(advance||replay))actions.prepend(button('Дальше →',()=>launch(id+1,replay),'aj-go'));
     else actions.append(button('Ещё раз',()=>launch(id)));
   }
@@ -383,7 +390,7 @@ function launch(id,replay=false,quietStart=false){
   const board=div('aj-board'),tools=row(),pet=readingPet('think');
   const line=note(captions[id]);
   const scene=div('aj-scene',pet,line);
-  if(id<4)scene.append(image('adventure/pusha'));
+  scene.append(id<4?image('adventure/pusha'):guest(id-3));
   screen(prompts[id],false,scene,board,tools);
   const solved=()=>win(id,replay);
   let answer,hinted=false;

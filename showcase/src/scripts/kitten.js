@@ -24,15 +24,15 @@ export function windowScene(now,prefs={}){
   return {sky,weather};
 }
 
-function installWindow(hero,gaze,sceneChanged){
+function installWindow(hero,sceneChanged){
   const template=document.querySelector('#kitten-window');
   if(!template)return;
   const image=hero.querySelector('img'),pose=document.createElement('span');
   pose.className='pet-pose';
-  pose.append(image,gaze);
+  const film=document.createElement('span');
+  film.className='pet-film';film.setAttribute('aria-hidden','true');
+  pose.append(film,image);
   hero.prepend(template.content.cloneNode(true));
-  const face=hero.querySelector('.pet-mimic');
-  if(face)pose.append(face);
   hero.querySelector('.pet-scenery').after(pose);
 
   // Only wake up at the next local hour. No clock ticks in a hidden tab.
@@ -43,7 +43,9 @@ function installWindow(hero,gaze,sceneChanged){
     const now=new Date(),{sky,weather}=windowScene(now,read('climate'));
     if(hero.dataset.sky!==sky){
       hero.dataset.sky=sky;
-      image.alt=sky==='morning'?'Буквоша потягивается':sky==='day'?'Буквоша с буквой А':'Буквоша читает книгу';
+      const reading=sky==='evening'||sky==='night';
+      image.src=reading?'/kot/assets/reader/frame00.webp':'/img/cast/letter.webp';
+      image.alt=reading?'Буквоша читает книгу':'Буквоша с буквой А';
       sceneChanged?.();
     }
     if(hero.dataset.weather!==weather)hero.dataset.weather=weather;
@@ -58,7 +60,7 @@ function installWindow(hero,gaze,sceneChanged){
 
 // The insect lands on the kitten. The whole cat remains the target for
 // the second tap, even if a child taps before the flight ends.
-function playAtWindow(hero,slide,reduce,pause){
+function playAtWindow(hero,slide,reduce,pause,perform){
   const cat=hero.closest('.pet-friend'),reply=hero.querySelector('.pet-reply');
   if(!cat||!slide||!reply)return;
   const guest=document.querySelector('#kitten-visitor')?.content.firstElementChild.cloneNode(true);
@@ -75,6 +77,7 @@ function playAtWindow(hero,slide,reduce,pause){
   function mood(value,text='',label='Погладить Буквошу'){
     window.clearTimeout(timer);
     hero.dataset.mood=value;
+    perform(value);
     reply.textContent=text;
     cat.setAttribute('aria-label',label);
   }
@@ -159,20 +162,69 @@ export function memoryFor({garden,marks,reader,story},now=new Date()){
   return {text:'',icon:''};
 }
 
-// Eye positions follow the 360 × 360 illustration used at both sizes.
-// Only the two pupils move. No per-frame work while the pointer is at rest.
-function eyes(face){
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('viewBox','0 0 360 360');
-  svg.setAttribute('aria-hidden','true');
-  svg.classList.add('pet-eyes');
-  svg.innerHTML=[[134,131,22],[218,125,21]].map(([x,y,r])=>
-    '<g transform="translate('+x+' '+y+')"><circle r="'+r+'" fill="ivory"/>'+
-    '<g class="pet-pupil"><circle r="18.5" fill="saddlebrown"/><circle cy="-2" r="16.5" fill="rgb(47 19 14)"/>'+
-    '<circle cy="-2" r="13" fill="rgb(20 10 14)"/><circle cx="6" cy="-8" r="5" fill="white"/>'+
-    '<circle cx="-8" cy="8" r="2.3" fill="white"/></g></g>').join('');
-  face.append(svg);
-  return svg;
+// All poses are renders of the same rig. Wait for decoding before covering
+// the poster, and ignore stale loads after a fast tap or a slide change.
+function windowActor(hero,reduce){
+  const clips={happy:'Joy',wink:'Shy',five:'Hello',wonder:'Surprise',sleep:'sleep'};
+  let ticket=0,animation,previous='',morning=false;
+  const film=()=>hero.querySelector('.pet-film');
+  function stop(){
+    ++ticket;
+    animation?.cancel();animation=null;
+    const target=film();
+    if(target){target.style.cssText='';target.classList.remove('has-pose')}
+    previous='';
+  }
+  async function show(name){
+    if(previous===name)return;
+    stop();
+    const target=film();
+    if(!name||!target||hero.classList.contains('pet-resting'))return;
+    if(window.navigator.connection?.saveData&&name!=='sleep')return;
+    const token=ticket;
+    previous=name;
+    const plate=new window.Image();
+    plate.src='/img/cast/'+name+'.webp';
+    try{await plate.decode()}catch{return}
+    if(token!==ticket||!target.isConnected)return;
+    target.style.backgroundImage='url("'+plate.src+'")';
+    target.classList.add('has-pose');
+    if(name==='gaze'||name==='sleep'){
+      target.style.backgroundSize=name==='gaze'?'300% 300%':'100%';
+    }else if(reduce.matches||!target.animate){
+      target.style.backgroundPosition='45.454545% 0';
+    }else{
+      animation=target.animate([{backgroundPosition:'0% 0%'},{backgroundPosition:'109.090909% 0%'}],
+        {duration:1850,easing:'steps(12,end)'});
+      animation.onfinish=()=>{if(token===ticket)stop()};
+    }
+  }
+  function perform(mood){
+    if(!morning&&hero.dataset.sky==='morning'&&mood==='idle'&&!reduce.matches){
+      morning=true;show('Stretch');return;
+    }
+    show(clips[mood]||'');
+  }
+  let frame=0;
+  function follow(e){
+    if(reduce.matches||document.hidden||e.pointerType!=='mouse'||!window.requestAnimationFrame)return;
+    if(frame)window.cancelAnimationFrame(frame);
+    frame=window.requestAnimationFrame(()=>{
+      frame=0;
+      if(hero.dataset.mood!=='idle'||hero.classList.contains('pet-resting')||
+          !['morning','day'].includes(hero.dataset.sky)||previous==='Stretch')return;
+      const r=hero.getBoundingClientRect();
+      if(!r.width||r.bottom<0||r.top>window.innerHeight)return;
+      const offset=x=>x<-.17?0:x>.17?100:50;
+      const x=offset((e.clientX-r.left)/r.width-.54),y=offset((e.clientY-r.top)/r.height-.30);
+      show('gaze');
+      film().style.backgroundPosition=x+'% '+y+'%';
+    });
+  }
+  document.addEventListener('pointermove',follow,{passive:true});
+  document.addEventListener('pointerleave',()=>{if(previous==='gaze')stop()});
+  reduce.addEventListener('change',()=>{stop();perform(hero.dataset.mood)});
+  return perform;
 }
 
 export function playWithKitten(hero,hideout,reduce,pause=()=>{}){
@@ -181,38 +233,9 @@ export function playWithKitten(hero,hideout,reduce,pause=()=>{}){
   const cat=hideout.querySelector('.pet-peek'),mini=cat.querySelector('.peek-cat');
   const message=hideout.querySelector('.peek-note');
   const slides=hero.closest('.rotator-slide');
-  const targets=[eyes(hero),eyes(mini)];
-  installWindow(hero,targets[0],playAtWindow(hero,slides,reduce,pause));
-  let frame=0,point=null,taps=0,timer=0,previous='';
-  function look(){
-    frame=0;
-    for(const target of targets){
-      if(!point||reduce.matches||document.hidden){
-        target.style.removeProperty('--pupil-x');target.style.removeProperty('--pupil-y');continue;
-      }
-      if(target===targets[0]&&(slides?.getAttribute('aria-hidden')==='true'||
-          ['sleep','happy','wonder'].includes(hero.dataset.mood)))continue;
-      const r=target.getBoundingClientRect();
-      if(!r.width||r.bottom<0||r.top>window.innerHeight)continue;
-      const x=point.x-r.left-r.width*.495,y=point.y-r.top-r.height*.355;
-      const k=3.6/Math.max(58,Math.hypot(x,y));
-      target.style.setProperty('--pupil-x',(x*k).toFixed(2)+'px');
-      target.style.setProperty('--pupil-y',(y*k).toFixed(2)+'px');
-    }
-  }
-  function follow(e){
-    if(reduce.matches||document.hidden||e.pointerType!=='mouse'||!window.requestAnimationFrame)return;
-    point={x:e.clientX,y:e.clientY};
-    if(!frame)frame=window.requestAnimationFrame(look);
-  }
-  function rest(){
-    if(frame)window.cancelAnimationFrame(frame);
-    point=null;look();
-  }
-  document.addEventListener('pointermove',follow,{passive:true});
-  document.addEventListener('pointerleave',rest);
-  document.addEventListener('visibilitychange',rest);
-  reduce.addEventListener('change',rest);
+  const perform=windowActor(hero,reduce);
+  installWindow(hero,playAtWindow(hero,slides,reduce,pause,perform));
+  let taps=0,timer=0,previous='';
   function refresh(){
     const {text:memory,letter,icon}=memoryFor({garden:read(adventureKey)?.garden,marks:read('bukwosha_treker'),
       reader:read('bukwosha_reading_v1'),story:read('petShelfDay','')});

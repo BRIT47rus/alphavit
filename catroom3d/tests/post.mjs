@@ -89,7 +89,7 @@ for(const card of cards){
 console.log('OK: '+cards.length+' toys × 45 poses');
 const {GLTFLoader}=await import('../vendor/addons/loaders/GLTFLoader.js');
 const {makePaws}=await import('../src/softpaws.js');
-const file=readFileSync(new URL('assets/models/kitten.glb',base));
+const file=readFileSync(new URL('assets/models/cast/Bukwosha.glb',base));
 const loader=new GLTFLoader();
 // Only the skeleton and clips are needed. Image decoding requires a browser.
 loader.register(parser=>({name:'metrics',beforeRoot(){parser.json.materials=parser.json.materials.map(()=>({}))}}));
@@ -133,13 +133,18 @@ const hugAt=reach=>{
   return result;
 };
 assert.ok(hugAt(0).distanceTo(hugAt(1))>.04);
-const face=scene.getObjectByName('CatMesh');
-const deltas=face.geometry.morphAttributes.position[face.morphTargetDictionary.Cheeks];
-assert.ok(deltas.count>0);
+const cheeks=scene.getObjectsByProperty('isSkinnedMesh',true)
+  .filter(m=>m.morphTargetDictionary?.Cheeks!=null);
+assert.ok(cheeks.length,'У Буквоши должен быть ключ формы Cheeks');
 let lateral=0,vertical=0;
-for(let i=0;i<deltas.count;i++){
-  lateral=Math.max(lateral,Math.abs(deltas.getX(i)));
-  vertical=Math.max(vertical,Math.abs(deltas.getY(i)));
+for(const mesh of cheeks){
+  const deltas=mesh.geometry.morphAttributes.position[mesh.morphTargetDictionary.Cheeks];
+  assert.ok(deltas.count>0);
+  for(let i=0;i<deltas.count;i++){
+    lateral=Math.max(lateral,Math.abs(deltas.getX(i)));
+    vertical=Math.max(vertical,Math.abs(deltas.getY(i)));
+  }
 }
-assert.ok(lateral<.002&&vertical>.004&&vertical<.009);
+// V5 separates whiskers and nose and confines the smile to the mouth.
+assert.ok(lateral<.00002&&vertical>.0001&&vertical<.0004);
 

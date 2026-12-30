@@ -90,7 +90,7 @@ export async function start({$,path,node,button,link,panel,hero,note,save}){
       toShelf(done,shelfLink);
     }
     if(read('resume')?.path===path)save('resume',null);
-    cat.src='/img/mascot/cat-peek-top-sleep-q2.webp';cat.alt='Буквоша уснул';
+    cat.src='/img/cast/sleep.webp';cat.alt='Буквоша уснул';
     const n=Object.keys(shelf).length;
     if(!bottom.querySelector('[data-castle]')){
       const castle=link('🏰 В замок сказок','/kot/?adventure=castle');

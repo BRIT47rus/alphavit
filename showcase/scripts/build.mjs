@@ -237,6 +237,7 @@ const ASSET_SOURCES = {
   '/js/public-content.js': 'scripts/public-content.js',
   '/css/world.css': 'styles/world.css',
   '/css/reading.css': 'styles/reading.css',
+  '/css/cinema.css': 'styles/cinema.css',
   '/css/adventure.css': 'styles/adventure.css',
   '/js/otchet.js': 'scripts/otchet.js',
   '/css/azbuka.css': 'styles/azbuka.css',
@@ -490,6 +491,7 @@ const PAGES = [
   { file: 'otchet.html', dist: 'otchet/index.html', url: '/otchet/' },
   { file: 'kniga-na-pamyat.html', dist: 'kniga-na-pamyat/index.html', url: '/kniga-na-pamyat/' },
   { file: 'moya-kniga.html', dist: 'skazki/moya-kniga/index.html', url: '/skazki/moya-kniga/' },
+  { file: 'multfilmy/index.html', dist: 'multfilmy/index.html', url: '/multfilmy/' },
   { file: 'priklyucheniya.html', dist: 'priklyucheniya/index.html', url: '/priklyucheniya/' },
   /* Инструменты печати и персонализации (2026-12-10): азбука с фото, пакет по путаемым
      буквам, именные дипломы, сказка с именем ребёнка и план на неделю. Скрипты -
@@ -852,7 +854,7 @@ const AD_SIDE_HOME_PAGES = ['/', '/en/'];
 /* Страницы, на которых рекламы нет вовсе (2026-12-04): оплата, оферта, возврат,
    политика. Человек пришёл решать денежный/правовой вопрос - баннеры здесь
    только мешают и снижают доверие. */
-const NO_ADS_PAGES = ['/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html', '/skazki/moya-kniga/', '/priklyucheniya/', '/poleznoe/zvezda-dlya-pushi/', '/kniga-na-pamyat/', '/sovet-roditeley/', '/raspisanie-zanyatiy/'];
+const NO_ADS_PAGES = ['/multfilmy/', '/subscription/', '/oferta/', '/vozvrat/', '/privacy/', '/404.html', '/skazki/moya-kniga/', '/priklyucheniya/', '/poleznoe/zvezda-dlya-pushi/', '/kniga-na-pamyat/', '/sovet-roditeley/', '/raspisanie-zanyatiy/'];
 /* Боковой блок R-A-20510314-5 (240×600) на страницах, где раньше боковой
    рекламы не было: игры, сказки и лендинги игр. Один блок, без второго
    (страницы детские/родительские, три поверхности на экран не ставим). */
@@ -1101,6 +1103,7 @@ const TALES = [];
 const SEARCH_ROWS = [];
 const SEARCH_SECTIONS = {
   priklyucheniya: 'Приключения',
+  multfilmy: 'Буквоша и друзья',
   podbor: 'Родителям',
   pechat: 'Распечатай и играй',
   poleznoe: 'Полезное',
@@ -2084,7 +2087,7 @@ write(path.join(DIST, 'js', 'search-index.js'), 'window.BUKWOSHA_SEARCH=' + JSON
 /* ── 3. Стили, скрипты, ассеты ── */
 // Publish only the runtime files, excluding Blender sources and backups.
 const petDist = path.join(DIST, 'kot');
-for (const part of ['src', 'vendor', 'style.css', 'assets/reader', 'assets/models/kitten.glb','assets/models/daisy.glb']) {
+for (const part of ['src', 'vendor', 'style.css', 'assets/reader', 'assets/models/cast','assets/models/daisy.glb']) {
   mkdir(path.dirname(path.join(petDist,part)));
   copy(path.join(petRoot,part), path.join(petDist,part));
 }

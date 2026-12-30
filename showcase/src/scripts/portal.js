@@ -304,10 +304,10 @@ function mountShowcase(banner){
   }
   const sections=[
     ['ПРИКЛЮЧЕНИЯ','Помоги','Пуше','Найди букву в лесу, почини мост и проведи зайчонка домой.','На карту','/priklyucheniya/','Ещё прогулки','/kot/?adventure=map','adventure/pusha','mint'],
-    ['СКАЗКИ','Читаем','вместе','Выбери сказку на вечер или открой книгу с закладки.','К книгам','/skazki/','По слогам','/skazki/po-slogam/','mascot/cat-peek-top-open-book-10','lavender'],
-    ['РАСКРАСКИ','Оживи','бабочку','Раскрась крылышки и посмотри, как бабочка летает в саду.','Раскрасить','/raskraski/bukva-b/','Все буквы','/raskraski/','mascot/cat-peek-top-paint-21','rose'],
+    ['СКАЗКИ','Читаем','вместе','Выбери сказку на вечер или открой книгу с закладки.','К книгам','/skazki/','По слогам','/skazki/po-slogam/','cast/reading','lavender'],
+    ['РАСКРАСКИ','Оживи','бабочку','Раскрась крылышки и посмотри, как бабочка летает в саду.','Раскрасить','/raskraski/bukva-b/','Все буквы','/raskraski/','cast/artist','rose'],
     ['МИР БУКВОШИ','В гости','к котёнку','Загляни в комнату за подарками или лови бабочек во дворе.','К коту','/kot/','Во двор','/kot/?garden','tropa/tropa-prop-house','mint'],
-    ['ДЛЯ ПЕЧАТИ','Собери','тетрадь','Выбери прописи, лабиринты и раскраски для занятий дома.','Выбрать','/pechat/katalog/','Все листы','/pechat/','tropa/tropa-cat-labyrinth','sky'],
+    ['ДЛЯ ПЕЧАТИ','Собери','тетрадь','Выбери прописи, лабиринты и раскраски для занятий дома.','Выбрать','/pechat/katalog/','Все листы','/pechat/','cast/letter','sky'],
     ['ЗАДАНИЕ ДНЯ','Письмо','на сегодня','Выполни задание и посади семечко во дворе котёнка.','Открыть','/zadanie-na-segodnya/','Моя тропа','/tropa/','tropa/tropa-gift-open','lemon']
   ];
   if(visit.home){
@@ -365,7 +365,8 @@ function mountShowcase(banner){
     text.querySelector('p').textContent=description;
     const [main,alt]=text.querySelectorAll('a');main.href=url;main.textContent=cta;alt.href=more;alt.textContent=secondary;
     main.removeAttribute('data-game-link');
-    const pic=new Image();pic.alt='';pic.decoding='async';pic.dataset.src='/img/'+src+'.webp';
+    const pic=new Image();pic.alt='';pic.decoding='async';
+    pic.dataset.src=src==='cast/reading'?'/kot/assets/reader/frame00.webp':'/img/'+src+'.webp';
     append(text,pic,theme,label);
   }
   const returning=personalize();

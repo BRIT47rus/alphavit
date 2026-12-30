@@ -115,19 +115,7 @@ const drawing=`<svg viewBox="0 0 800 440" xmlns="http://www.w3.org/2000/svg" ari
     <g><use href="#wg-rose" transform="translate(541 324) scale(.81)"/></g>
   </g>
   <g data-word="sova">
-    <g transform="translate(-22 2)">
-    <g class="wg-owl">
-    <path d="M145 162 L144 130 L168 142 Q182 138 195 143 L218 128 L217 179 C218 223 142 224 145 162" fill="saddlebrown"/>
-    <ellipse cx="181" cy="186" rx="28" ry="23" fill="burlywood"/>
-    <g class="wg-eyes">
-      <g fill="cornsilk"><circle cx="165" cy="164" r="17"/><circle cx="197" cy="164" r="17"/></g>
-      <g fill="midnightblue"><circle cx="168" cy="164" r="9"/><circle cx="194" cy="164" r="9"/></g>
-      <g fill="white"><circle cx="165" cy="161" r="3"/><circle cx="191" cy="161" r="3"/></g>
-    </g>
-    <path d="M173 176 H189 L181 187Z" fill="orange"/>
-    </g>
-    <path d="M166 208 v5 m6 -5 v5 m17 -5 v5 m6 -5 v5" stroke="orange" stroke-width="5" stroke-linecap="round"/>
-    </g>
+    <image class="wg-owl" href="/kot/assets/reader/cast/Umka.webp" x="96" y="95" width="124" height="124"/>
   </g>
   <path class="wg-heart" opacity="0" fill="deeppink" stroke="white" stroke-width="3"
     d="M426 203 C366 170 411 139 426 161 C441 139 486 170 426 203Z"/>
@@ -157,17 +145,16 @@ function gardenMotion(scene){
       play(flower,{transform:turns},pressed?780:3850,i*115);
     });
   }
-  const blink=delay=>play(scene.querySelector('.wg-eyes'),
-    {transform:['none','scaleY(.08)','none']},270,delay,'center');
   // A single short breeze on arrival, no timer or perpetual animation.
   flowers('mak',false);
   flowers('roza',false);
-  blink(2100);
   return id=>{
     if(id==='pusha'){
-      play(scene.querySelector('.wg-hare'),{
-        transform:['none','scale(1.04,.92)','translateY(-21%) rotate(5deg)','scale(1.05,.94)','none']
-      },740);
+      const hare=scene.querySelector('.wg-hare');
+      if(allowed?.matches&&hare){
+        hare.classList.add('wg-hello');
+        hare.onanimationend=()=>hare.classList.remove('wg-hello');
+      }
       play(scene.querySelector('.wg-heart'),{
         transform:['scale(.4)','translateY(-30px)','translateY(-72px) scale(1.2)'],opacity:[0,1,1,0]
       },1150);
@@ -175,7 +162,6 @@ function gardenMotion(scene){
       flowers(id,true);
     }else if(id==='sova'){
       play(scene.querySelector('.wg-owl'),{transform:['none','rotate(13deg)','rotate(-9deg)','none']},920);
-      blink(260);
     }else if(id==='oblako'){
       play(scene.querySelector('.wg-rain'),{
         transform:['none','translateY(103px)'],opacity:[0,1,1,0]

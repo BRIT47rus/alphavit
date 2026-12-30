@@ -83,6 +83,7 @@
 .ap-corner { container-type:inline-size; }
 .ap-corner .xp-spot { position:absolute; z-index:3; transform:translate(-50%,-50%); background:transparent; border:0; box-shadow:none; width:10%; aspect-ratio:1; padding:0; }
 .ap-corner .xp-spot:hover { background:rgb(255 255 255 / .23); border-radius:50%; }
+.ap-corner .xp-spot[data-act="pet"] { width:13%; aspect-ratio:.63; }
 .ap-corner img.xp-toy { width:14%; height:auto; left:48%; top:70%; }
 .xp-night:after { position:absolute; content:""; inset:0; pointer-events:none; background:radial-gradient(circle at 82% 45%,rgb(255 215 67 / .44),transparent 16%,rgb(17 30 89 / .56) 51%); }
 .xp-props span,.xp-sky { position:absolute; font-size:6cqw; line-height:1; pointer-events:none; }

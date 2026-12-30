@@ -112,8 +112,10 @@ button.aj-here{background:var(--mw-paper)}
 }
 @media(prefers-reduced-motion:no-preference){
   .aj-intro img[src$="/adventure/pusha.webp"],.aj-scene img[src$="/adventure/pusha.webp"]{
-    content:url('/img/adventure/pusha-wave.webp')
+    content:url('/img/adventure/pusha-hello.webp');aspect-ratio:220/244;
+    object-fit:cover;animation:aj-hello 2.3s steps(16,end) 1;object-position:0 50%
   }
+  @keyframes aj-hello{from{object-position:0 50%}to{object-position:106.666667% 50%}}
   .aj-walk{animation:aj-steps .8s steps(12,end) var(--wait) infinite}
   @keyframes aj-steps{
     0%,100%{background-image:url('/img/adventure/walk.webp');background-size:1200% 100%}
@@ -239,6 +241,11 @@ button.aj-here{background:var(--mw-paper)}
   @keyframes mg-land{0%,15%{opacity:0;transform:translate(-5%,35%) scale(.5)}35%{opacity:1;transform:translate(25%,-20%) rotate(9deg) scale(1.36)}63%{transform:translate(-9%,-32%) rotate(-12deg)}84%{transform:translate(2%,-11%) rotate(6deg)}100%{transform:none}}
 }
 .wg-scene img.wg-hare{position:absolute;bottom:13%;left:33%;width:24%;height:auto;object-fit:contain;transform:none;margin:0;border:0}
+.aj-reunion{display:flex;width:min(100%,360px);align-items:end;justify-content:center}
+.aj-gift .aj-reunion :is(img,.bk-pet){display:block;width:48%;aspect-ratio:1;border:none;transform:none;box-shadow:none;margin:0}
+@media screen and (prefers-reduced-motion:no-preference){
+  .wg-scene img.wg-hare.wg-hello{content:url('/img/adventure/pusha-hello.webp');aspect-ratio:220/244;object-fit:cover;object-position:0 50%;animation:aj-hello 1.65s steps(16,end)}
+}
 .wg-scene .wg-touch{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:max(44px,18%);height:max(44px,30%);box-sizing:border-box;margin:0;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;touch-action:manipulation}
 .wg-scene .wg-touch:is(:focus-visible,:active,.wg-point){outline:3px solid white;outline-offset:-3px;box-shadow:inset 0 0 0 6px darkslateblue}
 .wg-scene .wg-touch.wg-done{cursor:default}

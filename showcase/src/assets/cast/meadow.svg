@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 490">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#88d9f9"/><stop offset="1" stop-color="#fff5ce"/></linearGradient>
+ <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#ddeb78"/><stop offset="1" stop-color="#6ac68a"/></linearGradient>
+ <g id="cloud" fill="#fffcf1"><rect width="146" height="28" rx="14"/><circle cx="45" cy="0" r="22"/><circle cx="80" cy="-6" r="34"/><circle cx="112" cy="3" r="20"/></g>
+ <g id="daisy"><path stroke="#38936a" fill="none" stroke-width="4" d="M1 0Q-2 16 6 36"/><ellipse cx="-5" cy="24" rx="11" ry="5" transform="rotate(32 -5 24)" fill="#489644"/>
+ <path d="M0 -3C-18 -26 18 -26 1 -3C24 -24 28 8 4 1C28 13 3 31 1 5C-3 32 -26 13 -4 1C-30 6 -19 -23 0 -3" fill="#fffdf3"/><circle r="7" fill="#ffb436"/></g>
+ <g id="pine"><rect x="-7" y="-70" width="14" height="90" rx="7" fill="#965a44"/><path d="M-1 -147Q-14 -141 -49 -39Q-66 -10 0 -12Q66 -8 49 -39Q13 -144 -1 -147" fill="#439e89"/>
+ <path d="M-1 -147Q-14 -141 -42 -67Q-44 -52 -12 -57Q-19 -100 -1 -147" fill="#8bd28c"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H620V490H0z"/>
+<circle cx="485" cy="89" r="65" fill="#fff5b4" opacity=".36"/><circle cx="485" cy="89" r="46" fill="#ffe480"/>
+<use href="#cloud" x="30" y="106"/><use href="#cloud" x="434" y="133"/><use href="#cloud" transform="translate(200 66) scale(.47)" opacity=".8"/>
+<path fill="#79cbbb" d="M0 212Q86 160 241 282Q331 322 433 235Q535 143 620 199V480H0"/>
+<path fill="#a5d97c" d="M0 233Q166 199 344 309Q467 227 620 264V460H0"/>
+<use href="#pine" transform="translate(91 316) scale(1.12)"/><use href="#pine" transform="translate(148 320) scale(.78)"/><use href="#pine" transform="translate(491 302) scale(.65)"/><use href="#pine" transform="translate(534 310) scale(1.06)"/>
+<path d="M0 272Q300 356 620 267V490H0" fill="#88cc73"/>
+<path fill="url(#grass)" d="M0 366Q298 262 620 369V490H0"/>
+<ellipse cx="310" cy="403" rx="170" ry="20" fill="#fff2a8" opacity=".52"/>
+<use href="#daisy" transform="translate(131 351) scale(.74)"/><use href="#daisy" transform="translate(487 365) scale(.65)"/>
+<path d="M0 416Q112 372 231 490H0M620 377Q532 380 382 490H620" fill="#44b084"/>
+<use href="#daisy" transform="translate(106 416) rotate(-17) scale(1.32)"/><use href="#daisy" transform="translate(156 439) rotate(25)"/><use href="#daisy" transform="translate(497 434) rotate(-16) scale(1.45)"/><use href="#daisy" transform="translate(536 399) rotate(24) scale(.9)"/>
+</svg>

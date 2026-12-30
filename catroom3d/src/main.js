@@ -33,7 +33,7 @@ const CAT_GROUND_Y = 0.026;
 const TAU = Math.PI * 2;
 // Основная модель котика (лежит в catroom3d/assets/models). Если не загрузилась —
 // остаётся процедурный котёнок.
-const CAT_MODEL_URL = 'assets/models/kitten.glb';
+const CAT_MODEL_URL = 'assets/models/cast/Bukwosha.glb';
 // Сколько ждём модель при старте, прежде чем показать комнату с процедурным котёнком.
 const CAT_MODEL_WAIT_MS = 4500;
 
@@ -931,6 +931,7 @@ function scheduleLayoutHud() {
 }
 
 function markInteracted(keepWalk=false) {
+  world.endTrick(reduced.matches);
   stopWelcome();
   if(keepWalk!==true)walk?.cancel();
   places?.stop(cat);habitClock=0;if(cat)cat.habit=null;
@@ -1020,7 +1021,7 @@ async function handleFood(foodId, btn) {
       audio.chime(false);
     }
 
-    cat.celebrate(satietyGain > 0 ? 1 : 0.7);
+    cat.react(satietyGain > 0 ? 'Joy' : 'Shy', satietyGain > 0 ? 1 : 0.7);
     const head = cat.getHeadWorldPosition(new THREE.Vector3());
     spawnHearts(head, 4);
     if (satietyGain > 0) spawnStars(head, 6);
@@ -1064,7 +1065,7 @@ function handlePet() {
   audio.purr();
   earn('mobile');
   cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
-  cat.celebrate(1);
+  cat.react('Hug');
 
   const head = cat.getHeadWorldPosition(new THREE.Vector3());
   spawnHearts(head, 7);
@@ -1089,6 +1090,7 @@ function handleDress(btn) {
 
   const head = cat.getHeadWorldPosition(new THREE.Vector3());
   if (next) {
+    cat.react('Proud', .74);
     audio.pop(640);
     spawnSparkles(head, 8);
     if (next === 'crown') spawnStars(head, 4);
@@ -1515,6 +1517,7 @@ const buttons=[['all','Все'],['wear','Наряды'],['play','Игрушки'
 const extras=[['cap','🧢','Кепка'],['crown','👑','Корона'],['bow','🎀','Бантик'],['daisy','🌼','Панама садовника']];
 function wardrobe(next='all'){
   if(busy||catching)return;
+  world.endTrick(true);
   stopToyPlay();tab=next;renderCollection();
   starsPill.classList.remove('has-gift');
   if(!panel().open)panel().showModal();
@@ -1610,12 +1613,25 @@ function renderCollection(){
       const locked=id==='daisy'&&!read('watered',false);
       const b=tile(list,label,locked?'Полей цветы →':on?'✓ Снять':'Надеть',()=>{
         if(locked){wardrobe('garden');return}
-        panel().close();markInteracted();setEquipped(slot,on?null:id);cat.celebrate(.74);audio.chime(false);
+        panel().close();markInteracted();setEquipped(slot,on?null:id);cat.react(on?'Shy':'Proud',.74);audio.chime(false);
       },on);
       const symbol=document.createElement('span');symbol.textContent=icon;b.prepend(symbol);
     }
   }
-  if(tab==='play')tile(list,'🎣 Удочка','Играть',()=>{panel().close();toyButtons[0].click()});
+  if(tab==='play'){
+    tile(list,'🎣 Удочка','Играть',()=>{panel().close();toyButtons[0].click()});
+    const tricks=[['Hello','👋 Помахать лапкой'],['Hug','🤗 Обняться'],['Laugh','😸 Посмеяться']];
+    if(!reduced.matches)tricks.push(['Catch','🏐 Подбросить мяч'],['Jump','🐾 Подпрыгнуть']);
+    for(const [clip,label] of tricks){
+      if(!cat.hasGesture(clip))continue;
+      tile(list,label,'Показать',()=>{
+        panel().close();markInteracted();cat.cancelWalk();hideBubble();
+        cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
+        cat.gesture(clip);
+        if(!reduced.matches)world.focusTrick(cat.group.position,clip);
+      });
+    }
+  }
   const unlocks=document.createElement('div');fillGifts(unlocks);
   for(const el of [...unlocks.children]){
     const id=el.dataset.id;
@@ -1673,7 +1689,7 @@ function celebrateLetters(){
   if(!fresh.length)return false;
   write('metLetters',letters);const text='Новая буква · '+fresh.at(-1);
   remember(text);showBubble(text+' ⭐',3100);
-  if(!reduced.matches){cat.celebrate(.92);spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()),5)}
+  if(!reduced.matches){cat.react('Joy',.92);spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()),5)}
   return true;
 }
 let guests,gardenMoment='',gardenChanged=false;
@@ -1695,7 +1711,7 @@ function celebrateGarden(){
   if(!owl&&count>0&&Math.min(2,count)>(before.count||0))guests.landFlower();
   if(parcel)rememberParcels();
   if(!reduced.matches){
-    cat.faceYaw(.68);cat.celebrate(.72);
+    cat.faceYaw(.68);cat.react('Surprise',.72);
   }
   return true;
 }
@@ -1706,7 +1722,7 @@ function celebrateReading(){
   const text='Новое умение · '+readerPrizes[rank-1].name;
   remember(text);showBubble(text,3200);
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    cat.celebrate(.94);
+    cat.react('Proud',.94);
     spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()),5);
   }
   return true;
@@ -1741,7 +1757,7 @@ function welcomeHome(){
       showBubble('Тебе посылка! 📬',3400);
       pointOut('postButton',places.details.letterBox.getWorldPosition(new THREE.Vector3()));
       rememberParcels();
-      if(!reduced.matches){cat.faceYaw(.68);cat.celebrate(.72)}
+      if(!reduced.matches){cat.faceYaw(.68);cat.react('Curious',.72)}
       return;
     }
     if(celebrateReading()||celebrateLetters())return;
@@ -1750,10 +1766,10 @@ function welcomeHome(){
   showBubble(hug||welcome.far||welcome.stroked?welcome.hello:welcome.recall||welcome.hello,hug?1500:3200);
   if(!reduced.matches){
     if(welcome.familiar){
-      cat.celebrate(.65);
+      cat.react(hug||welcome.pose==='cuddle'?'Hug':welcome.pose==='read'?'Curious':'Hello',.65);
       spawnHearts(cat.getHeadWorldPosition(new THREE.Vector3()),4);
       if(welcome.pose==='cuddle')atlas?.magic.love();
-    }else cat.celebrate(.57);
+    }else cat.react('Hello',.57);
   }
 }
 function companion(dt,t){
@@ -1869,7 +1885,7 @@ async function catchFly(manual=true){
   const arrived=await cat.moveTo(x,z,{speed:3.7,faceYaw:.58});
   catching=false;
   if(!arrived||!outdoors)return;
-  cat.celebrate(1.34);
+  cat.react('Jump',1.34);
   spawnSparkles(yard.butterfly.position,12);
   audio.chime(false);
   yard.next();
@@ -2066,7 +2082,7 @@ async function playground(id){
 }
 function openParcel(items){
   parcel(items,()=>{
-    markInteracted();cat.celebrate(1.3);audio.chime(true);
+    markInteracted();cat.react('Surprise',1.3);audio.chime(true);
     spawnStars(cat.getHeadWorldPosition(new THREE.Vector3()),15);
     remember('Подарок · '+items.map(item=>item[2]).join(', '));
   },()=>wardrobe());
@@ -2075,7 +2091,12 @@ function homeSetup(){
   places=buildPlaces(room,yard);
   window.addEventListener('pointerdown',stopWelcome,true);
   window.addEventListener('keydown',stopWelcome,true);
-  reduced.addEventListener?.('change',()=>{if(reduced.matches&&steps.length&&cat._move?.autonomous)cat.cancelWalk()});
+  reduced.addEventListener?.('change',()=>{
+    if(!reduced.matches)return;
+    world.endTrick(true);
+    if(cat.habit==='Jump'||cat.habit==='Catch')cat.habit=null;
+    if(steps.length&&cat._move?.autonomous)cat.cancelWalk();
+  });
   byId('doors').onclick=roomMenu;byId('doIt').onclick=activity;
   canvas.addEventListener('pointermove',e=>{
     if(e.buttons||e.pointerType==='touch')return;
@@ -2350,6 +2371,7 @@ function frame(dt, time) {
   }
   if(!roomVisible||steps.length)cat.idleTime=0;
   cat.update(dt);
+  if(!cat.habit)world.endTrick();
   places.tick(dt,time,cat,outdoors);
   walk?.update(dt,time);
   if(!sleepClose&&!mail?.active&&!atlas?.occupied)world.trackKitten(cat.group.position,dt);

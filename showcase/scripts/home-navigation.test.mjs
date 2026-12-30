@@ -45,7 +45,8 @@ test('Секрет на главной работает без движения.
     assert.equal(seasonFor(11)[0],'❄');
     assert.equal(seasonFor(0,'autumn')[0],'🍁');
     assert.equal(new Set([2,5,8,11].map(m=>seasonFor(m)[0])).size,4);
-    assert.equal(document.querySelectorAll('.pet-pupil').length,4);
+    assert.equal(document.querySelectorAll('.pet-face .pet-film').length,1);
+    assert.equal($('.pet-film').getAttribute('aria-hidden'),'true');
     const peek=$('.pet-peek');
     peek.click();peek.click();peek.click();
     assert($('.peek-hare'));assert(!$('.peek-flake'));
