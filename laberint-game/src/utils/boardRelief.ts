@@ -46,6 +46,8 @@ export function boardRelief(scene: Landscape, walls: readonly WallSegment[], row
   const flecks: string[] = [];
   const facets: string[] = [];
   const posts: string[] = [];
+  const foliage: string[] = [];
+  const bevel: string[] = [];
   const connections = new Uint8Array((columns + 1) * (rows + 1));
   const connect = (x: number, y: number) => {
     const index = y * (columns + 1) + x;
@@ -66,6 +68,11 @@ export function boardRelief(scene: Landscape, walls: readonly WallSegment[], row
       const y = y1 + (vertical ? j : delta);
       const at = (u: number, v: number) => anchor(x + (vertical ? v : u), y + (vertical ? u : v));
       const salt = x1 + y1 * 5 + j + Number(vertical);
+      // Верхняя грань ловит свет со стороны левого верхнего угла.
+      // Стыки остаются гладкими, а просвет в коридоре не сужается.
+      if (!outer && !light && !hedge) {
+        bevel.push(at(.095, -.065) + (vertical ? 'v.81' : 'h.81'));
+      }
       // На торцах камня, льда и леденцов продолжается рисунок верхней
       // грани. Материал виден и вдоль вертикальных стенок.
       if (!light && !outer && !hedge) {
@@ -78,6 +85,17 @@ export function boardRelief(scene: Landscape, walls: readonly WallSegment[], row
             + (vertical ? 'l.176.127v.102l-.176-.127Z' : 'l.127-.172h.1l-.127.172Z'));
         }
       } else if (hedge) {
+        // Общий силуэт стриженой изгороди. Сдвиг вдоль стены разбивает
+        // повторяемость листьев, не меняя расположение торцов и поворотов.
+        if (!outer) {
+          for (let k = 0; k < (light ? 2 : 3); k++) {
+            const phase = (salt * 7 + k * 3) % 5;
+            const u = (k + .5) / (light ? 2 : 3) + (phase - 2) * .014;
+            foliage.push(at(u, (phase - 2) * .014) + (phase % 2
+              ? 'm-.15.014q-.024-.11.078-.115q.058-.084.123-.012q.134.005.087.139q-.029.133-.151.084q-.118.038-.137-.096Z'
+              : 'm-.122.024q-.044-.108.063-.122q.081-.101.147.019q.102.085-.002.155q-.055.111-.142.037q-.059-.01-.066-.089Z'));
+          }
+        }
         for (const step of light ? [.28, .72] : [.22, .52, .81]) {
           const flip = (salt + Math.round(step * 10)) % 2;
           rim.push(at(step, outer ? .012 : -.008) + (flip ? 'q-.15-.02-.1-.105q.12-.02.1.105Z' : 'q.12-.01.112-.1q-.115-.025-.112.1Z'));
@@ -125,5 +143,6 @@ export function boardRelief(scene: Landscape, walls: readonly WallSegment[], row
   return {
     flecks: flecks.join(' '), rim: rim.join(' '), inlay: inlay.join(' '), floor: floor.join(' '),
     posts: posts.join(' '), facets: facets.join(' '), stamps: stamps.join(' '),
+    foliage: foliage.join(' '), bevel: bevel.join(' '),
   };
 }

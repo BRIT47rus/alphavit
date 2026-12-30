@@ -58,7 +58,7 @@ function MazeBoardArt({
       </Defs>
 
       <Rect width={columns} height={size} rx={radius} fill={paper} />
-      <Path d={pattern.floor} fill={orbit ? face : t.surface} opacity={orbit ? .066 : .24} />
+      <Path d={pattern.floor} fill={orbit ? face : t.surface} opacity={orbit ? .066 : hedge ? .14 : .22} />
       {!light && <Rect width={columns} height={size} rx={radius} fill={`url(#${id}Sky)`} />}
       {sunny && !light && (
         <Path transform={`scale(${columns} ${size})`} fill={t.surface} opacity={.13}
@@ -70,22 +70,30 @@ function MazeBoardArt({
       {/* Свет слева сверху. Каждый слой повторяет реальный контур стен,
           смещение в долях клетки одинаково на телефоне и на компьютере. */}
       <G fill="none" strokeLinecap="round" strokeLinejoin="round">
-        {!light && rail(shade, .35, .074, .146, night ? .33 : .53)}
-        {rail(orbit ? shade : edge, .257, .056, .114, orbit ? .9 : .19)}
-        {rail(edge, .222, .032, .069)}
-        {rail(base, .217, .011, .018)}
+        {!light && rail(shade, .402, .084, .161, night ? .22 : .39)}
+        {!light && rail(orbit ? shade : edge, .316, .076, .152, orbit ? .65 : .11)}
+        {rail(orbit ? shade : edge, .26, .053, .121, orbit ? .9 : .23)}
+        {rail(edge, .226, .03, .088)}
+        {rail(base, .22, .014, .029)}
       </G>
       {!!pattern.facets && <Path d={pattern.facets} fill={face} opacity={.34} />}
+      {!!pattern.foliage && <Path d={pattern.foliage} fill={base} transform="translate(.014 .026)" />}
       <G fill="none" strokeLinecap="round" strokeLinejoin="round">
         {rail(shine, .19, -.022, -.059)}
         {rail(`url(#${id})`, .178, -.006, -.046)}
       </G>
       <G transform="translate(-.006 -.046)">
+        {!!pattern.foliage && <>
+          <Path d={pattern.foliage} fill={`url(#${id})`} stroke={face} strokeWidth={.012} />
+          {!light && <Path d={pattern.foliage} fill={face} opacity={.54} transform="translate(-.017 -.022)" />}
+        </>}
+        {!!pattern.bevel && <Path d={pattern.bevel} stroke={shine} strokeWidth={.026} strokeLinecap="round" opacity={.8} />}
         {!!pattern.rim && <Path d={pattern.rim} fill={landscape === 'castle' ? edge : shine}
           opacity={hedge ? .68 : orbit ? .94 : .8} />}
         {!!pattern.posts && <>
-          {!light && <Path d={pattern.posts} fill={edge} transform="translate(.026 .056)" />}
-          <Path d={pattern.posts} fill={face} stroke={base} strokeWidth={.021} />
+          {!light && <Path d={pattern.posts} fill={edge} transform="translate(.029 .093)" />}
+          <Path d={pattern.posts} fill={base} transform="translate(.011 .038)" />
+          <Path d={pattern.posts} fill={face} stroke={shine} strokeWidth={.014} />
         </>}
         {!!pattern.inlay && <Path d={pattern.inlay} fill={jewel} opacity={.94} />}
       </G>

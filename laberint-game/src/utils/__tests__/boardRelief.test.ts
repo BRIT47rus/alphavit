@@ -12,6 +12,10 @@ describe('Рельеф стен', () => {
     expect(opened.posts).toBe('');
     expect(opened.rim).toBe('');
     expect(opened.facets).toBe('');
+    expect(closed.bevel).toBeTruthy();
+    expect(opened.bevel).toBe('');
+    expect(boardRelief('forest', [wall], 8, 5, [], false).foliage).toBeTruthy();
+    expect(boardRelief('forest', [], 8, 5, [], false).foliage).toBe('');
     expect(opened.inlay).toBe('');
     expect(opened.floor).toBe(closed.floor);
   });
@@ -30,6 +34,8 @@ describe('Рельеф стен', () => {
       expect(low.floor).toEqual(full.floor);
       expect(low.flecks).toBe('');
       expect(low.facets).toBe('');
+      expect(low.bevel).toBe('');
+      expect(!!full.foliage).toBe(scene === 'meadow' || scene === 'forest');
       expect(Object.values(full).join('')).not.toMatch(/NaN|Infinity|undefined/);
     }
   });
