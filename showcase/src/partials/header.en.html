@@ -23,7 +23,7 @@
     </button>
     </nav>
     <!--LANG_SWITCH-->
-    <form class="site-search" role="search" action="/poisk/">
+    <form class="site-search" role="search" data-suggest="/js/search.js" action="/poisk/">
       <label class="visually-hidden" for="site-search-q">Search the site</label>
       <input id="site-search-q" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Search">
       <button type="submit" aria-label="Search"><!--ICON:search--></button>
@@ -39,7 +39,7 @@
     <button class="mobile-menu__close" type="button" aria-label="Close menu">✕</button>
   </div>
   <nav aria-label="Mobile navigation">
-    <form class="site-search" role="search" action="/poisk/">
+    <form class="site-search" role="search" data-suggest="/js/search.js" action="/poisk/">
       <label class="visually-hidden" for="site-search-m">Search the site</label>
       <input id="site-search-m" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Search">
       <button type="submit" aria-label="Search"><!--ICON:search--></button>

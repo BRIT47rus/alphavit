@@ -71,7 +71,7 @@
       <div class="page-panel hero-panel hero-panel--art">
         <div class="hero-panel__body">
         <h1>Поиск по сайту</h1>
-        <p class="lead">Ищите по букве, игре или названию сказки.</p>
+        <p class="lead">Введите букву, название игры, сказки или листа для печати.</p>
         <form class="search-form" data-search-form role="search" action="/poisk/">
           <label class="visually-hidden" for="q">Поиск по сайту</label>
           <input id="q" type="search" name="q" data-search-input placeholder="Буква А, Сад слов…" maxlength="80" autocomplete="off">
@@ -97,6 +97,14 @@
           alt="Котёнок с лупой рассматривает карточки" loading="lazy" decoding="async">
       </div>
 
+      <div class="search-filters" data-search-filters role="group" aria-label="Где искать" hidden>
+        <button type="button" data-kind="" aria-pressed="true">Всё</button>
+        <button type="button" data-kind="games" aria-pressed="false"><!--ICON:games-->Игры</button>
+        <button type="button" data-kind="tales" aria-pressed="false"><!--ICON:book-->Сказки</button>
+        <button type="button" data-kind="letters" aria-pressed="false">А–Я Буквы</button>
+        <button type="button" data-kind="print" aria-pressed="false"><!--ICON:print-->Печать</button>
+      </div>
+      <button class="search-correction" type="button" data-correction hidden></button>
       <p class="search-status" role="status" aria-live="polite" data-search-count hidden></p>
       <ul class="search-results" data-search-results></ul>
 

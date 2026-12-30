@@ -18,6 +18,17 @@
     else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
   }
 
+  // На обычной странице подсказки загружаются только после начала ввода.
+  function suggest(e) {
+    var form = e.target.form;
+    if (!form || !form.dataset.suggest || !e.target.value.trim()) return;
+    doc.removeEventListener('input', suggest);
+    var script = doc.createElement('script');
+    script.src = form.dataset.suggest;
+    doc.head.appendChild(script);
+  }
+  if (!doc.querySelector('[data-search-form]')) doc.addEventListener('input', suggest);
+
   /* Бургер */
   var burger = doc.querySelector('.burger');
   var menu = doc.getElementById('mobile-menu');

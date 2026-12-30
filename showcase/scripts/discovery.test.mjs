@@ -72,3 +72,41 @@ test('Детский режим позволяет вернуться из пу�
     }
   }finally{hooks.deregister();window.close()}
 });
+
+test('Подсказки исправляют опечатку, сохраняют введённый текст и открывают нужный раздел',()=>{
+  const {window}=new JSDOM('<form class="site-search"><input type="search" id="top"></form>'+source('pages/poisk.html').split('<body>')[1],{url:'https://bukwosha.ru/poisk/?q=варешка',runScripts:'outside-only'});
+  const {document}=window;
+  const find=s=>document.querySelector(s);
+  window.BUKWOSHA_SEARCH={pages:[
+    ['/pechat/trafarety/varezhka/','Варежка со снежинкой','Для печати','Печать','/img/trafarety/varezhka.webp'],
+    ['/skazki/varezhka/','Варежка','Зимняя сказка','Сказки'],
+    ['/skazki/kolobok/','Колобок','Народная сказка','Сказки'],
+    ['/pechat/labirinty/','Лабиринты','Печать','Печать'],
+    ['/bukva/yo/','Буква Ё','Слова','Буквы']
+  ]};
+  window.HTMLElement.prototype.scrollIntoView=()=>{};
+  window.eval(source('scripts/search.js'));
+  assert.equal(find('#q').value,'варешка');
+  assert.match(find('[data-correction]').textContent,/варежка/);
+  find('[data-kind="print"]').click();
+  assert.equal(document.querySelectorAll('.search-results a').length,1);
+  assert.equal(find('.search-results a').pathname,'/pechat/trafarety/varezhka/');
+  find('[data-correction]').click();
+  assert.equal(find('#q').value,'варежка');
+  assert(find('[data-correction]').hidden);
+  find('[data-kind="tales"]').click();
+  assert.equal(find('.search-results a').pathname,'/skazki/varezhka/');
+  const field=find('#top');
+  const key=k=>field.dispatchEvent(new window.KeyboardEvent('keydown',{key:k,cancelable:true,bubbles:true}));
+  field.focus();
+  for (const [q,url] of [['колобк','/skazki/kolobok/'],['коло','/skazki/kolobok/'],['лабирнит','/pechat/labirinty/'],['Ё','/bukva/yo/']]) {
+    field.value=q;
+    key('ArrowDown');
+    assert.equal(find('[aria-selected="true"]').pathname,url);
+    assert.equal(field.getAttribute('aria-activedescendant'),find('[aria-selected="true"]').id);
+    key('Escape');
+    assert.equal(field.getAttribute('aria-expanded'),'false');
+    assert.equal(field.value,q);
+  }
+  window.close();
+});

@@ -26,7 +26,7 @@
     </button>
     </nav>
     <!--LANG_SWITCH-->
-    <form class="site-search" role="search" action="/poisk/">
+    <form class="site-search" role="search" data-suggest="/js/search.js" action="/poisk/">
       <label class="visually-hidden" for="site-search-q">Поиск по сайту</label>
       <input id="site-search-q" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск">
       <button type="submit" aria-label="Найти"><!--ICON:search--></button>
@@ -42,7 +42,7 @@
     <button class="mobile-menu__close" type="button" aria-label="Закрыть меню">✕</button>
   </div>
   <nav aria-label="Мобильная навигация">
-    <form class="site-search" role="search" action="/poisk/">
+    <form class="site-search" role="search" data-suggest="/js/search.js" action="/poisk/">
       <label class="visually-hidden" for="site-search-m">Поиск по сайту</label>
       <input id="site-search-m" type="search" name="q" maxlength="80" autocomplete="off" placeholder="Поиск по сайту">
       <button type="submit" aria-label="Найти"><!--ICON:search--></button>
