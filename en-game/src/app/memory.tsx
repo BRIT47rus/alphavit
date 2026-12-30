@@ -4,7 +4,6 @@ import BackButton from '../components/BackButton';
 import MusicButton from '../components/MusicButton';
 import ScreenBackground from '../components/ScreenBackground';
 import Confetti from '../components/study/Confetti';
-import CelebrateIcon from '../components/CelebrateIcon';
 import CardView from '../components/memory/CardView';
 import Mascot, { type MascotPose } from '../components/Mascot';
 import RsyPlaceholder from '../components/ads/RsyPlaceholder';
@@ -60,9 +59,12 @@ export default function MemoryScreen() {
   const [allDone, setAllDone] = useState(false);
   const [bannerItem, setBannerItem] = useState<PoolEntry | null>(null);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
-  // Маскот (R4, 2026-11-16): idle в покое, happy на найденной паре,
-  // win на полной победе (модалка); sad/hint в «Мемори» не используются
-  const [mascotPose, setMascotPose] = useState<MascotPose>('idle');
+  // Поза следует за текущим ходом. При новой раздаче сразу виден спокойный котёнок.
+  const mascotPose: MascotPose = bannerItem ? 'happy'
+    : wrongIds.length ? 'sad'
+    : flipped.length ? 'thinking'
+    : matchedPairs.size === UNIQUE_PAIRS - 1 ? 'hint'
+    : 'idle';
 
   const bannerOpacity = useRef(new Animated.Value(0)).current;
   const bannerScale = useRef(new Animated.Value(0.6)).current;
@@ -142,8 +144,12 @@ export default function MemoryScreen() {
   const cardRadius = Math.round(cardSize * 0.2);
 
   const bannerValueSize = r.s(isPhone ? 34 : r.isTablet ? 80 : 60);
-  // Маскот снизу-справа (R4): размер по образцу zaitsev-cubes
-  const mascotSize = r.s(isPhone ? 40 : 56);
+  // Крупный портрет помещается под сеткой в портрете или сбоку в альбоме.
+  // Учитываем отступ от баннера и пружинку при правильном ответе.
+  const spaceBelow = (availH - (cardSize + gap) * ROWS) / 2 - r.s(rsyShown ? 16 : 8);
+  const spaceBeside = (availW - (cardSize + gap) * COLS) / 2;
+  const portraitRoom = Math.floor(Math.max(spaceBelow, spaceBeside) * 0.9);
+  const mascotSize = Math.max(r.s(isPhone ? 40 : 56), Math.min(r.s(86), portraitRoom));
   const bannerWordSize = r.s(isPhone ? 16 : r.isTablet ? 32 : 24);
   const bannerPadding = r.s(r.isSmall ? 20 : r.isTablet ? 36 : 28);
   const bannerRadius = r.s(r.isSmall ? 18 : 24);
@@ -294,7 +300,6 @@ export default function MemoryScreen() {
       movesRef.current = 0;
       matchedCountRef.current = 0;
       setAllDone(false);
-      setMascotPose('idle');
       setBannerItem(null);
       setWrongIds([]);
       checkingRef.current = false;
@@ -409,8 +414,6 @@ export default function MemoryScreen() {
 
           schedule(() => {
             playSfx('correct');
-            // Маскот радуется найденной паре (R4), до конца баннера
-            setMascotPose('happy');
             // Звезда следом, с задержкой 200 мс (задача 4.2)
             schedule(() => playSfx('star'), 200);
 
@@ -425,7 +428,6 @@ export default function MemoryScreen() {
 
             showMatchBanner(item, () => {
               checkingRef.current = false;
-              setMascotPose('idle');
 
               if (nextCount === UNIQUE_PAIRS) {
                 // ПОЛНАЯ ПОБЕДА (задача 3): +1 ⭐ (ребаланс 2026-11-13, было +2),
@@ -697,20 +699,15 @@ export default function MemoryScreen() {
         {/* Конфетти при полной победе (4.5) - переиспользуем study-компонент */}
         {allDone && <Confetti trigger={confettiTrigger} reduceMotion={reduceMotion} />}
 
-        {/* Маскот снизу-справа (R4, 2026-11-16): idle в покое, happy на паре,
-            win на полной победе. pointerEvents="none" - тапы проходят мимо.
-            На портрете с полосой РСЯ маскот поднят выше bannerArea, чтобы
-            не перекрывать заглушку */}
-        <View
-          pointerEvents="none"
-          style={[styles.mascot, { right: paddingH, bottom: rsyShown ? rsyAreaH + r.s(16) : r.s(8) }]}
-        >
+        {/* До победы котёнок сидит над полосой РСЯ, затем переходит в карточку. */}
+        {!allDone && (
           <Mascot
-            pose={allDone ? 'win' : mascotPose}
+            style={[styles.mascot, { right: paddingH, bottom: rsyShown ? rsyAreaH + r.s(16) : r.s(8) }]}
+            pose={mascotPose}
             size={mascotSize}
             reduceMotion={reduceMotion}
           />
-        </View>
+        )}
 
         {/* Победный экран: пружинная модалка с ходами и наградой (5.9) */}
         {allDone && !bannerItem && (
@@ -730,13 +727,11 @@ export default function MemoryScreen() {
                 },
               ]}
             >
-              {/* Победная картинка вместо эмодзи (часть G); эмодзи-фолбэк */}
               <View style={{ marginBottom: r.s(4) }}>
-                <CelebrateIcon
-                  kind="popper"
+                <Mascot
+                  pose="win"
                   size={r.s(r.isSmall ? 52 : 64)}
                   reduceMotion={reduceMotion}
-                  animate="pop"
                 />
               </View>
               <Text

@@ -1,123 +1,78 @@
-/**
- * Mascot - рыжий котёнок-маскот, который живёт в углу экрана и реагирует на действия.
- * На нативных платформах - Rive (RiveMascot, mascot.riv); на вебе и при ошибке загрузки - эмодзи.
- *
- * Позы:
- *   idle     - 🐱  просто смотрит
- *   happy    - 😸  радуется (правильный ответ)
- *   sad      - 😿  грустит (ошибка)
- *   hint     - 🙀  удивлён (подсказка)
- *   win      - 😻  в восторге (серия 5+)
- *   thinking - 🤔  задумался (ребёнок долго бездействует)
- *
- * Анимации через Reanimated:
- *   - пружинка scale при смене позы (1 → 1.15 → 1)
- *   - покачивание вверх-вниз в idle (через withRepeat)
- * При reduceMotion - статичный, без анимации.
- */
-import React, { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
+/** Портреты из одной сцены Буквоши V5. Маскот пропускает нажатия к игре. */
+import { Image } from 'expo-image';
+import React, { useEffect } from 'react';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Reanimated, {
-  useSharedValue,
+  cancelAnimation,
   useAnimatedStyle,
-  withSpring,
-  withTiming,
+  useSharedValue,
   withRepeat,
   withSequence,
-  cancelAnimation,
+  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 
-export type MascotPose = 'idle' | 'happy' | 'sad' | 'hint' | 'win' | 'thinking';
-
-const POSE_EMOJI: Record<MascotPose, string> = {
-  idle: '🐱',
-  happy: '😸',
-  sad: '😿',
-  hint: '🙀',
-  win: '😻',
-  thinking: '🤔',
+const poses = {
+  idle: { source: require('../../assets/images/mascot/v5-idle.webp'), label: 'Котёнок Буквоша' },
+  happy: { source: require('../../assets/images/mascot/v5-happy.webp'), label: 'Буквоша радуется' },
+  sad: { source: require('../../assets/images/mascot/v5-sad.webp'), label: 'Буквоша предлагает попробовать ещё раз' },
+  hint: { source: require('../../assets/images/mascot/v5-hint.webp'), label: 'Буквоша подсказывает' },
+  win: { source: require('../../assets/images/mascot/v5-win.webp'), label: 'Буквоша поздравляет с победой' },
+  thinking: { source: require('../../assets/images/mascot/v5-thinking.webp'), label: 'Буквоша задумался' },
 };
+
+export type MascotPose = keyof typeof poses;
 
 type Props = {
   pose: MascotPose;
   size: number;
   reduceMotion: boolean;
-  /** Опциональная подпись-подсказка рядом (для родителей/обучения) */
-  style?: object;
+  style?: StyleProp<ViewStyle>;
 };
 
-// Rive - только вне веба: react-native-nitro-modules на вебе не работает.
-const RiveMascot: typeof import('./RiveMascot').default | null =
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- на вебе модуль не грузится вовсе
-  Platform.OS === 'web' ? null : require('./RiveMascot').default;
+export default function Mascot({ pose, size, reduceMotion, style }: Props) {
+  const scale = useSharedValue(1);
+  const lift = useSharedValue(0);
+  const { source, label } = poses[pose];
 
-function MascotEmoji({ pose, size, reduceMotion, style }: Props) {
-  // Пружинка при смене позы: scale 1 → 1.15 → 1
-  const poseScale = useSharedValue(1);
-  // Покачивание вверх-вниз в idle (через withRepeat)
-  const idleY = useSharedValue(0);
-
-  // При смене позы - пружинка
   useEffect(() => {
-    if (reduceMotion) {
-      poseScale.value = 1;
-      return;
-    }
-    poseScale.value = withSequence(
-      withSpring(1.15, { damping: 6, stiffness: 200 }),
-      withSpring(1, { damping: 8, stiffness: 120 }),
-    );
-  }, [pose, reduceMotion, poseScale]);
+    scale.value = 1;
+    lift.value = 0;
+    if (reduceMotion) return;
 
-  // Покачивание в idle - бесконечный цикл вверх-вниз
-  useEffect(() => {
-    if (reduceMotion || pose !== 'idle') {
-      cancelAnimation(idleY);
-      idleY.value = 0;
-      return;
+    if (pose === 'idle') {
+      lift.value = withRepeat(withTiming(-size * 0.035, { duration: 1400 }), -1, true);
+    } else if (pose === 'happy' || pose === 'win') {
+      scale.value = withSequence(
+        withSpring(pose === 'win' ? 1.12 : 1.07, { damping: 11, stiffness: 190 }),
+        withSpring(1, { damping: 12, stiffness: 140 }),
+      );
     }
-    idleY.value = withRepeat(
-      withTiming(-size * 0.08, { duration: 900 }),
-      -1, // бесконечно
-      true, // yoyo - туда-обратно
-    );
-  }, [pose, reduceMotion, idleY, size]);
+    return () => {
+      cancelAnimation(scale);
+      cancelAnimation(lift);
+    };
+  }, [pose, size, reduceMotion, scale, lift]);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: poseScale.value }, { translateY: idleY.value }],
+    transform: [{ scale: scale.value }, { translateY: lift.value }],
   }));
 
   return (
     <Reanimated.View
-      style={[styles.container, { width: size, height: size }, animatedStyle, style]}
+      style={[{ width: size, height: size }, !reduceMotion && animatedStyle, style]}
       pointerEvents="none"
+      accessible
       accessibilityRole="image"
-      accessibilityLabel="Котёнок-помощник"
+      accessibilityLabel={label}
     >
-      <Text style={{ fontSize: size * 0.78, lineHeight: size * 0.88 }}>
-        {POSE_EMOJI[pose]}
-      </Text>
+      <Image
+        source={source}
+        style={StyleSheet.absoluteFill}
+        contentFit="contain"
+        transition={reduceMotion ? 0 : 80}
+        accessible={false}
+      />
     </Reanimated.View>
   );
 }
-
-export default function Mascot(props: Props) {
-  const [riveStatus, setRiveStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const showRive = RiveMascot !== null && riveStatus === 'ready';
-
-  return (
-    <>
-      {!showRive && <MascotEmoji {...props} />}
-      {RiveMascot && riveStatus !== 'failed' && (
-        <RiveMascot pose={props.pose} size={props.size} onStatus={setRiveStatus} />
-      )}
-    </>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-});
