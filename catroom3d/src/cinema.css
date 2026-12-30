@@ -1,0 +1,82 @@
+/* The theatre player is mounted only while this TV is being watched. */
+#album .tv-ticket {
+  display:flex;
+  gap:10px;
+  padding:12px;
+  width:calc(100% - 6px);
+  margin:6px 3px 12px;
+  background:linear-gradient(110deg,#46366e,#225b80);
+  box-shadow:inset 0 -3px 0 #322056;
+  color:var(--paper);
+  font-weight:900;
+}
+#homeCinema {
+  margin:auto;
+  width:min(94vw,740px,calc((96dvh - 244px)*1.6));
+  min-width:min(94vw,320px);
+  max-width:calc(100vw - 12px);
+  max-height:96dvh;
+  border:3px solid white;
+  border-radius:26px;
+  padding:14px;
+  background:var(--paper);
+  color:var(--ink);
+  overflow:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  font:800 16px/1.35 var(--font);
+}
+#homeCinema::backdrop {background:#151238ba}
+#homeCinema header {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
+#homeCinema h2 {margin:0;font:900 clamp(19px,4vw,25px)/1.16 var(--font)}
+#homeCinema p {margin:4px 0 0;font-size:15px}
+#homeCinema button,#homeCinema a {
+  font:900 1em var(--font);display:flex;align-items:center;justify-content:center;
+  text-decoration:none;cursor:pointer;color:inherit;background:#e8e4fa;
+  border:0;border-radius:16px;min-width:44px;min-height:44px;touch-action:manipulation;
+}
+#homeCinema button {font-size:26px}
+#homeCinema [hidden] {display:none}
+#homeCinema footer {display:flex;gap:8px;align-items:stretch;margin-top:12px}
+#homeCinema footer a {flex:1;background:#ffe8b7;padding:6px}
+#homeCinema footer a+a {background:#d4f4e8;color:#17594d}
+#homeCinema .tv-set {
+  background:#263457;
+  border:solid 6px #efa53c;
+  box-shadow:0 3px 0 #bd6c39;
+  position:relative;
+  border-radius:22px;
+  overflow:hidden;
+}
+#homeCinema .tv-set iframe {display:block;width:100%;border:none;height:calc(min(58.75vw,462.5px,96dvh - 244px) + 62px);min-height:255px}
+#homeCinema .tv-set a {
+  color:var(--paper);
+  display:flex;
+  flex-direction:column;
+  min-height:154px;
+  background:
+    radial-gradient(ellipse at 20% 27%,#fff7b2 2px,transparent 3px),
+    radial-gradient(ellipse at 78% 39%,#d1ebfa 3px,transparent 4px),
+    radial-gradient(ellipse at 66% 13%,#fff7b2 2px,transparent 3px),
+    linear-gradient(#382f65,#326c87);
+  padding:10px;
+}
+#homeCinema .tv-set img {width:min(185px,42vw,29dvh);height:auto;aspect-ratio:1;object-fit:contain;display:block}
+#homeCinema .tv-set span {display:flex;min-height:44px;align-items:center;padding:6px 18px;font-size:17px;border-radius:18px;background:#ffe399;color:#563c30}
+#homeCinema :focus-visible,#album .tv-ticket:focus-visible {outline:3px solid var(--teal);outline-offset:2px}
+#homeCinema .tv-set a:focus-visible {outline-color:white;outline-offset:-4px}
+@media (max-width:380px) {
+  #homeCinema {font-size:14px;padding:10px}
+  #homeCinema footer a {padding:4px}
+}
+@media (max-height:520px) and (orientation:landscape) {
+  #homeCinema[open] {width:min(900px,96vw);display:grid;grid-template-columns:1fr clamp(150px,30vw,245px);grid-template-rows:auto 1fr;gap:6px 10px;padding:8px}
+  #homeCinema header {flex-direction:column-reverse;margin:0;gap:4px}
+  #homeCinema header form {align-self:flex-end}
+  #homeCinema h2 {font-size:18px}
+  #homeCinema p {font-size:13px}
+  #homeCinema .tv-set {grid-row:1/3;align-self:center}
+  #homeCinema .tv-set iframe {height:min(84dvh,430px);min-height:152px}
+  #homeCinema .tv-set img {width:35dvh}
+  #homeCinema footer {flex-direction:column;align-self:end;margin-top:0;font-size:14px}
+}

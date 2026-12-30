@@ -1,4 +1,5 @@
 import {makeWalk} from './walk.js';
+import {homeCinema} from './cinema.js';
 import {readingPet,prizeIcon,readerPrizes,readingKey,readingRank} from './reader-pet.js';
 import {meet,greeting} from './pet-memory.js';
 import {welcomeSteps,takeStep,curtainGone} from './arrival.js';
@@ -1258,6 +1259,7 @@ function runAction(kind){
     cat.moveTo(.31,-.64,{speed:2.33,faceYaw:2.89});showBubble('Чик-чирик!');
   }
   else if(kind==='door')roomMenu();
+  else if(kind==='cinema')cinema.show();
   else if(kind==='activity')activity();
   else if(['swing','slide','sand','plant'].includes(kind))playground(kind);
   else if(kind==='water')waterGarden();
@@ -1760,7 +1762,7 @@ function welcomeHome(){
       if(!reduced.matches){cat.faceYaw(.68);cat.react('Curious',.72)}
       return;
     }
-    if(celebrateReading()||celebrateLetters())return;
+    if(cinema.premiere()||celebrateReading()||celebrateLetters())return;
   }
   const hug=action==='hug';
   showBubble(hug||welcome.far||welcome.stroked?welcome.hello:welcome.recall||welcome.hello,hug?1500:3200);
@@ -1992,6 +1994,7 @@ function showAlbum(type){
     const lesson=add(plan.active?'Продолжить занятие':'Читать вместе',()=>location.assign('/skazki/moya-kniga/'));
     perks.append(document.createElement('br'),lesson);
     body.append(speech,corner);
+    cinema.button(body,dialog);
     body.append(gardenCorner({
       onFlower:()=>{syncGarden();pet.react('cuddle');speech.textContent='Как уютно у окна!'},
       weather:()=>{dialog.close();wardrobe('weather')},
@@ -2031,13 +2034,14 @@ function showAlbum(type){
   nav('Карта мира','/#world');
   if(!dialog.open)dialog.showModal();
 }
-let mail,atlas,walk;
+let mail,atlas,walk,cinema;
 let places,area='hall',habitClock=0,habitIndex=0;
 function roomMenu(){
   if(busy||catching)return;
   const dialog=byId('album'),body=byId('albumContent');
   body.replaceChildren();
   const title=document.createElement('h2');title.textContent='Куда пойдём?';body.append(title);
+  cinema.button(body,dialog);
   for(const [key,text] of [['map','🗺 Карта'],['sets','🛋 Обустроить']]){
     const b=document.createElement('button');b.textContent=text;
     b.onclick=()=>{dialog.close();atlas.open(key)};body.append(b)
@@ -2089,6 +2093,25 @@ function openParcel(items){
 }
 function homeSetup(){
   places=buildPlaces(room,yard);
+  cinema=homeCinema({
+    screen:places.screen,
+    muted:()=>!state.soundOn,
+    ready:()=>!busy&&!catching&&!mail?.active&&!atlas?.occupied&&!document.querySelector('dialog[open]'),
+    invite:()=>{
+      showBubble('Премьера! Нажми на телевизор 📺',3500);
+      pointOut('doors',places.tv.getWorldPosition(new THREE.Vector3()));
+      if(!reduced.matches)cat.celebrate(.74);
+    },
+    openRoom:()=>{
+      stopWelcome();hideBubble();stopToyPlay();
+      world.setPaused(true);
+      audio.setEnabled(false);
+    },
+    closeRoom:()=>{
+      world.setPaused(panel().open);
+      audio.setEnabled(state.soundOn);
+    }
+  });
   window.addEventListener('pointerdown',stopWelcome,true);
   window.addEventListener('keydown',stopWelcome,true);
   reduced.addEventListener?.('change',()=>{
@@ -2249,7 +2272,7 @@ function updateWorlds(dt,t){
 
 function wireHud() {
   initWorlds();
-  panel().addEventListener('close', () => world.setPaused(panel().open));
+  panel().addEventListener('close', () => world.setPaused(panel().open||byId('homeCinema').open));
   starsPill.onclick = () => {
     wardrobe();
   };
@@ -2321,6 +2344,7 @@ function hideLoader() {
   curtainGone(loaderEl).then(()=>{roomVisible=true});
   const q=new URLSearchParams(location.search);
   if(q.has('mail')&&mail)mail.open(q.get('mail'));
+  else if(q.get('cinema')==='1')cinema.show();
   else atlas?.boot(q);
 }
 
@@ -2399,6 +2423,10 @@ function showBootError(error) {
   const dots = loaderEl.querySelector('.loader__dots');
   if (dots) dots.style.display = 'none';
   loaderEl.classList.add('garden-fallback');
+  const films=document.createElement('button');
+  films.textContent='📺 Кинотеатр без 3D';
+  films.onclick=()=>location.assign('/teatr/?cinema=1');
+  loaderEl.append(films);
   loaderEl.append(readingPet('wave'),gardenCorner());
   const retry=document.createElement('button');
   retry.textContent='Повторить запуск 3D';retry.onclick=()=>location.reload();loaderEl.append(retry);

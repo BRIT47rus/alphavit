@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="./src/mail.css">
   <link rel="stylesheet" href="./src/reader-pet.css">
   <link rel="stylesheet" href="./src/playroom.css">
+  <link rel="stylesheet" href="./src/cinema.css">
 </head>
 <body>
   <div id="app" class="app">
@@ -353,5 +354,13 @@
   </script>
   <script id="room-module" type="module" src="./src/main.js"></script>
   <dialog id="album" aria-label="Мир Буквоши"><form method="dialog"><button>Закрыть</button></form><div id="albumContent"></div></dialog>
+  <dialog id="homeCinema" aria-labelledby="cinemaTitle">
+    <header>
+      <div><h2 id="cinemaTitle">Домашний кинотеатр</h2><p></p></div>
+      <form method="dialog"><button aria-label="Закрыть кинотеатр" autofocus>×</button></form>
+    </header>
+    <div class="tv-set"></div>
+    <footer><a href="/teatr/">🎬 В театр</a><a href="/pervaya-kniga/">📖 Моя книга</a></footer>
+  </dialog>
 </body>
 </html>

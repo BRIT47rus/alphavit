@@ -49,6 +49,19 @@ export function buildPlaces(room,yard){
   }
   for(const g of Object.values(areas))g.children.forEach(child=>child.userData.noHit=true);
   for(const g of Object.values(areas))target(g,'activity');
+  // The TV sits below the movable bookshelf when that gift has been unlocked.
+  const tv=target(group(areas.hall,-3.78,.92,2.40),'cinema');
+  tv.name='Cinema';
+  tv.rotation.y=Math.PI/2;
+  const poster=document.createElement('canvas');
+  poster.width=320;poster.height=180;
+  const screen=new T.CanvasTexture(poster);
+  screen.colorSpace=T.SRGBColorSpace;
+  box(tv,wood,0,0,0,1.86,1.1,.20);
+  box(tv,gold,0,0,.095,1.81,1.055,.10);
+  const display=new T.Mesh(new T.PlaneGeometry(1.40,.79),new T.MeshBasicMaterial({map:screen}));
+  display.position.set(-.103,0,.158);tv.add(display);
+  for(const [y,color] of [[.20,red],[-.15,mint]])ball(tv,color,.733,y,.158,.104,.104,.05);
   const kitchen=areas.kitchen;
   for(let i=0;i<3;i++){
     const x=.25+i*1.12;
@@ -171,6 +184,6 @@ export function buildPlaces(room,yard){
   }
   // Keep the sandbox canopy and the slide out of the close-up camera.
   function frameGift(on){sand.visible=slide.visible=!on}
-  return {enter,door,areas,lamp,details,gems,tick,stop,grow,frameGift,get stage(){return stage},get riding(){return !!ride},
+  return {enter,door,areas,lamp,details,gems,tick,stop,grow,frameGift,tv,screen,get stage(){return stage},get riding(){return !!ride},
     targets:[plot,swing,slide,sand,details.bird],start(id){elapsed=0;ride=id;if(id==='sand'){castle.visible=true;write('castle',true)}}};
 }

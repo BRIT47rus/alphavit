@@ -234,8 +234,9 @@ export function createGarden(scene,room){
   const rank=readingRank(read(readingKey));
   if(rank&&!titles.length)target(shelf,'shelf',inside);
   for(let i=0;i<rank;i++){
-    const hook=group(shelf,.24,0,(i-1)*.55);
-    const length=i===1?.49:.35;
+    // Keep the award in reach without covering the TV play button below it.
+    const hook=group(shelf,.11,0,(i-1)*.55);
+    const length=i===1?.23:.17;
     oval(hook,yellow,0,0,0,.065);
     box(hook,wood,0,-length/2,0,.025,length,.025);
     const icon=new T.TextureLoader().load(readingAsset(readerPrizes[i].id));
