@@ -1,6 +1,6 @@
 import {currentProfile,profile,suffix} from '/kot/src/book.js';
 import {adventureKey} from '/kot/src/map-friends.js';
-import {loadLesson,remember,stepsFor,bookmark,lessonKey} from './lesson-plan.js';
+import {loadLesson,remember,stepsFor,bookmark,lessonKey,lessonProgress} from './lesson-plan.js';
 import {practiceKey,suggestion} from './lesson-practice.js';
 
 const $=q=>document.querySelector(q);
@@ -20,19 +20,19 @@ function offerPractice(){
   link.href='/priklyucheniya/'+offer.hash;
   // Отдельная игра не меняет закладку в занятии.
   if(result.hidden)quiz.before(practice);
-  else if(selection.finished)$('[data-lesson-start]').before(practice);
+  else if(lessonProgress(selection).complete)$('[data-lesson-start]').before(practice);
   else $('[data-lesson-start]').after(practice);
 }
 
 function show(data,saved){
   selection=data;
-  const steps=stepsFor(data);
-  const active=data.started&&!data.finished;
-  const index=active?data.step:0;
-  const action=data.finished?'Ещё раз':active?'Продолжить':'Начать';
-  const age=data.age.replace('-','–')+(data.age==='2-3'?' года':' лет');
-  const title=data.finished?'Занятие окончено':active?'Шаг '+(index+1)+' из '+steps.length:'Занятие в '+steps.length+' шага';
-  $('[data-lesson-summary]').textContent=title+' · '+age;
+  const {steps,done,count,complete,resume,index}=lessonProgress(data);
+  const action=resume?'Продолжить':data.finished||complete?'Ещё раз':'Начать';
+  const age=document.createElement('span');
+  age.textContent='· '+data.age.replace('-','–')+(data.age==='2-3'?' года':' лет');
+  const title=complete?'Все шаги выполнены!':data.finished||count?'Выполнено '+count+' из '+steps.length:
+    resume?'Шаг '+(index+1)+' из '+steps.length:'Занятие в '+steps.length+' шага';
+  $('[data-lesson-summary]').replaceChildren(title+' ',age);
   const start=$('[data-lesson-start]');
   start.textContent='▶ '+action+' · '+steps[index].title;
   const wire=(a,i)=>{
@@ -48,14 +48,16 @@ function show(data,saved){
     icon.textContent=step.icon;
     icon.setAttribute('aria-hidden','true');
     label.textContent=(i+1)+'. '+step.title;
-    hint.textContent=step.hint;
-    if(active&&index===i)a.setAttribute('aria-current','step');
+    hint.textContent=done[i]?'✓ Готово · '+step.hint:step.hint;
+    if(done[i])a.dataset.solved='';
+    if(resume&&index===i)a.setAttribute('aria-current','step');
     wire(a,i);
     a.append(icon,label,hint);item.append(a);list.append(item);
   });
-  $('[data-lesson-note]').textContent=saved
-    ? 'Можно открыть любой шаг. Буквоша запомнит, где вы остановились.'
-    : 'В браузере недоступно сохранение. Открывайте шаги по очереди из этой подборки.';
+  $('[data-lesson-note]').textContent=!saved?'В браузере недоступно сохранение. Открывайте шаги по очереди из этой подборки.':
+    complete?'Все задания готовы. Можно начать новый круг.':
+    resume&&count?'Галочкой отмечены готовые задания. Можно вернуться к любому шагу.':
+    'Можно открыть любой шаг. Буквоша запомнит, где вы остановились.';
   panel.hidden=false;
   quiz.hidden=true;
   cancel.hidden=false;

@@ -5,6 +5,7 @@ import {progress,gifts,award,read,write,currentProfile,profile} from '/kot/src/b
 import {adventureKey} from '/kot/src/map-friends.js';
 import {pushaVisit} from './adventure-plan.js';
 import {homeStep} from './home-return.js';
+import {loadLesson,lessonProgress,bookmark} from './lesson-plan.js';
 import {playWithKitten} from './kitten.js';
 const $=q=>document.querySelector(q);
 const games=[
@@ -279,23 +280,23 @@ function mountShowcase(banner){
     const choice=$('[data-start-choice][aria-pressed=true]');
     const step=homeStep({last:read('petLast',''),adventure:read(adventureKey),reader:read('bukwosha_reading_v1'),
       recent:game&&{title:game[1],url:url(id)},level:choice?.dataset.startChoice});
-    const plan=read('bukwosha_lesson',null),lessonLink=$('[data-lesson-link]');
-    const ongoing=plan?.started===true&&!plan.finished&&[2,3].includes(plan.total)&&
-      Number.isInteger(plan.step)&&plan.step>=0&&plan.step<plan.total;
+    const plan=loadLesson(),lessonLink=$('[data-lesson-link]');
+    const {steps,index,resume,complete,count}=lessonProgress(plan);
     if(lessonLink){
       const label=lessonLink.querySelector('span')||lessonLink;
-      label.textContent=ongoing?'Продолжить · шаг '+(plan.step+1)+' из '+plan.total:plan?'Моё занятие':'Подобрать занятие';
+      label.textContent=complete?'Итоги занятия':resume?'Мой план · '+count+' из '+steps.length:plan?'Моё занятие':'Подобрать занятие';
       lessonLink.href=plan?'/podbor/#lesson':'/podbor/';
     }
-    if(ongoing){
-      step.lines=['Занятие','с котёнком','Шаг '+(plan.step+1)+' из '+plan.total+'. Продолжим вместе?','Продолжить','/podbor/#lesson'];
+    if(resume){
+      step.lines=['Занятие','с котёнком','Шаг '+(index+1)+' из '+steps.length+'. '+steps[index].title,'Продолжить','/podbor/#lesson'];
       step.game=false;step.again=true;
     }
     const [top,bottom,hint,label,href]=step.lines;
     first.querySelector('b').textContent=step.again?'С ВОЗВРАЩЕНИЕМ!':'БУКВОША　·　2–7 ЛЕТ';
     first.querySelector('h1').replaceChildren(top,document.createElement('br'),bottom);
     first.querySelector('p').textContent=hint;
-    main.href=href;main.textContent=label;
+    main.onclick=null;main.href=href;main.textContent=label;
+    if(resume)bookmark(main,plan,index,true);
     main.toggleAttribute('data-game-link',!!step.game);
     other.href=gameUrl;other.textContent='▶ Азбука';other.setAttribute('data-game-link','');
     const recent=$('[data-recent]');

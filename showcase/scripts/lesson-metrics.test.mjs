@@ -67,6 +67,16 @@ test('Воронка занятий учитывает только выполн
   sent.length=0;
   pick(0);next();next();solve('story');next();
   assert.deepEqual(goals(),['lesson_start','lesson_step_3']);
+  // После частичного завершения сохранённая сказка не запускается снова.
+  const stale=document.createElement('a');
+  bookmark(stale,loadLesson(),0,true);
+  pick(0);solve('letters');next();solve('ma');solve('ma');next();
+  // Старая кнопка «Продолжить» в другой вкладке не должна сбрасывать готовый круг.
+  stale.onclick({preventDefault(){}});
+  assert.equal(stale.getAttribute('href'),'/podbor/#lesson');
+  assert.deepEqual(goals(),['lesson_start','lesson_step_3','lesson_resume','lesson_step_1','lesson_step_2','lesson_complete']);
+  assert.equal(loadLesson().finished,true);
+  assert.equal(loadLesson().solved,7);
   sent.length=0;
   plan('2-3','some','syl');
   pick(0);solve('mak');pick(0);solve('mak');next();

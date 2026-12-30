@@ -48,6 +48,23 @@ function marks(data){
   return Number.isInteger(data.solved)&&data.solved>=0&&data.solved<(1<<data.total)?data.solved:0;
 }
 
+// Шаг мог быть открыт, но не решён. В старых закладках без solved
+// оставляем выбранный шаг и не приписываем ребёнку предыдущие ответы.
+export function lessonProgress(data){
+  const steps=stepsFor(data);
+  const mask=data?.started?marks(data):0;
+  const done=steps.map((_,i)=>Boolean(mask&(1<<i)));
+  const count=done.filter(Boolean).length;
+  const complete=steps.length>0&&count===steps.length;
+  const resume=!!data?.started&&!complete&&(!data.finished||count>0);
+  // При явном выходе предлагаем первый пропуск. Во время игры
+  // сохраняем выбор ребёнка, затем идём вперёд и при необходимости с начала.
+  const current=resume&&!data.finished?data.step:0;
+  const next=done.findIndex((ok,i)=>!ok&&i>=current);
+  const index=resume?(next<0?done.indexOf(false):next):0;
+  return {steps,done,count,complete,resume,index};
+}
+
 // Засчитываем конкретное задание один раз, даже если его повторили.
 // Переход на соседнюю страницу или кнопка «Закончить» не являются ответом.
 export function solvedTask(kind){
@@ -79,9 +96,19 @@ export function bookmark(link,data,index,fromPicker=false){
     }
     // Заново читаем закладку — за время игры могли появиться новые отметки.
     const saved=loadLesson();
-    const active=saved?.started&&!saved.finished&&saved.age===data.age&&
-      saved.letters===data.letters&&saved.reads===data.reads;
-    const updated={...data,started:true,step:step?index:data.total-1,finished:!step,solved:active?marks(saved):0};
+    if(!saved||saved.age!==data.age||saved.letters!==data.letters||saved.reads!==data.reads){
+      link.href='/podbor/#lesson';
+      return;
+    }
+    // Кнопка «Закончить» возвращает к итогам, а пропущенные задания
+    // остаются доступны. Начать заново можно после полного прохождения.
+    const active=fromPicker?lessonProgress(saved).resume:saved.started&&!saved.finished;
+    if((!fromPicker&&!active)||(fromPicker&&active!==lessonProgress(data).resume)){
+      // Занятие уже завершили или начали заново в другой вкладке.
+      link.href='/podbor/#lesson';
+      return;
+    }
+    const updated={...saved,started:true,step:step?index:saved.step,finished:!step,solved:active?marks(saved):0};
     if(!remember(updated)){link.href=step?.url||'/podbor/';return}
     if(fromPicker&&step)goal(active?'lesson_resume':'lesson_start');
   };
