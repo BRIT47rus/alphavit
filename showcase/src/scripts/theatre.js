@@ -1,6 +1,9 @@
+import { openDirector } from './theatre-director.js';
+import { readCareer,updateCareer,profileSuffix,brandOf } from './theatre-career.js';
+import { logo } from './theatre-name.js';
 import { openDrawing } from './theatre-drawing.js';
 import { adaptBook,asBook,sendBook,getBook } from './theatre-adaptation.js';
-import { places,cast,finales,duration,maxScenes,roleLabel,outfits,premiere,story,otherActor,dist,point,track } from './theatre-film.js';
+import { places,cast,finales,maxScenes,roleLabel,outfits,premiere,story,otherActor,dist,point,track } from './theatre-film.js';
 import { frame,paint,thumb,premiereTicket } from './theatre-render.js';
 
 import { openAlbum } from './theatre-album.js';
@@ -20,6 +23,8 @@ function startTheatre(root) {
   const paintFrame=(canvas,t,edit)=>paint(canvas,ctx=>frame(ctx,film,t,edit));
   const redraw=()=>paintFrame(stage,0,editing);
 
+  const suffix=profileSuffix();
+  let movieBrand=readCareer(suffix).brand;
   const params=new URLSearchParams(location.search);
   const embedded=params.get('embed')==='1'&&params.get('cinema')==='1';
   const muted=embedded&&params.get('muted')==='1';
@@ -33,7 +38,7 @@ function startTheatre(root) {
   let collection=[], reel=requested, index=0, tracks=[{film,voice:null}], live, recording, stopTake;
   let access={actors:['cat','bunny','fox','owl'],scenes:['forest','sea','night'],costumes:['none']};
   function project(){
-    return {scenes:tracks.map(x=>x.film),title:title.value.trim(),credits:credits.value.trim(),
+    return {...(movieBrand?{brand:movieBrand}:{}),scenes:tracks.map(x=>x.film),title:title.value.trim(),credits:credits.value.trim(),
       transition:transition.value,music:music.checked,sfx:sfx.checked};
   }
   function roomEvent(event){
@@ -107,8 +112,9 @@ function startTheatre(root) {
   }
   function refreshStrip(){
     const row=$('[data-strip]');
-    $('[data-scene-info]').textContent=(index+1)+' из '+tracks.length+' · '+tracks.length*duration+' сек';
-    play.querySelector('small').textContent=tracks.length*duration+' сек';
+    const length=totalTime(project()).toLocaleString('ru-RU',{maximumFractionDigits:1});
+    $('[data-scene-info]').textContent=(index+1)+' из '+tracks.length+' · '+length+' сек';
+    play.querySelector('small').textContent=length+' сек';
     row.classList.toggle('ts-long',tracks.length>=4);
     row.replaceChildren();
     tracks.forEach(({film:f,voice},i)=>{
@@ -117,7 +123,7 @@ function startTheatre(root) {
       c.width=160;c.height=100;
       paint(c,ctx=>frame(ctx,f,0));
       b.setAttribute('aria-pressed',String(i===index));
-      b.setAttribute('aria-label','Сцена '+(i+1)+' · '+places[f.scene]+(voice?' с голосом':''));
+      b.setAttribute('aria-label','Сцена '+(i+1)+' · '+(f.style?'Сказочная сцена':places[f.scene])+(voice?' с голосом':''));
       b.append(c,document.createTextNode((i+1)+(voice?' ♪':'')));
       b.onclick=()=>{if(!recording&&!editing.drag){index=i;film=tracks[i].film;changed();}};
       row.append(b);
@@ -140,11 +146,16 @@ function startTheatre(root) {
     const pages=asBook(tracks.map(x=>x.film));
     book.href=base+'?'+new URLSearchParams({scene:film.scene,left:film.actors[0],right:film.actors[1]});
     const drawn=tracks.some(x=>x.film.drawing);
-    book.textContent=pages?(drawn?'К книге без рисунка ↗':'К страницам книги ↗'):film.drawing?'Открыть мастерскую книг ↗':'Сделать книгу с героями ↗';
+    const special=tracks.some(x=>x.film.friend||x.film.style);
+    book.textContent=pages?(special?'К исходным страницам книги ↗':drawn?'К книге без рисунка ↗':'К страницам книги ↗'):
+      film.drawing||film.friend||film.style?'Открыть мастерскую книг ↗':'Сделать книгу с героями ↗';
     book.onclick=event=>{
-      if(!pages||event.metaKey||event.ctrlKey||event.shiftKey)return;
+      if(event.metaKey||event.ctrlKey||event.shiftKey)return;
+      if(tracks.some(t=>t.voice)&&!window.confirm('Перейти к книге? Записи голоса останутся только в скачанном видео.')){
+        event.preventDefault();return;
+      }
+      if(!pages)return;
       event.preventDefault();
-      if(tracks.some(t=>t.voice)&&!window.confirm('Перейти к книге? Записи голоса останутся только в скачанном видео.'))return;
       if(!sendBook(base,pages,music.checked))say('Браузер запретил перенос страниц. Сохраните фильм перед переходом.');
     };
   }
@@ -166,6 +177,7 @@ function startTheatre(root) {
     if(tracks.length>=maxScenes)return;
     const next=access.scenes[(access.scenes.indexOf(film.scene)+1)%access.scenes.length];
     const actor=film.drawing?{drawSlot:film.drawSlot,drawing:film.drawing}:{};
+    if(film.friend)Object.assign(actor,{friend:film.friend,friendSlot:film.friendSlot});
     const newScene=copy?film:{...premiere((index+1)%6),scene:next,actors:[...film.actors],
       costumes:film.costumes||['none','none'],...actor};
     const list=tracks.slice();
@@ -191,6 +203,7 @@ function startTheatre(root) {
   }
   for(const field of [title,credits,transition,music,sfx])field.oninput=editSetting;
   function showOptions(){
+    showStudio();
     all('[data-scene]').forEach(b=>b.hidden=!access.scenes.includes(b.dataset.scene)&&film.scene!==b.dataset.scene);
     all('[data-outfit]').forEach((select,i)=>{
       const current=film.costumes?.[i]||'none';
@@ -199,7 +212,8 @@ function startTheatre(root) {
         if(access.costumes.includes(id)||id===current)select.add(new Option(outfits[id],id));
       }
       select.value=current;
-      select.disabled=select.options.length<2||film.drawSlot===i;
+      select.disabled=select.options.length<2||film.drawSlot===i||film.friendSlot===i;
+      if(film.friendSlot===i)select.replaceChildren(new Option('Искорка','none'));
       if(film.drawSlot===i)select.replaceChildren(new Option('Мой герой','none'));
       select.setAttribute('aria-label','Костюм · '+roleLabel(film,i));
       select.onchange=()=>{
@@ -244,18 +258,18 @@ function startTheatre(root) {
     $('[data-subject]').textContent=title;
     $('[data-story]').textContent=film.phrase===undefined?prompt:'Озвучьте фразу из книги или придумайте свою реплику.';
     $('[data-idea]').hidden=film.phrase!==undefined;
-    for(const b of all('[data-scene]')) b.setAttribute('aria-pressed',String(b.dataset.scene===film.scene));
+    for(const b of all('[data-scene]')) b.setAttribute('aria-pressed',String(!film.style&&b.dataset.scene===film.scene));
     for(const b of all('[data-effect]')) b.setAttribute('aria-pressed',String(b.dataset.effect===film.effect));
     all('[data-role]').forEach((b,i)=>{
       const actor=film.actors[i];
       const drawn=film.drawSlot===i;
-      thumb(b.querySelector('canvas'),'actor',actor,film.costumes?.[i],drawn?film.drawing:null);
+      thumb(b.querySelector('canvas'),'actor',film.friendSlot===i?'spark':actor,film.costumes?.[i],drawn?film.drawing:null);
       b.querySelector('span').textContent=roleLabel(film,i);
-      const next=drawn?actor:otherActor(film.actors,i,access.actors);
+      const next=drawn||film.friendSlot===i?actor:otherActor(film.actors,i,access.actors);
       b.setAttribute('aria-label',(i?'Справа':'Слева')+' — '+roleLabel(film,i)+'. Заменить на персонажа «'+cast[next]+'»');
     });
     $('[data-undo]').disabled=!undo.length;
-    stage.setAttribute('aria-label','Сцена. '+places[film.scene]+'. Выбран герой '+roleLabel(film,editing.active));
+    stage.setAttribute('aria-label','Сцена. '+(film.style?'Сказочная сцена':places[film.scene])+'. Выбран герой '+roleLabel(film,editing.active));
   }
   function commit(next){
     if (editing.drag || JSON.stringify(next)===JSON.stringify(film)) return;
@@ -269,7 +283,7 @@ function startTheatre(root) {
       c.width=192;c.height=120;c.setAttribute('aria-hidden','true');
       thumb(c,kind,id);
       b.append(c,document.createTextNode(title));
-      b.onclick=()=>commit({...film,[field]:id});
+      b.onclick=()=>commit({...(field==='scene'?removeStyle(film):film),[field]:id});
       $(container).append(b);
     }
   }
@@ -279,20 +293,24 @@ function startTheatre(root) {
     const {drawing,drawSlot,...rest}=f;
     return rest;
   }
-  $('[data-open-drawing]').onclick=()=>{
+  $('[data-open-drawing]').onclick=()=>drawNew(film.drawing||null);
+  function drawNew(initial){
     if(recording||exporting||editing.drag)return;
     stop();
-    openDrawing({initial:film.drawing||null,slot:film.drawSlot??editing.active,onApply:(drawing,slot)=>{
-      const base=removeDrawing(film);
+    openDrawing({initial,slot:film.drawSlot??editing.active,onApply:(drawing,slot)=>{
       editing.active=slot;
-      commit(drawing?{...base,drawing,drawSlot:slot}:base);
+      commit(withDrawing(film,drawing,slot));
+      if(drawing){
+        updateCareer(suffix,{event:'drawing'});
+        album.event('drawing');album.refresh();
+      }
       stage.scrollIntoView({block:'center'});
     }});
-  };
+  }
   $('[data-every-scene]').onclick=()=>{
     if(!film.drawing||recording||exporting||editing.drag)return;
     const {drawing,drawSlot}=film;
-    commitTrack(tracks.map(x=>({...x,film:{...x.film,drawing,drawSlot}})),index);
+    commitTrack(tracks.map(x=>({...x,film:withDrawing(x.film,drawing,drawSlot)})),index);
     say('Герой во всех сценах. Чтобы вернуть прежний состав, нажмите «Отменить».');
   };
   $('[data-plain]').onclick=()=>{
@@ -300,6 +318,7 @@ function startTheatre(root) {
     commit(plain);
   };
   all('[data-role]').forEach((b,i)=>b.onclick=()=>{
+    if(film.friendSlot===i){commit(removeFriend(film));return;}
     if(film.drawSlot===i){commit(removeDrawing(film));return;}
     const actors=[...film.actors];
     actors[i]=otherActor(actors,i,access.actors);
@@ -524,6 +543,7 @@ function startTheatre(root) {
   function loadMovie(movie){
     if(recording||editing.drag||exporting)return;
     if(tracks.some(t=>t.voice)&&!window.confirm('Открыть другой фильм? Записи голоса в текущем проекте будут потеряны.'))return;
+    movieBrand=brandOf(movie.brand)||readCareer(suffix).brand;
     tracks=movie.scenes.map(s=>({film:s,voice:null}));
     index=0;film=tracks[0].film;undo.length=0;
     title.value=movie.title||'';credits.value=movie.credits||'';
@@ -532,11 +552,101 @@ function startTheatre(root) {
     changed();
     stage.scrollIntoView({block:'center'});
   }
+  function favoriteIndex(favorites){
+    const current=JSON.stringify(film.drawing);
+    return favorites.findIndex(d=>JSON.stringify(d)===current);
+  }
+  function showStudio(){
+    if(embedded)return;
+    const d=access.director||readCareer(suffix);
+    $('.dr-entry').hidden=false;
+    const badge=$('[data-my-studio] canvas').getContext('2d');
+    badge.clearRect(0,0,90,90);
+    logo(badge,d.brand||{mark:'star',tone:'sky'},45,45,88);
+    $('[data-my-studio] span').textContent=d.brand?.title||'Моя студия';
+    $('[data-career]').textContent='Награды · '+d.level+' из 6';
+    $('[data-name-film]').hidden=access.features?.name===false;
+    $('[data-open-drawing]').hidden=access.features?.drawing===false&&!film.drawing;
+    const fave=$('[data-fave]');
+    fave.hidden=!film.drawing;
+    if(film.drawing){
+      const on=favoriteIndex(d.favorites)>=0;
+      fave.setAttribute('aria-pressed',String(on));
+      fave.textContent=on?'♥ В любимых':'♡ В любимые';
+    }
+    const scenery=$('[data-stage-set]'),spark=$('[data-spark]');
+    scenery.hidden=d.level<3&&access.bonus!=='stage'&&!film.style;
+    spark.hidden=d.level<4&&access.bonus!=='friend'&&!film.friend;
+    $('.dr-perks').hidden=scenery.hidden&&spark.hidden;
+    scenery.setAttribute('aria-pressed',String(!!film.style));
+    spark.setAttribute('aria-pressed',String(!!film.friend));
+  }
+  function removeFriend(f){
+    const {friend,friendSlot,...rest}=f;
+    return rest;
+  }
+  function removeStyle(f){
+    const {style,...rest}=f;
+    return rest;
+  }
+  function withDrawing(f,drawing,slot){
+    const base=removeDrawing(f);
+    if(!drawing)return base;
+    return {...(base.friendSlot===slot?removeFriend(base):base),drawing,drawSlot:slot};
+  }
+  thumb($('[data-stage-set] canvas'),'scene','stage');
+  thumb($('[data-spark] canvas'),'actor','spark');
+  $('[data-stage-set]').onclick=()=>commit(film.style?removeStyle(film):{...film,style:'stage'});
+  $('[data-spark]').onclick=()=>commit(film.friend?removeFriend(film):
+    {...film,friend:'spark',friendSlot:film.drawing?1-film.drawSlot:1});
+  $('[data-fave]').onclick=()=>{
+    if(!film.drawing)return;
+    const {favorites}=readCareer(suffix);
+    const i=favoriteIndex(favorites);
+    if(i<0&&favorites.length>=6){say('Уже шесть героев. Освободите место в разделе «Работы».');return;}
+    const next=i<0?[film.drawing,...favorites]:favorites.filter((_,n)=>n!==i);
+    if(!updateCareer(suffix,{favorites:next}).ok){say('Не удалось сохранить. Проверьте профиль и хранилище браузера.');return;}
+    album.refresh();
+    say(i<0?'Герой в студии. Теперь его можно позвать в другой фильм.':'Герой убран из любимых. В фильме он остался.');
+  };
+  function studio(tab){
+    if(embedded||recording||exporting||editing.drag||document.querySelector('dialog[open]'))return;
+    stop();
+    openDirector(tab,{
+      read:album.read,refresh:album.refresh,load:loadMovie,event:album.event,
+      name:access.features?.name!==false,drawing:access.features?.drawing!==false,
+      currentBrand:()=>movieBrand,
+      brand(next){movieBrand=next;changed();},
+      book:$('[data-first-book]').getAttribute('href'),
+      leave(url){
+        if(tracks.some(t=>t.voice)&&!window.confirm('Перейти? Несохранённые записи голоса пропадут.'))return;
+        location.assign(url);
+      },
+      apply(d){
+        commit(withDrawing(film,d,film.drawSlot??editing.active));
+        stage.scrollIntoView({block:'center'});
+      },
+      draw(){queueMicrotask(()=>drawNew(null));}
+    });
+  }
+  $('[data-my-studio]').onclick=()=>studio('studio');
+  $('[data-name-film]').onclick=()=>studio('name');
+  $('[data-career]').onclick=()=>studio('career');
+  function openLink(){
+    const tab=location.hash.slice(1);
+    if(/^(studio|career|name|brand)$/.test(tab))studio(tab);
+  }
+  window.addEventListener('hashchange',openLink);
+  let linkChecked=false;
   const album=openAlbum($('[data-movie-album]'),'movies',{
+    workshop:!embedded,
     onOpen:loadMovie,
     onAccess(opts){
       access=opts;
-      if(!undo.length&&tracks.length===1&&film.phrase===undefined&&!film.drawing&&film.scene==='forest'&&film.actors.join(',')==='cat,bunny'&&!tracks[0].voice&&!embedded&&!playing&&!exporting){
+      if(opts.ready&&!linkChecked){
+        linkChecked=true;queueMicrotask(openLink);
+      }
+      if(!undo.length&&tracks.length===1&&film.phrase===undefined&&!film.drawing&&!film.friend&&!film.style&&film.scene==='forest'&&film.actors.join(',')==='cat,bunny'&&!tracks[0].voice&&!embedded&&!playing&&!exporting){
         const f=available(film);
         if(JSON.stringify(f)!==JSON.stringify(film)){film=f;tracks=[{film,voice:null}];changed();}
       }
@@ -549,7 +659,7 @@ function startTheatre(root) {
     }
   });
   $('[data-week-open]').onclick=()=>{
-    commit(available({...film,scene:access.weekly,idea:0}));
+    commit(available({...removeStyle(film),scene:access.weekly,idea:0}));
     stage.scrollIntoView({block:'center'});
   };
   $('[data-save]').onclick=()=>{

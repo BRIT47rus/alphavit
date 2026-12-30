@@ -1,8 +1,11 @@
 import {frame,paint} from './theatre-render.js';
+import {brandOf} from './theatre-career.js';
+import {nameFrame,studioIntro} from './theatre-name.js';
 import {duration} from './theatre-film.js';
 import {sentence} from './theatre-book-model.js';
 const dark='rgb(28 36 76)', light='rgb(255 246 216)';
-export const totalTime=film=>duration*film.scenes.length;
+const introLength=movie=>movie.brand&&brandOf(movie.brand)?2.4:0;
+export const totalTime=movie=>introLength(movie)+(movie.nameFilm?12:duration*movie.scenes.length);
 const titleTime=1.85;
 const fonts='"Nunito",sans-serif';
 function caption(c,text,y,strength){
@@ -19,7 +22,10 @@ function caption(c,text,y,strength){
   c.restore();
 }
 export function shot(canvas,movie,elapsed){
-  const time=Math.max(0,Math.min(elapsed,totalTime(movie)-.001));
+  const intro=introLength(movie);
+  if(elapsed<intro)return paint(canvas,c=>studioIntro(c,movie.brand,Math.max(0,elapsed)));
+  const time=Math.max(0,Math.min(elapsed,totalTime(movie)-.001)-intro);
+  if(movie.nameFilm)return paint(canvas,c=>nameFrame(c,movie.nameFilm,time));
   const i=Math.floor(time/duration), t=time-i*duration;
   paint(canvas,c=>{
     frame(c,movie.scenes[i],t);
@@ -32,7 +38,7 @@ export function shot(canvas,movie,elapsed){
       if(opacity>0){c.save();c.fillStyle=dark;c.globalAlpha=opacity;c.fillRect(0,0,960,600);c.restore();}
     }
     caption(c,movie.title,83,(titleTime-time)*3);
-    caption(c,movie.credits,520,(time-totalTime(movie)+titleTime)*3);
+    caption(c,movie.credits,520,(time+intro-totalTime(movie)+titleTime)*3);
   });
 }
 
@@ -87,8 +93,9 @@ export async function soundtrack(movie,voices,capture,signal){
   return {close,stream:capture?dest.stream:null,start(){
     const at=ctx.currentTime;
     play(music,at,at+totalTime(movie),voices.some(Boolean) ? .17 : .47);
+    if(movie.nameFilm)play(fx,at+introLength(movie)+8.7,at+introLength(movie)+10.45,.55);
     movie.scenes.forEach((s,i)=>{
-      const start=at+i*duration;
+      const start=at+introLength(movie)+i*duration;
       play(voices[i],start,start+duration,1);
       play(fx,start+2.55,start+4.3,voices[i] ? .24 : .66);
     });

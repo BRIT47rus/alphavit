@@ -6,7 +6,7 @@ export const titles = ['Дом для звезды','Воздушный шари
 export const themes = ['star','balloon','letter','gift'];
 
 export function sentence(page) {
-  const who = page.actors.map((id,i)=>page.drawSlot===i?(i?'мой герой':'Мой герой'):actors[id]).join(' и ');
+  const who = page.actors.map((id,i)=>page.drawSlot===i?(i?'мой герой':'Мой герой'):page.friendSlot===i?'Искорка':actors[id]).join(' и ');
   return [
     who+' нашли звёздочку.',
     '— Как же вернуть её на небо?',

@@ -1,3 +1,4 @@
+import { stageSet,sparkFriend } from './theatre-rewards.js';
 import { scenery } from './theatre-scenery.js';
 import { puppet } from './theatre-cast.js';
 import { movement,sample,validFilm } from './theatre-film.js';
@@ -85,7 +86,8 @@ function route(path) {
   return routes.get(path);
 }
 export function frame(ctx,film,t,editing) {
-  scenery(ctx,film.scene,t);
+  if(film.style==='stage')stageSet(ctx,t,false);
+  else scenery(ctx,film.scene,t);
   const heroes=film.paths.map((path,i)=>{
     const held=editing?.drag?.index===i;
     const [x,y]=held?editing.drag.path.at(-1):path[0];
@@ -120,11 +122,13 @@ export function frame(ctx,film,t,editing) {
       ctx.strokeStyle=colors.tracks[i];ctx.lineWidth=5;ctx.stroke();
     }
     if(film.drawSlot===i)drawActor(ctx,film.drawing,t,motion,facing);
+    else if(film.friendSlot===i)sparkFriend(ctx,t,motion,facing);
     else puppet(ctx,film.actors[i],t,motion,facing,film.costumes?.[i]);
     ctx.restore();
   }
   if (film.phrase!==undefined) storyProps(ctx,film.phrase,t,heroes,true);
-  scenery(ctx,film.scene,t,true);
+  if(film.style==='stage')stageSet(ctx,t,true);
+  else scenery(ctx,film.scene,t,true);
 }
 
 export function paint(canvas,draw) {
@@ -192,11 +196,13 @@ export function premiereTicket(film,title,seconds) {
 
 export function thumb(canvas,type,id,costume,drawing) {
   paint(canvas,ctx=>{
+    if (type==='scene'&&id==='stage'){stageSet(ctx,0,false);stageSet(ctx,0,true);return;}
     if (type==='scene') return scenery(ctx,id,0);
     ctx.translate(480,307);
     if(type==='actor') {
       ctx.scale(2.78,2.78);
       if(drawing)drawActor(ctx,drawing,0,0,1);
+      else if(id==='spark')sparkFriend(ctx,0,0,1);
       else puppet(ctx,id,0,0,1,costume);
     } else {
       ctx.scale(245,245);

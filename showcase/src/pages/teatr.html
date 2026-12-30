@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Киностудия Буквоши — создать мультик онлайн</title>
-  <meta name="description" content="Оживите свой рисунок или сказку. Снимите с ребёнком мультик из шести сцен, добавьте музыку, голос и титры. Скачайте готовое видео.">
+  <meta name="description" content="Создайте мультик из букв имени, рисунка или книги. Снимите с ребёнком до шести сцен, добавьте заставку, музыку и голос. Скачайте своё видео.">
   <link rel="canonical" href="https://bukvosha.example/teatr/">
   <!--HREFLANG-->
   <meta name="theme-color" content="#a8d8ff">
 
   <meta property="og:title" content="Киностудия Буквоши — создать мультик онлайн">
-  <meta property="og:description" content="Оживите свой рисунок или сказку. Снимите с ребёнком мультик из шести сцен, добавьте музыку, голос и титры. Скачайте готовое видео.">
+  <meta property="og:description" content="Создайте мультик из букв имени, рисунка или книги. Снимите с ребёнком до шести сцен, добавьте заставку, музыку и голос. Скачайте своё видео.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://bukvosha.example/teatr/">
   <meta property="og:image" content="https://bukvosha.example/img/og/og-roditelyam.jpg">
@@ -22,7 +22,7 @@
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Киностудия Буквоши — создать мультик онлайн">
-  <meta name="twitter:description" content="Оживите свой рисунок или сказку. Снимите с ребёнком мультик из шести сцен, добавьте музыку, голос и титры. Скачайте готовое видео.">
+  <meta name="twitter:description" content="Создайте мультик из букв имени, рисунка или книги. Снимите с ребёнком до шести сцен, добавьте заставку, музыку и голос. Скачайте своё видео.">
   <meta name="twitter:image" content="https://bukvosha.example/img/og/og-roditelyam.jpg">
 
   <link rel="icon" href="/img/favicon.png" type="image/png">
@@ -32,14 +32,16 @@
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/theatre.css">
   <link rel="stylesheet" href="/css/theatre-drawing.css">
+  <link rel="stylesheet" href="/css/theatre-director.css">
   <link rel="stylesheet" href="/css/theatre-album.css">
   <script type="application/ld+json">
   {
     "@context":"https://schema.org",
     "@type":"WebApplication",
-    "name":"Кукольный театр Буквоши",
+    "name":"Киностудия Буквоши",
+    "alternateName":"Кукольный театр Буквоши",
     "url":"https://bukvosha.example/teatr/",
-    "description":"Оживите свой рисунок или сказку. Снимите с ребёнком мультик из шести сцен, добавьте музыку, голос и титры. Скачайте готовое видео.",
+    "description":"Создайте мультик из букв имени, рисунка или книги. Снимите с ребёнком до шести сцен, добавьте заставку, музыку и голос. Скачайте своё видео.",
     "applicationCategory":"EducationalApplication",
     "operatingSystem":"Любой браузер",
     "inLanguage":"ru",
@@ -55,7 +57,7 @@
     "itemListElement":[
       {"@type":"ListItem","position":1,"name":"Главная","item":"https://bukvosha.example/"},
       {"@type":"ListItem","position":2,"name":"Родителям","item":"https://bukvosha.example/roditelyam/"},
-      {"@type":"ListItem","position":3,"name":"Кукольный театр","item":"https://bukvosha.example/teatr/"}
+      {"@type":"ListItem","position":3,"name":"Киностудия","item":"https://bukvosha.example/teatr/"}
     ]
   }
   </script>
@@ -65,7 +67,7 @@
   <main id="main">
     <div class="page theatre-page">
       <nav class="crumbs" aria-label="Навигация по разделу">
-        <a href="/">Главная</a><span aria-hidden="true">›</span><a href="/roditelyam/">Родителям</a><span aria-hidden="true">›</span><span>Кукольный театр</span>
+        <a href="/">Главная</a><span aria-hidden="true">›</span><a href="/roditelyam/">Родителям</a><span aria-hidden="true">›</span><span>Киностудия</span>
       </nav>
       <article class="th-box ym-hide-content" data-theatre aria-labelledby="th-title">
         <div class="th-head">
@@ -76,6 +78,11 @@
           <button type="button" class="th-chip th-shuffle" data-shuffle aria-label="Придумать другой сюжет">
             <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 21 12-12-2-2L1 19zM10 10l2 2M18 1v6m-3-3h6m-2 8v6m-3-3h6M5 3v4M3 5h4"/></svg><span>Сюрприз</span>
           </button>
+        </div>
+        <div class="dr-entry" hidden>
+          <button type="button" data-my-studio aria-haspopup="dialog"><canvas aria-hidden="true" width="90" height="90"></canvas><span>Моя студия</span></button>
+          <button type="button" data-name-film aria-haspopup="dialog"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 18 7 4l6 14m-9-5h6M23 5h-7v13h4a4 4 0 1 0 0-8h-4"/></svg>Мультик из имени</button>
+          <button type="button" data-career aria-haspopup="dialog">Мои награды</button>
         </div>
         <p data-boot role="status">Для театра нужен JavaScript. Если сцена не появилась, обновите страницу.</p>
         <div class="th-board" data-ready hidden>
@@ -118,6 +125,11 @@
             </div>
             <button type="button" data-open-drawing class="th-chip"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 16 12-13q2-2 5 1t1 5L8 21l-6 1zM14 5l5 5M3 16l5 5M5 3v6M2 6h6M18 15v6M15 18h6"/></svg><span>Оживить рисунок</span></button>
             <button type="button" data-every-scene hidden>Мой герой во всех сценах</button>
+            <button type="button" data-fave hidden>♡ В любимые</button>
+            <div class="dr-perks" hidden>
+              <button type="button" data-stage-set><canvas width="160" height="100" aria-hidden="true"></canvas>Сцена</button>
+              <button type="button" data-spark><canvas width="160" height="100" aria-hidden="true"></canvas>Искорка</button>
+            </div>
             <div class="th-choice" data-book-line hidden>
               <h2>Страница ожила!</h2>
               <p data-scene-sentence></p>
@@ -176,6 +188,8 @@
           <p id="th-help">Каждый выбирает себе героя. По очереди протяните от фигурок дорожки или коснитесь героя и затем точки назначения. Кнопки с портретами меняют актёров. Нажмите «Смотреть» и озвучьте историю по ролям.</p>
           <p>С клавиатуры перейдите на сцену клавишей Tab. Клавиши 1 и 2 выбирают героя, стрелки рисуют дорожку, Enter запускает показ, Escape останавливает его.</p>
           <p>Нажмите «Оживить рисунок», нарисуйте своего героя и выберите, как он двигается. Он появится рядом с другом. Рисунок и мультик с ним остаются на этом устройстве. Чтобы показать его близким, скачайте видео.</p>
+          <p>В разделе «Моя студия» собраны ваши фильмы, книги и любимые герои. Придумайте название студии и выберите эмблему для заставки. Чтобы получить именной диплом, соберите все шесть наград.</p>
+          <p>В «Мультике из имени» можно написать до 14 русских букв. Имя останется только в скачанном видео. Попробуйте имя любимого героя или кличку домашнего питомца.</p>
           <p>Видео, титры, голос и GIF создаются на устройстве. GIF показывает только выбранную сцену без звука. Чтобы сохранить все сцены со звуком, нажмите «Снять видео».</p>
         </details>
         <div class="ts-tv" data-tv hidden>

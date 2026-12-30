@@ -1,4 +1,5 @@
 import {cast,places,outfits,maxScenes,validFilm,readLibrary,story} from './theatre-film.js';
+import {updateCareer} from './theatre-career.js';
 import {familyDays} from './family-milestones.js';
 import {frame,paint} from './theatre-render.js';
 
@@ -24,7 +25,8 @@ function hasDrawing(movie){return movie.scenes.some(s=>s.drawing!==undefined);}
 // Only story choices, stock actors and bounded motion paths can travel to the cloud.
 export function cloudAlbum({movies,books}){
   return {movies:movies.filter(movie=>!hasDrawing(movie)).map(({scenes,transition,sfx,music})=>({transition,sfx,music,
-    scenes:scenes.map(({scene,actors,paths,idea,effect,phrase,costumes})=>({scene,actors,paths,idea,effect,
+    scenes:scenes.map(({scene,actors,paths,idea,effect,phrase,costumes,style,friend,friendSlot})=>({scene,actors,paths,idea,effect,
+      ...(style==='stage'?{style}:{}),...(friend==='spark'?{friend,friendSlot}:{}),
       ...(phrase===undefined?{}:{phrase}),...(costumes?{costumes}:{})}))})),
     books:books.map(({pages})=>({pages:pages.map(({scene,actors,phrase})=>({scene,actors,phrase}))}))};
 }
@@ -60,7 +62,7 @@ function profileDays(suffix){
   }catch{return 0;}
 }
 
-export function openAlbum(root,kind,{onOpen,onAccess,onCollection}){
+export function openAlbum(root,kind,{onOpen,onAccess,onCollection,workshop=false}){
   const books=kind==='books', current=activeProfile(), suffix=current?'_'+current:'';
   const key='bukwosha_album_v1'+suffix;
   const preview=location.protocol==='file:'&&document.documentElement.hasAttribute('data-preview');
@@ -115,7 +117,12 @@ export function openAlbum(root,kind,{onOpen,onAccess,onCollection}){
     $('[data-ta-unlock]').textContent=preview?'В предпросмотре открыты все костюмы, герои и декорации.':
       'Дней с занятиями в профиле — '+days+'. За первый день откроется цилиндр, за два — зима, за три — бант, за пять — корона. Мишка и Панда доступны после входа.'+
       (policy.gift!=='none'?' Подарок от Буквоши — '+outfits[policy.gift]+'.':'');
-    onAccess?.({...opts,task:weekly[opts.weekly],days,signed,preview});
+    const director=updateCareer(suffix,{album:a}).state;
+    const prompt=weekly[opts.weekly];
+    const task=[prompt[0],policy.taskLabel||prompt[1]];
+    if(policy.eventLabel)task[0]=policy.eventLabel+' · '+task[0];
+    const features={name:true,drawing:true,adapt:true,...policy.features};
+    onAccess?.({...opts,task,days,signed,preview,features,bonus:policy.bonus||'none',director,ready:preview||auth!==undefined});
     onCollection?.(a,cloud?.album);
   }
   function localSave(item){
@@ -125,7 +132,9 @@ export function openAlbum(root,kind,{onOpen,onAccess,onCollection}){
     if(a[kind].length>=4){speak('Все места заняты. Освободите одно место в альбоме.');shelf.open=true;return false;}
     a[kind].unshift(item);
     if(!write(a)){speak(readOnly);return false;}
-    shelf.open=true;render();speak('Сохранено в этом браузере.');return true;
+    shelf.open=true;render();speak('Сохранено в этом браузере.');
+    if(workshop)event(books?'savebook':'savefilm');
+    return true;
   }
   async function request(action,data={}){
     const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',cache:'no-store',
@@ -136,7 +145,7 @@ export function openAlbum(root,kind,{onOpen,onAccess,onCollection}){
     if(!validAlbum(result.album)||!Number.isInteger(result.revision)||!check())throw Error();
     return result;
   }
-  async function sync(next){
+  async function sync(next,upload=false){
     if(busy||!check())return;
     busy=true;
     try {
@@ -144,6 +153,7 @@ export function openAlbum(root,kind,{onOpen,onAccess,onCollection}){
         speak('Сохраняем в облаке…');
         cloud=await request('save',{revision:cloud.revision,album:cloudAlbum(next)});
         speak('Облачный альбом обновлён.');
+        if(upload&&workshop)event('cloud');
       }else cloud=await request('load');
     }catch(error){
       cloud=null;
@@ -174,7 +184,7 @@ export function openAlbum(root,kind,{onOpen,onAccess,onCollection}){
           if(busy)return;
           if(cloud.album[kind].length>=4){speak('В облаке нет свободных мест.');return;}
           if(cloud.album[kind].some(x=>isSame(x,item))){speak('Такая работа уже в облаке.');return;}
-          sync({...cloud.album,[kind]:[item,...cloud.album[kind]]});
+          sync({...cloud.album,[kind]:[item,...cloud.album[kind]]},true);
         });
         copy.dataset.upload='';
         card.append(copy);
@@ -204,6 +214,7 @@ export function openAlbum(root,kind,{onOpen,onAccess,onCollection}){
     else if(!signed){
       const link=el('a','Войти через Яндекс ID');
       link.href='/roditelyam/#login';
+      if(workshop)link.onclick=()=>event('login');
       account.replaceChildren(link,' · больше героев и семейный альбом на разных устройствах');
     }else if(!enabled)account.textContent='Облачный альбом пока не подключён.';
     else{
@@ -221,6 +232,7 @@ export function openAlbum(root,kind,{onOpen,onAccess,onCollection}){
     enabled=config?.enabled===true;
     if(enabled&&Array.isArray(config.config?.actors)&&config.config.actors.length>=2&&config.config.scenes?.length)policy=config.config;
     render();
+    if(workshop&&auth)event(signed?'member':'guest');
     if(signed&&enabled)await sync();
   }
   function event(name){
@@ -235,5 +247,5 @@ export function openAlbum(root,kind,{onOpen,onAccess,onCollection}){
   });
   render();
   if(location.protocol!=='file:')connect().catch(()=>speak('Доступно сохранение на устройстве.'));
-  return {save:localSave,event,read:()=>local()||empty};
+  return {save:localSave,event,read:()=>local()||empty,refresh:options};
 }

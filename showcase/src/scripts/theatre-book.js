@@ -246,12 +246,14 @@ function startFirstBook(root) {
     modified=true;
   }
   const album=openAlbum($('[data-book-album]'),'books',{
+    workshop:true,
     onOpen(book) {
       if(!validBook(book)){note.textContent='Не удалось открыть эту книгу.';return;}
       update({book:copyBook(book),index:0});
       $('.fb-head').scrollIntoView?.({block:'start'});
     },
     onAccess(options) {
+      $('.fb-premiere').hidden=options.features.adapt===false;
       access=bookAccess(options);
       if(!modified) {
         const book=firstBook(location.search,access);

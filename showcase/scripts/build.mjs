@@ -219,6 +219,7 @@ const ASSET_SOURCES = {
   '/css/family-extras.css': 'styles/family-extras.css',
   '/css/theatre.css': 'styles/theatre.css',
   '/css/theatre-drawing.css': 'styles/theatre-drawing.css',
+  '/css/theatre-director.css': 'styles/theatre-director.css',
   '/css/theatre-album.css': 'styles/theatre-album.css',
   '/css/theatre-book.css': 'styles/theatre-book.css',
   '/css/studio-theatre.css': 'styles/studio-theatre.css',
@@ -305,6 +306,7 @@ readingModules.push('family-tools.js', 'family-lessons.js', 'family-awards.js', 
 readingModules.push('family-sky.js','family-schedule.js','family-extras.js','schedule-page.js');
 const theatreModules = ['theatre.js','theatre-film.js','theatre-render.js','theatre-cast.js','theatre-scenery.js','theatre-gif.js'];
 theatreModules.push('theatre-adaptation.js','theatre-story.js','theatre-drawing.js');
+theatreModules.push('theatre-career.js','theatre-director.js','theatre-name.js','theatre-rewards.js');
 theatreModules.push('theatre-media.js','theatre-album.js','theatre-book.js','theatre-book-model.js','theatre-book-pdf.js');
 const theatreVersion = crypto.createHash('sha1').update(read(path.join(SRC,'scripts/memory-pdf.js'))).update(read(path.join(SRC,'scripts/family-milestones.js')));
 for (const name of theatreModules) theatreVersion.update(read(path.join(SRC,'scripts',name)));
