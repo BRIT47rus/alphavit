@@ -107,3 +107,108 @@ test('conflict never retries automatically and reset ignores old responses', asy
   assert.equal(panel.busy(), false);
   assert.equal(root.childNodes.length, 0);
 });
+
+test('details show only account dates and hand off the selected number to other panels', async t => {
+  const {window,panel,calls,find} = setup(t, ({action,id}) => action === 'passes.detail'
+    ? {id,createdAt:now - 86400,lastLoginAt:now,savedAt:null} : result());
+  const copied = [], events = [];
+  Object.defineProperty(window.navigator, 'clipboard', {value:{writeText:async text => copied.push(text)}});
+  for (const key of ['letter','promo']) {
+    window.document.addEventListener('studio:'+key, event=>events.push([key, structuredClone(event.detail)]));
+  }
+  await panel.load();
+  assert.equal(find('.pass-detail').hidden, true);
+  find('[data-detail]').click();
+  await tick();
+  assert.deepEqual(calls.at(-1), {action:'passes.detail',id:8});
+  assert.equal(find('.pass-detail').hidden, false);
+  assert.equal(find('[data-detail]').getAttribute('aria-expanded'), 'true');
+  assert.equal(find('[data-saved]').textContent, 'Пока нет');
+  assert.match(find('[data-created]').textContent,/\d{2}\.\d{2}/);
+  assert.match(find('[data-login]').textContent,/\d{2}\.\d{2}/);
+  find('[data-copy-id]').click();
+  await tick();
+  assert.deepEqual(copied, ['8']);
+  find('[data-letter]').click();
+  find('[data-promo]').click();
+  assert.deepEqual(events, [['letter',{id:8}],['promo',{id:8}]]);
+  find('[data-detail]').click();
+  assert.equal(find('.pass-detail').hidden, true);
+  assert.equal(calls.length,2);
+});
+
+test('presets select days before confirmation, expanded details survive grants and promo appears in journal', async t => {
+  const {window,panel,calls,find} = setup(t, ({action,id}) => {
+    if (action === 'passes.detail') return {id,createdAt:now-3600,lastLoginAt:now,savedAt:now-5};
+    if (action === 'passes.grant') return result({revision:2,giftFrom:now,giftUntil:now+37*86400});
+    if (action === 'passes.history') return {history:[
+      {revision:1,at:now,admin:0,action:'promo',days:7,until:now+7*86400},
+    ]};
+    return result({revision:1,giftFrom:now,giftUntil:now+7*86400});
+  });
+  await panel.load();
+  find('[data-detail]').click();
+  await tick();
+  find('[data-preset="30"]').click();
+  assert.equal(find('[data-days]').value,'30');
+  assert.equal(find('[data-preset="30"]').getAttribute('aria-pressed'),'true');
+  assert.equal(calls.length,2);
+  window.confirm = () => true;
+  find('[data-grant]').click();
+  await tick();
+  assert.deepEqual(calls.at(-1), {action:'passes.grant',id:8,revision:1,days:30});
+  assert.equal(find('.pass-detail').hidden,false);
+  assert.equal(find('[data-letter]').disabled,false);
+  assert.match(find('[data-saved]').textContent,/\d{2}\.\d{2}/);
+  find('[data-history]').click();
+  await tick();
+  assert.match(find('li').textContent,/По промокоду 7/);
+  assert.doesNotMatch(find('li').textContent,/бывший админ/);
+});
+
+test('filter reflects this page and exact lookup clears it', async t => {
+  const {window,panel,find,root} = setup(t, ({id}) => id ? result({id}) : {
+    ...result(), items:[family,{...family,id:6,paidUntil:now+500},{...family,id:4,giftUntil:now+200}],
+  });
+  await panel.load();
+  const visible = () => [...root.querySelectorAll('.pass-row:not([hidden])')].map(row=>Number(row.dataset.id));
+  for (const [key,id] of [['paid',6],['free',8],['gift',4]]) {
+    find('[data-pass-filter]').value = key;
+    find('[data-pass-filter]').dispatchEvent(new window.Event('change'));
+    assert.deepEqual(visible(),[id]);
+  }
+  find('#pass-id').value='8';
+  find('#pass-find').click();
+  await tick();
+  assert.deepEqual(visible(),[8]);
+  assert.equal(find('.pass-filter').hidden,true);
+});
+
+test('a response to an earlier access session cannot reopen the family card', async t => {
+  let complete;
+  const {panel,root,find} = setup(t, ({action}) => action === 'passes.detail'
+    ? new Promise(resolve=>{complete=resolve;}) : result());
+  await panel.load();
+  find('[data-detail]').click();
+  assert.equal(panel.busy(),true);
+  panel.reset();
+  complete({id:8,createdAt:now,lastLoginAt:now,savedAt:null});
+  await tick();
+  assert.equal(root.childNodes.length,0);
+});
+
+test('overview links open the requested family with details, or show a missing result', async t => {
+  const {panel,calls,find} = setup(t, ({action,id}) => {
+    if (id === 75) return {...result(),items:[]};
+    if (action === 'passes.detail') return {id,createdAt:now,lastLoginAt:now,savedAt:null};
+    return result({id});
+  });
+  await panel.load(21);
+  assert.deepEqual(calls,[{action:'passes.list',id:21},{action:'passes.detail',id:21}]);
+  assert.equal(find('#pass-id').value,'21');
+  assert.equal(find('[data-id="21"] .pass-detail').hidden,false);
+  panel.reset();
+  await panel.load(75);
+  assert.equal(calls.length,3);
+  assert.match(find('.pass-list').textContent,/не найдена/);
+});

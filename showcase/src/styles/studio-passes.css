@@ -1,4 +1,5 @@
-#passes .pass-search, #passes .pass-actions, #passes .pass-actions form, #passes .pass-paging {
+#passes .pass-search, #passes .pass-actions, #passes .pass-actions form, #passes .pass-paging,
+#passes .pass-presets, #passes .pass-shortcuts, #passes .pass-filter {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -7,6 +8,10 @@
 #passes .pass-search { margin-top: 16px; align-items: end; }
 #passes .pass-search label { flex: 0 1 15rem; }
 #passes .pass-search input { display: block; }
+#passes .pass-filter { margin-top: 18px; justify-content: space-between; }
+#passes .pass-filter label { max-width: 100%; display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; }
+#passes .pass-filter select { width: auto; }
+#passes [data-pass-count] { color: var(--muted); font-weight: 700; }
 #passes .pass-list { display: grid; gap: 12px; margin-top: 16px; }
 #passes .pass-row {
   display: grid;
@@ -18,6 +23,26 @@
 #passes .pass-info h3 { font-size: 1.12rem; }
 #passes .pass-active { color: var(--paper-teal); font-weight: 800; }
 #passes .pass-actions { justify-content: flex-end; max-width: 28rem; }
+#passes .pass-actions form { justify-content: flex-end; }
+#passes [aria-expanded=false] + form .pass-presets { display: none; }
+#passes .pass-presets { flex-basis: 100%; gap: 5px; justify-content: flex-end; }
+#passes .pass-presets button { padding-inline: 8px; }
+#passes .pass-presets [aria-pressed=true], #passes [data-detail][aria-expanded=true] {
+  color: var(--paper-teal);
+  background: var(--mint);
+  border-color: var(--paper-teal);
+}
+#passes .pass-detail {
+  grid-column: 1 / -1;
+  background: var(--sky);
+  padding: 14px;
+  border-radius: var(--radius-md);
+}
+#passes .pass-detail dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 0 0 14px; }
+#passes .pass-detail dt { font-size: .94rem; color: var(--muted); }
+#passes .pass-detail dd { font-weight: 800; margin: 3px 0 0; font-variant-numeric: tabular-nums; }
+#passes [data-copied] { color: var(--paper-teal); font-weight: 800; }
+#passes [data-copied]:empty { display: none; }
 #passes [data-days] { width: 5rem; margin-left: 4px; }
 #passes [data-revoke] { color: var(--accent-red-dark, var(--ink)); }
 #passes .pass-row ul {
@@ -40,9 +65,17 @@
 @media (max-width: 800px) {
   #passes .pass-row { grid-template-columns: minmax(0, 1fr); }
   #passes .pass-actions { justify-content: flex-start; max-width: none; }
+  #passes .pass-actions form, #passes .pass-presets { justify-content: flex-start; }
 }
-@media (max-width: 500px) {
+@media (max-width: 580px) {
   #passes .pass-search label { flex: 1 0 100%; }
   #passes .pass-actions form { width: 100%; }
-  #passes .pass-actions button, #passes .pass-search button { flex: 1 1 auto; }
+  #passes .pass-actions button, #passes .pass-search button, #passes .pass-shortcuts button { flex: 1 1 auto; }
+  #passes .pass-detail dl { grid-template-columns: minmax(0,1fr); }
+  #passes .pass-filter label, #passes .pass-filter select { width: 100%; }
+  #passes .pass-presets { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #passes .pass-presets button { padding-inline: 3px; }
+}
+@media (max-width: 359px) {
+  #passes .pass-presets { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
