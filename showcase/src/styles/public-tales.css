@@ -1,0 +1,10 @@
+#tale-library, .pt-reader { scroll-margin-top: 110px; overflow-wrap: anywhere; }
+#tale-library[hidden], .pt-reader[hidden] { display: none; }
+#tale-library .mw-btn[aria-current] { outline: 2px solid var(--mw-teal); outline-offset: 2px; }
+#tale-library .mw-btn { gap: 7px; }
+.pt-reader { padding: clamp(12px, 3vw, 30px); border-radius: var(--radius-lg); background: var(--bg-card); }
+.pt-reader h3 { font-size: clamp(1.4rem, 4vw, 2rem); color: inherit; }
+.pt-reader .mw-line { margin: 12px 0 20px; }
+.pt-reader p { margin: 0 auto 1em; max-width: 64ch; }
+.pt-reader.mw-night { box-shadow: none; clip-path: none; }
+.pt-edited > p { overflow-wrap: anywhere; }

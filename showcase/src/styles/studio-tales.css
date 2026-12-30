@@ -1,0 +1,26 @@
+#te-work { margin: 0; padding: 0; border: none; min-width: 0; }
+.te-columns { display: grid; grid-template-columns: minmax(235px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+#te-status { font-weight: 800; }
+#te-status:not(.st-error):not(:empty) { margin: 0 0 14px; background: var(--mint); padding: 12px; border-radius: var(--radius-md); }
+#te-status:empty { display: none; }
+#te-new { width: 100%; }
+#te-work label { margin: 16px 0 6px; display: block; font-weight: 800; }
+#te-work label input, #te-body { display: block; margin-top: 5px; }
+#te-work small, #te-hint { color: var(--muted); font-size: .92rem; }
+#te-list { max-height: min(57vh, 540px); margin: 14px 0; overflow-y: auto; }
+#te-list button { width: 100%; display: grid; justify-content: stretch; text-align: left; gap: 2px; border: 0; }
+#te-list button[aria-pressed=true] { background: var(--sky); color: var(--ink); }
+#te-list small { font-weight: 600; }
+#te-editor .st-title { margin: 0 0 12px; }
+#te-state { border-radius: var(--radius-md); padding: 6px 10px; background: var(--sun); }
+#te-title[readonly] { background: var(--sky); border-color: transparent; }
+#te-body { line-height: 1.6; min-height: 210px; }
+#te-preview { background: var(--sky); border-radius: var(--radius-lg); padding: clamp(14px, 3vw, 32px); max-height: 60vh; overflow-y: auto; }
+#te-preview p { white-space: pre-wrap; line-height: 1.8; font-size: 1.12rem; }
+#te-count { margin-left: auto; }
+#te-editor #te-status { margin-top: 14px; }
+#te-delete, #te-remove { color: var(--accent-red-dark); }
+@media (max-width: 760px) {
+  .te-columns { grid-template-columns: minmax(0, 1fr); }
+  #te-list { max-height: 170px; }
+}
