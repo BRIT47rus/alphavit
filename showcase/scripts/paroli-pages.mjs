@@ -133,7 +133,8 @@ const sheetPage = (site, sheet, idx) => {
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>${esc(sheet.title)} «${esc(example.theme)}»</h1>
-        <p class="lead">Первая пара — ${esc(example.names)}. Возьми последний слог каждого слова и сложи их слева направо. Попробуй разгадать все четыре пароля онлайн или на листе А4. <a href="#how">Разобрать пример</a></p>
+        <p class="lead">Первая пара — ${esc(example.names)}. Возьми последний слог каждого слова и сложи их слева направо. Попробуй разгадать все четыре пароля онлайн или на листе А4.</p>
+        <a class="btn btn--outline" href="#how">Разобрать пример</a>
       </div>
 
       <section class="section-card accent-edge--purple" aria-labelledby="game">

@@ -676,7 +676,7 @@ const propisiLetterPage = (site, p, idx, poems) => {
       <div class="page-panel hero-panel">
         <h1>Прописи: буква ${p.letter} — ${esc(p.word)}</h1>
         <p class="lead">На первом листе обведите букву и продолжите строчки. На втором потренируйтесь писать слова и проводить линии. <a href="/pechat/propisi/#winter">Зимние прописи</a> подойдут для разминки.</p>
-        ${showSteps ? '<a href="#how">Как написать Н в три штриха</a>' : ''}
+        ${showSteps ? '<a class="btn btn--outline" href="#how">Н в три штриха</a>' : ''}
       </div>
 
       <section class="section-card" data-sheet-holder aria-labelledby="sheet">
@@ -698,7 +698,7 @@ ${showSteps ? `        <div class="letter-strokes" aria-hidden="true">
         <p><strong>Типичная ошибка.</strong> ${note.mistake}</p>
         <p><strong>Как проверить.</strong> ${note.check}</p>
         <details class="disclosure">
-          <summary>Если ребёнок пишет левой рукой</summary>
+          <summary>Если ребёнок пишет левой рукой <span class="disclosure__chevron" aria-hidden="true">▾</span></summary>
           <div class="disclosure__body"><p>${note.lefty} Наклоните лист так, чтобы ведущая рука не закрывала строку.</p></div>
         </details>
         <p class="subscribe__note">На последней строчке первого листа попробуйте написать строчную букву. Найдите букву ${p.letter} в слове «${esc(p.word)}». По QR-коду внизу можно открыть игру.</p>

@@ -77,7 +77,7 @@ function listeningGame(sheet) {
           </button>`).join('')}
         </div>
         <details class="disclosure">
-          <summary>Проверить себя</summary>
+          <summary>Проверить себя <span class="disclosure__chevron" aria-hidden="true">▾</span></summary>
           <div class="disclosure__body"><p>В начале — ${group(true)}. В середине — ${group(false)}.</p></div>
         </details>`,
   };
@@ -176,7 +176,7 @@ const sheetPage = (site, sheet, idx) => {
       <div class="page-panel hero-panel">
         <h1>${esc(sheet.title)}</h1>
         <p class="lead">Логопедическая зарядка на звук ${esc(sheet.sound)}: называй слог, закрашивай кружочек за каждым повтором и подбирай картинки, которые начинаются с этого слога. ${esc(sheet.note)}</p>
-        ${listening ? '<a href="#listen">Послушать четыре слова и найти звук</a>' : ''}
+        ${listening ? '<a class="btn btn--outline" href="#listen">Где слышится звук?</a>' : ''}
       </div>
 
       <section class="section-card accent-edge--gold" aria-labelledby="game">

@@ -174,7 +174,8 @@ const sheetPage = (site, sheet, idx) => {
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
         <h1>${esc(sheet.title)} «${esc(example.theme)}»</h1>
-        <p class="lead">В первой строке — ${esc(example.names)}. Какое слово получится, если взять первые буквы? Реши все ${sheet.items.length} заданий на экране или распечатай лист А4. <a href="#how">Разобрать пример</a></p>
+        <p class="lead">В первой строке — ${esc(example.names)}. Какое слово получится, если взять первые буквы? Реши все ${sheet.items.length} заданий на экране или распечатай лист А4.</p>
+        <a class="btn btn--outline" href="#how">Разобрать пример</a>
       </div>
 
       <section class="section-card accent-edge--purple" aria-labelledby="game">

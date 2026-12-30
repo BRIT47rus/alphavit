@@ -177,7 +177,7 @@ const sheetPage = (site, sheet, idx) => {
       <div class="page-panel hero-panel">
         <h1>${esc(sheet.title)}</h1>
         <p class="lead">Раскрась квадратики с нужными буквами — и увидишь картинку! ${esc(sheet.note)}</p>
-        ${mushroom ? '<p class="lead">Начни с солнышка. В правом верхнем углу найди три ряда по три буквы О. Закрась их жёлтым. <a href="#cap">Как начать шляпку?</a></p>' : '<p class="lead">Тренируем внимание, моторику и знание букв: на сайте клетки закрашиваются нажатием и озвучивают слово, а ещё лист можно распечатать на А4 — цветным или чёрно-белым.</p>'}
+        ${mushroom ? '<p class="lead">Начни с солнышка. В правом верхнем углу найди три ряда по три буквы О. Закрась их жёлтым.</p><a class="btn btn--outline" href="#cap">Как начать шляпку?</a>' : '<p class="lead">Тренируем внимание, моторику и знание букв: на сайте клетки закрашиваются нажатием и озвучивают слово, а ещё лист можно распечатать на А4 — цветным или чёрно-белым.</p>'}
       </div>
 
       <section class="section-card accent-edge--purple" aria-labelledby="game">
@@ -206,7 +206,7 @@ const sheetPage = (site, sheet, idx) => {
 ${mushroom ? `        <h3 id="cap">Сверим верх шляпки</h3>
         <p>В четвёртом ряду отсчитайте слева шесть букв У. Закрасьте три следующие И коричневым. В ряду ниже найдите две жёлтые буквы О, а ещё на ряд ниже — вторую пару правее.</p>
         <details class="disclosure">
-          <summary>Показать кусочек шляпки</summary>
+          <summary>Показать кусочек шляпки <span class="disclosure__chevron" aria-hidden="true">▾</span></summary>
           <div class="disclosure__body">
             <p>Ряды с 4-го по 6-й, столбцы с 6-го по 10-й. Оставьте У без цвета.</p>
             <div class="mz-mini mz-fragment">

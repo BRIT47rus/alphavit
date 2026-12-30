@@ -168,7 +168,7 @@ const sheetPage = (site, sheet, idx) => {
   const pair = pairs[sheet.slug];
   const title = pair ? `Твёрдые и мягкие звуки ${pair.names} — 6 слов с картинками | Буквоша` : `${sheet.title} — лист А4 | Буквоша`;
   const description = pair
-    ? `${pair.question} Сравните звуки ${pair.names} в шести словах. Послушайте картинки, выберите Т или М и распечатайте лист А4.`
+    ? `${pair.question} Сравните звуки ${pair.names} в шести словах. Послушайте, выберите Т или М и распечатайте лист А4.`
     : isSyl
     ? 'Лист «Слоги-близнецы»: прочитай слоги МА—МЯ, ЛО—ЛЁ, НУ—НЮ и отметь, твёрдый согласный или мягкий. 12 заданий онлайн с проверкой или печать А4.'
     : `Лист «${sheet.short}»: определи первый согласный звук в словах (${sheet.items.slice(0, 3).map((it) => it.word.toLowerCase()).join(', ')}…) и отметь Т или М. Онлайн с проверкой или печать А4.`;
@@ -209,7 +209,7 @@ const sheetPage = (site, sheet, idx) => {
 ${pair ? `        <h3>Две группы слов</h3>
         <p>${esc(pair.practice)}</p>
         <details class="disclosure">
-          <summary>${esc(pair.question)}</summary>
+          <summary>${esc(pair.question)} <span class="disclosure__chevron" aria-hidden="true">▾</span></summary>
           <div class="disclosure__body">
             <p>${esc(pair.explanation)}</p>
             <p>Твёрдый звук в начале — ${sheet.items.filter(i => i.answer === 'T').map(i => esc(i.word.toLowerCase())).join(', ')}.</p>

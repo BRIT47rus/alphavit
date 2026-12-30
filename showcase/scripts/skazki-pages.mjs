@@ -826,7 +826,7 @@ ${isEn ? '' : `      <p class="subscribe__note">На страницах сказ
       <div class="page-panel hero-panel">
         <h1>${esc(t.title)}</h1>
         <p class="lead">${esc(t.origin)}${yearsPart}. ${esc(t.description)}</p>${duetHero}
-        ${soldier ? '<a href="#talk">Четыре вопроса после чтения</a>' : ''}
+        ${soldier ? '<a class="btn btn--outline" href="#talk">Обсудить сказку</a>' : ''}
       </div>
 
       <figure class="tale-ill">
@@ -841,22 +841,22 @@ ${soldier ? `      <section class="section-card" aria-labelledby="talk">
         <h2 id="talk">Обсудим сказку вместе</h2>
         <p>Попросите ребёнка выбрать один вопрос. Сначала выслушайте его версию, потом откройте подсказку и найдите этот момент в сказке.</p>
         <details class="disclosure">
-          <summary>Почему солдатику показалось, что они с танцовщицей похожи?</summary>
+          <summary>Почему солдатику показалось, что они с танцовщицей похожи? <span class="disclosure__chevron" aria-hidden="true">▾</span></summary>
           <div class="disclosure__body"><p>Танцовщица так высоко подняла вторую ногу, что солдатик её не заметил. Как бы вы нарисовали танцовщицу с другой стороны?</p></div>
         </details>
         <details class="disclosure">
-          <summary>Кто открыл окно?</summary>
+          <summary>Кто открыл окно? <span class="disclosure__chevron" aria-hidden="true">▾</span></summary>
           <div class="disclosure__body"><p>Рассказчик оставил две версии. Возможно, это проделка тролля. А может, окно распахнулось от сквозняка. Найдите строчку, где упоминаются обе причины.</p></div>
         </details>
         <details class="disclosure">
-          <summary>Как солдатик вернулся домой?</summary>
+          <summary>Как солдатик вернулся домой? <span class="disclosure__chevron" aria-hidden="true">▾</span></summary>
           <div class="disclosure__body"><p>Рыба проглотила солдатика. Её поймали, отвезли на рынок, а потом она попала на кухню в тот самый дом. Попробуйте пересказать путь по трём подсказкам — бумажная лодочка, рыба, кухня.</p></div>
         </details>
         <details class="disclosure">
-          <summary>Что бы вы сказали солдатику в конце сказки?</summary>
+          <summary>Что бы вы сказали солдатику в конце сказки? <span class="disclosure__chevron" aria-hidden="true">▾</span></summary>
           <div class="disclosure__body"><p>Здесь у каждого свой ответ. Можно нарисовать оловянное сердечко, которое нашла горничная, и написать внутри одно слово для солдатика.</p></div>
         </details>
-        <a href="#text">Вернуться к началу сказки</a>
+        <a class="btn btn--outline" href="#text">К началу сказки</a>
       </section>` : ''}${voiceBlock}${ruSyllLink}
 
       <nav class="tale-nav" aria-label="${L.otherTales}">

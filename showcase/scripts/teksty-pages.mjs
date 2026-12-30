@@ -193,7 +193,7 @@ const articlePage = (site) => {
           <p class="tx-p"><span class="tx-emoji" aria-hidden="true">${t.emoji}</span> <strong>${esc(t.title)}.</strong> ${t.lines.map(l => paragraphSyllHtml(l)).join(' ')}</p>
           <p><b>Обсудим.</b> ${esc(questions[t.title])}</p>
           <details class="disclosure">
-            <summary>«${esc(t.title)}» без подсказок</summary>
+            <summary>«${esc(t.title)}» без подсказок <span class="disclosure__chevron" aria-hidden="true">▾</span></summary>
             <div class="disclosure__body"><p class="tx-p">${esc(t.lines.join(' '))}</p></div>
           </details>
         </div>`).join('\n');
