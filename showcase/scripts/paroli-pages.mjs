@@ -15,6 +15,7 @@ import { extraSheet } from './logogames-sheets.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { taskVoice } from './zadanie-voice.mjs';
 import { PAROLI, validateParoli } from '../src/data/paroli.mjs';
+import { passwordExample } from './password-example.mjs';
 
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
 const BASE = '/pechat/parol-iz-slogov/';
@@ -126,17 +127,18 @@ const sheetPage = (site, sheet, idx) => {
   const prev = idx > 0 ? `${BASE}${PAROLI[idx - 1].slug}/` : '';
   const next = idx < PAROLI.length - 1 ? `${BASE}${PAROLI[idx + 1].slug}/` : '';
   const items = [HOME, SECTION, HUB_CRUMB, { name: sheet.short, url }];
-  const title = `${sheet.title} — распечатать А4 | Буквоша`;
-  const description = `${sheet.title}: ${sheet.items.length} задания «собери слово из последних слогов» для детей 5–7 лет. Решайте онлайн или печатайте лист А4 с ответами.`;
+  const example = passwordExample(sheet);
+  const title = `Пароль из слогов №${idx + 1} — ${example.theme} | Буквоша`;
+  const description = `${example.theme}. Какое слово получится из двух последних слогов? ${sheet.items.length} пароля для детей 5–7 лет, разбор первой пары, игра на бумаге и лист А4 с ответами.`;
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
-        <h1>${esc(sheet.title)}</h1>
-        <p class="lead">Секретный пароль из слогов: возьми последний слог каждого слова и сложи новое слово. Можно решить прямо на сайте или распечатать лист А4 — ${sheet.items.length} задания и ответы для проверки.</p>
+        <h1>${esc(sheet.title)} «${esc(example.theme)}»</h1>
+        <p class="lead">Первая пара — ${esc(example.names)}. Возьми последний слог каждого слова и сложи их слева направо. Попробуй разгадать все четыре пароля онлайн или на листе А4. <a href="#how">Разобрать пример</a></p>
       </div>
 
       <section class="section-card accent-edge--purple" aria-labelledby="game">
         <h2 id="game">Реши на сайте</h2>
-        <p class="parol-lead">Прочитай слова, возьми последний слог каждого и впиши пароль в окошко. Например: Лиса (ли-СА) + Халат (ха-ЛАТ) = САЛАТ. Кнопка 🔊 подскажет, как звучит слово.</p>
+        <p class="parol-lead">Прочитай слова, возьми последний слог каждого и впиши пароль в окошко. Кнопка 🔊 подскажет, как звучит слово.</p>
         ${gameBlock(sheet)}
         ${taskVoice(`zadanie-pr-${sheet.slug}`, `Прочитай слова: ${sheet.items.map((it) => `${it.a.w} и ${it.b.w}`).join(', ')}. Возьми последний слог первого слова и последний слог второго. Сложи их — получится пароль.`)}
       </section>
@@ -150,13 +152,8 @@ const sheetPage = (site, sheet, idx) => {
       </section>
 
       <section class="section-card" aria-labelledby="how">
-        <h2 id="how">Как разгадать пароль</h2>
-        <ol>
-          <li>Прочитай первое слово по слогам: Лиса — ли-СА. Последний слог — <b>СА</b>.</li>
-          <li>Прочитай второе слово: Халат — ха-ЛАТ. Последний слог — <b>ЛАТ</b>.</li>
-          <li>Сложи слоги вместе: СА + ЛАТ = <b>САЛАТ</b>. Запиши пароль в окошко.</li>
-        </ol>
-        <p>Если не получается с первого раза, послушайте слово (🔊) и проговорите слоги вслух. Подсказка со слогами появится после неверной попытки.</p>
+        <h2 id="how">Как разгадать первый пароль</h2>
+${example.html}
         <p class="subscribe__note">Все выпуски — на странице <a href="${BASE}">«Секретный пароль из слогов»</a>. Распечатать лист можно кнопкой выше: в окне печати выберите принтер или «Сохранить как PDF».</p>
       </section>
 

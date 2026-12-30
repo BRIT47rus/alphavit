@@ -19,6 +19,7 @@ import { extraSheet } from './logogames-sheets.mjs';
 import { GAME_URL } from '../src/config.mjs';
 import { taskVoice } from './zadanie-voice.mjs';
 import { PERVYE_BUKVY, validatePervyeBukvy } from '../src/data/pervye-bukvy.mjs';
+import { passwordExample } from './password-example.mjs';
 
 const GAME_ROOT = GAME_URL.replace(/\/$/, '');
 const BASE = '/pechat/parol-iz-pervyh-bukv/';
@@ -167,17 +168,18 @@ const sheetPage = (site, sheet, idx) => {
   const prev = idx > 0 ? `${BASE}${PERVYE_BUKVY[idx - 1].slug}/` : '';
   const next = idx < PERVYE_BUKVY.length - 1 ? `${BASE}${PERVYE_BUKVY[idx + 1].slug}/` : '';
   const items = [HOME, SECTION, HUB_CRUMB, { name: sheet.short, url }];
-  const title = `${sheet.title} — лист А4 | Буквоша`;
-  const description = `${sheet.short}: секретный пароль из первых букв. ${sheet.items.length} заданий с картинками — собери слово и проверь себя онлайн или распечатай А4 с ответами.`;
+  const example = passwordExample(sheet);
+  const title = `Пароль из первых букв №${idx + 1} — ${example.theme} | Буквоша`;
+  const description = `${example.theme}. Что за слово скрывают картинки — ${example.names}? Соберите ${sheet.items.length} паролей из первых букв. Есть озвучка, разбор примера и лист А4 с ответами.`;
   const inner = `      ${crumbsHtml(items)}
       <div class="page-panel hero-panel">
-        <h1>${esc(sheet.title)}</h1>
-        <p class="lead">Секретный пароль из первых букв: назови предмет на картинке, возьми первую букву каждого слова и собери новое слово. Например, Санки, Нос, Ель, Гриб → СНЕГ. Можно решить прямо на сайте или распечатать лист А4 — ${sheet.items.length} заданий и ответы для проверки.</p>
+        <h1>${esc(sheet.title)} «${esc(example.theme)}»</h1>
+        <p class="lead">В первой строке — ${esc(example.names)}. Какое слово получится, если взять первые буквы? Реши все ${sheet.items.length} заданий на экране или распечатай лист А4. <a href="#how">Разобрать пример</a></p>
       </div>
 
       <section class="section-card accent-edge--purple" aria-labelledby="game">
         <h2 id="game">Реши на сайте</h2>
-        <p class="pb-lead">Нажми на картинку, чтобы услышать слово. Впиши первую букву каждого слова в окошко — пароль в большом окошке справа соберётся сам. Например: Санки, Нос, Ель, Гриб → СНЕГ. Enter тоже проверяет.</p>
+        <p class="pb-lead">Нажми на картинку, чтобы услышать слово. Впиши первую букву каждого слова в окошко — пароль в большом окошке справа соберётся сам. Enter тоже проверяет.</p>
         ${gameBlock(sheet)}
         ${taskVoice('zadanie-pb', `Назови картинки: ${[...new Set(sheet.items.flatMap((it) => it.clues.map((c) => c.w)))].join(', ')}. Возьми первую букву каждого слова и собери новое слово.`)}
       </section>
@@ -191,13 +193,8 @@ const sheetPage = (site, sheet, idx) => {
       </section>
 
       <section class="section-card" aria-labelledby="how">
-        <h2 id="how">Как разгадать пароль</h2>
-        <ol>
-          <li>Рассмотри картинки и назови слова: санки, нос, ель, гриб.</li>
-          <li>Выдели первый звук в каждом слове и запиши букву: <b>С</b>, <b>Н</b>, <b>Е</b>, <b>Г</b>.</li>
-          <li>Прочитай получившееся слово: <b>СНЕГ</b>. Если буква не подошла, окошко станет красным, а подсказка откроется сама.</li>
-        </ol>
-        <p>Подойдёт и печатный вариант: впиши буквы в маленькие квадратики под картинками, а слово — в большое окошко справа. Ответы для проверки — внизу листа.</p>
+        <h2 id="how">Как разгадать первый пароль</h2>
+${example.html}
         <p class="subscribe__note">Все выпуски — на странице <a href="${BASE}">«Секретный пароль из первых букв»</a>. Распечатать лист можно кнопкой выше: в окне печати выберите принтер или «Сохранить как PDF».</p>
       </section>
 

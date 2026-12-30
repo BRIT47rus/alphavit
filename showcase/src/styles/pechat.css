@@ -799,6 +799,26 @@ html:not(.js) .js-only {
   line-height: 0.8;
 }
 
+.password-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.password-parts span {
+  padding: 6px 10px;
+  background: var(--bg-section-alt);
+  border-radius: var(--radius-md);
+}
+.password-parts, .password-sum {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.password-parts mark {
+  background: var(--accent-yellow);
+  color: var(--on-letter);
+}
+
 /* Слоговая таблица (одна гласная) */
 .sheet__syl {
   display: grid;
