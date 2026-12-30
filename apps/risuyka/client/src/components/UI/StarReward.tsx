@@ -3,6 +3,7 @@
  */
 
 import type { StarResult } from '../../utils/scoring';
+import KittenMascot from './KittenMascot';
 
 interface StarRewardProps {
   result: StarResult;
@@ -23,10 +24,12 @@ export default function StarReward({
 }: StarRewardProps) {
   return (
     <div className="star-overlay" role="dialog" aria-live="polite" aria-label="Результат раунда">
-      <div className="card-bukvosha w-full max-w-md text-center">
-        <div className="mb-3 text-5xl sm:text-6xl" aria-hidden="true">
-          {result.stars > 0 ? '🎉' : '🐾'}
-        </div>
+      <div className="card-bukvosha max-h-full w-full max-w-md overflow-y-auto text-center">
+        <KittenMascot
+          mood={result.stars > 0 ? 'cheer' : 'wink'}
+          size="md"
+          className="mb-3 justify-center"
+        />
 
         <div className="mb-2 text-4xl tracking-wider" aria-label={`${result.stars} из 3 звёзд`}>
           {result.stars > 0 ? '⭐'.repeat(result.stars) : '☆☆☆'}

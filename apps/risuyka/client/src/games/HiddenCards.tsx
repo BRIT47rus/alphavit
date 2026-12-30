@@ -64,9 +64,9 @@ export default function HiddenCards() {
   return (
     <div className="flex flex-1 flex-col items-center gap-3 overflow-y-auto pb-2">
       <KittenMascot
-        mood="thinking"
+        mood={result ? 'cheer' : wrongIds.length ? 'wink' : revealed.length ? 'thinking' : 'happy'}
         size="sm"
-        message={`Открой карточки и угадай рисунок!`}
+        message="Открой карточки и угадай рисунок!"
         className="w-full max-w-md"
       />
 

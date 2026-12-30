@@ -16,6 +16,7 @@ import ProfileSheet from '../components/friends/ProfileSheet';
 import SharedCanvas from '../components/friends/SharedCanvas';
 import type { SharedCanvasHandle, SharedTool } from '../components/friends/SharedCanvas';
 import AdSlot from '../components/UI/AdSlot';
+import KittenMascot from '../components/UI/KittenMascot';
 import { useRoom } from '../friends/useRoom';
 import { loadProfile, saveProfile } from '../friends/profile';
 import type { RoomCreds } from '../friends/types';
@@ -162,8 +163,8 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
 
   if (fatal) {
     return (
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
-        <div className="text-5xl" aria-hidden="true">🐱</div>
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-3 px-4 py-4 text-center">
+        <KittenMascot mood="sad" size="lg" />
         <h1 className="text-xl font-bold text-text-primary">Комната закрылась</h1>
         <p className="text-sm font-medium text-text-secondary">{fatal}</p>
         <button type="button" className="btn-letter" onClick={onLeave}>
@@ -175,8 +176,8 @@ export default function RoomPage({ creds, onLeave, shareBase }: RoomPageProps) {
 
   if (!view) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-2" aria-busy="true">
-        <div className="text-4xl" aria-hidden="true">🎈</div>
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-2" aria-busy="true">
+        <KittenMascot mood="thinking" size="lg" />
         <p className="text-sm font-bold text-text-secondary">Заходим в комнату…</p>
       </div>
     );

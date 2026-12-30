@@ -155,7 +155,7 @@ export default function FriendsPage() {
         </div>
 
         <KittenMascot
-          mood="cheer"
+          mood={busy ? 'thinking' : error ? 'sad' : 'cheer'}
           size="sm"
           message="Тебя позвали играть! Как тебя зовут?"
           className="mb-3"
@@ -205,7 +205,7 @@ export default function FriendsPage() {
       </div>
 
       <KittenMascot
-        mood="cheer"
+        mood={busy ? 'thinking' : error ? 'sad' : 'happy'}
         size="sm"
         message="Играем вместе! Позови друзей по ссылке."
         className="mb-3"

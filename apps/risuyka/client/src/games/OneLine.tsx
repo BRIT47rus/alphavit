@@ -50,7 +50,7 @@ export default function OneLine() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <KittenMascot
-        mood="cheer"
+        mood={phase === 'result' ? 'cheer' : hasLine ? 'wink' : 'happy'}
         size="sm"
         message={`Нарисуй одной линией: ${word.syllables}`}
         className="shrink-0"

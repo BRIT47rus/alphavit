@@ -1,0 +1,31 @@
+@media (max-height: 500px) {
+  div.kitten-portrait {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kitten-portrait img {
+    transform-origin: 50% 90%;
+    animation: kitten-nod 390ms ease-out;
+  }
+
+  .kitten-portrait [data-mood="cheer"] {
+    animation-name: kitten-cheer;
+    animation-duration: 510ms;
+  }
+
+  @keyframes kitten-nod {
+    from { transform: translateY(6%) rotate(-5deg); }
+    62% { transform: rotate(2deg); }
+    to { transform: none; }
+  }
+
+  @keyframes kitten-cheer {
+    from { transform: translateY(9%); }
+    43% { transform: translateY(-4%) rotate(4deg); }
+    75% { transform: translateY(2%) rotate(-2deg); }
+    to { transform: none; }
+  }
+}

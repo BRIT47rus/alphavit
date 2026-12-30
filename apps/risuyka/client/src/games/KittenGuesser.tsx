@@ -143,7 +143,7 @@ export default function KittenGuesser() {
       </div>
 
       <KittenMascot
-        mood={phase === 'result' ? 'cheer' : 'thinking'}
+        mood={result ? (result.stars > 0 ? 'cheer' : 'wink') : wrongIds.length ? 'wink' : 'thinking'}
         size="sm"
         message={
           phase === 'result' && result
