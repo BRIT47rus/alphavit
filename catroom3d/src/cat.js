@@ -1,6 +1,7 @@
 import {suits} from './passport.js';
 import {outfit,bib} from './craft.js';
 import {makePaws} from './softpaws.js';
+import {makePetting} from './kitten-petting.js';
 import {refineGrooming, sweep} from './grooming.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -51,6 +52,7 @@ const MODEL_SLOT_POSITIONS = Object.freeze({
 const MODEL_TARGET_HEIGHT = 1.7;
 const TAU = Math.PI * 2;
 const TOUCH_GESTURES = Object.freeze({ear: 'Curious', belly: 'Laugh', tail: 'Proud'});
+const PET_REACTIONS = new Set(['Hello', 'Hug', ...Object.values(TOUCH_GESTURES)]);
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -645,6 +647,7 @@ export class Cat {
 
     this.visualModel = wrapper;
     this.model = source;this.headBase=null;this.softPaws=makePaws(source);
+    this._petting = makePetting(source, this._faces);
     this.modelPivot = pivot;
     this.modelAnchor = anchor;
     this.procedural = null;
@@ -772,6 +775,7 @@ export class Cat {
     this._faces = [];
     this._head = this._root = this._ball = this._forelock = null;
     this.softPaws = null;
+    this._petting = null;
     this._lids = [];
     if (this.procedural) {
       this.motion.remove(this.procedural);
@@ -911,6 +915,23 @@ export class Cat {
     return null;
   }
 
+  get canStroke() {
+    return !!this._petting && this.state === 'idle' && !this._move && !this.sleeping &&
+      !this.bedtime && (!this.habit || PET_REACTIONS.has(this.habit)) && !this._eat && !this.happyTime && !this.jump &&
+      !this.hug && !this.reach && !Number.isFinite(this.playTime);
+  }
+
+  get petting() { return !!this._petting?.active; }
+
+  stroke(side = 0) {
+    if (!this.canStroke || !Number.isFinite(side)) return false;
+    // После короткого касания можно сразу же гладить, пока мордочка крупным планом.
+    this.habit = null;
+    this.idleTime = 0;
+    this._petting.stroke(side);
+    return true;
+  }
+
   reactToTouch(part) {
     const name = TOUCH_GESTURES[part];
     if (!name || !this.rig) return this.react(name || 'Hug');
@@ -1014,6 +1035,7 @@ export class Cat {
     this.time += safeDt;
     const t = this.time;
 
+    const caress = this._petting?.beginFrame(safeDt, this.canStroke && !this.habit) ?? 0;
     this.softPaws?.restore();
     if(this.headBase)this._head?.quaternion.copy(this.headBase);
     if (this.mixer) this.mixer.update(safeDt);
@@ -1070,7 +1092,7 @@ export class Cat {
 
     // --- Покой: засыпает, если долго не трогать; грустит по флагу main ---
     const resting = this.state === 'idle' && !this._eat && !this.happyTime && !this.jump;
-    if (resting && !this.habit && !this._sad && !this.sleeping && !this.outdoors) {
+    if (resting && !this.habit && !this._sad && !this.sleeping && !this.outdoors && !this.petting) {
       this.idleTime += safeDt;
       if (this.idleTime > (this.night?5:12) && !this._outing) {
         this._outing = true;
@@ -1205,7 +1227,7 @@ export class Cat {
       this._squint = damp(this._squint || 0, expression, 10, safeDt);
       this._sleepEyes=damp(this._sleepEyes||0,this.sleeping?1:0,5,safeDt);
       const blink=expressive&&this._fittedLids ? this._face?.morphTargetInfluences[this._face.morphTargetDictionary.Lids]??0 : blinkAmount;
-      const cover=Math.max(this._sleepEyes,blink,this._squint);
+      const cover=Math.max(this._sleepEyes,blink,this._squint,.94*caress);
       const show = cover > 0.02;
       for (const lid of this._lids) {
         if(this._fittedLids){
@@ -1414,7 +1436,8 @@ export class Cat {
     const playing=Number.isFinite(this.playTime)||this.hug>0;
     this.softPaws?.pose(safeDt,t,resting&&!this.habit&&!this.sleeping&&!this._sad&&(!expressive||playing),
       this.playTime,twitch,this.hug||0,this.reach||0,happy&&!eating&&!walking,expressive?null:walkPhase,jumpK);
-    this.trackFace(safeDt,resting);
+    this.trackFace(safeDt,resting&&!this.petting);
+    this._petting?.pose(t, this._reduced.matches);
     this.motion.rotation.x = damp(this.motion.rotation.x, 0.07 * eatWeight + .272*(this.reach||0), 13, safeDt);
 
     // Тень чуть сжимается и бледнеет, когда кот в прыжке.

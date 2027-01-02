@@ -938,7 +938,7 @@ function markInteracted(keepWalk=false,keepBall=false) {
   perch?.cancel();
   windowWatch?.cancel();
   if(keepWalk!==true)wishes?.stop();
-  world.releaseDetail(reduced.matches);
+  if(!pointerState?.stroking)world.releaseDetail(reduced.matches);
   world.endTrick(reduced.matches);
   stopWelcome(keepBall);
   if(keepWalk!==true)walk?.cancel();
@@ -1076,17 +1076,24 @@ function handleBowl() {
   audio.meow();
 }
 
-function handlePet(hit,found=false) {
-  if (!cat) return;
-  const waking = cat.sleeping;
-  const part=cat.touchPart(hit);
-  const welcome=greeting(read(readingKey));
+function petKitten() {
   meet(true);
   markInteracted();
   atlas?.magic.love();
   audio.purr();
   earn('mobile');
   cat.faceYaw(ROOM_LAYOUT.catFacingYaw);
+  state.mood = clamp(state.mood + 6, 0, 100);
+  saveState();
+  renderMeters({ bumpMood: true });
+}
+
+function handlePet(hit,found=false) {
+  if (!cat) return;
+  const waking = cat.sleeping;
+  const part=cat.touchPart(hit);
+  const welcome=greeting(read(readingKey));
+  petKitten();
   if (waking) stretchAfterSleep();
   else {
     if(found)cat.react('Laugh');
@@ -1098,9 +1105,6 @@ function handlePet(hit,found=false) {
   spawnHearts(head, 7);
   spawnStars(head.clone().setY(head.y + .72), 3);
 
-  state.mood = clamp(state.mood + 6, 0, 100);
-  saveState();
-  renderMeters({ bumpMood: true });
   const reply=found?'Ку-ку! Вот я! 😸':{ear:'Мур-р, за ушком!',belly:'Щекотно! 😸',tail:'Вот мой хвостик!'}[part];
   showBubble(reply || (welcome.stage&&welcome.stroked?welcome.reply:pick(PET_PHRASES)), 1800);
 }
@@ -1422,7 +1426,39 @@ let pointerState = null;
 let hovering = false;
 let lastHoverAt = 0;
 
+function canPet() {
+  return cat.canStroke && !busy && !catching && !places.riding && !perch.active &&
+    !wishes.active && !atlas.occupied && !mail.active && !walk.busy &&
+    !toy.isPlaying && toyPointer.id===null && world.controls.enabled;
+}
+
+function strokeKitten(down,x,y) {
+  if(!canPet())return;
+  const head=worldToScreen(cat._head.getWorldPosition(tmpHead));
+  const unit=getPxPerUnit()*cat.group.scale.x;
+  const dx=x-head.x,dy=y-head.y;
+  if(Math.abs(dx)>Math.max(33,.94*unit)||dy < -Math.max(28,.7*unit)||dy>1.42*unit)return;
+  if(!cat.stroke(dx/Math.max(18,.52*unit)))return;
+  // Одно поглаживание — одна награда, независимо от частоты событий пальца.
+  if(!down.stroking){
+    down.stroking=true;
+    hideBubble();
+    petKitten();
+    if(!reduced.matches)spawnHearts(cat.getHeadWorldPosition(tmpHead),3);
+  }
+  world.holdKitten();
+}
+
 function wireCanvas() {
+  function releasePointer(){
+    if(pointerState?.onFur)world.controls.enableRotate=true;
+    pointerState=null;
+    canvas.classList.remove('is-dragging');
+  }
+  window.addEventListener('blur',releasePointer);
+  canvas.addEventListener('lostpointercapture',event=>{
+    if(event.pointerId===pointerState?.id)releasePointer();
+  });
   // Тап уже обработан на pointerup. Не посылать следом синтетический
   // клик на игрушку из только что открывшегося под пальцем окна.
   canvas.addEventListener('touchend',event=>{
@@ -1431,12 +1467,17 @@ function wireCanvas() {
   canvas.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if(pointerState||event.isPrimary===false){
-      world.interruptFocus();pointerState=null;canvas.classList.remove('is-dragging');return
+      world.interruptFocus();releasePointer();return
     }
+    const kind=pickInteractive(event.clientX,event.clientY);
+    const wasHiding=cat._activeActionName.startsWith('Peek');
+    const onFur=kind==='cat'&&!wasHiding&&world.controls.enableRotate&&canPet();
+    // OrbitControls продолжает захватывать указатель. Второй палец возвращает масштабирование.
+    if(onFur)world.controls.enableRotate=false;
     pointerState = {
       id: event.pointerId,
-      ball: curiosity.offered&&pickInteractive(event.clientX,event.clientY)==='roll',
-      wasHiding: cat._activeActionName.startsWith('Peek'),
+      ball: curiosity.offered&&kind==='roll',
+      onFur,wasHiding,
       x: event.clientX,
       y: event.clientY,
       moved: false,
@@ -1445,7 +1486,7 @@ function wireCanvas() {
     canvas.classList.add('is-dragging');
     canvas.classList.remove('is-hovering');
     hovering = false;
-  });
+  },true);
 
   canvas.addEventListener('pointermove', (event) => {
     if (pointerState) {
@@ -1453,8 +1494,9 @@ function wireCanvas() {
         const dist = Math.hypot(event.clientX - pointerState.x, event.clientY - pointerState.y);
         if (dist > 9 && !pointerState.moved) {
           pointerState.moved = true;
-          world.interruptFocus();
+          if(!pointerState.onFur)world.interruptFocus();
         }
+        if(pointerState.moved&&pointerState.onFur)strokeKitten(pointerState,event.clientX,event.clientY);
       }
       return;
     }
@@ -1472,8 +1514,7 @@ function wireCanvas() {
   const endPointer = (event, cancelled) => {
     if (!pointerState || event.pointerId !== pointerState.id) return;
     const down = pointerState;
-    pointerState = null;
-    canvas.classList.remove('is-dragging');
+    releasePointer();
     if (cancelled || down.moved||Math.hypot(event.clientX-down.x,event.clientY-down.y)>9) return;
     if (performance.now() - down.time > 700) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -1914,7 +1955,7 @@ function companion(dt,t){
     return
   }
   habits(dt);
-  if(places.riding||cat.habit||!roomVisible||busy||catching||cat.bedtime||cat.sleeping||toy.isPlaying||chasing>0||document.hidden)return;
+  if(places.riding||cat.habit||cat.petting||pointerState?.onFur||!roomVisible||busy||catching||cat.bedtime||cat.sleeping||toy.isPlaying||chasing>0||document.hidden)return;
   if(document.querySelector('dialog[open]'))return;
   if(!greeted||steps.length){welcomeHome(dt);return}
   if(gardenChanged&&gardenMoment&&!bubble.visible&&cat.state==='idle')celebrateGarden();
@@ -2272,7 +2313,7 @@ function homeSetup(){
 }
 function habits(dt){
   audio.atmosphere(dt,cat.state==='walk',outdoors,life.weather,life.night);
-  if(curiosity.active){habitClock=0;return}
+  if(curiosity.active||cat.petting||pointerState?.onFur){habitClock=0;return}
   if(!roomVisible||steps.length||bubble.visible||busy||cat.sleeping||cat.bedtime||places.riding||cat.state!=='idle'||toy.isPlaying||cat.habit||document.hidden||document.querySelector('dialog[open]'))return;
   if(washAfterMeal){
     washAfterMeal=false;
@@ -2606,7 +2647,7 @@ function frame(dt, time) {
   walk?.update(dt,time);
   const available=calm&&roomVisible&&!outdoors&&area==='hall'&&!atlas.occupied&&!steps.length
     &&greeted&&!cat.sleeping&&!cat.bedtime&&!chasing&&!windowWatch.active&&!document.hidden;
-  const free=available&&!bubble.visible&&!cat.habit&&cat.state==='idle';
+  const free=available&&!bubble.visible&&!cat.habit&&!cat.petting&&!pointerState?.onFur&&cat.state==='idle';
   const need=state.satiety<=35?'food':state.mood<=40?'pet':null;
   if(available&&(curiosity.active||free&&!need&&!washAfterMeal))curiosity.update(dt,reduced.matches);
   wishes.update(dt,free&&!curiosity.active,need);

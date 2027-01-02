@@ -118,6 +118,9 @@ export function createScene(canvas) {
   function interruptFocus() {
     resetTween = trickView = detail = null;
   }
+  function holdKitten() {
+    if(detail?.name==='kitten')detail.seconds=Math.max(detail.seconds,1.15);
+  }
   controls.addEventListener('start', () => {
     // OrbitControls посылает start даже при коротком тапе по котёнку.
     if (!detail && !resetTween?.returnDetail) interruptFocus();
@@ -457,7 +460,7 @@ export function createScene(canvas) {
     resize,
     setInsets,
     zoomBy,trackKitten,resetCamera,focusBed,focusMail,focusTrip,focusTrick,endTrick,storyView,
-    focusDetail,releaseDetail,interruptFocus,
+    focusDetail,releaseDetail,interruptFocus,holdKitten,
     start,
     stop,
     setPaused,
