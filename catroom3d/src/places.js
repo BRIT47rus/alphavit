@@ -1,4 +1,6 @@
 import {furnish,makeMat} from './homestyle.js';
+import {createRoomCraft} from './room-craft.js';
+import {treasureChest} from './treasure-chest.js';
 import {premiereDecor} from './premiere-decor.js';
 import * as T from 'three';
 function rounded(w,h,d,r){
@@ -12,7 +14,7 @@ function rounded(w,h,d,r){
 }
 import {read,write} from './book.js';
 export const rooms={
-  hall:['🛋️','Гостиная','Погладить'], kitchen:['🍳','Кухня','Обед'],
+  hall:['🛋️','Гостиная','Погладить'], kitchen:['🍳','Кухня','Покормить'],
   bath:['🫧','Ванная','Умыться'], bedroom:['🌙','Спальня','Спать'],
   games:['🧸','Игровая','Играть'], attic:['🗝️','Чердак','Коллекция']
 };
@@ -103,6 +105,7 @@ export function buildPlaces(room,yard){
   const games=areas.games;
   for(let i=0;i<4;i++)for(let j=0;j<4-i;j++)box(games,[pink,mint,gold,blue][(i+j)%4],.4+(j+i*.5)*.64,.31+i*.62,-2.78,.61,.61,.61);
   const bear=group(games,-2.86,0,0);
+  bear.rotation.y=.2;
   ball(bear,wood,0,.68,0,.61,.72,.54);ball(bear,wood,0,1.51,0,.7,.62,.56);
   for(const s of [-1,1]){
     ball(bear,wood,s*.49,1.94,0,.26);ball(bear,cream,s*.49,1.94,.13,.16);
@@ -116,11 +119,10 @@ export function buildPlaces(room,yard){
     for(let j=0;j<5;j++)gems.push(mesh(attic,[gold,blue,pink,mint,red][(i+j)%5],crystal,j*.69,.65+i*.8,-3));
   }
   for(const x of [-.47,3.35])box(attic,wood,x,1.18,-3,.15,2.36,1);
-  box(attic,wood,-2.8,.53,0,1.45,1.06,1.9);
-  for(const z of [-.65,.65])box(attic,gold,-2.8,.55,z,1.49,1.12,.13);
-  box(attic,gold,-2.04,.68,0,.09,.28,.29);
+  const chest=treasureChest(attic);
   let current='hall';
   function enter(key){
+    if(current!==key){chest.close();craft.react(key)}
     current=key;
     for(const [name,g] of Object.entries(areas))g.visible=name===key;
     room.group.getObjectByName('CatTree').visible=key==='hall';
@@ -160,6 +162,8 @@ export function buildPlaces(room,yard){
   for(let i=0;i<8;i++)ball(petals,gold,.24*Math.cos(i*.785),.24*Math.sin(i*.785),0,.147);
   ball(petals,wood,0,0,.08,.19);
   const details=furnish({areas,group,ball,box,mesh,bear,garden,sand,plot});
+  const craft=createRoomCraft(areas);
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const lampHalo=put(lamp,new T.Sprite(new T.SpriteMaterial({
     map:details.haloMap,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false
   })),0,1.29,0);
@@ -173,6 +177,8 @@ export function buildPlaces(room,yard){
   function stop(cat){if(ride){if(ride==='swing')cat.group.position.z=.53;cat.group.position.y=.026;seat.rotation.x=0;ride='';cat.idleTime=0}}
   function tick(dt,t,cat,out,dreaming,twilight=cat.night?1:0){
     if(current==='hall'&&!out)gallery.tick(dt);
+    if(!out)craft.update(current,dt,twilight,!!reduced?.matches);
+    if(!out&&current==='attic')chest.update(dt,!!reduced?.matches);
     details.tick(t,dt,current,out,twilight,dreaming);
     if(lamp.visible&&!out){
       lampLight.intensity=.24+twilight*2.9;
@@ -198,6 +204,6 @@ export function buildPlaces(room,yard){
   }
   // Keep the sandbox canopy and the slide out of the close-up camera.
   function frameGift(on){sand.visible=slide.visible=!on}
-  return {enter,door,areas,lamp,details,gems,tick,stop,grow,frameGift,tv,screen,gallery,get stage(){return stage},get riding(){return !!ride},
+  return {enter,door,areas,lamp,details,gems,tick,stop,grow,frameGift,tv,screen,gallery,craft,chest,get stage(){return stage},get riding(){return !!ride},
     targets:[plot,swing,slide,sand,details.bird],start(id){elapsed=0;ride=id;if(id==='sand'){castle.visible=true;write('castle',true)}}};
 }

@@ -5,6 +5,7 @@ import {registerHooks} from 'node:module';
 async function setup(t) {
   const hooks = registerHooks({resolve(name,ctx,next) {
     if (name==='three') return {url:new URL('../vendor/three.module.js',import.meta.url).href,shortCircuit:true};
+    if (name.startsWith('three/addons/')) return {url:new URL('../vendor/'+name.slice(6),import.meta.url).href,shortCircuit:true};
     return next(name,ctx);
   }});
   const T = await import('three');

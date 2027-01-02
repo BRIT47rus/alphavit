@@ -8,6 +8,35 @@ import {makePiece,sets} from './craft.js';
 
 const clamp=(v,n)=>Math.max(-n,Math.min(n,v));
 const colors=[0xfff0cc,0xffada0,0x93d9cb,0x9ec5fa,0xd4acdf,0xffcc79];
+// Эти сочетания видны до первого выбора ребёнка в мастерской.
+const finishes={
+  kitchen:{wall:0xffe6a3,panel:0x81d0bf,curtains:0xfc8363},
+  bath:{wall:0xb8efff,panel:0x5dc2cc,curtains:0x68bde8},
+  bedroom:{wall:0xe6d7fc,panel:0xaa96d7,curtains:0xef99b6,floor:0xffede7},
+  games:{wall:0xc2eedb,panel:0x68bdb6,curtains:0xffbc53},
+  attic:{wall:0xffd294,panel:0xc37e50,curtains:0x58959e,floor:0xe0bb99}
+};
+
+function tiledFloor(bath){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=256;
+  const pen=tile.getContext('2d');
+  pen.fillStyle=bath?'#a1cbd2':'#e0c099';pen.fillRect(0,0,256,256);
+  for(let col=0;col<2;col++)for(let row=0;row<2;row++){
+    const x=col*128,y=row*128;
+    pen.fillStyle=col===row?(bath?'#c5eff3':'#ffdfa8'):'#fffaf0';
+    pen.fillRect(x+2,y+2,124,124);
+    pen.fillStyle='#ffffffaa';pen.fillRect(x+3,y+3,122,4);pen.fillRect(x+3,y+7,4,117);
+  }
+  if(bath)for(const x of [0,128,256])for(const y of [0,128,256]){
+    pen.fillStyle=(x+y)%256?'#bbebf0':'#8edce9';
+    pen.beginPath();pen.moveTo(x,y+21);pen.lineTo(x+21,y);pen.lineTo(x,y-21);pen.lineTo(x-21,y);pen.fill();
+  }
+  const map=new T.CanvasTexture(tile);
+  map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;
+  map.repeat.set(5,5);
+  return map;
+}
 export function studio(ctx){
   const {world,room,yard,cat,canvas,mail,zone,tip}=ctx;
   const objects=new T.Group();world.scene.add(objects);
@@ -23,11 +52,15 @@ export function studio(ctx){
   const originals=fixed.map(x=>[x.node.position.x,x.node.position.z]);
   const surfaces=Object.keys(room.paints);
   const initial=Object.fromEntries(surfaces.map(k=>[k,room.paints[k].color.getHex()]));
+  const wood=room.paints.floor.map,tiles={};
   const valid=new Set([...sets.flat(),...playthings.map(x=>x[0]),'goldhouse']);
   function data(){return layout[zone()]??={pins:[]}}
   function applyPaint(){
-    const d=data(),row=themes.find(a=>a[0]===d.theme);
-    const base=row?{wall:row[3],panel:row[4],curtains:row[5],floor:row[6],bed:row[4],rug:row[3]}:initial;
+    const key=zone(),d=data(),row=themes.find(a=>a[0]===d.theme);
+    const base=row?{wall:row[3],panel:row[4],curtains:row[5],floor:row[6],bed:row[4],rug:row[3]}:finishes[key]??initial;
+    // Сохраняем исходную фактуру для уже оформленных комнат.
+    const useTiles=!row&&d.colors?.floor==null&&(key==='kitchen'||key==='bath');
+    room.paints.floor.map=useTiles?(tiles[key]??=tiledFloor(key==='bath')):wood;
     for(const key of surfaces)room.paints[key].color.setHex(d.colors?.[key]??base[key]??initial[key]);
   }
   function position(item,x,z){

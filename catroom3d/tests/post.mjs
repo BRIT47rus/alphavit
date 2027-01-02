@@ -66,6 +66,7 @@ console.log('OK: receipts, journey, profiles, transfer and persistence');
 const base=new URL('../',import.meta.url);
 registerHooks({resolve(name,ctx,next){
   if(name==='three')return {url:new URL('vendor/three.module.js',base).href,shortCircuit:true};
+  if(name.startsWith('three/addons/'))return {url:new URL('vendor/'+name.slice(6),base).href,shortCircuit:true};
   return next(name,ctx)
 }});
 const T=await import('three');

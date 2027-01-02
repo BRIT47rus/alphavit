@@ -363,13 +363,17 @@ export function makeWalk(ctx){
      walkTo({x:2.27,z:-2.02},2.27,ctx.jumpToPerch,true);
      return true
    }
+   if(kind==='treasure'){
+     walkTo({x:-1.24,z:-.36},-1.35,()=>ctx.action('treasure'),true);
+     return true
+   }
    if(kind&&hit&&(fixedActions.has(kind)||kind.startsWith('pin:'))){
      if(kind==='nap'){ctx.sleep();return true}
      const pos=hit.point.clone();
      if(kind==='door'){walkTo({x:-2.03,z:-2.99},Math.PI,ctx.rooms);return true}
      if(kind==='activity'&&zone()==='bedroom'){ctx.sleep();return true}
      if(kind==='activity'&&zone()==='games'&&pos.x<-.8){
-       walkTo({x:-1.71,z:.36},-1.75,()=>{cat.celebrate(.64);audio.purr();bubble('Привет, мишка!')});return true
+       walkTo({x:-1.25,z:-.36},-1.35,()=>{ctx.greetBear();cat.celebrate(.64);audio.purr();bubble('Привет, мишка!')});return true
      }
      approach(pos,()=>ctx.action(kind),.91);
      return true

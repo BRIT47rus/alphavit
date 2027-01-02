@@ -120,7 +120,9 @@ export function furnish({areas,group,ball,box,mesh,bear,garden,sand,plot}){
   for(const s of [-1,1]){
     ball(bear,white,s*.23+.015,1.599,.592,.023);
     ball(bear,0xf09184,s*.388,1.416,.467,.112,.062,.039);
-    ball(bear,wood,s*.563,.843,.113,.195,.345,.216).rotation.z=s*.472;
+    const shoulder=group(bear,s*.497,1.016,.113);
+    if(s>0)shoulder.name='BearShoulder';
+    ball(shoulder,wood,s*.066,-.173,0,.195,.345,.216).rotation.z=s*.472;
     paw(bear,peach,s*.39,.223,.715,.085);
     ball(bear,berry,s*.159,1.022,.506,.19,.127,.097).rotation.z=s*.37;
   }

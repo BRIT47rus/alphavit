@@ -14,6 +14,7 @@ import {buildAtlas} from './atlas.js';
 import {createPost} from './mailroom.js';
 import {newParcelWaiting,rememberParcels} from './site-post.js';
 import {buildPlaces,rooms} from './places.js';
+import {roomPicture} from './room-pictures.js';
 import {parcel} from './book.js';
 import {metOnMap,adventureKey} from './map-friends.js';
 import {gardenKeepsakes,newGardenMoment,putOnShelf,shelfTitles,sproutUrl} from './garden-keepsakes.js';
@@ -980,7 +981,8 @@ function setEquipped(slot, itemId) {
 }
 
 function inspectRoom(name, panel = null, seconds = 0) {
-  if (reduced.matches || outdoors || area !== 'hall' || wishes?.active || mail?.active || atlas?.occupied) return;
+  if (reduced.matches || outdoors || wishes?.active || mail?.active || atlas?.occupied) return;
+  if (area !== 'hall' && name !== 'kitten' && !(name === 'bowl' && area === 'kitchen')) return;
   const point = new THREE.Vector3();
   if (name === 'kitten') point.copy(cat.group.position).setY(1.05 + cat.motion.position.y);
   if (name === 'perch') point.set(3.1, 2.25, -2.29);
@@ -1003,6 +1005,7 @@ async function handleFood(foodId, btn) {
   if(outdoors||!room.bowlGroup.visible)switchPlace(false,'kitchen');
   const food = FOODS[foodId];
   if (!food || !btn) return;
+  if(area==='kitchen')places.craft.react(area);
   markInteracted();
   stopToyPlay();
 
@@ -1328,6 +1331,11 @@ function runAction(kind,hit){
     markInteracted();hideBubble();wardrobe('time');
   }
   else if(kind==='activity')activity();
+  else if(kind==='treasure'&&area==='attic'&&!outdoors){
+    places.chest.open();
+    cat.react('Surprise');audio.pop(710);
+    if(!reduced.matches)spawnSparkles(new THREE.Vector3(-2.8,1.3,0),8);
+  }
   else if(['swing','slide','sand','plant'].includes(kind))playground(kind);
   else if(kind==='water')waterGarden();
   else if(kind==='pond'&&yard.pond.visible)feedPond();
@@ -1838,6 +1846,7 @@ async function restKitten(){
     return
   }
   stopToyPlay();if(outdoors||!room.bed.visible)switchPlace(false,'bedroom');markInteracted();
+  if(area==='bedroom')places.craft.react(area);
   hideBubble();cat.bedtime=true;
   const arrived=await cat.moveTo(cat.bed.x,cat.bed.z,{speed:1.75,faceYaw:.97});
   if(arrived&&cat.bedtime&&!outdoors){
@@ -2021,7 +2030,9 @@ function switchPlace(next,key='hall'){
   byId('hunt').hidden=!next;
   byId('sleepBtn').hidden=next;
   byId('bunnyStory').hidden=next||key!=='hall';
-  document.querySelector('.brand__title').textContent=next?'Во дворе':rooms[key][1];
+  const placeName=next?'Во дворе':rooms[key][1];
+  document.querySelector('.brand__title').textContent=placeName;
+  byId('roomSwitch').setAttribute('aria-label',placeName+'. Выбрать комнату');
   cat.moveTo(0,.35,{speed:3,faceYaw:ROOM_LAYOUT.catFacingYaw});
   world.resetCamera(reduced.matches);
   if(next)showBubble('Лови бабочку! 🦋');
@@ -2197,29 +2208,32 @@ function showAlbum(type,showPrizes=false){
 let mail,cinema,atlas,walk,wishes,curiosity,roomMenuUI,perch,windowWatch;
 let places,area='hall',habitClock=0,habitIndex=0;
 function roomMenu(){
-  if(busy||catching)return;
+  if(busy||catching||toyPointer.id!==null||mail.active||atlas.occupied||wishes.active)return;
   const dialog=byId('album'),body=byId('albumContent');
   body.replaceChildren();
   const title=document.createElement('h2');title.textContent='Куда пойдём?';body.append(title);
-  cinema.button(body,dialog);
   const list=document.createElement('div');list.className='room-list';body.append(list);
-  for(const [id,[icon,label]] of Object.entries(rooms)){
-    const b=document.createElement('button'),symbol=document.createElement('span');
-    symbol.setAttribute('aria-hidden','true');symbol.textContent=icon;
-    b.append(symbol,label);b.dataset.room=id;
+  for(const [id,[,label]] of Object.entries(rooms)){
+    const b=document.createElement('button');
+    b.innerHTML=roomPicture(id);
+    b.append(label);b.dataset.room=id;
     b.setAttribute('aria-pressed',String(!outdoors&&area===id));
-    b.onclick=()=>{dialog.close();switchPlace(false,id)};
+    b.onclick=()=>{dialog.close();if(outdoors||id!==area)switchPlace(false,id)};
     list.append(b);
   }
-  for(const [key,text] of [['map','🗺 Карта'],['sets','🛋 Обустроить']]){
+  const links=document.createElement('div');links.className='room-links';body.append(links);
+  cinema.button(links,dialog);
+  for(const [key,text] of [['map','🗺️ Карта'],['sets','🛋️ Обустроить']]){
     const b=document.createElement('button');b.textContent=text;
-    b.onclick=()=>{dialog.close();atlas.open(key)};body.append(b)
+    b.onclick=()=>{dialog.close();atlas.open(key)};links.append(b)
   }
   dialog.showModal();
+  dialog.scrollTop=0;
 }
 function activity(){
   if(busy||catching)return;
-  if(area==='kitchen')return handleFood('fish',foodButtons[0]);
+  places.craft.react(area);
+  if(area==='kitchen')return handleBowl();
   if(area==='bedroom')return restKitten();
   if(area==='attic')return wardrobe('all');
   if(area==='hall')return handlePet();
@@ -2301,7 +2315,7 @@ function homeSetup(){
     if(cat.habit==='Jump'||cat.habit==='Catch')cat.habit=null;
     if(steps.length&&cat._move?.autonomous)cat.cancelWalk();
   });
-  byId('doors').onclick=roomMenu;byId('doIt').onclick=activity;
+  byId('roomSwitch').onclick=byId('doors').onclick=roomMenu;byId('doIt').onclick=activity;
   canvas.addEventListener('pointermove',e=>{
     if(e.buttons||e.pointerType==='touch'||windowWatch?.active||curiosity?.active)return;
     const rect=canvas.getBoundingClientRect();
@@ -2417,6 +2431,7 @@ function initWorlds(){
   walk=makeWalk({
     world,cat,room,yard,props:playProps,atlas,mail,rolling,bubble:showBubble,tip:showToast,stars:spawnStars,audio,
     zone:()=>outdoors?'garden':area,rooms:roomMenu,action:runAction,sleep:restKitten,
+    greetBear:()=>places.craft.react('games'),
     jumpToPerch(){
       if(perch.start())inspectRoom('perch',null,7.3);
       else {audio.purr();showBubble('Точу коготки!')}
@@ -2627,7 +2642,7 @@ function frame(dt, time) {
   if(!roomVisible||steps.length||wishes.active||roomMenuUI.visible||curiosity.active)cat.idleTime=0;
   // В маленькой диораме силуэт должен читаться до первого нажатия.
   // Для сна, поездок и сцен с заданными позами сохраняем исходный размер рига.
-  const atHome = !outdoors && area==='hall' && !cat.sleeping && !cat.bedtime &&
+  const atHome = !outdoors && !cat.sleeping && !cat.bedtime &&
     !wishes.active && !atlas.occupied && !mail.active;
   const size = atHome ? (window.innerWidth <= 760 || window.innerHeight <= 500 ? 1.21 : 1.12) : 1;
   cat.group.scale.setScalar(reduced.matches ? size : THREE.MathUtils.damp(cat.group.scale.x,size,9,dt));

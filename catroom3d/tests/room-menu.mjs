@@ -3,6 +3,24 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 import {labelAction, wireRoomMenu} from '../src/room-menu.js';
+import {roomPicture} from '../src/room-pictures.js';
+
+test('У шести комнат разные иллюстрации и доступный переключатель в шапке',t=>{
+  const {window}=new JSDOM(readFileSync(new URL('../index.html',import.meta.url),'utf8'));
+  t.after(()=>window.close());
+  const button=window.document.getElementById('roomSwitch');
+  assert.equal(button.getAttribute('aria-controls'),'album');
+  assert.match(button.getAttribute('aria-label'),/Выбрать комнату/);
+  const pics=['hall','kitchen','bath','bedroom','games','attic'].map(roomPicture);
+  assert.equal(new Set(pics).size,6);
+  for(const pic of pics){
+    const root=new window.DOMParser().parseFromString(pic,'image/svg+xml').documentElement;
+    assert.equal(root.localName,'svg');
+    assert.equal(root.getAttribute('aria-hidden'),'true');
+    assert.equal(root.getAttribute('viewBox'),'0 0 128 80');
+  }
+  assert.equal(roomPicture('unknown'),'');
+});
 
 function openRoom(t) {
   const {window} = new JSDOM(readFileSync(new URL('../index.html', import.meta.url), 'utf8'));
